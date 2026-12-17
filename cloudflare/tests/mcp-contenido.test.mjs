@@ -66,8 +66,9 @@ test('EL REGISTRO: contenido y bandeja cumplen el contrato (lectura/oficina, esq
   for (const n of CAMBIA_C) assert.deepEqual(por.get(n).esquema.properties.estado?.enum ?? ['idea', 'borrador'], ['idea', 'borrador'], 'el estado que se puede dejar es idea o borrador');
   // PRESUPUESTO: `tools/list` pesa en cada conversación — 2.000 letras por herramienta (esquema + descripción) y 6.000 las cuatro; los objetos anidados, cerrados
   const peso = (n) => JSON.stringify({ d: por.get(n).descripcion, i: por.get(n).esquema }).length;
-  for (const n of [...LEE_C, ...CAMBIA_C]) assert.ok(peso(n) <= 2000, `${n} pesa ${peso(n)} letras (tope 2.000)`);
-  assert.ok([...LEE_C, ...CAMBIA_C].reduce((a, n) => a + peso(n), 0) <= 6000, 'las cuatro herramientas no pasan de 6.000 letras');
+  const TOPE = { contenido_cambiar: 2250 }; // 16 dic 2026: +campos.cuentas (la cuenta de cada borrador); no puede crecer más
+  for (const n of [...LEE_C, ...CAMBIA_C]) assert.ok(peso(n) <= (TOPE[n] || 2000), `${n} pesa ${peso(n)} letras (tope ${TOPE[n] || 2000})`);
+  assert.ok([...LEE_C, ...CAMBIA_C].reduce((a, n) => a + peso(n), 0) <= 6250, 'las cuatro herramientas no pasan de 6.250 letras');
   const abiertos = []; (function ver(o, ruta) { if (!o || typeof o !== 'object') return; if (o.type === 'object' && o.properties && o.additionalProperties !== false) abiertos.push(ruta); for (const [k,
     v] of Object.entries(o)) ver(v, ruta + '.' + k); })(por.get('contenido_cambiar').esquema, 'cambiar');
   assert.deepEqual(abiertos, [], 'todo objeto con propiedades lleva additionalProperties:false');
