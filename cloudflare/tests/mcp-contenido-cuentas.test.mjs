@@ -84,6 +84,11 @@ test('CREAR con una cuenta que no está conectada (o de otra red, o en una red q
     [{ facebook: IG_AVALON }, /es de Instagram, no de Facebook/], [{ facebook: 'facebook:P2' }, /no sale en Facebook/]]) {
     const r = await cambiar({ accion: 'crear', campos: { ...base, cuentas } }); assert.equal(r.j.result.isError, true, JSON.stringify(cuentas)); assert.match(texto(r), re);
   }
+  // Sin «redes» (o vacías) la pieza nace en Instagram: una cuenta de Facebook no cabe (revisión de Codex en el PR #166)
+  const { redes: _, ...sinRedes } = base;
+  for (const campos of [{ ...sinRedes, cuentas: { facebook: 'facebook:P2' } }, { ...sinRedes, redes: [], cuentas: { facebook: 'facebook:P2' } }]) {
+    const r = await cambiar({ accion: 'crear', campos }); assert.equal(r.j.result.isError, true, JSON.stringify(campos.redes)); assert.match(texto(r), /no sale en Facebook/);
+  }
   const r = await cambiar({ accion: 'crear', campos: { ...base, cuentas: { tiktok: 'x' } } }); assert.equal(r.j.result.isError, true, 'el esquema solo deja instagram y facebook');
   assert.equal(m.db.prepare('select count(*) n from contenido_piezas').get().n, antes, 'no se creó ninguna pieza');
 });

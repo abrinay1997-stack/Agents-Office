@@ -76,6 +76,8 @@ const esquemaCambia = {
 
 /** Si la llamada trae `campos.cuentas`, las resuelve contra las cuentas CONECTADAS de la oficina (GET /api/contenido/cuentas) y las deja como ids; si algo no vale, lanza el motivo.
  * Sin `cuentas` no pide nada: la pieza sale en la de siempre, como antes. → la lista de cuentas (para decir en cuál sale) o null. */
+// Las redes con que quedará la pieza: las que llegan; vacías, Instagram (como `normalizar` en piezas-core); sin decir, las de antes.
+const redesFinales = (nuevas, antes) => Array.isArray(nuevas) ? (nuevas.length ? nuevas.map((r) => String(r).toLowerCase()) : ['instagram']) : (antes?.length ? antes : ['instagram']);
 async function conCuentas(office, campos, redes) {
   if (campos.cuentas === undefined) return null;
   const info = await office('/api/contenido/cuentas');
@@ -149,7 +151,7 @@ registrarHerramienta({ dominio: 'contenido',
         if (!String(campos.texto || '').trim() && !String(campos.titulo || '').trim()) return { texto: 'No se pudo: una pieza necesita al menos un texto o un título.', esError: true };
         const office = await conOficina(ctx, ['GET', 'POST /api/contenido/piezas']);
         return await idem(ctx, 'contenido_cambiar', async () => {
-          const info = await conCuentas(office, campos, campos.redes);
+          const info = await conCuentas(office, campos, redesFinales(campos.redes));
           const { pieza } = await office('/api/contenido/piezas', { ...campos, estado: args.estado === 'idea' ? 'idea' : 'borrador', ...POR_AGENTE });
           const falta = pieza.revision?.errores?.length ? `\nLe falta para poder salir: ${pieza.revision.errores.join(' · ')}` : '\nYa cumple las reglas de cada red.';
           return `Quedó como ${pieza.estado}: ${pieza.id} · ${pieza.fecha || 'sin día'} · ${pieza.formato} · ${pieza.redes.join('+')}${cuentasDichas(pieza, info)}${falta}\nEl dueño la revisa y la aprueba en la oficina; por aquí no se aprueba.`;
@@ -180,7 +182,7 @@ registrarHerramienta({ dominio: 'contenido',
         if (a === 'mover' && (antes.estado === 'aprobada' || antes.entregada || antes.salida)) throw new Error('esa pieza ya está aprobada o en la cola de publicación: moverla es del dueño, en la oficina.');
         const cambios = a === 'mover' ? tomar(campos, ['fecha', 'hora']) : campos;
         if (a === 'mover' && !cambios.fecha && !cambios.hora) throw new Error('mover necesita campos.fecha (AAAA-MM-DD) y/o campos.hora (HH:MM).');
-        const info = await conCuentas(office, cambios, cambios.redes || antes.redes);
+        const info = await conCuentas(office, cambios, redesFinales(cambios.redes, antes.redes));
         if (cambios.cuentas) cambios.cuentas = { ...(antes.cuentas || {}), ...cambios.cuentas }; // elegir la de una red no borra la elegida en la otra
         const { pieza } = await office('/api/contenido/piezas/' + id, { ...cambios, ...POR_AGENTE }, 'PATCH');
         const falta = pieza.revision?.errores?.length ? `\nLe falta para poder salir: ${pieza.revision.errores.join(' · ')}` : '';
