@@ -56,7 +56,7 @@ export function crearControlador({ almacen, notice = () => {}, ajustes = () => (
     const h = mejorHora ? await mejorHora.horas(redes).catch(() => null) : null;
     const todas = await almacen.listar({});
     const hs = huecosDe({ desde, dias, piezas: todas, redes, grid: h?.grid || null, ahora: ahora() });
-    const vs = queVuelven({ piezas: todas, resultados: await resultadosDe(todas) });
+    const vs = queVuelven({ piezas: todas, resultados: await resultadosDe(todas), ahora: ahora() });
     const corta = p => ({ id: p.id, titulo: p.titulo, texto: String(p.texto || '').slice(0, 160), fecha: p.fecha, hora: p.hora, formato: p.formato, formatos: p.formatos || {}, redes: p.redes, medios: (p.medios || []).slice(0, 1), nMedios: (p.medios || []).length });
     return { desde, dias, redes, hora: { fuente: h?.fuente || 'ninguna', motivo: h?.motivo || '' }, huecos: repartir(hs, vs), vuelven: vs.map(x => ({ ...corta(x.pieza), resultado: x.resultado, ultima: x.ultima })), agente: await quienLlena() || '' };
   }
