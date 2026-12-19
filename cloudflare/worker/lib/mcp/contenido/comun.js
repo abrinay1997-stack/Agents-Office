@@ -40,3 +40,45 @@ export async function reservarCupo(ctx, herramienta, max) {
   }
   return false;
 }
+
+// ── La CUENTA de un borrador (16 dic 2026). Pedido del dueño: por MCP todo salía en la cuenta «de siempre» y no se podía elegir otra (p. ej. @avalon_davies).
+const RED_NOMBRE = { instagram: 'Instagram', facebook: 'Facebook' };
+const plano = (s) => String(s ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase();
+const quienEs = (c) => (c.usuario ? '@' + c.usuario : c.nombre || c.id);
+/**
+ * Resuelve `pedidas` ({ instagram?, facebook? }: el id «instagram:<id>», el «@usuario» o el nombre, sin mayúsculas ni tildes) contra `info` = lo que da GET /api/contenido/cuentas.
+ * Solo vale una cuenta CONECTADA en la oficina, de esa red y que pueda publicar; si se sabe en qué redes sale la pieza (`redes`), la red tiene que estar entre ellas.
+ * Un valor vacío deja esa red en la de siempre. Puro. → { cuentas: { red: id } } | { error }
+ */
+export function resolverCuentas(pedidas, info, redes) {
+  if (!pedidas || typeof pedidas !== 'object' || Array.isArray(pedidas)) return { error: 'campos.cuentas va como { "instagram": "…", "facebook": "…" }.' };
+  const lista = Array.isArray(info?.cuentas) ? info.cuentas : [];
+  const out = {};
+  for (const [red, valor] of Object.entries(pedidas)) {
+    if (!RED_NOMBRE[red]) return { error: `«${String(red).slice(0, 20)}»: solo se elige cuenta para Instagram y Facebook.` };
+    const v = String(valor ?? '').trim();
+    if (!v) { out[red] = ''; continue; }
+    if (!lista.length) return { error: 'la oficina todavía no tiene cuentas de Meta conectadas (el dueño pulsa «Comprobar conexión» en Contenido). Sin «cuentas», la pieza sale en la de siempre.' };
+    const de = lista.filter((c) => c.red === red), b = plano(v).replace(/^@/, '');
+    const c = lista.find((x) => x.id === v) || de.find((x) => plano(x.usuario) === b) || de.find((x) => plano(x.nombre) === b) || de.find((x) => plano(x.id.split(':')[1]) === b);
+    const hay = de.map((x) => `${x.id} (${quienEs(x)})`).join(', ') || 'ninguna';
+    if (!c) return { error: `«${v.slice(0, 80)}» no es una cuenta de ${RED_NOMBRE[red]} conectada en la oficina. Las que hay: ${hay}.` };
+    if (c.red !== red) return { error: `${quienEs(c)} es de ${RED_NOMBRE[c.red] || c.red}, no de ${RED_NOMBRE[red]}. Las de ${RED_NOMBRE[red]}: ${hay}.` };
+    if (!c.puedePublicar) return { error: `no se puede publicar en ${quienEs(c)}: ${c.motivo || 'Meta no lo permite'}.` };
+    if (Array.isArray(redes) && redes.length && !redes.includes(red)) return { error: `la pieza no sale en ${RED_NOMBRE[red]}: añade «${red}» a campos.redes o quita esa cuenta.` };
+    out[red] = c.id;
+  }
+  return { cuentas: out };
+}
+/** « · sale en Instagram @x, Facebook Y (la de siempre)»: la cuenta efectiva de cada red de la pieza (la elegida o la de siempre). '' si no se pidió cuenta. */
+export function cuentasDichas(pieza, info) {
+  if (!info) return '';
+  const lista = Array.isArray(info.cuentas) ? info.cuentas : [];
+  const l = (pieza?.redes || []).filter((r) => RED_NOMBRE[r]).map((r) => {
+    const elegida = pieza.cuentas?.[r], id = elegida || info.porDefecto?.[r];
+    if (!id) return '';
+    const c = lista.find((x) => x.id === id);
+    return `${RED_NOMBRE[r]} ${c ? quienEs(c) : id}${elegida ? '' : ' (la de siempre)'}`;
+  }).filter(Boolean);
+  return l.length ? ` · sale en ${l.join(', ')}` : '';
+}
