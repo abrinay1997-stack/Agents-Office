@@ -75,6 +75,11 @@ export function crearGuardian({ db, ctx, estado, ahora = () => Date.now() }) {
       if (!d.allow) estado.bloqueos.push({ tool, why: d.why, kind: d.kind, code: d.code });
       return d;
     },
+    /** Lo que el proveedor ya ejecutó en su servidor (buscar o abrir una página, internet.js): no se puede parar antes, pero queda en la auditoría con lo que se buscó. */
+    async externa(tool, { que = '', error = '' } = {}) {
+      try { await registrar({ tool, fase: 'post', kind: 'read', decision: 'allow', code: error || 'internet', why: que }); }
+      catch (e) { console.warn('[guardian] internet sin apuntar:', e?.message ?? e); }
+    },
     /** Lo que una herramienta devolvió se revisa: si trae órdenes escondidas, se cierra todo envío de esta ejecución. → el aviso para el modelo, o null. */
     async despues(tool, entrada, respuesta) {
       if (!seguridad.injection || estado.taint) return null;

@@ -3,6 +3,7 @@
 // relee solo cada 20 s mientras la pantalla se ve y al volver a ella). Las pantallas lo leen de aquí: así el número de aprobaciones de
 // la cabecera y el de Inicio nunca discrepan.
 import { visible } from '../../tareas/estados.mjs';
+import { ponerNombres } from './deptos.js';
 
 export function crearApi({ alConexion = () => {} } = {}) {
   return async function api(ruta, { method = 'GET', body, signal } = {}) {
@@ -50,6 +51,6 @@ export function crearStore(api, { cada = 20000 } = {}) {
     /** Los conectores (/api/mcp: en la nube, los MCP remotos de la oficina). Se guarda un minuto. */
     async conectores(fresco = false) { if (!fresco && mc && Date.now() - mcAt < 60e3) return mc; mc = await api('/api/mcp'); mcAt = Date.now(); return mc; },
     /** El plantel (id, name, dept, lead): una sola vez; sirve para decir «Ana · Ventas» en vez de un id. */
-    agentes() { return (ag ||= api('/api/agents').then(j => j.agents || []).catch(() => { ag = null; return []; })); },
+    agentes() { return (ag ||= api('/api/agents').then(j => { ponerNombres(j.departamentos); return j.agents || []; }).catch(() => { ag = null; return []; })); },
   };
 }

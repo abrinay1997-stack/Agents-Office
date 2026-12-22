@@ -994,6 +994,22 @@ migraciones; el índice es una línea por carril); y **el chat del equipo entra 
 pantalla mínima (C1–C2 de `docs/plan-chat-interno.md`) va ANTES de encender `chat.config.activo`:
 un mensaje que nadie puede abrir en la oficina es peor que no tenerlo.
 
+## Internet para los agentes y nombres que se cambian (22 dic 2026, rama `mejora/agentes-buscan-y-nombres`, solo la nube)
+
+Pedido del dueño: los agentes que investigan tienen que buscar ellos («nosotros no vamos a estar pegando enlaces») y los nombres de agentes y departamentos se deben poder cambiar desde Claude.
+- **Internet** (`cloudflare/worker/lib/agentes/internet.js`): las herramientas `web_search` y `web_fetch` que ejecuta Anthropic en su servidor, con la clave de siempre. Interruptor **apagado**:
+  Ajustes → Funciones nuevas → «Internet para los agentes» (`agentes.buscarEnInternet`, `soloAMano`, `gasta`).
+  - **Topes** (`TOPES`): 6 búsquedas y 4 páginas por pasada de una tarea (si el jefe pide correcciones, la corrección es otra pasada); 3 y 2 por mensaje del chat directo. Dimitri no lo tiene.
+  - **Costo:** US$0.01 por búsqueda (`USD_BUSQUEDA` en `costs-core.mjs`) más los tokens de lo leído; entra al libro y cuenta en el presupuesto de IA del mes.
+  - **Seguridad:** una ejecución que puede enviar o gastar (`writes` o `gasto`) corre SIN internet. Cada búsqueda queda en `auditoria_agentes`; una página con órdenes escondidas marca la ejecución (en el chat, la corta).
+    No se abre una dirección que solo salió de un conector (`url_sources`). De los resultados de búsqueda solo se revisan título y dirección: el resto llega cifrado.
+  - **No tocar:** las definiciones son iguales en todas las vueltas, `pause_turn` se reenvía sin mensaje nuevo (hasta `MAX_PAUSAS`) y lo cifrado vuelve sin cambios. Las páginas van al pie de la entrega. Modelos de Meta: sin internet.
+- **Nombres de los departamentos:** documento `departamentos` de D1 (`{ nombres: { emails: 'Dirección' } }`), hasta 20 letras, sin repetidos; vacío = el de fábrica. Cambia SOLO lo que se ve: la clave (`emails`…), los puestos,
+  los permisos y los conectores siguen iguales. `cargarDeptos(db)` (`lib/tareas/roster.js`) los pone encima de `DEPTS`; rutas `GET /api/departamentos` y `PATCH /api/departamentos/<clave>` (administrador).
+  Las pantallas los leen de `/api/health` (escritorio, `applyDeptos`) y `/api/agents` (teléfono, `src/movil/deptos.js`, el único sitio con los seis nombres).
+- **Por el conector:** `agentes_cambiar` tiene `ficha` (`nombre`, `puesto`, `hace`) y `departamento` (`id` = la clave, `nombre`); las dos enseñan el cambio y exigen `confirmado: true`.
+- Pruebas: `agentes-internet.test.mjs` y «LA FICHA» / «EL DEPARTAMENTO» en `mcp-agentes.test.mjs`.
+
 ## El conector MCP remoto — P2 hecha (12 nov 2026, rama `carril-mcp-p2-oauth`)
 
 Primera fase de código del plan de arriba. **Solo existe una herramienta, `como_funciona`** (el mapa de la oficina de `oficina/mapa.mjs` y la guía de `guia-oficina.mjs`, importados, no copiados); las de dominio llegan en la P3+ y **cada carril añade UN archivo** en `cloudflare/worker/lib/mcp/dominios/<dominio>.js` y UNA línea en `dominios/index.js` (registran con `registrarHerramienta`; el contrato —alcance, `soloLectura`, `ejecutar(ctx, args)`, salida con `siguiente`, `clave_idempotencia`, tope de 20.000 letras— está escrito en la cabecera de `lib/mcp/registro.js`). Nadie más toca `modulos/mcp.js`, `lib/mcp/{servidor,oauth,permiso,tokens}.js`, `lib/sesion.js`, `wrangler.jsonc` ni las migraciones.

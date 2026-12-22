@@ -1718,6 +1718,18 @@ function feedPush(r, i, text) {
 }
 // V3.1 LIVE: the served roster (office.agents.json) renames the seats and rewrites what each
 // agent says about itself; the demo's fake greetings and stat chips are wrong in a real office
+/** Los nombres que el dueño les puso a los departamentos (solo la nube): en DEPTS (lo leen todas las vistas al pintar) y en la tarjeta que ya está dibujada. */
+function applyDeptos(nombres) {
+  window.AO_DEPTOS = nombres || {}; // lo leen los paneles de Ajustes que no pasan por este paquete (nube-conectores.js, nube-modelos.js)
+  for (const k of DEPT_KEYS) {
+    const n = nombres && nombres[k]; if (!n) continue;
+    DEPTS[k].name = DEPTS[k].short = String(n).toUpperCase();
+    const b = deptRT[k] && deptRT[k].badge, dot = b && b.querySelector('.b-name .dot'); if (!dot) continue;
+    dot.nextSibling.textContent = DEPTS[k].short;
+    b.title = b.title.replace(/^[^·]+·/, `${DEPTS[k].name} ·`); b.setAttribute('aria-label', `${DEPTS[k].name}: abrir el departamento`);
+  }
+  if (tasks && tasks.refresh) tasks.refresh();
+}
 function applyRoster(agents) {
   if (!Array.isArray(agents)) return;
   for (const a of agents) {
@@ -1744,7 +1756,7 @@ tasks = initTasks({ contenido: { between: (a, b) => contenido.between(a, b), ope
     if (mcp && mcp.setProvider) mcp.setProvider(h.provider); // the brain the agents run on: Claude's logo, or Meta's (option 2 of the .bat) — the logo alone says it
     { const br = document.querySelector('#topbar .brand'); br.innerHTML = `<span class="bn">${esc(h.name)}</span><span class="bs">OFICINA</span>`; br.title = `Volver a la oficina · Agents Office ${h.version || ''} · la oficina de ${h.name}`; }
     if (h.deputy) { const t = document.querySelector('.brainTag .bt-dim'); if (t) { t.querySelector('.bt-t').textContent = String(h.deputy).toUpperCase(); t.querySelector('.bt-av').textContent = String(h.deputy).charAt(0).toUpperCase(); t.title = `Hablar con ${h.deputy}, tu mano derecha (S)`; t.setAttribute('aria-label', `Abrir el chat con ${h.deputy}`); } const d = document.getElementById('topDimitri'); if (d) { d.setAttribute('aria-label', `${h.deputy}, tu mano derecha`); d.title = `${h.deputy}, tu mano derecha (S)`; d.dataset.tip = `${h.deputy} (S)`; const av = d.querySelector('.tb-dav'); if (av) av.textContent = String(h.deputy).charAt(0).toUpperCase(); } }
-    document.title = `${h.name} — Agents Office`; brain.setOwner(h.name); brain.setQuiet(true); applyRoster(h.agents); },
+    document.title = `${h.name} — Agents Office`; brain.setOwner(h.name); brain.setQuiet(true); applyDeptos(h.departamentos); applyRoster(h.agents); },
   onTools: (agentId, keys) => mcp.onToolsUsed(agentId, keys),
   requestApproval, setStuck: setStuckLive, resolveApproval: (id, ok) => resolveApproval(id, ok), decided: (id, sid, ok) => decidedLive(id, sid, ok), settle: id => settleLive(id),
   onUsage: (u) => { if (mcp && mcp.setUsage) mcp.setUsage(u); }, // V3.6: the plan's gauge in the top bar

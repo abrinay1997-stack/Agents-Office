@@ -17,7 +17,7 @@ const TOPE_RESPALDO_BYTES = 40 * 1024 * 1024, TOPE_LOTE_JSON = 700_000;
 export const DESTINOS = {
   cerebro: { tablas: ['notas', 'grafo', 'notas_papelera'], docs: ['memoria', 'memory', 'notas.revisar', 'arranque.propuesta', 'arranque.aplicadas', 'cerebro.conexiones', 'cerebro.significado', 'cerebro.calidad', 'cerebro.mapa.anterior'], filas: ['notas-respaldo'] },
   habilidades: { filas: ['skills', 'skills-papelera', 'skills-historial', 'biblioteca'] }, // la papelera y el historial de skills llevan el texto de skills quitadas: se vacían y respaldan con ellas
-  equipo: { docs: ['agentes.cerebro', 'agentes.local'] },
+  equipo: { docs: ['agentes.cerebro', 'agentes.local', 'departamentos'] },
   rutinas: { filas: ['rutinas'], docs: ['rutinas.estado'] },
   cifras: { docs: ['cifras', 'cifras.porconfirmar'] },
   kpis: { docs: ['kpis', 'kpi.lineas'] },
@@ -95,7 +95,7 @@ export async function cuentasDe(db) {
     (select count(*) from filas where coleccion = 'skills') skills, (select count(*) from filas where coleccion = 'biblioteca') propias, (select count(*) from filas where coleccion = 'subgerente') dimitri,
     (select count(*) from estudio_archivos) estudio, (select count(*) from contenido_piezas) contenido,
     (select count(*) from docs where clave in ('cifras','cifras.porconfirmar')) cifras, (select count(*) from docs where clave = 'kpis') kpis,
-    (select count(*) from docs where clave in ('agentes.cerebro','agentes.local')) equipo`).first();
+    (select count(*) from docs where clave in ('agentes.cerebro','agentes.local','departamentos')) equipo`).first();
   const pl = (x, uno, varios) => `${x} ${x === 1 ? uno : varios}`;
   return {
     cerebro: n.notas ? pl(n.notas, 'nota', 'notas') : 'vacío', habilidades: n.skills + n.propias ? pl(n.skills + n.propias, 'skill o habilidad', 'skills y habilidades') : 'ninguna', equipo: n.equipo ? 'con cambios' : 'de fábrica',

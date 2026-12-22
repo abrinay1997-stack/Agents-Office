@@ -4,11 +4,12 @@
 import { conEstado } from '../../accion.js';
 import { esc, svg as _svg, limiteTexto as _lim } from '../ui.js';
 import { visible as _visible } from '../../../tareas/estados.mjs';
+import { DEPTS } from '../deptos.js';
 import { esNombreMio, esMia } from '../../../tareas/identidad.mjs';
 
 export const ESTADO_AG = { espera_ok: 'Esperan tu OK', en_curso: 'En curso', en_cola: 'En cola', programada: 'Programadas', bloqueada: 'Bloqueadas', idea: 'Ideas', en_manos: 'En manos de una persona', fallida: 'Fallaron', tuya: 'Tuyas', hecha: 'Hechas' };
 export const ESTADO_UNO = { espera_ok: 'Espera tu OK', en_curso: 'En curso', en_cola: 'En cola', programada: 'Programada', bloqueada: 'Bloqueada', idea: 'Idea', en_manos: 'En manos de una persona', fallida: 'Falló', tuya: 'Tuya', hecha: 'Hecha' };
-export const DEPTS = { emails: 'Correos', sales: 'Ventas', marketing: 'Marketing', ops: 'Operaciones', fin: 'Finanzas', delivery: 'Entregas' };
+export { DEPTS };
 export const COLOR_PROY = { azul: '#1F5FD1', verde: '#1E7B4F', ambar: '#B8860B', rojo: '#B3261E', violeta: '#6B3FA0', cian: '#0F7C8C', rosa: '#B3366D', gris: '#6B6B66' };
 
 /** El catálogo de proyectos y etiquetas (con el progreso de cada proyecto): se guarda 20 s por pantalla. */

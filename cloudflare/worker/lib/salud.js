@@ -13,7 +13,7 @@ import { nameOf } from '../../../sub-core.mjs';
 import pkg from '../../../package.json' with { type: 'json' };
 import { leerCfg } from './ajustes.js';
 import { leerModelos } from './modelos.js';
-import { cargarRoster, agentesSalida } from './tareas/roster.js';
+import { cargarRoster, agentesSalida, nombresDeptos } from './tareas/roster.js';
 import { listarFilas } from './almacen.js';
 import { leerAvisos, leerAvisosDoc, marcarAvisosDocLeidos } from './avisos.js';
 import { json } from './respuesta.js';
@@ -34,8 +34,9 @@ export function proveedorDe(env, modelos = null) {
 export async function saludRica(ctx, modulos = []) {
   const { env, db } = ctx;
   const cfg = await leerCfg(db);
-  const [roster, notas, rutinas, skills] = await Promise.all([
+  const [roster, departamentos, notas, rutinas, skills] = await Promise.all([
     cargarRoster(db),
+    nombresDeptos(db).catch(() => ({})),
     db.prepare('select count(*) n from notas').first().then((r) => r?.n ?? 0).catch(() => 0),
     listarFilas(db, 'rutinas', { limite: 500 }).catch(() => []),
     listarFilas(db, 'skills', { limite: 300 }).catch(() => []),
@@ -47,7 +48,7 @@ export async function saludRica(ctx, modulos = []) {
   const n = safety.normalize(cfg.safety);
   const base = {
     ok: true, version: VERSION_OFICINA, backend: prov.backend, provider: { id: prov.id, name: prov.name, host: prov.host }, model, modelName: modelName(model), models: MODEL_KEYS, effort, efforts: EFFORT_KEYS,
-    name: String(cfg.name || 'PanaClaw'), deputy: nameOf(cfg), brain: 'la nube (D1)', notes: notas, depts: DEPT_KEYS, agents, setup,
+    name: String(cfg.name || 'PanaClaw'), deputy: nameOf(cfg), brain: 'la nube (D1)', notes: notas, depts: DEPT_KEYS, departamentos, agents, setup,
     routines: { count: rutinas.length, paused: rutinas.filter((r) => r?.paused).length, depts: DEPTS_RUTINAS },
     roster: { customised: roster.customised, briefed: roster.briefed, files: roster.files, problems: roster.problems },
     skills: { count: skills.length, shipped: 0, brain: skills.length, problems: [] },

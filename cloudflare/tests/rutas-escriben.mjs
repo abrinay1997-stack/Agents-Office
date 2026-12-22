@@ -9,7 +9,7 @@ export const ESCRIBEN = [
   '/api/tasks', '/api/tasks/abc123', '/api/tasks/abc123/approve', '/api/tasks/abc123/reject', '/api/tasks/approve-batch', '/api/tasks/abc123/revise', '/api/tasks/abc123/undo', '/api/tasks/abc123/draft',
   '/api/tasks/abc123/run', '/api/tasks/abc123/stop', '/api/tasks/abc123/archive', '/api/tasks/abc123/repeat', '/api/tasks/abc123/example',
   '/api/tareas/mias', '/api/tareas/abc123/estado', '/api/tareas/abc123/delegar', '/api/tareas/abc123/tomar', '/api/tareas/lote',
-  '/api/routines', '/api/routines/abc123', '/api/routines/abc123/run', '/api/agents/olead', '/api/agents/olead/forget',
+  '/api/routines', '/api/routines/abc123', '/api/routines/abc123/run', '/api/agents/olead', '/api/agents/olead/forget', '/api/departamentos/emails',
   '/api/contenido/piezas', '/api/contenido/piezas/abc123', '/api/contenido/piezas/abc123/aprobar', '/api/contenido/piezas/abc123/entregar', '/api/contenido/config', '/api/contenido/cola/tick',
   '/api/contenido/llenar', '/api/contenido/mejorar', '/api/contenido/guardados', '/api/contenido/plantillas', '/api/contenido/bandeja/sincronizar', '/api/contenido/bandeja/abc123/enviar',
   '/api/anuncios/accion', '/api/anuncios/borradores', '/api/anuncios/borradores/abc123/crear', '/api/anuncios/sincronizar', '/api/anuncios/deshacer', '/api/anuncios/conversiones',
