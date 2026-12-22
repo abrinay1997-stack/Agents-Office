@@ -14,7 +14,7 @@
     ['cerebro', 'Conectar notas del Cerebro', 'El botón «Actualizar conexiones»: propone con qué notas enlazar una nota nueva.', false],
   ];
   const deFabrica = [['emails', 'Emails'], ['sales', 'Ventas'], ['marketing', 'Marketing'], ['ops', 'Operaciones'], ['fin', 'Contabilidad'], ['delivery', 'Entregas']];
-  const DEPTS = deFabrica.map(([k, n]) => [k, (window.AO_DEPTOS || {})[k] || n]); // el nombre que el dueño le puso, si lo cambió
+  const deptos = () => deFabrica.map(([k, n]) => [k, (window.AO_DEPTOS || {})[k] || n]); // al pintar: el nombre que el dueño le puso llega después que este archivo
   const ROSTER = { sonnet: 'Sonnet', opus: 'Opus', fable: 'Fable' };
   let D = null, B = null, pruebas = {};
   const usd = (x) => (x == null ? '—' : x < 0.01 ? 'US$' + x.toFixed(4).replace('.', ',') : 'US$' + x.toFixed(2).replace('.', ','));
@@ -37,8 +37,8 @@
     <h4 class="md-sub">Por función</h4>
     ${FUNCIONES.map(([k, n, ay, herr]) => fila(n, ay, 'f:' + k, a.funciones[k], '— el de la oficina —', herr)).join('')}
     <div class="md-fila md-nota"><b>Entender video y audio</b><small>Lo hace Muse Spark por una ruta propia y todavía no se puede cambiar desde aquí.</small></div>
-    <details class="md-det"><summary>Por departamento (${Object.keys(a.departamentos).length} con modelo propio)</summary>${DEPTS.map(([k, n]) => fila(n, '', 'd:' + k, a.departamentos[k], '— el de la función Agentes —', true)).join('')}</details>
-    <details class="md-det"><summary>Por agente (${Object.keys(a.agentes).length} con modelo propio)</summary><p class="md-ayuda">Si el agente ya tiene su modelo en su ficha (Sonnet, Opus, Fable), ese gana.</p>${D.agentes.map((x) => fila(`${x.nombre} · ${(DEPTS.find((d) => d[0] === x.depto) || [, x.depto])[1]}`, x.modelo ? `En su ficha: ${ROSTER[x.modelo] || x.modelo} (gana a esto)` : '', 'a:' + x.id, a.agentes[x.id], '— el de su departamento —', true)).join('')}</details>
+    <details class="md-det"><summary>Por departamento (${Object.keys(a.departamentos).length} con modelo propio)</summary>${deptos().map(([k, n]) => fila(n, '', 'd:' + k, a.departamentos[k], '— el de la función Agentes —', true)).join('')}</details>
+    <details class="md-det"><summary>Por agente (${Object.keys(a.agentes).length} con modelo propio)</summary><p class="md-ayuda">Si el agente ya tiene su modelo en su ficha (Sonnet, Opus, Fable), ese gana.</p>${D.agentes.map((x) => fila(`${x.nombre} · ${(deptos().find((d) => d[0] === x.depto) || [, x.depto])[1]}`, x.modelo ? `En su ficha: ${ROSTER[x.modelo] || x.modelo} (gana a esto)` : '', 'a:' + x.id, a.agentes[x.id], '— el de su departamento —', true)).join('')}</details>
     <div class="md-barra"><button type="button" class="sg-btn pri" data-a="guardar">Guardar los modelos</button><span class="nb-msg" role="status" aria-live="polite"></span></div>
     <h3 class="nb-h">Catálogo</h3>
     <ul class="md-cat">${D.catalogo.map((m) => `<li class="md-m"><div class="md-m-cab"><b>${esc(m.nombre)}</b>${m.personalizado ? ' <small>(propio)</small>' : ''}<code>${esc(m.id)}</code></div><div class="md-m-pie">${caps(m)}<small>${esc(precioTxt(m))}</small>${m.nota ? `<small>${esc(m.nota)}</small>` : ''}</div>${m.personalizado ? `<button type="button" class="sg-btn" data-a="quitar-m" data-id="${esc(m.id)}">Quitar</button>` : ''}</li>`).join('')}</ul>

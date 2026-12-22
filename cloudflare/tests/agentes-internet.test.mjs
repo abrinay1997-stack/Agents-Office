@@ -32,6 +32,7 @@ test('puro: las frases partidas por las citas se unen, el «voy a buscar» no sa
 
 test('puro: cada búsqueda suma un centavo a los tokens', () => {
   const p = priceFor('claude-sonnet-5'), u = { input_tokens: 1000, output_tokens: 100 };
+  assert.equal(usdOf({ server_tool_use: { web_search_requests: 2 } }, null), 2 * USD_BUSQUEDA, 'sin precio en la tabla, la búsqueda se cuenta igual');
   assert.ok(Math.abs(usdOf({ ...u, server_tool_use: { web_search_requests: 3 } }, p) - usdOf(u, p) - 3 * USD_BUSQUEDA) < 1e-9);
 });
 
