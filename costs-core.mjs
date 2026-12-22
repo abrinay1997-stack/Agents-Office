@@ -52,11 +52,14 @@ export function priceFor(modelId, cfgPrices = {}) {
   for (const [k, v] of Object.entries(cfgPrices || {})) if (id.includes(k.toLowerCase())) return { model: k, name: k, provider: 'propio', ...v };
   return PRICES.find(p => p.match.test(id)) || null;
 }
+/** Lo que Anthropic cobra por cada búsqueda en internet (`web_search`), aparte de los tokens: US$10 por 1.000 (platform.claude.com, 22 dic 2026). Abrir una página no se cobra aparte. */
+export const USD_BUSQUEDA = 0.01;
 /** Dollars for one call's usage ({ input_tokens, output_tokens, cache_read_input_tokens, cache_creation_input_tokens }). */
 export function usdOf(usage, price) {
   if (!usage || !price) return 0;
   const M = 1e6;
-  return ((usage.input_tokens || 0) * price.in + (usage.output_tokens || 0) * price.out + (usage.cache_read_input_tokens || 0) * (price.cacheRead ?? price.in * 0.1) + (usage.cache_creation_input_tokens || 0) * (price.cacheWrite ?? price.in * 1.25)) / M;
+  return ((usage.input_tokens || 0) * price.in + (usage.output_tokens || 0) * price.out + (usage.cache_read_input_tokens || 0) * (price.cacheRead ?? price.in * 0.1) + (usage.cache_creation_input_tokens || 0) * (price.cacheWrite ?? price.in * 1.25)) / M
+    + (usage.server_tool_use?.web_search_requests || 0) * USD_BUSQUEDA;
 }
 /** COS-01: cuánto trabaja la caché de prompt en un conjunto de líneas del libro. hitRatio = lo leído de caché sobre todo lo que entró (entrada + escritura + lectura); ahorroUsd = lo que habría costado leer esos tokens
  *  al precio normal de entrada menos lo que costó leerlos de caché, MENOS el sobrecosto de las escrituras (precio de escritura − precio normal). Negativo = la caché costó más de lo que ahorró. Es una estimación con la tabla de precios. */

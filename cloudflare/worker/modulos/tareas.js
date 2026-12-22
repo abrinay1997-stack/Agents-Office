@@ -13,7 +13,7 @@ import { leerContexto } from '../lib/tareas/contexto.js';
 import { armarServicios, correrRuta, yoDe } from '../lib/tareas/servicios.js';
 import { manejarTasks, sinMarca } from '../lib/tareas/tasks-api.js';
 import { crearEnrutador } from '../lib/tareas/enrutar.js';
-import { guardarAgente, cargarRoster, agentesSalida, DEPTS } from '../lib/tareas/roster.js';
+import { guardarAgente, cargarRoster, agentesSalida, DEPTS, nombresDeptos, guardarDepto } from '../lib/tareas/roster.js';
 import * as RT from '../lib/tareas/rutinas.js';
 import * as R from '../../../routines-core.mjs';
 import { icsFeed } from '../../../calendario-ics.mjs';
@@ -29,7 +29,7 @@ import { skillsDe, leccionesDe } from '../lib/agentes/contexto.js';
 import { olvidarLeccion } from '../lib/agentes/lecciones.js';
 
 export const nombre = 'tareas';
-export const grupos = ['tasks', 'tareas', 'routines', 'team', 'agents', 'calendar.ics'];
+export const grupos = ['tasks', 'tareas', 'routines', 'team', 'agents', 'departamentos', 'calendar.ics'];
 
 const respuestaDe = res => json(sinMarca(res.objeto), res.estado);
 
@@ -66,6 +66,7 @@ async function manejarGrupo(ctx) {
     return json({ people: C.personas.map(p => ({ name: p.name, depts: p.depts || [], telegram: !!p.telegram, ...(p.usuario ? { usuario: true, rol: p.rol, id: p.id } : {}) })), yo: yoDe(usuario) ? { id: usuario.id, nombre: usuario.nombre, rol: usuario.rol } : null });
   }
   if (g === 'agents') return manejarAgentes({ req, env, db, ruta, usuario, b });
+  if (g === 'departamentos') return manejarDepartamentos({ req, db, ruta, usuario, b });
   if (g === 'routines') return manejarRutinas({ req, env, db, ruta, usuario, b });
   if (g === 'calendar.ics' && req.method === 'GET') {
     const C = await leerContexto(db);
@@ -130,6 +131,17 @@ async function manejarTareas({ req, env, db, ruta, url, usuario, b, g }) {
   return respuesta ?? json({ error: 'esa ruta no existe' }, 404);
 }
 
+/* ---------- el nombre de los departamentos (22 dic 2026) ---------- */
+async function manejarDepartamentos({ req, db, ruta, usuario, b }) {
+  if (ruta === '/api/departamentos' && req.method === 'GET') return json({ departamentos: await nombresDeptos(db) });
+  const m = ruta.match(/^\/api\/departamentos\/([a-z]+)$/);
+  if (!m || req.method !== 'PATCH') return null;
+  if (usuario.rol !== 'admin') return prohibido('Solo un administrador cambia el nombre de un departamento.');
+  if (typeof b.nombre !== 'string') return json({ error: 'falta `nombre` (vacío = el de fábrica)' }, 400);
+  const r = await guardarDepto(db, m[1], b.nombre);
+  return r.ok ? json(r) : json({ error: r.problems.join(' · ') }, 400);
+}
+
 /* ---------- agentes (el roster) ---------- */
 async function manejarAgentes({ req, env, db, ruta, usuario, b }) {
   const C = await leerContexto(db);
@@ -139,7 +151,8 @@ async function manejarAgentes({ req, env, db, ruta, usuario, b }) {
     const { results: fb } = await db.prepare("select clave, json from docs where clave like 'feedback.%'").all();
     const reglas = new Map(fb.map(f => { try { return [f.clave.slice(9), (JSON.parse(f.json).rules || []).length]; } catch { return [f.clave.slice(9), 0]; } }));
     const agents = C.salida().map(a => ({ ...a, skills: sk.filter(s => s && s.text && (s.everyone || (s.agents || []).includes(a.id) || (s.departments || []).includes(a.department))).map(s => s.name), lessons: reglas.get(a.id) || 0 }));
-    return json({ agents, problems: C.roster.problems, files: C.roster.files });
+    const nombres = await nombresDeptos(db); // `departamentos` solo viaja si el dueño cambió alguno: sin cambios, la respuesta es la misma que la de la oficina local
+    return json({ agents, ...(Object.keys(nombres).length ? { departamentos: nombres } : {}), problems: C.roster.problems, files: C.roster.files });
   }
   const m = ruta.match(/^\/api\/agents\/([a-z0-9_-]+)(?:\/(forget))?$/i);
   if (!m) return null;

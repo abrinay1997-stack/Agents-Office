@@ -45,7 +45,8 @@ export function aliasDeHerramienta(original, usados = new Set()) {
 export function armarLlamada({ env, modelo, sistema, mensajes, herramientas = [], maxTokens = 4000, sinHerramientas = false }) {
   const cuerpo = { model: modelo.id, max_tokens: maxTokens, system: sistema, messages: mensajes };
   if (herramientas.length && !modelo.meta) {
-    cuerpo.tools = herramientas.map(h => ({ name: h.alias, description: String(h.descripcion || '').slice(0, 1000), input_schema: h.esquema || { type: 'object', properties: {} } }));
+    // `definicion`: una herramienta que ejecuta el proveedor en su servidor (internet.js); va tal cual, en copia para no tocar el original con la marca de caché
+    cuerpo.tools = herramientas.map(h => h.definicion ? { ...h.definicion } : ({ name: h.alias, description: String(h.descripcion || '').slice(0, 1000), input_schema: h.esquema || { type: 'object', properties: {} } }));
     // COS-01: caché de prompt. El orden de la API es tools → system → messages; la marca va al final de lo que NO cambia entre vueltas (la última herramienta y el sistema, que en una ejecución se arma una vez
     // y se guarda). No se marca ningún mensaje: la marca de un mensaje se movería cada vuelta y el prefijo no sería idéntico (regla de razonamiento-estable). Solo si hay herramientas = bucle de varias vueltas;
     // una llamada suelta (revisión, clasificar) no relee nada y escribir caché cuesta un 25 % más. Un sistema que ya viene en bloques (Dimitri) trae su propia marca y no se toca.

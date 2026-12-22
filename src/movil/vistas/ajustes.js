@@ -2,6 +2,7 @@
 // pantalla con sus campos y un GUARDAR FIJO abajo (sobre el teclado) que dice qué pasa: «Sin guardar», «Guardando…», «Guardado ✓» o por qué
 // no se pudo. Los campos salen de settings.FIELDS (GET /api/settings, la misma lista de escritorio): aquí no se repite ninguna definición.
 // Lo que se edita se guarda como borrador mientras se cambia de pantalla: nada se pierde, y si te vas con cambios, el aviso te lleva de vuelta.
+import { DEPTS } from '../deptos.js';
 import { esc, svg, esqueleto, vacio } from '../ui.js';
 import { conEstado, enviar } from '../../accion.js';
 import { cambios, nAtencion, ROL, avisoModelo, usd } from '../ajustes-core.mjs';
@@ -163,13 +164,12 @@ export function registrar(shell) {
         pie.hidden = true;
       }
       async function pintarAgentes() {
-        const l = await ctx.store.agentes(); const D = { emails: 'Correos', sales: 'Ventas', marketing: 'Marketing', ops: 'Operaciones', fin: 'Finanzas', delivery: 'Entregas' };
-        cuerpo.innerHTML = l.length ? Object.entries(D).map(([k, n]) => { const a = l.filter(x => x.dept === k || x.department === k); return a.length ? `<h3 class="mv-gh">${n}<span>${a.length}</span></h3><ul class="mv-lista">${a.map(x => `<li><button type="button" class="mv-lista-b" data-agente="${esc(x.id)}">${svg('persona', 'mv-lista-i')}<span><b>${esc(x.name)}${x.lead ? ' ★' : ''}</b><small>${esc(x.role || '')}</small></span>${svg('der', 'mv-der')}</button></li>`).join('')}</ul>` : ''; }).join('') : vacio('Sin agentes', 'No pude leer el plantel.');
+        const l = await ctx.store.agentes(); const D = DEPTS;
+        cuerpo.innerHTML = l.length ? Object.entries(D).map(([k, n]) => { const a = l.filter(x => x.dept === k || x.department === k); return a.length ? `<h3 class="mv-gh">${esc(n)}<span>${a.length}</span></h3><ul class="mv-lista">${a.map(x => `<li><button type="button" class="mv-lista-b" data-agente="${esc(x.id)}">${svg('persona', 'mv-lista-i')}<span><b>${esc(x.name)}${x.lead ? ' ★' : ''}</b><small>${esc(x.role || '')}</small></span>${svg('der', 'mv-der')}</button></li>`).join('')}</ul>` : ''; }).join('') : vacio('Sin agentes', 'No pude leer el plantel.');
         pie.hidden = true;
       }
       // ---- Modelos (solo en la nube, solo administradores: lo sirve /api/modelos)
       const FUNCIONES = [['agentes', 'Agentes (todos)', true], ['dimitri', 'Dimitri', false], ['redactar', 'Mejorar y redactar', false], ['resumen', 'Resumen del lunes e informes', false], ['enrutador', 'Enrutador', false], ['revision', 'Revisión del jefe', false]];
-      const DEPTS = [['emails', 'Correos'], ['sales', 'Ventas'], ['marketing', 'Marketing'], ['ops', 'Operaciones'], ['fin', 'Finanzas'], ['delivery', 'Entregas']];
       let M = null;
       const opcionesM = (sel, vacioT) => `<option value=""${!sel ? ' selected' : ''}>${esc(vacioT)}</option>` + ['anthropic', 'meta'].map(p => { const l = M.catalogo.filter(m => m.proveedor === p); return l.length ? `<optgroup label="${p === 'meta' ? 'Meta' : 'Anthropic'}">${l.map(m => `<option value="${esc(m.id)}"${sel === m.id ? ' selected' : ''}>${esc(m.nombre)}${m.personalizado ? ' (propio)' : ''}</option>`).join('')}</optgroup>` : ''; }).join('');
       const filaM = (rot, k, val, vacioT, herr) => `<div class="mv-cm"><label class="mv-lab" for="mvm-${esc(k)}">${esc(rot)}</label><select id="mvm-${esc(k)}" data-k="${esc(k)}" data-herr="${herr ? 1 : 0}">${opcionesM(val, vacioT)}</select><small class="mv-ayuda" data-av="${esc(k)}">${esc(avisoModelo(M.catalogo, val, herr))}</small></div>`;
@@ -184,7 +184,7 @@ export function registrar(shell) {
         cuerpo.innerHTML = aviso('Vale desde la <b>próxima</b> tarea: lo que ya corre termina con el modelo con que empezó. Una tarea, una rutina o la ficha de un agente pueden ir por encima.') +
           `<h3 class="mv-gh">Tus llaves</h3><ul class="mv-lista">${M.proveedores.map(p => `<li class="mv-fila-llave ${p.llavePuesta ? 'ok' : 'falta'}"><span><b>${esc(p.nombre)}</b></span><em>${p.llavePuesta ? '✓ llave puesta' : '✕ falta la llave'}</em></li>`).join('')}</ul>
           <h3 class="mv-gh">Quién usa qué</h3>${filaM('Modelo de la oficina', 'oficina', a.oficina, '— el de siempre —', true)}${FUNCIONES.map(([k, n, h]) => filaM(n, 'f:' + k, a.funciones[k], '— el de la oficina —', h)).join('')}
-          <details class="mv-acord"><summary>Por departamento</summary>${DEPTS.map(([k, n]) => filaM(n, 'd:' + k, a.departamentos[k], '— el de la función Agentes —', true)).join('')}</details>
+          <details class="mv-acord"><summary>Por departamento</summary>${Object.entries(DEPTS).map(([k, n]) => filaM(n, 'd:' + k, a.departamentos[k], '— el de la función Agentes —', true)).join('')}</details>
           <details class="mv-acord"><summary>Por agente</summary>${(M.agentes || []).map(x => filaM(`${x.nombre}`, 'a:' + x.id, a.agentes[x.id], '— el de su departamento —', true)).join('')}</details>
           <h3 class="mv-gh">Probar este modelo</h3><div class="mv-cm"><label class="mv-lab" for="mvmP">Tu pregunta (opcional)</label><textarea id="mvmP" rows="3" maxlength="600" placeholder="Si la dejas vacía, una de ejemplo"></textarea></div>
           <div class="mv-cm"><label class="mv-lab" for="mvmA">Modelo A</label><select id="mvmA">${opcionesM('claude-sonnet-5-5', '').replace('<option value="" selected></option>', '')}</select></div>

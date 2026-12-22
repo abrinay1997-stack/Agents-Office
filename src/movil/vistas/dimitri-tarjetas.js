@@ -6,7 +6,8 @@ import { esc, svg } from '../ui.js';
 import { opLabel, UNDO_MS } from '../../sub-ops.js';
 import { DEPTS } from './tareas-comun.js';
 
-export const NOMBRE_DEPT = { ...DEPTS, dueno: 'Tú (tu lista)' };
+/** Los departamentos (con el nombre de hoy: el dueño puede cambiarlos) y tú. */
+export const NOMBRE_DEPT = Object.create(null, { ...Object.fromEntries(Object.keys(DEPTS).map(k => [k, { enumerable: true, get: () => DEPTS[k] }])), dueno: { enumerable: true, value: 'Tú (tu lista)' } });
 /** A dónde va una pieza, en palabras: el departamento, o la persona del equipo a la que se le asigna (26 oct 2026). */
 export const destinoNombre = (dept, persona) => (dept === 'persona' ? persona || 'una persona' : NOMBRE_DEPT[dept] || dept);
 const whenText = ms => new Date(ms).toLocaleString('es', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });

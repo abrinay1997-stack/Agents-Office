@@ -38,7 +38,7 @@ const ids = l => l.map(t => t.id);
 
 test('el módulo está registrado, declara sus grupos y los relojes', () => {
   assert.ok(MODULOS.includes(TAREAS));
-  assert.deepEqual([...TAREAS.grupos].sort(), ['agents', 'calendar.ics', 'routines', 'tareas', 'tasks', 'team']);
+  assert.deepEqual([...TAREAS.grupos].sort(), ['agents', 'calendar.ics', 'departamentos', 'routines', 'tareas', 'tasks', 'team']);
   for (const f of ['manejar', 'cadaMinuto', 'tomarSiguiente', 'guardarEjecucion', 'altaTareaDb']) assert.equal(typeof TAREAS[f], 'function', f);
 });
 

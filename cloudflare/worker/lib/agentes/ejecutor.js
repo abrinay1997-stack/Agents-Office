@@ -32,6 +32,7 @@ import { anotar as anotarCosto, estadoDelMes } from './costos.js';
 import { draftFacts, huellaDe, registrar as registrarAprobacion } from './aprobaciones.js';
 import { registrarLeccion } from './lecciones.js';
 import { sha256 } from '../ids.js';
+import { internetEncendido, herramientasInternet, textoConInternet, leerInternet, juntarFuentes, pieDeFuentes, revisarInternet, MAX_PAUSAS } from './internet.js';
 import { resumenImagenes, expandirImagenes, BLOQUE as BLOQUE_IMAGEN } from './imagenes.js';
 
 export const TTL_CANDADO = 5 * 60_000;       // un paso que muere a medias libera su candado a los 5 minutos
@@ -242,11 +243,13 @@ async function trabajar(deps, { fila, token, datos, task, lista }) {
       modelo = modeloPorId(capaz.id, modelos, 'caída por falta de herramientas');
     } else if (modelo.meta && h.defs.length) avisoModelo = `ℹ ${modelo.id} no usa herramientas: esta tarea se redactó sin ellas.`;
     if (!modelo.caps?.vision) { h.defs = h.defs.filter(d => d.nombre !== 'mcp__estudio__ver_imagen'); h.internas.omitidas.push(OMITIDAS.ver_imagen); } // un modelo que no mira imágenes no recibe la herramienta que las muestra
-    const e = await armarEjecucion({ db, env, C, agente, tarea: task, modo, feedback: fila.feedback, tareas: lista, tieneContenido: h.defs.some(d => d.servidor === 'contenido'), tieneEstudio: h.defs.some(d => d.servidor === 'estudio'), tieneVerImagen: h.defs.some(d => d.nombre === 'mcp__estudio__ver_imagen'), tieneHabilidades: h.defs.some(d => d.servidor === 'habilidades'), ahora: reloj() });
+    // Internet: solo con el interruptor encendido, un modelo de Claude y una ejecución que NO puede enviar ni gastar (lo leído fuera y el derecho a enviar nunca van juntos)
+    const internet = internetEncendido(aj) && !modelo.meta && !writes && !gasto;
+    const e = await armarEjecucion({ internet, db, env, C, agente, tarea: task, modo, feedback: fila.feedback, tareas: lista, tieneContenido: h.defs.some(d => d.servidor === 'contenido'), tieneEstudio: h.defs.some(d => d.servidor === 'estudio'), tieneVerImagen: h.defs.some(d => d.nombre === 'mcp__estudio__ver_imagen'), tieneHabilidades: h.defs.some(d => d.servidor === 'habilidades'), ahora: reloj() });
     Object.assign(datos, {
       base: clonar(task), sistema: e.sistema + notaDeAnuncios(h.internas, task) + notaDeVision(h.internas, task), usuario: e.usuario, leidas: e.leidas, modelo: { id: modelo.id, meta: modelo.meta, pick: modelo.pick }, avisoModelo,
       herramientas: modelo.meta ? [] : h.defs, fallosConectores: h.fallos, omitidas: h.internas.omitidas, mensajes: [{ role: 'user', content: e.usuario }],
-      usd: 0, vueltas: 0, usadas: [], skills: [], texto: '', ctx: { deptsEstudio, deptsContenido, deptsAnuncios, quien, writes, gasto },
+      usd: 0, vueltas: 0, usadas: [], skills: [], texto: '', ...(internet ? { internet: { fuentes: [], pausas: 0 } } : {}), ctx: { deptsEstudio, deptsContenido, deptsAnuncios, quien, writes, gasto },
     });
     await guardarAvance(db, task.id, token, datos, reloj());
   }
@@ -257,7 +260,7 @@ async function trabajar(deps, { fila, token, datos, task, lista }) {
   const servers = [...new Set(datos.herramientas.map(d => d.servidor))];
   const guardian = crearGuardian({ db, estado: datos, ahora: reloj, ctx: { run: fila.run, tarea: task.id, agente: agente.id, dept: agente.department, writes: !!ctxEj.writes, runMode: modo, policy: pol, known: modo === 'approve' ? `${datos.textoDeAdmin ?? ''}\n${datos.aprobado ?? ''}` : null, safety: aj.safety || {}, amountLimit: apr.amountLimit, servers } });
   const usados = new Set(), porAlias = new Map();
-  const herramientasApi = datos.herramientas.map(d => { const alias = aliasDeHerramienta(d.nombre, usados); porAlias.set(alias, d); return { alias, descripcion: d.descripcion, esquema: d.esquema }; });
+  const herramientasApi = (datos.internet ? herramientasInternet() : []).concat(datos.herramientas.map(d => { const alias = aliasDeHerramienta(d.nombre, usados); porAlias.set(alias, d); return { alias, descripcion: d.descripcion, esquema: d.esquema }; }));
   const modelo = datos.modelo;
 
   // --- las vueltas ---
@@ -307,6 +310,12 @@ async function trabajar(deps, { fila, token, datos, task, lista }) {
     await verificarCandado(db, task.id, token); // A1: si la detuvieron mientras el modelo pensaba, no se sigue
     datos.vueltas++; vueltas++;
     datos.usd += await anotarCosto(db, { tarea: task.id, agente: agente.id, dept: agente.department, tipo: modo, modelo: resp.model, proveedor: modelo.meta ? 'meta' : 'anthropic', usage: resp.usage, cfgPrices: aj.costs?.prices, ms: reloj() - t1 });
+    const web = datos.internet ? leerInternet(resp.content) : null;
+    if (web?.usos.length) { // lo que buscó y abrió: a la auditoría, a las fuentes de la entrega y a la lista de lo que usó
+      await revisarInternet(guardian, web.usos);
+      for (const u of web.usos) if (!datos.usadas.includes(u.herramienta)) datos.usadas.push(u.herramienta);
+    }
+    if (web) datos.internet.fuentes = juntarFuentes(datos.internet.fuentes, web.fuentes);
     if (resp.stop_reason === 'max_tokens') { // el turno se llenó antes de terminar: lo escrito no se guarda en la conversación (una llamada a herramienta cortada no se puede contestar) y NUNCA se ejecuta
       if (limite < TOKENS_TURNO_ALTO) { datos.maxTokens = TOKENS_TURNO_ALTO; await guardarAvance(db, task.id, token, datos, reloj()); continue; } // el mismo turno, con más espacio; no gasta un reintento de la tarea (repetir con el mismo límite fallaba siempre igual)
       const parcial = textoDe(resp.content);
@@ -317,7 +326,13 @@ async function trabajar(deps, { fila, token, datos, task, lista }) {
     datos.mensajes.push({ role: 'assistant', content: resp.content });
     const usos = usosDe(resp.content);
     if (usos.length && resp.stop_reason === 'tool_use' && !modelo.meta) { datos.turno = { usos: usos.map(u => ({ id: u.id, name: u.name, input: u.input })), hechos: {} }; await guardarAvance(db, task.id, token, datos, reloj()); continue; }
-    datos.texto = textoDe(resp.content);
+    if (resp.stop_reason === 'pause_turn' && datos.internet && ++datos.internet.pausas <= MAX_PAUSAS) { // la búsqueda siguió de largo: se reenvía lo mismo, sin mensaje nuevo, y continúa donde quedó
+      const parte = textoConInternet(resp.content); if (parte?.length >= 200) datos.internet.antes = [datos.internet.antes, parte].filter(Boolean).join('\n\n');
+      await guardarAvance(db, task.id, token, datos, reloj()); continue;
+    }
+    datos.texto = (datos.internet && textoConInternet(resp.content)) || textoDe(resp.content);
+    if (datos.internet?.antes && datos.texto) datos.texto = `${datos.internet.antes}\n\n${datos.texto}`;
+    if (datos.texto && datos.internet) datos.texto += pieDeFuentes(datos.texto, datos.internet.fuentes);
     break;
   }
   return finalizar(deps, { fila, token, datos, task, C, agente, aj, apr, modo, pol });
@@ -347,8 +362,9 @@ async function finalizar(deps, { fila, token, datos, task, C, agente, aj, apr, m
       } catch (e) { datos.review = null; }
       if (datos.review && !datos.review.ok && datos.review.fixes.length) { // el agente corrige lo que el jefe marcó: otra corrida de trabajo desde su texto
         const aviso = `Revisión de ${C.nombreAgente(datos.review.by)} (tu jefe) antes de mostrarlo al dueño:\n- ${datos.review.fixes.join('\n- ')}`;
-        const e = await armarEjecucion({ db, env, C, agente, tarea: { ...task, result: texto }, modo, feedback: aviso, tareas: [], tieneContenido: datos.herramientas.some(d => d.servidor === 'contenido'), tieneEstudio: datos.herramientas.some(d => d.servidor === 'estudio'), tieneHabilidades: datos.herramientas.some(d => d.servidor === 'habilidades'), ahora: reloj() });
+        const e = await armarEjecucion({ internet: !!datos.internet, db, env, C, agente, tarea: { ...task, result: texto }, modo, feedback: aviso, tareas: [], tieneContenido: datos.herramientas.some(d => d.servidor === 'contenido'), tieneEstudio: datos.herramientas.some(d => d.servidor === 'estudio'), tieneHabilidades: datos.herramientas.some(d => d.servidor === 'habilidades'), ahora: reloj() });
         Object.assign(datos, { sistema: e.sistema, usuario: e.usuario, mensajes: [{ role: 'user', content: e.usuario }], texto: '', turno: undefined, vueltas: 0 });
+        if (datos.internet) datos.internet = { fuentes: datos.internet.fuentes, pausas: 0 };
         await guardarAvance(db, task.id, token, datos, reloj(), { soltar: true });
         return { estado: 'pausada', motivo: 'el jefe pidió correcciones' };
       }

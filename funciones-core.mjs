@@ -113,6 +113,14 @@ export const FUNCIONES = [
     gasta: true,
   },
   {
+    id: 'internet-agentes',
+    titulo: 'Internet para los agentes',
+    que: 'Los agentes buscan en internet y abren páginas para su trabajo, en sus tareas y en su chat. Hasta 6 búsquedas y 4 páginas por tarea; 3 y 2 por mensaje de chat.',
+    donde: 'config', ruta: 'agentes.buscarEnInternet',
+    lista: true, soloAMano: true, gasta: true,
+    nota: 'Usa la clave de IA de siempre: US$0.01 por búsqueda más lo que gaste la IA en leer. Cuenta en el presupuesto de IA del mes. Una tarea ya aprobada para enviar no usa internet.',
+  },
+  {
     id: 'dominios-conector',
     titulo: 'Dominios permitidos por conector',
     que: 'Dejar que un conector consulte páginas de una lista corta de dominios tuyos.',

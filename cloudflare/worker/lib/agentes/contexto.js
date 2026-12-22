@@ -3,6 +3,7 @@
 //  · las notas del Cerebro (tabla `notas`) buscadas con el MISMO código que la local (knowledge.mjs: BM25 por pasajes; memory.mjs: vecindario, presupuesto y sinapsis que aprenden);
 //  · lo que otros departamentos hicieron con el mismo cliente (knowledge.sameClient).
 // El texto de las instrucciones es el de agente-core.mjs (compartido con serve.mjs): las mismas palabras en los dos sitios.
+import { textoInternet } from './internet.js';
 import * as knowledge from '../../../../knowledge.mjs';
 import * as memory from '../../../../memory.mjs';
 import { agentBrief, instruccionesBase, cifrasLine, TAREAS_TEXT, CONTENIDO_TEXT, modeLineFor, pasosLine, reanudaLine } from '../../../../agente-core.mjs';
@@ -71,7 +72,7 @@ const textoDeHerramientas = (a, { tieneContenido }) => TAREAS_TEXT + (tieneConte
  * El sistema y el pedido de UNA ejecución. → { sistema, usuario, leidas: [nombres de notas] }
  * `C`: leerContexto(db). `feedback`: lo que el dueño pidió cambiar (revise). `tareas`: la lista (para «mismo cliente»).
  */
-export async function armarEjecucion({ db, env = null, C, agente: a, tarea: task, modo, feedback, tareas = [], tieneContenido = false, tieneEstudio = false, tieneVerImagen = false, tieneHabilidades = false, proyectoDe = () => null, ahora = Date.now() }) {
+export async function armarEjecucion({ db, env = null, C, agente: a, tarea: task, modo, feedback, tareas = [], tieneContenido = false, tieneEstudio = false, tieneVerImagen = false, tieneHabilidades = false, internet = false, proyectoDe = () => null, ahora = Date.now() }) {
   const [skills, rules, cifras, ejemplos, mem, { index, stale }] = await Promise.all([skillsDe(db, a), leccionesDe(db, a.id).then(l => l.rules || []), cifrasDe(db), ejemplosDe(db, a.id), leerMemoria(db), indiceDeNotas(db)]);
   const leidas = notasRelevantes(index, a.department, task.title + ' ' + task.text, mem, 4, await semanticaPara({ db, env, texto: task.title + ' ' + task.text })); // con el significado encendido en Ajustes del Cerebro; si no, solo palabras
   const deptName = C.depts[a.department]?.name || a.department;
@@ -80,7 +81,7 @@ export async function armarEjecucion({ db, env = null, C, agente: a, tarea: task
   if (tieneHabilidades && env) { const lib = await cargarBibliotecaNube({ env, db, agentes: C.agents }); const t = await textoParaAgente(lib, a, task.title + ' ' + task.text); if (t) { bibliotecaTexto = '\n' + t; marketingTexto = contextoMarketingTexto(index.get('contexto-marketing')); } }
   const sistema = `You are ${a.name}, ${a.role || 'an agent'}, in the ${deptName} department of ${C.nombre}. ${a.does}\n${agentBrief(a, { skills, rules })}` + instruccionesBase(260) +
     textoDeHerramientas(a, { tieneContenido }) + (tieneEstudio ? `\n- ESTUDIO (mcp__estudio__*): generar_imagen crea imágenes REALES; buscar_en_galeria, estado_trabajo y estado_estudio las consultan.${tieneVerImagen ? ' ver_imagen te deja MIRAR una imagen de la galería (la foto de un producto, lo que el dueño pegó en la tarea): úsala antes de escribir sobre ella.' : ''} Pon en tu entregable, tal cual, las líneas que devuelve la herramienta. El gasto en motores de pago solo corre en la ejecución que sigue al OK del dueño; antes, deja el prompt listo.` : '') +
-    bibliotecaTexto + cifrasLine(cifras) + ejemplos + marketingTexto +
+    (internet ? textoInternet() : '') + bibliotecaTexto + cifrasLine(cifras) + ejemplos + marketingTexto +
     `\n\nCOMPANY NOTES\n${businessContext(index)}\n\nNOTES YOU READ FOR THIS TASK\n${contextText(index, leidas, stale)}` +
     knowledge.sameClientText(knowledge.sameClient(tareas, task), id => C.nombreAgente(id), d => C.depts[d]?.name || d);
   const hoy = new Date(ahora).toLocaleString('es-PA', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });

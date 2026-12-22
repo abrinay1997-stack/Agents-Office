@@ -4,7 +4,8 @@
   'use strict';
   const N = window.AO_NUBE; if (!N) return;
   const { api, esc } = N;
-  const DEPTS = [['emails', 'Emails'], ['sales', 'Ventas'], ['marketing', 'Marketing'], ['ops', 'Operaciones'], ['fin', 'Contabilidad'], ['delivery', 'Entregas']];
+  const deFabrica = [['emails', 'Emails'], ['sales', 'Ventas'], ['marketing', 'Marketing'], ['ops', 'Operaciones'], ['fin', 'Contabilidad'], ['delivery', 'Entregas']];
+  const DEPTS = deFabrica.map(([k, n]) => [k, (window.AO_DEPTOS || {})[k] || n]); // el nombre que el dueño le puso, si lo cambió
   let LISTA = [], PLANT = [], CIFRADO = false, ERRORES = {}, FORM = null;
   const admin = () => N.yo()?.rol === 'admin';
   const slug = (t) => { let s = String(t).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 36); if (!/^[a-z]/.test(s)) s = 'c-' + s; return s.length >= 2 ? s : 'conector'; };

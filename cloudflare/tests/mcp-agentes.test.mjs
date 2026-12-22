@@ -52,7 +52,7 @@ test('EL REGISTRO: las cuatro herramientas de agentes y Dimitri cumplen el contr
   assert.ok(RUTAS.every((r) => /^(GET|PATCH|POST) \/api\//.test(r)) && D.RUTAS.every((r) => /^(GET|POST) \/api\//.test(r)));
   // una acción nueva sin decidir rompe este test: las listas de abajo son TODAS las que hay
   assert.deepEqual([...ACCIONES_LEE].sort(), ['actividad', 'aprobaciones', 'calidad', 'cola', 'costos', 'ejecuciones', 'equipo', 'listar', 'ver', 'versiones_brief']);
-  assert.deepEqual([...ACCIONES_CAMBIA].sort(), ['brief', 'esfuerzo', 'modelo', 'volver_brief']);
+  assert.deepEqual([...ACCIONES_CAMBIA].sort(), ['brief', 'departamento', 'esfuerzo', 'ficha', 'modelo', 'volver_brief']);
   assert.deepEqual([...D.ACCIONES_LEE].sort(), ['actual', 'leer', 'listar']); assert.deepEqual([...D.ACCIONES_CAMBIA].sort(), ['nueva', 'renombrar']);
 });
 
@@ -135,6 +135,30 @@ test('MODELO Y ESFUERZO: se cambian, se pueden dejar vacíos y no admiten valore
   assert.match(texto(await llamar(t.lectura, 'agentes', { accion: 'ver', id: AGENTE })), /Modelo: el de la oficina/);
   assert.equal((await llamar(t.oficina, 'agentes_cambiar', { accion: 'modelo', id: AGENTE })).j.result.isError, true, 'falta el valor');
   assert.ok(m.db.prepare("select detalle from auditoria where tipo = 'mcp'").all().some((x) => JSON.parse(x.detalle).evento === 'agente-modelo'));
+});
+
+test('LA FICHA: el nombre, el puesto y «hace» se enseñan antes y se cambian con el sí; ni repetidos ni órdenes escondidas', { skip: SALTAR }, async () => {
+  const { m, t, llamar } = await conectados();
+  const cambiar = (a) => llamar(t.oficina, 'agentes_cambiar', { accion: 'ficha', id: AGENTE, ...a });
+  const ver = async () => texto(await llamar(t.lectura, 'agentes', { accion: 'ver', id: AGENTE }));
+  const previa = await cambiar({ nombre: 'Leyes' }); assert.match(texto(previa), /SIN CAMBIAR/); assert.match(texto(previa), /«LEYES»/); assert.ok(!(await ver()).includes('LEYES'), 'sin el sí no cambió');
+  const ok = await cambiar({ nombre: 'Leyes', puesto: 'Leyes de Panamá', hace: 'Busca las leyes que nos tocan.', confirmado: true }); assert.equal(ok.j.result.isError, false, texto(ok));
+  const ficha = await ver(); assert.match(ficha, /LEYES/); assert.match(ficha, /Leyes de Panamá/);
+  assert.equal((await llamar(t.oficina, 'agentes_cambiar', { accion: 'ficha', id: 'elead', nombre: 'léyes', confirmado: true })).j.result.isError, true, 'dos con el mismo nombre no');
+  for (const a of [{}, { nombre: '  ' }, { hace: ORDEN }, { nombre: 'x'.repeat(33) }]) assert.equal((await cambiar({ ...a, confirmado: true })).j.result.isError, true, JSON.stringify(a).slice(0, 40));
+  assert.equal((await llamar(t.oficina, 'agentes_cambiar', { accion: 'ficha', id: 'no-existe', nombre: 'X', confirmado: true })).j.result.isError, true);
+  const aud = m.db.prepare("select detalle from auditoria where tipo = 'mcp'").all().map((x) => JSON.parse(x.detalle)); assert.ok(aud.some((d) => d.evento === 'agente-ficha' && d.agente === AGENTE));
+});
+
+test('EL DEPARTAMENTO: cambia el nombre que se ve, no su clave ni sus agentes; vacío vuelve al de fábrica', { skip: SALTAR }, async () => {
+  const { m, t, llamar } = await conectados();
+  const cambiar = (id, nombre, confirmado = true) => llamar(t.oficina, 'agentes_cambiar', { accion: 'departamento', id, nombre, ...(confirmado ? { confirmado } : {}) });
+  assert.match(texto(await cambiar('emails', 'Dirección', false)), /SIN CAMBIAR/); assert.equal((await leerDoc(m.d1, 'departamentos')).valor?.nombres?.emails, undefined);
+  const ok = await cambiar('emails', 'Dirección'); assert.equal(ok.j.result.isError, false, texto(ok));
+  const lista = texto(await llamar(t.lectura, 'agentes', { accion: 'listar' })); assert.match(lista, /^Agentes: 35/); assert.match(lista, /emails = Dirección/);
+  assert.match(texto(await llamar(t.lectura, 'agentes', { accion: 'listar', departamento: 'emails' })), /^Agentes: \d/, 'la clave sigue igual');
+  for (const [id, n] of [['ops', 'direccion'], ['brain', 'X'], ['no-existe', 'X'], ['ops', 'x'.repeat(21)], ['ops', ORDEN.slice(0, 30)]]) assert.equal((await cambiar(id, n)).j.result.isError, true, `${id}: ${n}`);
+  assert.equal((await cambiar('emails', '')).j.result.isError, false); assert.ok(!/emails = /.test(texto(await llamar(t.lectura, 'agentes', { accion: 'listar' }))));
 });
 
 test('IDEMPOTENCIA: la misma clave no repite el cambio; una vista previa o un error no gastan la clave', { skip: SALTAR }, async () => {

@@ -13,7 +13,8 @@
     ['revision', 'Revisión del jefe', 'El jefe revisa lo delicado antes de que te llegue.', false],
     ['cerebro', 'Conectar notas del Cerebro', 'El botón «Actualizar conexiones»: propone con qué notas enlazar una nota nueva.', false],
   ];
-  const DEPTS = [['emails', 'Emails'], ['sales', 'Ventas'], ['marketing', 'Marketing'], ['ops', 'Operaciones'], ['fin', 'Contabilidad'], ['delivery', 'Entregas']];
+  const deFabrica = [['emails', 'Emails'], ['sales', 'Ventas'], ['marketing', 'Marketing'], ['ops', 'Operaciones'], ['fin', 'Contabilidad'], ['delivery', 'Entregas']];
+  const DEPTS = deFabrica.map(([k, n]) => [k, (window.AO_DEPTOS || {})[k] || n]); // el nombre que el dueño le puso, si lo cambió
   const ROSTER = { sonnet: 'Sonnet', opus: 'Opus', fable: 'Fable' };
   let D = null, B = null, pruebas = {};
   const usd = (x) => (x == null ? '—' : x < 0.01 ? 'US$' + x.toFixed(4).replace('.', ',') : 'US$' + x.toFixed(2).replace('.', ','));
