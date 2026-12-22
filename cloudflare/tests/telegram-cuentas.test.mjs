@@ -46,9 +46,8 @@ test('flag apagado: la app no da códigos, el bot sigue en silencio total y /vin
   await tg(o, msg(ED_TG, '/vincular ABCDEFGHJK')); assert.equal(o.m.registro.telegram.length, 0, 'ni una respuesta');
 });
 
-test('vincular: código → /vincular → confirmar en la app; un código de un solo uso; un administrador no se vincula por aquí', { skip: SALTAR }, async () => {
+test('vincular: código → /vincular → confirmar en la app; un código de un solo uso', { skip: SALTAR }, async () => {
   const o = await mundo();
-  assert.equal((await o.admin('POST', '/api/vinculo-telegram/codigo', {})).status, 403);
   const { c, r } = await o.vincular('editor', ED_TG);
   assert.equal(r.status, 200); assert.match(dicho(o, ED_TG)[0], /confirma la vinculación en la app/); assert.match(dicho(o, ED_TG).at(-1), /Listo/);
   assert.equal((await o.editor('GET', '/api/vinculo-telegram')).j.estado, 'activa');
@@ -171,4 +170,24 @@ test('un aviso de una persona de Ajustes → Equipo no llega a una cuenta de otr
   await emitirAviso(o.d1, { kind: 'persona', text: 'Te asignaron «Factura privada»', persona: nombreLe });
   const t2 = await armar({ env: o.env, db: o.d1, modulos: MODULOS_BOT }); t2.st.avisosHasta = Date.now() - 5000; await salientes(t2);
   const dicho2 = dicho(o, LE_TG).join('|'); assert.match(dicho2, /Tienes un aviso nuevo/); assert.ok(!dicho2.includes('Factura privada'), 'la cuenta no recibe el texto del aviso');
+});
+
+test('un administrador conecta el suyo igual: al confirmar entra en telegram.admins (no como cuenta vinculada), y se puede quitar', { skip: SALTAR }, async () => {
+  const o = await mundo(), NUEVO = '700100900';
+  const email = filas(o.d1, "select email from users where rol = 'admin'")[0].email;
+  const admins = () => JSON.parse(filas(o.d1, "select json from docs where clave = 'ajustes'")[0]?.json || '{}').telegram?.admins || {};
+  assert.equal((await o.admin('GET', '/api/vinculo-telegram')).j.estado, 'ninguna');
+  // sin confirmar en la app, el código canjeado no da ningún poder
+  const c = (await o.admin('POST', '/api/vinculo-telegram/codigo', {})).j.codigo;
+  await tg(o, msg(NUEVO, '/vincular ' + c));
+  assert.equal((await o.admin('GET', '/api/vinculo-telegram')).j.estado, 'pendiente'); assert.deepEqual(admins(), {});
+  await o.admin('POST', '/api/vinculo-telegram/confirmar', { aceptar: false }); assert.deepEqual(admins(), {}, 'rechazar no registra a nadie');
+  const { r } = await o.vincular('admin', NUEVO); assert.equal(r.status, 200, JSON.stringify(r.j));
+  assert.deepEqual(admins(), { [NUEVO]: email });
+  assert.equal(filas(o.d1, 'select count(*) n from cuenta_telegram where telegram_id is not null')[0].n, 0, 'no queda como cuenta vinculada');
+  assert.equal((await o.admin('GET', '/api/vinculo-telegram')).j.estado, 'admin');
+  assert.equal((await o.admin('POST', '/api/vinculo-telegram/codigo', {})).status, 409);
+  const antes = dicho(o, NUEVO).length; await tg(o, msg(NUEVO, '/pendientes')); assert.ok(dicho(o, NUEVO).length > antes, 'el bot ya lo atiende como dueño');
+  await o.admin('POST', '/api/vinculo-telegram/desvincular', {}); assert.deepEqual(admins(), {});
+  assert.equal((await o.admin('GET', '/api/vinculo-telegram')).j.estado, 'ninguna');
 });
