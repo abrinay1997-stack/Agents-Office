@@ -28,12 +28,13 @@ export const DEPTS = {
 
 // 35 agents (V3.4, 7 Sep 2026: every department has a lead). grid = [col,row] desk slot on the department plinth.
 export const AGENTS = [
-  // EMAILS (5) — replaced Customer Support, 5 Sep 2026
+  // EMAILS (6) — replaced Customer Support, 5 Sep 2026; comply moved in from Operations, 22 Dec 2026 (it serves every project)
   { id: 'elead', name: 'LÍDER DE CORREOS',    dept: 'emails',    lead: true,  grid: [0.5, 0], hair: '#2b2b2b', skin: '#E8B98E' },
   { id: 'cmail', name: 'CORREOS DE CLIENTES', dept: 'emails',    grid: [0, 1], hair: '#3b2b1d', skin: '#F0C9A0' },
   { id: 'imail', name: 'CORREOS INTERNOS',    dept: 'emails',    grid: [1, 1], hair: '#111111', skin: '#C68B59' },
   { id: 'vmail', name: 'CORREOS DE PROVEEDORES', dept: 'emails', grid: [0, 2], hair: '#7a3b12', skin: '#F5D5B0' },
   { id: 'kmail', name: 'CORREOS DE CONTRATISTAS', dept: 'emails', grid: [1, 2], hair: '#4a2a10', skin: '#D89F70' },
+  { id: 'comply', name: 'REVISOR DE CUMPLIMIENTO', dept: 'emails', grid: [0.5, 3], hair: '#5a3a1a', skin: '#C68B59' },
   // SALES (6) — Sales Lead at the head; Proposals moved in from Operations, Outreach retired
   { id: 'lexi',  name: 'LÍDER DE VENTAS',     dept: 'sales',     lead: true,  grid: [0.5, 0], hair: '#5a2d0c', skin: '#F0C9A0' },
   { id: 'enzo',  name: 'ENRIQUECEDOR DE PROSPECTOS', dept: 'sales', grid: [0, 1], hair: '#1c1c2e', skin: '#E0A878' },
@@ -49,13 +50,12 @@ export const AGENTS = [
   { id: 'ada',   name: 'ANUNCIOS DE META',    dept: 'marketing', grid: [1, 2], hair: '#3d2814', skin: '#C68B59' },
   { id: 'iggy',  name: 'INSTAGRAM ORGÁNICO',  dept: 'marketing', grid: [0, 3], hair: '#552200', skin: '#E8B98E' },
   { id: 'vid',   name: 'EDITOR DE VIDEO',     dept: 'marketing', grid: [1, 3], hair: '#1b1b24', skin: '#D9A97E' },
-  // OPERATIONS (6) — Operations Lead at the head since 7 Sep 2026; Internal Dashboards joins; Proposals moved to Sales
+  // OPERATIONS (5) — Operations Lead at the head since 7 Sep 2026; Internal Dashboards joins; Proposals moved to Sales
   { id: 'olead', name: 'LÍDER DE OPERACIONES', dept: 'ops',      lead: true,  grid: [0.5, 0], hair: '#111111', skin: '#F0C9A0' },
   { id: 'scout', name: 'INTELIGENCIA',        dept: 'ops',       grid: [0, 1], hair: '#101820', skin: '#B07850' },
   { id: 'legal', name: 'REVISIÓN LEGAL',      dept: 'ops',       grid: [1, 1], hair: '#20242e', skin: '#F0C9A0' },
-  { id: 'comply', name: 'REVISOR DE CUMPLIMIENTO', dept: 'ops',  grid: [0, 2], hair: '#5a3a1a', skin: '#C68B59' },
-  { id: 'report', name: 'INFORMES INTERNOS',  dept: 'ops',       grid: [1, 2], hair: '#2e2118', skin: '#E8B98E' },
-  { id: 'dash',  name: 'TABLEROS INTERNOS',   dept: 'ops',       grid: [0.5, 3], hair: '#0d0d0d', skin: '#9C6B43' },
+  { id: 'report', name: 'INFORMES INTERNOS',  dept: 'ops',       grid: [0, 2], hair: '#2e2118', skin: '#E8B98E' },
+  { id: 'dash',  name: 'TABLEROS INTERNOS',   dept: 'ops',       grid: [1, 2], hair: '#0d0d0d', skin: '#9C6B43' },
   // FINANCE (4) — the accounting team; Accounting Lead at the head
   { id: 'alead', name: 'LÍDER DE CONTABILIDAD', dept: 'fin',     lead: true,  grid: [0.5, 0], hair: '#1f1f1f', skin: '#E0A878' },
   { id: 'invo',  name: 'FACTURACIÓN',         dept: 'fin',       grid: [0, 1], hair: '#4a2a10', skin: '#F5D5B0' },
@@ -74,12 +74,12 @@ export const AGENTS = [
 // Plinth placement in world XZ. Brain central; departments well separated (AJ: not too close at zoom-out).
 export const LAYOUT = {
   brain:     { pos: [0, 0],     w: 16, d: 16 },
-  emails:    { pos: [-30, -23], w: 20, d: 26 },
+  emails:    { pos: [-30, -23], w: 20, d: 30 },
   delivery:  { pos: [0, -48],   w: 20, d: 30 },   // 6th pod mirrors ops on the top axis
   sales:     { pos: [30, -23],  w: 20, d: 30 },
   marketing: { pos: [-30, 23],  w: 20, d: 30 },
   fin:       { pos: [30, 23],   w: 20, d: 26 },
-  ops:       { pos: [0, 48],    w: 20, d: 30 },   // the 5th pod fills the empty bottom-left gap
+  ops:       { pos: [0, 48],    w: 20, d: 26 },   // the 5th pod fills the empty bottom-left gap
 };
 
 // Department billboard metrics (v1 rule #5: live metrics float above each dept,

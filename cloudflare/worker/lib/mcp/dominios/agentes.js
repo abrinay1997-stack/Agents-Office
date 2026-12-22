@@ -179,7 +179,7 @@ async function prepararFicha(office, a) {
 async function prepararDepartamento(office, a) {
   if (!DEPARTAMENTOS.includes(a.id)) return errorEsperado(`para «departamento», \`id\` es una de estas claves: ${DEPARTAMENTOS.join(', ')}.`);
   if (a.nombre === undefined) return errorEsperado('falta `nombre` (vacío = el de fábrica).');
-  const nombre = corta(a.nombre, 200), iny = injectionIn(nombre);
+  const nombre = corta(a.nombre, 200).toUpperCase(), iny = injectionIn(nombre);
   if (iny) return errorEsperado('ese nombre trae algo que parece una orden escondida: no se guarda.');
   const antes = (await office('/api/agents')).departamentos?.[a.id] || 'el de fábrica';
   const que = `Departamento ${a.id}: «${antes}» pasa a «${nombre || 'el de fábrica'}»`;

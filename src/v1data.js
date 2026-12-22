@@ -336,7 +336,7 @@ export const V1 = [
   fallback:[`Leo acuerdos y les doy una segunda mirada antes de que salgan. Pregúntame por los marcados, cómo reviso, o qué hay en la librería de cláusulas.`,`Prueba con "¿qué está marcado?", "¿cómo revisas?" o "¿qué hay en la librería?"`],
   chips:['¿Qué está marcado?','¿Cómo revisas?','¿Eres abogado?'] },
 
-{ id:'comply', name:'COMPLIANCE CHECKER', dept:'ops', desk:[18,15], sit:[18,16], hair:'#5a3a1a', shirt:'#c4b5fd',
+{ id:'comply', name:'COMPLIANCE CHECKER', dept:'emails', desk:[18,15], sit:[18,16], hair:'#5a3a1a', shirt:'#c4b5fd',
   role:'Agente de vigilancia regulatoria',
   tagline:'Vigila sitios de gobierno y reguladores a diario y reporta qué cambió.',
   tasks:['Comparando {count} páginas de gobierno contra el snapshot de ayer','Leyendo la nueva guía de la Privacy Act','Chequeando páginas de licencias estado por estado en AU','Resumiendo una actualización del regulador para el Brain','Persiguiendo una consulta que cierra la próxima semana','Re-chequeando la página de IRD NZ tras un cambio de layout'],
@@ -639,7 +639,7 @@ export const V1 = [
 
 { id:'olead', name:'OPERATIONS LEAD', dept:'ops', desk:[15,6], sit:[15,7], hair:'#111111', shirt:'#a78bfa', lead:true,
   role:'Agente líder de operaciones',
-  tagline:'Dirige operaciones — cinco agentes le reportan — mantiene contratos, compliance, intel y reportes en movimiento, y solo escala a AJ lo que necesita a AJ.',
+  tagline:'Dirige operaciones — cuatro agentes le reportan — mantiene contratos, intel y reportes en movimiento, y solo escala a AJ lo que necesita a AJ.',
   tasks:['Revisando los contratos de la semana y los flags de compliance','Priorizando los hallazgos de Intel para el equipo','Insistiendo en las {count} renovaciones de vendors abiertas','Escribiendo el resumen semanal de operaciones','Preparando las secciones del board pack'],
   ev:[
     {i:'🧭', t:()=>`Ops review: ${ri(2,5)} agreements reviewed, ${ri(0,2)} compliance flags, ${ri(1,3)} intel memos — ${rnd(['nothing for AJ','one clause escalated','one renewal held for a better rate'])}`, p:3},

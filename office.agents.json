@@ -254,7 +254,7 @@
     },
     {
       "id": "comply",
-      "department": "ops",
+      "department": "emails",
       "lead": false,
       "name": "COMPLIANCE CHECKER",
       "role": "Regulatory Watch Agent",
