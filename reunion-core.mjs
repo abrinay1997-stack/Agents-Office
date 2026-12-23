@@ -98,9 +98,10 @@ export function leerReunion(salida, { agentes, agents, depts, personas = [], now
     return p ? { dept: 'persona', persona: p } : { dept: 'dueno' };
   };
   const textos = (Array.isArray(j.textos) ? j.textos : []).filter((t) => typeof t?.texto === 'string' && t.texto.trim()).slice(0, MAX_TEXTOS)
-    .map((t) => ({ titulo: corto(t.titulo, 90) || 'Texto', texto: t.texto.trim().slice(0, 4000) }));
+    .map((t) => ({ titulo: corto(t.titulo, 90) || 'Texto', texto: t.texto.trim() }));
   if (!acuerdo && !voces.length && !textos.length) return null;
-  const tareas = Array.isArray(j.tareas) ? j.tareas : [], enteras = cortada && !('pregunta' in j) ? tareas.slice(0, -1) : tareas;
+  // el corte cae siempre en lo último que llegó, venga en el orden que venga
+  const tareas = Array.isArray(j.tareas) ? j.tareas : [], enteras = cortada && Object.keys(j).at(-1) === 'tareas' ? tareas.slice(0, -1) : tareas;
   const pedidas = enteras.filter((t) => corto(t?.que || t?.titulo, 10)).slice(0, MAX_ACUERDOS)
     .map((t) => ({ ...destino(t.quien), title: corto(t.titulo || t.que, 90), instruction: String(t.que || t.titulo).trim(), limite: t.limite }));
   const pregunta = corto(j.pregunta, 300);

@@ -60,6 +60,11 @@ test('una respuesta cortada enseña lo que sí llegó, y una tarea a medias no s
   const t = rn.textoReunion(soloVoces, mesa, 'cerca de US$0.04'); assert.match(t, /Cabe poco/); assert.doesNotMatch(t, /Acuerdo|[{}]/); assert.match(t, /se cortó antes de terminar/); assert.match(t, /dime «reúnelos» y la repito con tu misma pregunta \(vuelve a costar, cerca de US\$0\.04\)/);
   const enTexto = hasta('Te escribo'); assert.equal(enTexto.acuerdo, 'Esperar a enero.'); assert.match(rn.textoReunion(enTexto, mesa), /\*\*Mensaje\*\*\n\nHola\.\nTe escribo/);
   assert.deepEqual(hasta('Calcula').tasks.map((x) => x.title), ['Plan']);
+  // aunque el modelo ponga «pregunta» antes que las tareas
+  const alReves = '{"acuerdo":"Esperar.","pregunta":"","tareas":[{"quien":"a2","titulo":"Plan","que":"Escribe el plan"},{"quien":"a1","titulo":"Tope","que":"Calcula cuán';
+  assert.deepEqual(leer(alReves).tasks.map((x) => x.title), ['Plan']);
+  // un texto largo que llegó completo se enseña completo
+  const largo = `${'Hola. '.repeat(1500)}FIN`; assert.equal(leer(JSON.stringify({ acuerdo: 'Va.', textos: [{ titulo: 'Guion', texto: largo }] })).textos[0].texto, largo);
   assert.equal(leer(entera).cortada, false); assert.equal(leer(entera).tasks.length, 2); assert.doesNotMatch(rn.textoReunion(leer(entera), mesa), /se cortó/);
   // nunca lanza ni enseña un JSON, se corte donde se corte
   for (let i = 0; i < entera.length; i++) { const r = leer(entera.slice(0, i)); if (r) { assert.equal(r.cortada, true, String(i)); assert.doesNotMatch(rn.textoReunion(r, mesa), /[{}]|"voces"/, String(i)); } }
