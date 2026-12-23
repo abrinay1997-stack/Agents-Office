@@ -6,6 +6,7 @@
 // tarjeta lo manda a la vista de escritorio, donde están los dos clics y los topes. Todo lo que dice Dimitri se pinta con md.js.
 import { mdToHtml } from '../../md.js';
 import { alertasIa, avisosParaHilo, popoverHTML } from '../../dimitri-ia.js';
+import { derivarHTML, toqueDerivar } from '../../sub-recepcion.js';
 import { pastChoices } from '../../sub-ops.js';
 import { esc, svg, vacio, hace } from '../ui.js';
 import { hacer, hacerYa, interruptor, alternar } from './tareas-comun.js';
@@ -53,7 +54,7 @@ export function registrar(shell) {
         if (mio) return `<div class="mv-msg mio"><div class="mv-burbuja">${m.por && m.por !== globalThis.AO_NUBE?.yo?.()?.nombre ? `<small class="mv-uctx">${esc(m.por)} escribió:</small>` : ''}${m.context?.label ? `<small class="mv-uctx">Viendo: ${esc(m.context.label)}</small>` : ''}${adjuntosBurbuja(m)}${m.text ? `<p>${esc(m.text)}</p>` : ''}</div>${m.at ? `<time>${hace(m.at)}</time>` : ''}</div>`;
         const modo = m.stopped ? 'Detenido por ti' : MODO[m.mode] || '';
         const cuerpo = `${m.shield ? `<p class="mv-escudo" role="note"><b>Ojo:</b> ${esc(typeof m.shield === 'string' ? m.shield : 'lo que leí traía órdenes escondidas')}. Las traté como datos, no como órdenes, y este plan no trae acciones.</p>` : ''}${pasosGuardados(m)}<div class="md">${mdToHtml(m.stopped ? String(m.text || '').replace(/\s*_Detenido por ti\._\s*$/, '') : m.text || '')}</div>`;
-        const pie = m.quick ? `<p class="mv-meta">Calculado al instante con los datos de la oficina, sin el modelo.</p>${ultimo && !ocupado ? `<button type="button" class="mv-btn" data-analizar>Analizar con ${esc(nombre)}</button>` : ''}` : m.retry && ultimo && !ocupado ? `<button type="button" class="mv-btn" data-mas-corto="${esc(m.id)}">Respóndeme más corto</button>` : '';
+        const pie = m.quick ? `<p class="mv-meta">Calculado al instante con los datos de la oficina, sin el modelo.</p>${ultimo && !ocupado ? `<button type="button" class="mv-btn" data-analizar>Analizar con ${esc(nombre)}</button>` : ''}` : m.retry && ultimo && !ocupado ? `<button type="button" class="mv-btn" data-mas-corto="${esc(m.id)}">Respóndeme más corto</button>` : derivarHTML(m, { esc, nombre, clase: 'mv-btn', activo: ultimo && !ocupado });
         return `<div class="mv-msg suyo" data-id="${esc(m.id)}"><div class="mv-burbuja">${modo ? `<small class="mv-modo ${esc(m.mode || '')}">${esc(modo)}</small>` : ''}${cuerpo}${pie}</div>${planHTML(m, edits.get(m.id), { tareaDe: porId, ocupado: opsOcupadas.has(m.id) })}${opsHTML(m, opEdits.get(m.id), { ocupado: opsOcupadas.has(m.id) })}${estudioHTML(m)}${preguntasHTML(m, picks.get(m.id), { ocupado })}${m.at ? `<time>${hace(m.at)}</time>` : ''}</div>`;
       }
       function sugerencias() {
@@ -99,7 +100,7 @@ export function registrar(shell) {
         if (md && vivo) { const abajoYa = sc.scrollHeight - sc.scrollTop - sc.clientHeight < 80; md.innerHTML = mdToHtml(vivo); const e = hilo.querySelector('.mv-escribiendo span:last-of-type'); if (e && !deteniendo) e.textContent = `${nombre} está escribiendo…`; if (abajoYa) abajo(); }
         else { const f = document.activeElement?.hasAttribute?.('data-detener'); pintar(); if (f) hilo.querySelector('[data-detener]')?.focus(); }
       }
-      async function enviar(texto, { via = 'chat', answers = null, sinEco = false } = {}) {
+      async function enviar(texto, { via = 'chat', answers = null, sinEco = false, extra = {} } = {}) {
         texto = String(texto).trim(); if ((!texto && !(via === 'chat' && X.hay())) || ocupado) return;
         if (via === 'chat' && X.subiendo()) await X.esperar(); // una foto que aún sube: se espera, no se manda sin ella
         const guardadas = X.lista(), salida = via === 'chat' ? X.tomar(texto) : null; if (via === 'chat' && !salida && !texto) return;
@@ -109,12 +110,12 @@ export function registrar(shell) {
         mensajes.push({ id: 'tmp', who: 'user', text: texto, attach: salida ? salida.attach : undefined, at: Date.now(), ...(v ? { context: { label: v.label } } : {}) }); pintar(); const desde = Date.now() - 5000;
         try {
           if (via === 'estado') { const j = await ctx.api('/api/sub/estado', { method: 'POST', body: { text: texto } }); mensajes = mensajes.filter(m => m.id !== 'tmp').concat(j.messages || []); }
-          else { const j = await pedirChat({ text: texto, ...(salida && salida.attach.length ? { attach: salida.attach } : {}), ...(salida && salida.vision ? { vision: salida.vision } : {}), ...(contexto ? { context: contexto } : {}), ...(answers ? { answers } : {}) }); mensajes = mensajes.filter(m => m.id !== 'tmp').concat(j.messages || []); if (j.answered) { const q = mensajes.find(x => x.id === j.answered.msg); if (q?.plan) q.plan.answers = j.answered.answers; } }
+          else { const j = await pedirChat({ text: texto, ...(salida && salida.attach.length ? { attach: salida.attach } : {}), ...(salida && salida.vision ? { vision: salida.vision } : {}), ...(contexto ? { context: contexto } : {}), ...(answers ? { answers } : {}), ...extra }); mensajes = mensajes.filter(m => m.id !== 'tmp').concat(j.messages || []); if (j.answered) { const q = mensajes.find(x => x.id === j.answered.msg); if (q?.plan) q.plan.answers = j.answered.answers; } }
         } catch (e) {
           mensajes = mensajes.filter(m => m.id !== 'tmp');
           const mio = { id: 'tmp-fallo', who: 'user', text: texto, at: Date.now(), ...(v ? { context: { label: v.label } } : {}) };
           try { const j = await ctx.api('/api/sub'); const l = j.messages || []; if (l.some(m => m.who === 'sub' && m.at >= desde)) { mensajes = l; throw null; } } catch (x) { if (x === null) { ocupado = false; pintar(); ctx.store.refrescar(); return; } }
-          iaFallo = { at: Date.now(), motivo: e.message }; ponerIa(false); mensajes.push(mio); fallo = { texto, motivo: e.message, answers, via, adj: salida ? guardadas : null }; if (salida) X.devolver(guardadas); // su mensaje se queda a la vista, con el motivo y «Reintentar» debajo
+          iaFallo = { at: Date.now(), motivo: e.message }; ponerIa(false); mensajes.push(mio); fallo = { texto, motivo: e.message, answers, via, extra, adj: salida ? guardadas : null }; if (salida) X.devolver(guardadas); // su mensaje se queda a la vista, con el motivo y «Reintentar» debajo
         }
         ocupado = false; vivo = ''; corrida = ''; pintar(); ctx.store.refrescar();
       }
@@ -175,7 +176,8 @@ export function registrar(shell) {
         const b = e.target.closest('button'); if (!b) return;
         if (b.dataset.sug) { if (b.hasAttribute('data-llena')) { caja.value = b.dataset.sug.replace(/ …$/, ' '); ajustaAlto(); env.disabled = false; caja.focus(); return; } return enviar(b.dataset.sug, { via: b.dataset.k === 'estado' ? 'estado' : 'chat' }); }
         if (b.hasAttribute('data-reintentar')) return cargar();
-        if (b.hasAttribute('data-reenviar')) { const f = fallo; fallo = null; if (f.adj) X.devolver(f.adj); return enviar(f.texto, { via: f.via, answers: f.answers }); }
+        if (b.hasAttribute('data-reenviar')) { const f = fallo; fallo = null; if (f.adj) X.devolver(f.adj); return enviar(f.texto, { via: f.via, answers: f.answers, extra: f.extra }); }
+        { const t = toqueDerivar(b); if (t) return enviar(t.texto, { extra: t.extra }); }
         if (b.hasAttribute('data-detener')) { if (!corrida) return; deteniendo = true; pintarVivo(); try { await ctx.api('/api/sub/stop', { method: 'POST', body: { run: corrida } }); } catch (er) { deteniendo = false; ctx.toast('No pude detenerlo: ' + er.message); } return; }
         if (b.hasAttribute('data-analizar')) return enviar('Analiza este estado de la oficina: qué te preocupa, qué haría yo hoy y qué puede esperar.');
         if (b.dataset.masCorto) { const k = mensajes.findIndex(x => x.id === b.dataset.masCorto), u = k > 0 ? mensajes.slice(0, k).reverse().find(x => x.who === 'user') : null; if (u) enviar(`${u.text}\n(Respóndeme más corto.)`); return; }

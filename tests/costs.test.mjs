@@ -9,6 +9,8 @@ test('the price of each model, Claude and other providers; the owner\'s own pric
   assert.equal(C.priceFor('claude-opus-5').in, 5);
   assert.equal(C.priceFor('claude-fable-5-1').out, 50);
   assert.equal(C.priceFor('claude-haiku-4-5-20251001').in, 1);
+  assert.deepEqual((({ in: i, out, cacheRead, cacheWrite }) => [i, out, cacheRead, cacheWrite])(C.priceFor('claude-haiku-5-5')), [0.1, 0.5, 0.01, 0.125], 'Haiku 5.5 no cuesta lo de Haiku 4.5');
+  assert.equal(C.priceFor('claude-sonnet-5-5').cacheRead, 0.1); assert.equal(C.priceFor('claude-sonnet-5').cacheRead, 0.2);
   assert.equal(C.priceFor('muse-spark-1.3').provider, 'meta');
   assert.equal(C.priceFor('deepseek-chat').provider, 'deepseek');
   assert.equal(C.priceFor('kimi-k3[1m]').in, 3);

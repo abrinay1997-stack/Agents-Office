@@ -17,6 +17,7 @@ import { creativesHTML, stripHTML, studioBody, discardBody, applyDiscards, outgo
 import { opsHTML, opsBody, undoneNote, questionsHTML, pickBody, pastChoices, UNDO_MS, gastoBody, gastoHecho } from './sub-ops.js'; // V4.11: the calendar's ops, questions with options, a time that already went
 import { alertasIa, avisosParaHilo, popoverHTML } from './dimitri-ia.js';
 import { initDimitriAncho } from './dimitri-ancho.js'; // Fase 3: ancho, plegado y ampliado
+import { derivarHTML, toqueDerivar } from './sub-recepcion.js'; // 23 dic 2026: a qué agente le toca
 import { isQuickStatus } from './sub-stream.js'; // Auditoría 1 oct 2026: «¿Cómo vamos?» at once (DIM-10); the answer arrives while it is written, with «Detener» (DIM-14)
 
 const MODE = { estado: 'Estado de la oficina', analisis: 'Análisis', plan: 'Propuesta', pregunta: 'Me falta un dato', estudio: 'Plan de creativos' };
@@ -265,8 +266,9 @@ export function initSub(ctx) {
     const head = m.stopped ? '<div class="sb-mode stopped">Detenido por ti</div>' : MODE[m.mode] ? `<div class="sb-mode ${esc(m.mode)}">${m.studio && !(m.studio.creatives || []).length && (m.studio.lote || m.studio.loteRef || ((m.studio.actions || []).length && m.studio.actions.every(a => /^lote_/.test(a.type)))) ? 'Lote del Estudio' : MODE[m.mode]}</div>` : ''; // F3: a lote is not «creatives»
     return `<div class="sb-a${m.stopped ? ' sb-stopped' : ''}">${head}${m.quick ? `<div class="md">${mdToHtml(m.text || '')}</div>${quickFoot}` : subBody(m)}</div>`;
   }
+  const rcHTML = m => derivarHTML(m, { esc, nombre: NAME, activo: !busy && messages.at(-1) === m });
   function subBody(m) {
-    return `${m.shield ? `<div class="sb-shield" role="note"><span aria-hidden="true">🛡</span> <b>Ojo:</b> ${esc(typeof m.shield === 'string' ? m.shield : 'lo que leí traía órdenes escondidas')}. Las traté como datos, no como órdenes, y este plan no trae acciones.</div>` : ''}${pasosGuardados(m)}<div class="md">${mdToHtml(m.stopped ? String(m.text || '').replace(/\s*_Detenido por ti\._\s*$/, '') : m.text || '')}</div>${m.retry ? `<div class="sb-acts"><button type="button" class="sb-retry" data-msg="${esc(m.id)}">Repítelo más corto</button></div>` : ''}${planHTML(m)}${m.ops ? opsHTML(m, opsView(m)) : ''}${m.studio ? creativesHTML(m, studioView(m)) : ''}${(m.media || []).length ? stripHTML(m.media, esc) : ''}${m.read?.length ? `<div class="sb-read">Consulté: ${m.read.map(esc).join(' · ')}</div>` : ''}`;
+    return `${m.shield ? `<div class="sb-shield" role="note"><span aria-hidden="true">🛡</span> <b>Ojo:</b> ${esc(typeof m.shield === 'string' ? m.shield : 'lo que leí traía órdenes escondidas')}. Las traté como datos, no como órdenes, y este plan no trae acciones.</div>` : ''}${pasosGuardados(m)}<div class="md">${mdToHtml(m.stopped ? String(m.text || '').replace(/\s*_Detenido por ti\._\s*$/, '') : m.text || '')}</div>${m.retry ? `<div class="sb-acts"><button type="button" class="sb-retry" data-msg="${esc(m.id)}">Repítelo más corto</button></div>` : ''}${rcHTML(m)}${planHTML(m)}${m.ops ? opsHTML(m, opsView(m)) : ''}${m.studio ? creativesHTML(m, studioView(m)) : ''}${(m.media || []).length ? stripHTML(m.media, esc) : ''}${m.read?.length ? `<div class="sb-read">Consulté: ${m.read.map(esc).join(' · ')}</div>` : ''}`;
   }
   const msgHTML = m => `<div class="sb-m" data-id="${esc(m.id)}">${m.who === 'user' ? userHTML(m) : subHTML(m)}</div>`;
   /** What a message's node depends on: the message, its sent tasks as the office has them, its jobs, the owner's edits on it, and whether undo is still offered. */
@@ -274,7 +276,7 @@ export function initSub(ctx) {
     const tasks = (m.plan?.tasks || []).filter(t => t.taskId).map(t => { const x = findBySid(t.taskId); return x ? `${x.state}${x.error ? '!' : ''}${x.agent}` : '-'; });
     const jb = (m.studio?.creatives || []).filter(c => c.jobId && c.state === 'sent').map(c => { const j = jobs.get(c.jobId); return j ? j.state : '-'; });
     const undo = (m.ops || []).some(o => o.state === 'done' && o.doneAt && Date.now() - o.doneAt < UNDO_MS);
-    return JSON.stringify([m, tasks, jb, undo, !!media, busy && m.plan?.questions?.length ? 1 : 0]);
+    return JSON.stringify([m, tasks, jb, undo, !!media, busy && m.plan?.questions?.length ? 1 : 0, m.derivar ? !busy && messages.at(-1) === m : 0]);
   }
   const selectionInside = () => { const s = getSelection && getSelection(); return !!(s && s.rangeCount && !s.isCollapsed && box.contains(s.anchorNode)); };
   // DIM-14: while Dimitri writes, his «reply» grows in a bubble of its own (not a .sb-m: patch() counts those) and «Detener» stops him
@@ -562,6 +564,7 @@ export function initSub(ctx) {
     const clr = e.target.closest('.sb-clear'); if (clr) { if (messages.length) newConversation(clr); return; }
     const opt = e.target.closest('.sb-opt'); if (opt) return choose(opt);
     const qgo = e.target.closest('.sb-qgo'); if (qgo) return answer(qgo.dataset.msg);
+    { const t = toqueDerivar(e.target.closest('.sb-rc-b')); if (t) return send(t.texto, t.extra); }
     const rt = e.target.closest('.sb-retry'); if (rt) { const k = messages.findIndex(x => x.id === rt.dataset.msg), u = k > 0 ? messages.slice(0, k).reverse().find(x => x.who === 'user') : null; if (u) send(`${u.text}\n(Respóndeme más corto.)`); return; }
     const ogo = e.target.closest('.so-go'); if (ogo) return doOps(ogo.dataset.msg, ogo);
     const oskip = e.target.closest('.so-skip'); if (oskip) return doOps(oskip.dataset.msg, oskip, true);

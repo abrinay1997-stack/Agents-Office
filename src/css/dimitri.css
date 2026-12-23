@@ -198,6 +198,11 @@ body.dark .sb-opt:hover { background: rgba(236,234,227,.08); }
 body.dark .sb-stop { color: #FFB4AB; border-color: #FFB4AB; } body.dark .sb-stop:hover { background: rgba(255,180,171,.1); }
 body.dark .sb-mode.stopped { color: #FFB4AB; border-color: rgba(255,180,171,.5); }
 
+/* La recepción: a qué agente le toca (23 dic 2026) */
+.sb-rc { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.sb-rc-b { font: 600 12px var(--ui); min-height: 32px; padding: 0 14px; border-radius: 99px; border: 1px solid var(--ink); background: none; color: var(--ink); cursor: pointer; }
+.sb-rc-b.primario { background: var(--ink); color: var(--cream); }
+
 /* «¿Cómo vamos?» al instante (DIM-10) */
 .sb-quick { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--hairline); }
 .sb-quickn { font-size: 11.5px; color: var(--grey); flex: 1 1 200px; }

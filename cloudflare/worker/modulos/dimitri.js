@@ -106,7 +106,7 @@ export async function manejar(ctx) {
     return json(r, r.busy || r.conflict ? 409 : r.error ? 404 : 200);
   }
   if (ruta === '/api/sub/weekly') {
-    try { const t = await informeSemanal({ env, db, force: true, fetchFn, uids: [uid] }); return json({ ok: true, text: t }); } catch (e) { return error(String(e?.message || e).slice(0, 300), 500, e); }
+    try { const t = await informeSemanal({ env, db, force: true, fetchFn, uids: [uid], modulos: MODULOS_DIMITRI }); return json({ ok: true, text: t }); } catch (e) { return error(String(e?.message || e).slice(0, 300), 500, e); }
   }
   return null;
 }
@@ -119,7 +119,7 @@ export async function cadaMinuto(env) {
   const ahora = new Date();
   const hayLlave = !!(env.ANTHROPIC_API_KEY || env.META_API_KEY || env.MODEL_API_KEY);
   if (ahora.getDay() === 1 && ahora.getHours() >= 8 && hayLlave) {
-    try { await informeSemanal({ env, db, fetchFn }); } catch (e) { console.warn('[dimitri] informe semanal:', e?.message ?? e); }
+    try { await informeSemanal({ env, db, fetchFn, modulos: MODULOS_DIMITRI }); } catch (e) { console.warn('[dimitri] informe semanal:', e?.message ?? e); }
   }
 }
 

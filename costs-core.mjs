@@ -26,8 +26,11 @@ export const PRICES = [
   { provider: 'anthropic', model: 'claude-fable-5', name: 'Claude Fable 5', match: /fable-5(?!-1|\.1)/, in: 10, out: 50, cacheRead: 1, cacheWrite: 12.5 },
   { provider: 'anthropic', model: 'claude-opus-5-5', name: 'Claude Opus 5.5', match: /opus-5-5|opus-5\.5/, in: 4, out: 20, cacheRead: 0.2, cacheWrite: 5 },
   { provider: 'anthropic', model: 'claude-opus-5', name: 'Claude Opus 5', match: /opus-5(?!-5|\.5)|opus-4-[678]/, in: 5, out: 25, cacheRead: 0.5, cacheWrite: 6.25 },
+  { provider: 'anthropic', model: 'claude-sonnet-5-5', name: 'Claude Sonnet 5.5', match: /sonnet-5[-.]5/, in: 2, out: 10, cacheRead: 0.1, cacheWrite: 2.5 },
   { provider: 'anthropic', model: 'claude-sonnet-5', name: 'Claude Sonnet 5', match: /sonnet-5/, in: 2, out: 10, cacheRead: 0.2, cacheWrite: 2.5 },
   { provider: 'anthropic', model: 'claude-sonnet-4-6', name: 'Claude Sonnet 4.6', match: /sonnet-4/, in: 3, out: 15, cacheRead: 0.3, cacheWrite: 3.75 },
+  // Haiku 5.5: hasta 100.000 tokens de entrada por llamada (la oficina no pasa de ahí); por encima, Anthropic cobra 0.50 / 2.50. Verificado en su página el 23 dic 2026.
+  { provider: 'anthropic', model: 'claude-haiku-5-5', name: 'Claude Haiku 5.5', match: /haiku-5/, in: 0.1, out: 0.5, cacheRead: 0.01, cacheWrite: 0.125 },
   { provider: 'anthropic', model: 'claude-haiku-4-5', name: 'Claude Haiku 4.5', match: /haiku/, in: 1, out: 5, cacheRead: 0.1, cacheWrite: 1.25 },
   { provider: 'meta', model: 'muse-spark', name: 'Meta Muse Spark', match: /muse|spark|meta/, in: 1.25, out: 4.25, cacheRead: 0.15, cacheWrite: 1.25 },
   { provider: 'deepseek', model: 'deepseek-v4.1-flash', name: 'DeepSeek V4.1 Flash', match: /deepseek/, in: 0.30, out: 1.20, cacheRead: 0.006, cacheWrite: 0.30 },
