@@ -11,9 +11,10 @@ import { estadoVinculo, pedirCodigo, resolverPendiente, desvincular, hayVinculac
 export const nombre = 'vinculo-telegram';
 export const grupos = ['vinculo-telegram'];
 
-/** Los administradores del bot sin los de este correo, más `id` si viene. El rol se vuelve a mirar al guardar (guardarAdmins) y en cada mensaje (idsAdmins). */
+/** Los administradores del bot sin los de este correo, más `id` si viene. Quien ya no es administrador sale de la lista: guardarAdmins rechazaría la lista entera por él. */
 async function ponerAdmin(db, email, id = null) {
-  const hoy = Object.entries((await leerCfg(db)).telegram?.admins || {}).filter(([, c]) => String(c).toLowerCase() !== email.toLowerCase());
+  const son = new Set(((await db.prepare("select email from users where rol = 'admin'").all()).results || []).map((u) => String(u.email).toLowerCase()));
+  const hoy = Object.entries((await leerCfg(db)).telegram?.admins || {}).filter(([, c]) => { const e = String(c).toLowerCase().trim(); return e !== email.toLowerCase() && son.has(e); });
   return guardarAdmins(db, { ...Object.fromEntries(hoy), ...(id ? { [id]: email } : {}) }, { quien: email });
 }
 

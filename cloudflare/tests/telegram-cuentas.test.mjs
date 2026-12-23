@@ -189,5 +189,9 @@ test('un administrador conecta el suyo igual: al confirmar entra en telegram.adm
   assert.equal((await o.admin('POST', '/api/vinculo-telegram/codigo', {})).status, 409);
   const antes = dicho(o, NUEVO).length; await tg(o, msg(NUEVO, '/pendientes')); assert.ok(dicho(o, NUEVO).length > antes, 'el bot ya lo atiende como dueño');
   await o.admin('POST', '/api/vinculo-telegram/desvincular', {}); assert.deepEqual(admins(), {});
+  // Quien perdió el rol sigue en la lista vieja: no impide que otro administrador conecte ni quite el suyo.
+  o.d1._db.prepare("update docs set json = ? where clave = 'ajustes'").run(JSON.stringify({ telegram: { admins: { 700700700: 'editor@panaclaw.test' } } }));
+  const otra = (await o.vincular('admin', NUEVO)).r; assert.equal(otra.status, 200, JSON.stringify(otra.j)); assert.deepEqual(admins(), { [NUEVO]: email });
+  await o.admin('POST', '/api/vinculo-telegram/desvincular', {}); assert.deepEqual(admins(), {});
   assert.equal((await o.admin('GET', '/api/vinculo-telegram')).j.estado, 'ninguna');
 });
