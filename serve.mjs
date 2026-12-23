@@ -2291,7 +2291,11 @@ async function weeklyReport(force = false) {
   const now = new Date(); const wk = `${now.getFullYear()}-${Math.ceil(((now - new Date(now.getFullYear(), 0, 1)) / 864e5 + new Date(now.getFullYear(), 0, 1).getDay() + 1) / 7)}`;
   let st = {}; try { st = JSON.parse(fs.readFileSync(WEEKLY, 'utf8')); } catch {}
   if (!force && (st.week === wk || now.getDay() !== 1 || now.getHours() < 8 || !(cfg.deputy?.weekly ?? true))) return null;
-  st.week = wk; fs.mkdirSync(DATA, { recursive: true }); fs.writeFileSync(WEEKLY, JSON.stringify(st));
+  const antes = st.week, apuntar = (week) => { fs.mkdirSync(DATA, { recursive: true }); fs.writeFileSync(WEEKLY + '.tmp', JSON.stringify({ ...st, week })); renombrar(WEEKLY + '.tmp', WEEKLY); };
+  apuntar(wk); // la semana se reclama antes de pensar; si algo pasajero falla se SUELTA, y el reloj (cada 15 min) lo reintenta en vez de perderlo hasta el otro lunes
+  try { return await escribirSemana(now); } catch (e) { apuntar(antes); throw e; }
+}
+async function escribirSemana(now) {
   const l = load(), libro = costs.read(DATA, Date.now() - 70 * 864e5), c = costs.report(libro, l, AGENTS, cfg.costs), k = loadKpis();
   const facts = [`Estado: ${sub.statusText(l, AGENTS, DEPTS)}`, ...lineasSemana(l, AGENTS, now.getTime()), `Costo del mes: US$${c.usd.toFixed(2)}${c.budget.budget ? ' de US$' + c.budget.budget : ''}; horas ahorradas ${c.hours.toFixed(1)}`, `Indicadores: ${k.defs.map(d => { const x = business.summary(d, k.values[d.id]); return `${d.name}: ${x.value ?? 'sin dato'}${x.change !== null ? ` (${Math.round(x.change * 100)} %)` : ''}`; }).join('; ') || 'ninguno definido'}`, `Sugerencias de costo: ${c.suggestions.map(x => x.text).join(' | ') || 'ninguna'}`, tareasSemana(l), contenidoSemana(), publicidadSemana().texto, (() => { const x = anunciosInforme.lineaMesAnterior(); return x ? `Informe de anuncios del mes pasado (en el Cerebro): ${x}` : ''; })()].filter(Boolean).join('\n'); // F4: las redes también · A1: la publicidad, aparte del costo de los modelos
   const text = await ask(sub.informeSistema(DEPUTY, cfg.name), sub.informePedido(facts), { maxTokens: 1200, timeout: 180000, model: 'sonnet', kind: 'informe' })

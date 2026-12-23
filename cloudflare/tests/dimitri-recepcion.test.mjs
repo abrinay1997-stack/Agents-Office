@@ -69,6 +69,15 @@ test('la reunión respeta el tope del mes, tapa órdenes escondidas y nunca ense
   await chat(tope, PREGUNTA); const r = await chat(tope, 'reúnelos'); assert.equal(r.status, 500); assert.match(r.texto, /tope de gasto/); assert.equal(tope.m.registro.anthropic.length, 1);
 });
 
+test('apagar la recepción apaga también lo que cuelga de ella: un referido viejo ya no gasta, ni escribiendo ni con el botón', { skip: SALTAR }, async () => {
+  const o = await oficina6({ ajustes: ON, guion: [refiere('ada', 'invo'), dimitriDice({ mode: 'charla', reply: 'Sigo yo.' })] });
+  await chat(o, PREGUNTA);
+  assert.equal((await o.admin('POST', '/api/funciones', { id: 'recepcion-dimitri', activo: false })).status, 200);
+  for (const extra of [{ reunion: true }, { agente: 'ada' }]) { const r = await chat(o, 'Reúnelos.', extra); assert.equal(r.status, 500); assert.match(r.texto, /está apagado/); }
+  assert.equal(o.m.registro.anthropic.length, 1, 'nada llamó a la IA');
+  const m = sub(await chat(o, 'reúnelos')); assert.match(m.text, /Sigo yo/); assert.equal(m.reunion, undefined); assert.equal(o.m.registro.anthropic.length, 2);
+});
+
 test('el dueño puede ponerle otro modelo en Ajustes → Modelos (Enrutador)', { skip: SALTAR }, async () => {
   const o = await oficina6({ ajustes: ON, guion: [refiere('ada')] });
   assert.equal((await o.admin('PUT', '/api/modelos', { ajustes: { funciones: { enrutador: 'claude-sonnet-5-5' } } })).status, 200);

@@ -82,13 +82,16 @@ export async function conversar({ env: env0, db: db0, usuario, modulos, req: p, 
   const historia = st.messages.slice(-4).map((m) => m.text).join(' ');
   const estudioish = !!(attach.length || imagenes.length || context?.view === 'studio' || estudioLote.pideEstudio(text, { hayLotes: false }) || st.messages.slice(-2).some((m) => m.who === 'sub' && m.mode === 'estudio' && m.studio?.creatives?.some((c) => c.state === 'proposed' || c.state === 'sent')));
   // 23 dic 2026: la recepción. Si el asunto es de un agente, lo dice y ya: no se lee ni se paga el resto. Apagada, este turno es el de siempre.
-  const alAgente = preguntaAlAgente({ texto: text, agente: p.agente, mensajes: st.messages });
+  // Preguntarle a uno y reunirlos van con el mismo interruptor: apagado, un referido viejo del chat ya no gasta (ni con el botón ni escribiendo «reúnelos»)
+  const conRecepcion = recepcionEncendida(cfg2);
+  if (!conRecepcion && (p.agente || p.reunion)) throw new Error('Eso está apagado: se enciende en Ajustes → Funciones nuevas («Dimitri te dice a qué agente le toca»).');
+  const alAgente = conRecepcion && preguntaAlAgente({ texto: text, agente: p.agente, mensajes: st.messages });
   if (alAgente) {
     const r = await contestaElAgente(ctxFn, { C: C2, ...alAgente, mensajes: st.messages }).catch((e) => { if (signal?.aborted) return null; throw e; });
     if (!r || signal?.aborted) return detenido({ sala, text, attach, context, quien });
     return anexarTurno({ sala, text, context, quien, ultimoId, respuesta: `**${r.agente.name}:** ${r.texto}`, extra: { agente: r.agente, pregunta: alAgente.pregunta.slice(0, 1200) } });
   }
-  const junta = pideReunion({ texto: text, boton: p.reunion, mensajes: st.messages });
+  const junta = conRecepcion && pideReunion({ texto: text, boton: p.reunion, mensajes: st.messages });
   if (junta) {
     const r = await reunir(ctxFn, { C: C2, ...junta, lista: lista2, yo: yoDe(usuario), office }).catch((e) => { if (signal?.aborted) return null; throw e; });
     if (!r || signal?.aborted) return detenido({ sala, text, attach, context, quien });
@@ -96,7 +99,7 @@ export async function conversar({ env: env0, db: db0, usuario, modulos, req: p, 
   }
   if (p.agente || p.reunion) throw new Error('Esa pregunta ya no es la última del chat. Escríbela de nuevo.');
   const pide = { texto: text, directo: p.directo, adjuntos: attach.length + imagenes.length, elegida: !!picked, estudio: estudioish, context, mensajes: st.messages };
-  if (recepcionEncendida(cfg2) && pasaPorRecepcion(pide)) {
+  if (conRecepcion && pasaPorRecepcion(pide)) {
     const rec = await recibir(ctxFn, { C: C2, texto: text, mensajes: st.messages });
     if (signal?.aborted) return detenido({ sala, text, attach, context, quien });
     if (rec) return anexarTurno({ sala, text, context, quien, ultimoId, respuesta: rec.texto, extra: { ia: rec.ia, derivar: rec.referidos.map(({ id, name, dept }) => ({ id, name, dept })), ...(rec.reunion ? { reunir: rec.reunion } : {}) } });
