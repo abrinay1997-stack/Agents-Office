@@ -34,7 +34,7 @@ export function preguntaAlAgente({ texto, agente = '', mensajes = [] }) {
   const k = mensajes.findLastIndex((m) => m.who === 'sub'), ult = mensajes[k], t = plano(texto);
   if (!ult?.derivar?.length || (!agente && !PREGUNTALE.test(t))) return null;
   const a = agente ? ult.derivar.find((x) => x.id === agente) : ult.derivar.find((x) => t.includes(plano(x.name))) || ult.derivar[0];
-  const pregunta = mensajes[k - 1]?.who === 'user' ? mensajes[k - 1].text : '';
+  const pregunta = ult.asunto || (mensajes[k - 1]?.who === 'user' ? mensajes[k - 1].text : ''); // `asunto`: una reunión que llegó cortada
   return a && pregunta ? { id: a.id, pregunta } : null;
 }
 

@@ -42,9 +42,10 @@ export function aliasDeHerramienta(original, usados = new Set()) {
  *  `sinHerramientas`: este turno no puede llamar a ninguna (la última vuelta de un bucle, o lo leído traía órdenes escondidas). NUNCA se logra quitando `tools`: en Claude 5 un bloque de razonamiento (`thinking`)
  *  solo vale en la conversación exacta que lo produjo, y cambiar la lista de herramientas a mitad la invalida (HTTP 400 «Invalid signature in thinking block… bound to a different conversation»).
  *  Se deja la lista idéntica y se apaga con `tool_choice: none`, que no forma parte de lo que se compara. */
-export function armarLlamada({ env, modelo, sistema, mensajes, herramientas = [], maxTokens = 4000, sinHerramientas = false, sinPensar = false }) {
+export function armarLlamada({ env, modelo, sistema, mensajes, herramientas = [], maxTokens = 4000, sinHerramientas = false, sinPensar = false, esfuerzo = null }) {
   const cuerpo = { model: modelo.id, max_tokens: maxTokens, system: sistema, messages: mensajes };
   if (sinPensar && /^claude-haiku-5/.test(modelo.id)) cuerpo.thinking = { type: 'disabled' }; // solo para clasificar; otros modelos de Claude 5 lo rechazan (HTTP 400)
+  if (esfuerzo && /^claude-(haiku|sonnet|opus|fable)-5/.test(modelo.id)) cuerpo.output_config = { effort: esfuerzo }; // lo que piensa cuenta dentro de max_tokens; un modelo que no lo admite no lo recibe
   if (herramientas.length && !modelo.meta) {
     // `definicion`: una herramienta que ejecuta el proveedor en su servidor (internet.js); va tal cual, en copia para no tocar el original con la marca de caché
     cuerpo.tools = herramientas.map(h => h.definicion ? { ...h.definicion } : ({ name: h.alias, description: String(h.descripcion || '').slice(0, 1000), input_schema: h.esquema || { type: 'object', properties: {} } }));
@@ -62,8 +63,8 @@ export function armarLlamada({ env, modelo, sistema, mensajes, herramientas = []
 }
 
 /** → { content, stop_reason, usage, model }. Lanza Error con un mensaje en español (sin clave ni cuerpo crudo) y el estado HTTP entre corchetes, para que reliability lo clasifique. */
-export async function llamarModelo({ env, modelo, sistema, mensajes, herramientas, maxTokens, sinHerramientas = false, sinPensar = false, fetchFn = (...a) => fetch(...a), presupuesto = null }) {
-  const p = armarLlamada({ env, modelo, sistema, mensajes, herramientas, maxTokens, sinHerramientas, sinPensar });
+export async function llamarModelo({ env, modelo, sistema, mensajes, herramientas, maxTokens, sinHerramientas = false, sinPensar = false, esfuerzo = null, fetchFn = (...a) => fetch(...a), presupuesto = null }) {
+  const p = armarLlamada({ env, modelo, sistema, mensajes, herramientas, maxTokens, sinHerramientas, sinPensar, esfuerzo });
   if (!p.tieneClave) throw Object.assign(new Error(`Falta el secreto ${p.secreto} en Cloudflare.`), { fatal: true });
   presupuesto?.externa();
   let r;

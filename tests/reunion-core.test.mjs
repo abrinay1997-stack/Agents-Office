@@ -1,7 +1,7 @@
 // La reunión corta (23 dic 2026): lo puro. Quién se reúne, cuánto cuesta, cómo se lee el acuerdo y que nada nazca solo.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { REUNELOS, sistemaRecepcion, textoRecepcion } from '../recepcion-core.mjs';
+import { REUNELOS, preguntaAlAgente, sistemaRecepcion, textoRecepcion } from '../recepcion-core.mjs';
 import * as rn from '../reunion-core.mjs';
 
 const depts = { fin: { name: 'Dinero' }, marketing: { name: 'Mercadeo' }, emails: { name: 'Dirección' } };
@@ -24,9 +24,9 @@ test('se pide con el botón o por escrito, y solo sobre lo último que Dimitri r
 
 test('el costo sale del precio del modelo y se dice antes', () => {
   const usd = rn.costoReunion('claude-sonnet-5-5'); assert.ok(usd > 0.01 && usd < 0.05, String(usd));
-  assert.equal(rn.costoTexto(usd), 'cerca de US$0.03'); assert.equal(rn.costoTexto(rn.costoReunion('modelo-raro')), '');
+  assert.equal(rn.costoTexto(usd), 'cerca de US$0.04'); assert.equal(rn.costoTexto(rn.costoReunion('modelo-raro')), '');
   const ref = mesa.map((a) => ({ ...a, dept: a.department, por: 'Sabe' }));
-  assert.match(textoRecepcion(ref, depts, rn.costoTexto(usd)), /un solo acuerdo \(cerca de US\$0\.03\): dime «reúnelos»/);
+  assert.match(textoRecepcion(ref, depts, rn.costoTexto(usd)), /un solo acuerdo \(cerca de US\$0\.04\): dime «reúnelos»/);
   assert.doesNotMatch(textoRecepcion(ref.slice(0, 1), depts), /reúnelos/);
   assert.match(sistemaRecepcion({ nombre: 'D', negocio: 'N', agents, depts }), /toca a varios/);
 });
@@ -50,4 +50,23 @@ test('el acuerdo: voces de la mesa, piezas propuestas con su agente y una sola p
 
 test('una respuesta que no se entiende no se enseña', () => {
   for (const x of ['no sé', '{"voces":[]}', '', '{"acuerdo":3}']) assert.equal(leer(x), null, x);
+});
+
+test('una respuesta cortada enseña lo que sí llegó, y una tarea a medias no se ofrece', () => {
+  const entera = JSON.stringify({ voces: [{ id: 'a1', dice: 'Cabe poco.' }, { id: 'a2', dice: 'Faltan datos.' }], acuerdo: 'Esperar a enero.', textos: [{ titulo: 'Mensaje', texto: 'Hola.\nTe escribo por la página.' }],
+    tareas: [{ quien: 'a2', titulo: 'Plan', que: 'Escribe el plan' }, { quien: 'a1', titulo: 'Tope', que: 'Calcula cuánto cabe este mes' }], pregunta: '' });
+  const hasta = (t) => leer(entera.slice(0, entera.indexOf(t) + t.length));
+  const soloVoces = hasta('Faltan'); assert.equal(soloVoces.cortada, true); assert.deepEqual(soloVoces.voces.map((v) => v.dice), ['Cabe poco.', 'Faltan']);
+  const t = rn.textoReunion(soloVoces, mesa, 'cerca de US$0.04'); assert.match(t, /Cabe poco/); assert.doesNotMatch(t, /Acuerdo|[{}]/); assert.match(t, /se cortó antes de terminar/); assert.match(t, /dime «reúnelos» y la repito con tu misma pregunta \(vuelve a costar, cerca de US\$0\.04\)/);
+  const enTexto = hasta('Te escribo'); assert.equal(enTexto.acuerdo, 'Esperar a enero.'); assert.match(rn.textoReunion(enTexto, mesa), /\*\*Mensaje\*\*\n\nHola\.\nTe escribo/);
+  assert.deepEqual(hasta('Calcula').tasks.map((x) => x.title), ['Plan']);
+  assert.equal(leer(entera).cortada, false); assert.equal(leer(entera).tasks.length, 2); assert.doesNotMatch(rn.textoReunion(leer(entera), mesa), /se cortó/);
+  // nunca lanza ni enseña un JSON, se corte donde se corte
+  for (let i = 0; i < entera.length; i++) { const r = leer(entera.slice(0, i)); if (r) { assert.equal(r.cortada, true, String(i)); assert.doesNotMatch(rn.textoReunion(r, mesa), /[{}]|"voces"/, String(i)); } }
+});
+
+test('repetir una reunión cortada usa la pregunta guardada, no el «reúnelos»', () => {
+  const m = [...chat(2), { who: 'user', text: REUNELOS }, { who: 'sub', text: '✂️', asunto: '¿Pagamos otra campaña?', derivar: mesa }];
+  assert.deepEqual(rn.pideReunion({ texto: REUNELOS, boton: true, mensajes: m }), { ids: ['a1', 'a2'], pregunta: '¿Pagamos otra campaña?' });
+  assert.equal(preguntaAlAgente({ texto: 'x', agente: 'a1', mensajes: m }).pregunta, '¿Pagamos otra campaña?');
 });

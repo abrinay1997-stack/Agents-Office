@@ -109,3 +109,13 @@ test('el lunes llega el reporte de todos los agentes; sin saldo sale igual, y un
   assert.match((await seca.o.admin('GET', '/api/sub')).j.messages.at(-1).text, /### Agentes sin trabajo/);
   const caida = await con(falla(503, 'service unavailable')); await assert.rejects(caida.ir());
 });
+
+test('una reunión cortada enseña lo que llegó y se repite con un toque, con la misma pregunta', { skip: SALTAR }, async () => {
+  const media = respuestaIA([{ type: 'text', text: '{"voces":[{"id":"ada","dice":"Faltan datos."},{"id":"invo","dice":"Cabe po' }], { stop_reason: 'max_tokens' });
+  const o = await oficina6({ ajustes: ON, guion: [refiere('ada', 'invo'), media, acta()] });
+  await chat(o, PREGUNTA); const m = sub(await chat(o, 'reúnelos'));
+  assert.match(m.text, /Faltan datos/); assert.match(m.text, /se cortó antes de terminar/); assert.doesNotMatch(m.text, /[{}]/); assert.equal(m.asunto, PREGUNTA); assert.match(m.reunir.costo, /cerca de/);
+  const l = o.m.registro.anthropic; assert.equal(l.length, 2, 'no se repite sola'); assert.equal(l[0].output_config, undefined); assert.deepEqual(l[1].output_config, { effort: 'low' }); assert.equal(l[1].max_tokens, 8000);
+  const otra = sub(await chat(o, 'Reúnelos.', { reunion: true }));
+  assert.match(otra.text, /Esperar a enero/); assert.doesNotMatch(otra.text, /se cortó/); assert.equal(otra.derivar, undefined); assert.equal(l.length, 3); assert.match(l[2].messages[0].content, /Cuánto debería gastar/);
+});

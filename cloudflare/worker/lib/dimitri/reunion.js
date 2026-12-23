@@ -49,12 +49,15 @@ export async function reunir(ctx, { C, ids, pregunta, lista, yo = null, office }
   const hoy = new Date().toLocaleDateString('es-PA', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
   const sistema = rn.sistemaReunion({ nombre, negocio: cfg.name || 'PanaClaw', agentes: agentes.map((a, i) => ({ ...a, instrucciones: instrucciones[i] })), depts: C.depts, personas, hoy, cifras: cifrasLine(cifras) });
   const pendientes = limpio(resumenDueno(lista, { nombre: C.nombreAgente, yo }));
-  const r = await preguntar(ctx, sistema, rn.pedidoReunion({ pregunta, notas: notas.texto, pendientes, anuncios: limpio(anuncios) }), { maxTokens: rn.MAX_SALIDA, tipo: 'dimitri', resuelto });
+  const r = await preguntar(ctx, sistema, rn.pedidoReunion({ pregunta, notas: notas.texto, pendientes, anuncios: limpio(anuncios) }), { maxTokens: rn.MAX_SALIDA, esfuerzo: rn.ESFUERZO, tipo: 'dimitri', resuelto });
   const junta = { reunion: { agentes: agentes.map(({ id, name }) => ({ id, name })), usd: r.usd } }, base = { ia: resuelto.nombre, mode: 'analisis', ...junta };
   const raro = injectionIn(r.text);
   if (raro) return { respuesta: `🛡 No te muestro lo que salió de la reunión: trae órdenes escondidas (${raro}).`, extra: base };
-  const acta = rn.leerReunion(r.text, { agentes, agents: C.agents, depts: C.depts, personas });
-  if (!acta) return { respuesta: 'Los reuní, pero la respuesta me llegó cortada y no la pude leer. ¿Lo intento de nuevo? Escríbeme la pregunta otra vez.', extra: base };
+  const acta = rn.leerReunion(r.text, { agentes, agents: C.agents, depts: C.depts, personas, sinEspacio: r.stop === 'max_tokens' });
+  // cortada o ilegible: el mensaje guarda el asunto y los mismos botones, para repetirla con un toque (solo si el dueño lo pide: vuelve a costar)
+  const costo = rn.costoTexto(rn.costoReunion(resuelto.modelo.id, cfg.costs?.prices));
+  const otraVez = { asunto: pregunta, derivar: agentes.map(({ id, name, department }) => ({ id, name, dept: department })), reunir: { costo } };
+  if (!acta) return { respuesta: rn.textoIlegible(costo), extra: { ...base, ...otraVez } };
   const plan = acta.tasks.length || acta.questions.length ? { plan: { tasks: acta.tasks, questions: acta.questions } } : {};
-  return { respuesta: rn.textoReunion(acta, agentes), extra: { ...base, ...(notas.leidas.length ? { read: notas.leidas } : {}), ...plan } };
+  return { respuesta: rn.textoReunion(acta, agentes, costo), extra: { ...base, ...(acta.cortada ? otraVez : {}), ...(notas.leidas.length ? { read: notas.leidas } : {}), ...plan } };
 }
