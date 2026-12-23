@@ -8,7 +8,7 @@ import { leerDoc, mutarDoc } from '../almacen.js';
 
 export const DOC_CEREBRO = 'agentes.cerebro';
 export const DOC_LOCAL = 'agentes.local';
-export const DOC_DEPTOS = 'departamentos'; // { nombres: { emails: 'Dirección', … } }: solo el nombre que se ve; la clave, los puestos y los permisos no cambian
+export const DOC_DEPTOS = 'departamentos'; // { nombres: { emails: 'DIRECCIÓN', … } }: solo el nombre que se ve; la clave, los puestos y los permisos no cambian
 export const CLAVES_DEPTO = Object.freeze(['emails', 'sales', 'marketing', 'ops', 'fin', 'delivery']);
 export const NOMBRE_DEPTO_MAX = 20; // lo que cabe en la tarjeta de la oficina 3D
 export { DEPTS };
@@ -16,7 +16,7 @@ export { DEPTS };
 const limpiarNombre = n => String(n ?? '').replace(/[\s<>]+/g, ' ').trim();
 const parecido = n => limpiarNombre(n).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 
-/** Los nombres que el dueño puso, solo los que puso: { emails: 'Dirección' }. */
+/** Los nombres que el dueño puso, solo los que puso: { emails: 'DIRECCIÓN' }. */
 export async function nombresDeptos(db) {
   const n = (await leerDoc(db, DOC_DEPTOS, null)).valor?.nombres || {};
   return Object.fromEntries(CLAVES_DEPTO.filter(k => typeof n[k] === 'string' && n[k].trim()).map(k => [k, n[k].trim()]));
@@ -30,7 +30,7 @@ export async function cargarDeptos(db) {
 /** Cambia el nombre de UN departamento; vacío = el de fábrica. → { ok, antes, nombre } o { problems } */
 export async function guardarDepto(db, clave, nombre) {
   if (!CLAVES_DEPTO.includes(clave)) return { problems: [`«${String(clave).slice(0, 20)}» no es uno de los seis departamentos`] };
-  const n = limpiarNombre(nombre);
+  const n = limpiarNombre(nombre).toUpperCase(); // en mayúsculas siempre, como los nombres de los agentes (Abrinay, 2026-12-22)
   if (n.length > NOMBRE_DEPTO_MAX) return { problems: [`el nombre de un departamento es de ${NOMBRE_DEPTO_MAX} letras como mucho`] };
   const hoy = await cargarDeptos(db), nuevo = n || DEPTS[clave].name;
   const otro = CLAVES_DEPTO.find(k => k !== clave && parecido(hoy[k].name) === parecido(nuevo));

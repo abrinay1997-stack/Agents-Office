@@ -155,7 +155,7 @@ test('EL DEPARTAMENTO: cambia el nombre que se ve, no su clave ni sus agentes; v
   const cambiar = (id, nombre, confirmado = true) => llamar(t.oficina, 'agentes_cambiar', { accion: 'departamento', id, nombre, ...(confirmado ? { confirmado } : {}) });
   assert.match(texto(await cambiar('emails', 'Dirección', false)), /SIN CAMBIAR/); assert.equal((await leerDoc(m.d1, 'departamentos')).valor?.nombres?.emails, undefined);
   const ok = await cambiar('emails', 'Dirección'); assert.equal(ok.j.result.isError, false, texto(ok));
-  const lista = texto(await llamar(t.lectura, 'agentes', { accion: 'listar' })); assert.match(lista, /^Agentes: 35/); assert.match(lista, /emails = Dirección/);
+  const lista = texto(await llamar(t.lectura, 'agentes', { accion: 'listar' })); assert.match(lista, /^Agentes: 35/); assert.match(lista, /emails = DIRECCIÓN/);
   assert.match(texto(await llamar(t.lectura, 'agentes', { accion: 'listar', departamento: 'emails' })), /^Agentes: \d/, 'la clave sigue igual');
   for (const [id, n] of [['ops', 'direccion'], ['brain', 'X'], ['no-existe', 'X'], ['ops', 'x'.repeat(21)], ['ops', ORDEN.slice(0, 30)]]) assert.equal((await cambiar(id, n)).j.result.isError, true, `${id}: ${n}`);
   assert.equal((await cambiar('emails', '')).j.result.isError, false); assert.ok(!/emails = /.test(texto(await llamar(t.lectura, 'agentes', { accion: 'listar' }))));

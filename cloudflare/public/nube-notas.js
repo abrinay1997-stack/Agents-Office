@@ -65,7 +65,7 @@
   }
 
   function prefsHTML() {
-    if (!pref) return '<p class="nt-vacio">Cargando…</p>';
+    if (!pref) return tg ? tgHTML() : '<p class="nt-vacio">Cargando…</p>'; // con las notas apagadas no hay preferencias, pero el Telegram sí se conecta
     return `<div class="nt-pref">${esAdmin ? `<label><input type="checkbox" data-p="avisarme"${pref.avisarme ? ' checked' : ''}> Avisarme en la oficina cuando alguien se conecta</label>` : ''}
       ${esAdmin && pref.avisarme ? `<label><input type="checkbox" data-p="telegram"${pref.telegram ? ' checked' : ''}> Avisarme también por Telegram (solo si no estás dentro)</label>` : ''}
       <label><input type="checkbox" data-p="noAvisar"${pref.noAvisar ? ' checked' : ''}> No avisar que me conecto</label><p class="nt-transp">${esc(transparencia)}</p></div>${tgHTML()}`;
@@ -73,11 +73,11 @@
   const tgHTML = () => {
     if (!tg || !tg.activo || !tg.disponible) return '';
     const e = tg.estado, caja = (t) => `<div class="nt-tg"><b>Telegram</b> ${t}</div>`;
-    if (tg.rol === 'admin') return caja(e === 'admin' ? 'conectado (por la lista de administradores).' : 'sin conectar: pon tu id en Ajustes → Telegram.');
+    if (e === 'admin') return caja('conectado: recibes las aprobaciones y los avisos. <button type="button" class="sg-btn" data-a="tg-quitar">Desvincular</button>');
     if (e === 'activa') return caja(`conectado${tg.username ? ' como @' + esc(tg.username) : ''}. <button type="button" class="sg-btn" data-a="tg-quitar">Desvincular</button>`);
     if (e === 'pendiente') return caja(`<p>El Telegram <b>${tg.username ? '@' + esc(tg.username) : 'sin nombre de usuario'}</b> (id ${esc(tg.telegramId)}) quiere vincularse a tu cuenta. ¿Eres tú?</p><button type="button" class="sg-btn pri" data-a="tg-ok">Confirmar</button> <button type="button" class="sg-btn" data-a="tg-no">Rechazar</button>`);
     if (e === 'codigo' && codigoTg) return caja(`<p>Escríbele al bot de la oficina: <code class="nt-cod">/vincular ${esc(codigoTg)}</code></p><small>Vale 10 minutos y se usa una vez. Después, vuelve aquí a confirmar.</small>`);
-    return caja('sin conectar. <button type="button" class="sg-btn" data-a="tg-codigo">Conectar mi Telegram</button>');
+    return caja(`${tg.rol === 'admin' ? 'sin conectar desde tu cuenta. Si el bot ya te contesta cuando le escribes /estado, no hace falta.' : 'sin conectar.'} <button type="button" class="sg-btn" data-a="tg-codigo">Conectar mi Telegram</button>`);
   };
   async function cargarTg() { try { tg = await api('/api/vinculo-telegram'); if (tg.estado !== 'codigo') codigoTg = tg.estado === 'pendiente' ? null : codigoTg; } catch { /* sin Telegram: la hoja sigue */ } clearTimeout(tgT); if (abierta && tg && ['codigo', 'pendiente'].includes(tg.estado)) tgT = setTimeout(async () => { await cargarTg(); if (abierta) pintarHoja(); }, 4000); }
   async function accionTg(a) {

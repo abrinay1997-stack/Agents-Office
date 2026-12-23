@@ -2,7 +2,7 @@
 //   (a) `who` (el dueño por TELEGRAM_OWNER_ID y los administradores de `telegram.admins`) y los aprobadores delegados: NO cambian (lib/telegram.js);
 //   (b) una cuenta vinculada aquí (cuenta_telegram) NUNCA entra en `who`: tiene su propio manejador con comandos por rol y sin ningún poder de aprobar, enviar ni gastar.
 // Vincular: la app pide un código (HMAC en D1, 10 min, un solo uso) → la persona escribe `/vincular CÓDIGO` al bot → el bot responde SIEMPRE lo mismo (código bueno, malo, vencido o ajeno) →
-// la app muestra «El Telegram @x quiere vincularse» → la persona confirma. Un administrador no se vincula por aquí (usa `telegram.admins`).
+// la app muestra «El Telegram @x quiere vincularse» → la persona confirma. Un ADMINISTRADOR hace lo mismo, pero al confirmar su id va a `telegram.admins` (nivel a), nunca a cuenta_telegram: así tiene el bot entero.
 // Todo es opt-in y vive detrás de `notificaciones.config.activo` (apagado). Los avisos por Telegram no llevan texto privado de terceros: «Ana te dejó una nota», nunca la nota.
 import { leerConfig as leerConfigNotif } from './notificaciones.js';
 import { claveNombre } from './equipo.js';
@@ -41,9 +41,8 @@ export async function estadoVinculo(db, userId, ahora = Date.now()) {
   return { estado: 'ninguna' };
 }
 
-/** La app pide un código. → { codigo, vence } (se enseña UNA vez) o { error, estado }. Un administrador se vincula con `telegram.admins`, no por aquí. */
+/** La app pide un código. → { codigo, vence } (se enseña UNA vez) o { error, estado }. Para un administrador, quien llama mira antes si ya está en `telegram.admins`. */
 export async function pedirCodigo(db, env, usuario, ahora = Date.now()) {
-  if (usuario.rol === 'admin') return { error: 'Un administrador usa Ajustes → Telegram (su id va en la lista de administradores).', estado: 403 };
   if (!hayVinculacion(env)) return { error: 'El bot de Telegram todavía no está configurado en esta oficina.', estado: 409 };
   const cur = await estadoVinculo(db, usuario.id, ahora);
   if (cur.estado === 'activa') return { error: 'Tu Telegram ya está conectado. Desvincúlalo primero si quieres cambiarlo.', estado: 409 };
@@ -58,7 +57,7 @@ export async function canjearCodigo(db, env, { telegramId, username, codigo }, a
   if (!c || !/^\d{4,15}$/.test(id) || !hayVinculacion(env)) return false;
   const h = await hmacCodigo(env, c);
   const f = await db.prepare('select c.user_id, u.rol from cuenta_telegram c join users u on u.id = c.user_id left join perfiles p on p.user_id = u.id where c.codigo_hmac = ? and c.codigo_vence_at > ? and c.telegram_id is null and p.baja_at is null').bind(h, ahora).first();
-  if (!f || f.rol === 'admin') return false;
+  if (!f) return false;
   const ocupado = await db.prepare('select 1 x from cuenta_telegram where (telegram_id = ? or (pend_telegram_id = ? and pend_vence_at > ? and user_id != ?))').bind(id, id, ahora, f.user_id).first();
   if (ocupado) return false;
   // atómico: el código se gasta en la MISMA sentencia que lo reclama; dos /vincular a la vez con el mismo código, solo uno pasa
@@ -67,10 +66,11 @@ export async function canjearCodigo(db, env, { telegramId, username, codigo }, a
 }
 
 /** La app confirma o rechaza lo que canjeó el bot. → { ok, telegramId } | { error, estado } */
-export async function resolverPendiente(db, userId, aceptar, ahora = Date.now()) {
+export async function resolverPendiente(db, userId, aceptar, { admin = false, ahora = Date.now() } = {}) {
   const f = await db.prepare('select pend_telegram_id, pend_username, pend_vence_at from cuenta_telegram where user_id = ?').bind(userId).first();
   if (!f?.pend_telegram_id || f.pend_vence_at <= ahora) return { error: 'No hay ninguna vinculación esperando. Pide un código nuevo.', estado: 404 };
   if (!aceptar) { await db.prepare('update cuenta_telegram set pend_telegram_id = null, pend_username = null, pend_vence_at = null where user_id = ?').bind(userId).run(); return { ok: true, rechazada: true }; }
+  if (admin) { await desvincular(db, userId); return { ok: true, telegramId: f.pend_telegram_id }; } // no queda como cuenta vinculada: quien llama lo pone en `telegram.admins`
   try {
     await db.prepare('update cuenta_telegram set telegram_id = pend_telegram_id, telegram_username = pend_username, vinculada_at = ?, pend_telegram_id = null, pend_username = null, pend_vence_at = null where user_id = ?').bind(ahora, userId).run();
   } catch { return { error: 'Ese Telegram ya está conectado a otra cuenta.', estado: 409 }; }
