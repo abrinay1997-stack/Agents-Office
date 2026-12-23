@@ -4,7 +4,7 @@
 import { esc } from '../ui.js';
 import { lineas } from '../ajustes-core.mjs';
 
-export const DEPT = { emails: 'Correos', sales: 'Ventas', marketing: 'Marketing', ops: 'Operaciones', fin: 'Finanzas', delivery: 'Entregas' };
+import { DEPTS } from '../deptos.js'; // los nombres que puso el dueño, no una copia
 const idDe = p => 'c-' + p.replace(/\W/g, '-');
 
 /** → HTML de un campo; `v` es su valor (el del borrador o el guardado). */
@@ -18,7 +18,7 @@ export function campoHTML(f, v) {
   if (f.type === 'time') return `<div class="mv-cm">${lab}<input type="time" id="${id}" data-p="${f.path}" value="${esc(v || '')}"${desc}>${ayuda}</div>`;
   if (f.type === 'list') return `<div class="mv-cm">${lab}<textarea id="${id}" data-p="${f.path}" rows="4" placeholder="Uno por línea" autocapitalize="none" spellcheck="false"${desc}>${esc((v || []).join('\n'))}</textarea>${ayuda}</div>`;
   if (f.type === 'depts' || f.type === 'checks') {
-    const opts = f.type === 'depts' ? Object.entries(DEPT) : f.options, marcados = v ?? f.default ?? [];
+    const opts = f.type === 'depts' ? Object.entries(DEPTS) : f.options, marcados = v ?? f.default ?? [];
     return `<fieldset class="mv-cm mv-checks"><legend class="mv-lab">${esc(f.label)}</legend><div class="mv-chk-g">${opts.map(([k, t]) => `<label class="mv-chk"><input type="checkbox" data-p="${f.path}" data-d="${esc(k)}"${marcados.includes(k) ? ' checked' : ''}><span>${esc(t)}</span></label>`).join('')}</div>${ayuda}</fieldset>`;
   }
   if (f.type === 'people') return `<div class="mv-cm"><span class="mv-lab">${esc(f.label)}</span>${ayuda}<div class="mv-people" data-p="${f.path}">${(v || []).map(personaHTML).join('')}</div><button type="button" class="mv-btn" data-persona-mas>+ Añadir una persona</button></div>`;
@@ -29,7 +29,7 @@ export function campoHTML(f, v) {
 
 export const personaHTML = p => `<div class="mv-persona"><label class="mv-lab">Nombre<input aria-label="Nombre" autocomplete="off" value="${esc(p.name || '')}" data-k="name"></label>
   <label class="mv-lab">Id de Telegram (opcional)<input aria-label="Id de Telegram" inputmode="numeric" autocomplete="off" value="${esc(p.telegram || '')}" data-k="telegram"></label>
-  <label class="mv-lab">Departamento<select aria-label="Departamento" data-k="dept"><option value="">Toda la oficina</option>${Object.entries(DEPT).map(([k, t]) => `<option value="${k}"${(p.depts || [])[0] === k ? ' selected' : ''}>${t}</option>`).join('')}</select></label>
+  <label class="mv-lab">Departamento<select aria-label="Departamento" data-k="dept"><option value="">Toda la oficina</option>${Object.entries(DEPTS).map(([k, t]) => `<option value="${k}"${(p.depts || [])[0] === k ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select></label>
   <button type="button" class="mv-btn peligro" data-persona-quitar aria-label="Quitar a ${esc(p.name || 'esta persona')}">Quitar</button></div>`;
 
 /** Lee del DOM el valor de cada campo `fields` que está dentro de `raiz` → { path: valor } */

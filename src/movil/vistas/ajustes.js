@@ -128,7 +128,7 @@ export function registrar(shell) {
       // ---- cada tipo de sección
       const aviso = (t, tono = '') => `<p class="mv-aviso ${tono}">${t}</p>`;
       async function pintarGrupo(id) {
-        const d = await datos(ctx), g = d.groups.find(x => x[0] === id); fields = d.fields.filter(f => f.group === id);
+        const [d] = await Promise.all([datos(ctx), ctx.store.agentes()]), g = d.groups.find(x => x[0] === id); fields = d.fields.filter(f => f.group === id);
         const dr = E.pend.get(id) || {}, v = f => (f.path in dr ? dr[f.path] : d.values[f.path]);
         let ant = '';
         if (id === 'anuncios') ant = aviso('Nada que gaste dinero ocurre sin tus dos clics ni por encima de estos topes, y todo se crea en pausa. Los agentes nunca gastan. El token de Meta nunca va aquí.');
@@ -180,7 +180,7 @@ export function registrar(shell) {
       }
       async function pintarModelos() {
         if (!(await esAdmin(ctx))) { cuerpo.innerHTML = vacio('Solo para administradores', 'Un administrador elige los modelos de la oficina.'); pie.hidden = true; return; }
-        M = await ctx.api('/api/modelos'); const a = E.pend.get('modelos') || M.ajustes; E.baseModelos = leerModelosDe(M.ajustes);
+        [M] = await Promise.all([ctx.api('/api/modelos'), ctx.store.agentes()]); const a = E.pend.get('modelos') || M.ajustes; E.baseModelos = leerModelosDe(M.ajustes);
         cuerpo.innerHTML = aviso('Vale desde la <b>próxima</b> tarea: lo que ya corre termina con el modelo con que empezó. Una tarea, una rutina o la ficha de un agente pueden ir por encima.') +
           `<h3 class="mv-gh">Tus llaves</h3><ul class="mv-lista">${M.proveedores.map(p => `<li class="mv-fila-llave ${p.llavePuesta ? 'ok' : 'falta'}"><span><b>${esc(p.nombre)}</b></span><em>${p.llavePuesta ? '✓ llave puesta' : '✕ falta la llave'}</em></li>`).join('')}</ul>
           <h3 class="mv-gh">Quién usa qué</h3>${filaM('Modelo de la oficina', 'oficina', a.oficina, '— el de siempre —', true)}${FUNCIONES.map(([k, n, h]) => filaM(n, 'f:' + k, a.funciones[k], '— el de la oficina —', h)).join('')}
