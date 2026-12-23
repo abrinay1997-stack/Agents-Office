@@ -20,7 +20,7 @@ const MAX_CATALOGO = 60_000;       // y lo que ocupan todas las herramientas rem
 const limpio = (m, token) => { let t = String(m ?? 'falló'); if (token) t = t.split(token).join('«secreto»'); return t.slice(0, 300); };
 
 /** Lee el cuerpo por trozos y se corta al pasar `tope` bytes: nunca se carga entero en memoria lo que un tercero decida mandar. */
-async function leerConTope(r, tope) {
+export async function leerConTope(r, tope) {
   if (!r.body?.getReader) { const t = await r.text(); if (t.length > tope) throw Object.assign(new Error('grande'), { tope: true }); return t; }
   const lector = r.body.getReader(), trozos = []; let n = 0;
   try {
@@ -91,8 +91,12 @@ export function crearClienteMcp({ conector, env, fetchFn = (...a) => fetch(...a)
 
   return {
     nombre: conector.nombre,
-    /** Las herramientas del servidor: [{ name, description, inputSchema }] (hasta 200). */
-    async listar() {
+    /**
+     * Las herramientas del servidor: [{ name, description, inputSchema }] (hasta 200).
+     * `solo`: las permitidas; las demás ni se miran, para que un servidor con cientos no llene el catálogo con las que nadie va a usar.
+     * `paraElegir`: la lista que ve una persona en Ajustes; no va al modelo, así que no tiene tope de tamaño.
+     */
+    async listar({ solo = null, paraElegir = false } = {}) {
       await iniciar();
       const out = []; let cursor;
       for (let i = 0; i < 4; i++) {
@@ -103,14 +107,14 @@ export function crearClienteMcp({ conector, env, fetchFn = (...a) => fetch(...a)
       // M4: el nombre, la descripción y el esquema de una herramienta REMOTA llegan al modelo como si fueran del sistema. Si traen órdenes escondidas, o pesan demasiado, esa herramienta no se ofrece.
       const buenas = [], excluidas = []; let total = 0;
       for (const t of out) {
-        if (!t || typeof t.name !== 'string') continue;
+        if (!t || typeof t.name !== 'string' || (solo && !solo.has(t.name))) continue;
         const descripcion = String(t.description || '').slice(0, 1000);
         const esquema = t.inputSchema && typeof t.inputSchema === 'object' ? t.inputSchema : { type: 'object', properties: {} };
         let js; try { js = JSON.stringify(esquema); } catch { js = null; }
         const motivo = js === null ? 'su esquema no se puede leer'
           : js.length > MAX_ESQUEMA ? 'su esquema es demasiado grande'
           : injectionIn(`${t.name}\n${descripcion}\n${js}`) ? 'su descripción trae órdenes escondidas'
-          : total + descripcion.length + js.length > MAX_CATALOGO ? 'el catálogo del servidor ya ocupa demasiado' : null;
+          : !paraElegir && total + descripcion.length + js.length > MAX_CATALOGO ? 'el catálogo del servidor ya ocupa demasiado' : null;
         if (motivo) { excluidas.push({ name: String(t.name).slice(0, 80), motivo }); continue; }
         total += descripcion.length + js.length;
         buenas.push({ name: t.name, description: descripcion, inputSchema: esquema });

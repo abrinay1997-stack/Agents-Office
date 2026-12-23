@@ -78,6 +78,7 @@ export function afloja(def, antes, despues) {
  * si una ruta no está cubierta por las `RUTAS` de un dominio ni aparece aquí: una ruta nueva se decide en el mismo cambio que la crea.
  */
 export const RUTAS_EXCLUIDAS = Object.freeze([
+  ['/api/conectores/oauth/vuelta', 'La vuelta del servicio donde una persona dio su permiso: la abre su navegador, no una herramienta.'],
   ['/api/live', 'canal de tiempo real de la página (socket): no es una herramienta'], ['/api/yo', 'el perfil, la foto, la contraseña y las sesiones de cada persona: personal, nunca por este conector'],
   ['/api/equipo/invitaciones', 'invitar o retirar una invitación: solo un administrador en la oficina'], ['/api/equipo/', 'quitar a alguien, cambiar su rol, su contraseña o su foto: solo un administrador en la oficina'],
   ['/api/conectores/plantillas', 'el catálogo de plantillas es de la pantalla de añadir conectores, que es del dueño'], ['/api/conectores/probar', 'llama a un servidor externo con el token del conector: solo en la oficina'],

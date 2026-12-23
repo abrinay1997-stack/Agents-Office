@@ -134,7 +134,7 @@ export function publico(fila, env) {
   return {
     id: fila.id, nombre: fila.nombre, etiqueta: fila.etiqueta || '', url: urlVisible(fila.url), secreto: fila.secreto,
     auth_tipo: fila.auth_tipo || (fila.secreto ? 'bearer' : 'ninguna'), cabecera: fila.cabecera || null, plantilla: fila.plantilla || null,
-    tokenGuardado: !!fila.token_cifrado, tokenPuesto: tieneAcceso(fila, env),
+    tokenGuardado: !!fila.token_cifrado, tokenPuesto: tieneAcceso(fila, env), oauth: fila.oauth_estado || null,
     iconUri: iconoUri({ plantilla: fila.plantilla, nombre: fila.etiqueta || fila.nombre }),
     ...(fila.secreto && !secretoPermitido(fila.secreto) ? { secretoInvalido: AVISO_SECRETO(fila.secreto) } : {}),
     departamentos: JSON.parse(fila.departamentos || '[]'),

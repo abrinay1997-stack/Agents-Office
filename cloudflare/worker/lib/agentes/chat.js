@@ -188,7 +188,7 @@ async function herramientasDeLectura({ db, env, agente, fetchFn, presupuesto, sa
     const permitidas = new Set(JSON.parse(c.herramientas_lectura || '[]').filter((t) => esLecturaPura(t, safetyCfg))); // NUNCA herramientas_envio
     if (!permitidas.size) continue;
     try {
-      const lista = await crearClienteMcp({ conector: c, env, fetchFn, presupuesto }).listar();
+      const lista = await crearClienteMcp({ conector: c, env, fetchFn, presupuesto }).listar({ solo: permitidas });
       usables.push(c);
       for (const t of lista) if (permitidas.has(t.name)) { { const urls = safety.parametrosUrl(t.inputSchema); if (urls.length && safety.ocultaPorUrlLibre(t.inputSchema, { activo: safety.normalize(safetyCfg).dominiosPorConector, dominios: dominiosDe(c) })) { fallos.push({ servidor: c.nombre, motivo: `la herramienta ${t.name} no se ofrece en el chat porque acepta una dirección libre (${urls.slice(0, 3).map((u) => `«${u.nombre}»: ${u.motivo}`).join('; ')})` }); continue; } } defs.push({ nombre: `mcp__${c.nombre}__${t.name}`, servidor: c.nombre, original: t.name, descripcion: t.description, esquema: t.inputSchema }); }
     } catch (e) { fallos.push({ servidor: c.nombre, motivo: limpiarSecretos(String(e.message)).slice(0, 160) }); }

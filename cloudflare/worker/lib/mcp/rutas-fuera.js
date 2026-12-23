@@ -37,6 +37,7 @@ const ACCESO = {
   ...por(['/api/yo/sesiones/cerrar', '/api/yo/sesiones/cerrar-todas', '/api/vinculo-telegram/codigo', '/api/vinculo-telegram/confirmar', '/api/vinculo-telegram/desvincular', '/api/equipo/invitaciones'],
     'Sesiones, invitaciones y vínculos de Telegram son la identidad de cada persona: se manejan en su perfil, nunca por un asistente.'),
   ...por(['/api/funciones', '/api/settings/telegram'], 'Los interruptores de las funciones abren gasto o acceso y Telegram lleva ids personales: se encienden en su pantalla, a mano.'),
+  ...por(['/api/conectores/:id/oauth'], 'Iniciar sesión en un servicio da a la oficina el permiso de una persona: lo hace esa persona, con su navegador, en Ajustes → Conectores.'),
   ...por(['/api/conectores', '/api/conectores/:id/token'], 'Añadir un conector nuevo o guardar su token mete un secreto y abre una vía de envío: solo un administrador en Ajustes → Conectores (`conectores_cambiar` apaga o habilita los que ya existen).'),
   ...por(['/api/modelos/probar', '/api/modelos/comparar'], 'Probar o comparar un modelo hace llamadas de pago al proveedor: es el botón del administrador en Ajustes → Modelos.'),
   ...por(['/api/migrar/notas', '/api/migrar/filas', '/api/migrar/docs'], 'Migrar desde la computadora del dueño reemplaza datos enteros: es un script con su contraseña, nunca una herramienta.'),
