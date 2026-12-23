@@ -3,6 +3,8 @@
 import * as sub from '../../../../sub-core.mjs';
 import * as costsCore from '../../../../costs-core.mjs';
 import { lineasSemana, anunciosSemana } from '../../../../semana-core.mjs';
+import { reporteSemana, motivoSinResumen, avisoCorto } from '../../../../reporte-core.mjs';
+import { injectionIn } from '../../../../safety.mjs';
 import * as business from '../../../../business.mjs';
 import { resumenTareas } from '../../../../tareas/resumen.mjs';
 import { progresoProyecto } from '../../../../tareas/progreso.mjs';
@@ -58,15 +60,19 @@ async function publicidad({ env, db, modulos }) {
 }
 async function redactar({ env, db, cfg, ahora, fetchFn, uids, modulos }) {
   const [C, l, k] = [await leerContexto(db), await cargarTareas(db), await leerKpis(db)];
-  const c = costsCore.report(await costos.leer(db, Date.now() - 70 * 864e5), l, C.agents, cfg.costs);
+  const libro = await costos.leer(db, Date.now() - 70 * 864e5), c = costsCore.report(libro, l, C.agents, cfg.costs);
   const facts = [`Estado: ${sub.statusText(l, C.agents, C.depts)}`, ...lineasSemana(l, C.agents, ahora.getTime()), `Costo del mes: US$${c.usd.toFixed(2)}${c.budget.budget ? ' de US$' + c.budget.budget : ''}; horas ahorradas ${c.hours.toFixed(1)}`,
     `Indicadores: ${k.defs.map((d) => { const x = business.summary(d, k.values[d.id]); return `${d.name}: ${x.value ?? 'sin dato'}${x.change !== null ? ` (${Math.round(x.change * 100)} %)` : ''}`; }).join('; ') || 'ninguno definido'}`,
     `Sugerencias de costo: ${c.suggestions.map((x) => x.text).join(' | ') || 'ninguna'}`, await tareasSemana(db, l, C), await publicidad({ env, db, modulos })].filter(Boolean).join('\n');
   const nombre = sub.nameOf(cfg);
-  const { text } = await preguntar({ env, db, cfg, fetchFn }, sub.informeSistema(nombre, cfg.name || 'PanaClaw'), sub.informePedido(facts), { maxTokens: 600, tipo: 'informe', model: 'sonnet' });
+  // sin clave, sin saldo o con un tope puesto, reintentar no sirve: el reporte sale igual (no usa IA) y dice por qué falta el resumen. Un fallo pasajero sí se reintenta
+  const resumen = preguntar({ env, db, cfg, fetchFn }, sub.informeSistema(nombre, cfg.name || 'PanaClaw'), sub.informePedido(facts), { maxTokens: 600, tipo: 'informe', model: 'sonnet' });
+  const text = await resumen.then((r) => r.text, (e) => { const porque = motivoSinResumen(e); if (!porque) throw e; return porque; });
+  const reporte = reporteSemana({ tasks: l, agents: C.agents, depts: C.depts, personas: sub.nombresDe(C.personas), costos: libro, ahora: ahora.getTime(), sospechoso: injectionIn,
+    presupuesto: costsCore.budgetState(libro, costsCore.config(cfg.costs), ahora.getTime()) });
   // a cada administrador le llega en SU chat (cada cuenta tiene el suyo): es el mismo texto, una sola llamada al modelo
-  const m = sub.message('sub', '📋 Resumen de la semana\n\n' + text, { mode: 'analisis' });
+  const m = sub.message('sub', `📋 Resumen de la semana\n\n${text}\n\n${reporte.completo}`, { mode: 'analisis' });
   for (const uid of uids || await chat.uidsAdmins(db)) await chat.sala(db, uid).anexar({ ...m, id: m.id + '-' + uid.slice(0, 8) });
-  await avisar(db, { kind: 'weekly', text: `📋 Resumen de la semana de ${nombre}:\n${text}` });
+  await avisar(db, { kind: 'weekly', text: `📋 Resumen de la semana de ${nombre}:\n${text}\n\n${avisoCorto(reporte.corto)}` });
   return text;
 }

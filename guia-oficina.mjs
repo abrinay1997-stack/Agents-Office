@@ -163,10 +163,14 @@ export const GUIA = [
     palabras: ['dimitri', 'subgerente', 'que puedes hacer', 'que sabes hacer', 'ayuda', 'como funcionas', 'quien eres', 'que haces'],
     texto: 'Es la mano derecha del dueño: contesta, analiza, propone planes y cambios. En la nube además consulta él mismo —tareas, bitácora, Contenido, anuncios, galería, Cerebro, agentes, costos y los conectores de lectura— para no adivinar, y se ve cada paso. Nunca aprueba, envía, publica, paga ni borra: propone y espera tu clic (ENVIAR A LOS JEFES, HACER, GENERAR). Sus cambios son una lista cerrada que se puede deshacer unos segundos. Puede crear notas o añadir información a una nota del Cerebro. En la nube cada administrador tiene su propio chat con Dimitri (nadie lee el de otro) y puede ver o renombrar sus conversaciones guardadas con el reloj 🕘 de su cabecera. Solo habla con él un administrador.' },
   { id: 'recepcion', tema: 'oficina', titulo: 'Recepción (a qué agente le toca)', donde: 'Dimitri (S) · se enciende en Ajustes → Funciones nuevas', vistas: [],
-    palabras: ['a que agente', 'a quien le toca', 'que agente', 'recepcion', 'refiere', 'preguntale', 'contestame tu', 'quien se encarga'],
+    palabras: ['a que agente', 'a quien le toca', 'que agente', 'recepcion', 'refiere', 'preguntale', 'contestame tu', 'quien se encarga',
+      'reunion', 'reunelos', 'juntar agentes', 'acuerdo', 'reporte semanal', 'reporte de los agentes', 'resumen del lunes'],
     texto: 'Con «Dimitri te dice a qué agente le toca» encendido, una pregunta de la especialidad de un agente no la contesta Dimitri: '
       + 'dice de quién es y por qué, y con «Preguntarle a…» (o escribiendo «pregúntale», también en Telegram) ese agente contesta en el mismo chat. '
-      + '«Contéstame tú» lo deja con Dimitri. Usa el modelo más barato para decidir. El estado de la oficina, las tareas y los planes siguen siendo de Dimitri. Viene apagado.' },
+      + 'Si les toca a varios (hasta 3), «Reunirlos» los junta en una sola consulta, con su costo en el botón: sale un acuerdo con qué se hace, quién y para cuándo, y nada nace hasta que lo envías. '
+      + '«Contéstame tú» lo deja con Dimitri. Usa el modelo más barato para decidir. El estado de la oficina, las tareas y los planes siguen siendo de Dimitri. Viene apagado. '
+      + 'Aparte, cada lunes a las 8 llega a su chat el resumen con el reporte de todos los agentes: lo que hay que decidir (por persona), alertas de dinero, '
+      + 'qué hizo cada uno, quién no tuvo trabajo y el gasto. El reporte sale de los registros, sin IA.' },
   { id: 'buscar-atajos', tema: 'oficina', titulo: 'Buscar en todo y atajos', donde: 'Ctrl+K · tecla «?»', vistas: [],
     palabras: ['buscar', 'busqueda', 'atajo', 'atajos', 'teclas', 'ctrl k', 'tecla'],
     texto: 'Ctrl+K busca en tareas y entregas, agentes, rutinas, notas e imágenes. Teclas: E Estudio, P Calendario, K Contenido, R Analíticas, J Anuncios, G Cerebro, H Tareas, N Negocio, U Costos, O Estado, S Dimitri, T panel de tareas, «,» Ajustes, B banco de presets, «?» la lista completa. Los atajos de una letra se apagan en Ajustes → Atajos de teclado. Alt+Mayús+M dicta por voz donde el navegador lo permita.' },

@@ -41,7 +41,7 @@ async function recorrido({ ancho, caja, enviar, abrirChat, boton, alto }, t0) {
   await abrirChat(p);
   await p.fill(caja, '¿Cuánto debería gastar en anuncios este mes?'); await p.click(enviar);
   await p.waitForSelector('[data-rc-agente="ada"]', { timeout: 20000 });
-  const m = await medidas(p, boton); assert.equal(m.length, 3); assert.match(m[2].t, /Que me conteste Dimitri/);
+  const m = await medidas(p, boton); assert.equal(m.length, 4); assert.match(m[0].t, /^Reunirlos \(cerca de US\$0\.\d\d\)$/); assert.match(m[3].t, /Que me conteste Dimitri/);
   for (const b of m) { assert.ok(b.cabe, `cabe a ${ancho} px: ${b.t}`); assert.ok(b.alto >= alto, `${b.t}: ${b.alto} px`); }
   if (process.env.CAPTURAS) await p.screenshot({ path: `${process.env.CAPTURAS}/recepcion-${ancho}.png` });
   await p.click('[data-rc-agente="ada"]');

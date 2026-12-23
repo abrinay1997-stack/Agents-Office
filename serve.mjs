@@ -145,6 +145,7 @@ import { HANDOFF, modeLineFor, pasosLine as pasosLineCore, reanudaLine, needsRev
 import * as approvals from './approvals.mjs';
 import * as quality from './quality.mjs';
 import { lineasSemana } from './semana-core.mjs';
+import { reporteSemana, motivoSinResumen, avisoCorto } from './reporte-core.mjs';
 import * as history from './history.mjs';
 import * as knowledge from './knowledge.mjs';
 import * as aprenderContenido from './contenido/aprender.mjs'; // F4 (9 oct 2026): lo publicado enseña al Cerebro y entra en el informe del lunes
@@ -2291,11 +2292,13 @@ async function weeklyReport(force = false) {
   let st = {}; try { st = JSON.parse(fs.readFileSync(WEEKLY, 'utf8')); } catch {}
   if (!force && (st.week === wk || now.getDay() !== 1 || now.getHours() < 8 || !(cfg.deputy?.weekly ?? true))) return null;
   st.week = wk; fs.mkdirSync(DATA, { recursive: true }); fs.writeFileSync(WEEKLY, JSON.stringify(st));
-  const l = load(), c = costs.report(costs.read(DATA, Date.now() - 70 * 864e5), l, AGENTS, cfg.costs), k = loadKpis();
+  const l = load(), libro = costs.read(DATA, Date.now() - 70 * 864e5), c = costs.report(libro, l, AGENTS, cfg.costs), k = loadKpis();
   const facts = [`Estado: ${sub.statusText(l, AGENTS, DEPTS)}`, ...lineasSemana(l, AGENTS, now.getTime()), `Costo del mes: US$${c.usd.toFixed(2)}${c.budget.budget ? ' de US$' + c.budget.budget : ''}; horas ahorradas ${c.hours.toFixed(1)}`, `Indicadores: ${k.defs.map(d => { const x = business.summary(d, k.values[d.id]); return `${d.name}: ${x.value ?? 'sin dato'}${x.change !== null ? ` (${Math.round(x.change * 100)} %)` : ''}`; }).join('; ') || 'ninguno definido'}`, `Sugerencias de costo: ${c.suggestions.map(x => x.text).join(' | ') || 'ninguna'}`, tareasSemana(l), contenidoSemana(), publicidadSemana().texto, (() => { const x = anunciosInforme.lineaMesAnterior(); return x ? `Informe de anuncios del mes pasado (en el Cerebro): ${x}` : ''; })()].filter(Boolean).join('\n'); // F4: las redes también · A1: la publicidad, aparte del costo de los modelos
-  const text = await ask(sub.informeSistema(DEPUTY, cfg.name), sub.informePedido(facts), { maxTokens: 1200, timeout: 180000, model: 'sonnet', kind: 'informe' });
-  const ss = sub.load(DATA); ss.messages.push(sub.message('sub', '📋 Resumen de la semana\n\n' + text, { mode: 'analisis' })); sub.save(DATA, ss);
-  notice('weekly', `📋 Resumen de la semana de ${DEPUTY}:\n${text}`);
+  const text = await ask(sub.informeSistema(DEPUTY, cfg.name), sub.informePedido(facts), { maxTokens: 1200, timeout: 180000, model: 'sonnet', kind: 'informe' })
+    .catch((e) => { const porque = motivoSinResumen(e); if (!porque) throw e; return porque; });
+  const reporte = reporteSemana({ tasks: l, agents: AGENTS, depts: DEPTS, personas: PEOPLE().map(p => p.name), costos: libro, presupuesto: c.budget, ahora: now.getTime(), sospechoso: safety.injectionIn });
+  const ss = sub.load(DATA); ss.messages.push(sub.message('sub', `📋 Resumen de la semana\n\n${text}\n\n${reporte.completo}`, { mode: 'analisis' })); sub.save(DATA, ss);
+  notice('weekly', `📋 Resumen de la semana de ${DEPUTY}:\n${text}\n\n${avisoCorto(reporte.corto)}`);
   return text;
 }
 setInterval(() => weeklyReport().catch(e => console.warn('weekly:', e.message)), 15 * 60e3);

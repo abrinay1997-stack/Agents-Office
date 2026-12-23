@@ -1010,6 +1010,12 @@ Pedido del dueño: que Dimitri sea la puerta de entrada y diga a qué agente le 
 - **Precios:** Haiku 5.5 tiene su fila en `costs-core.mjs` (antes caía en la de Haiku 4.5, diez veces más cara) y Sonnet 5.5 la suya (lo releído de la caché, a la mitad).
 - Pruebas: `tests/recepcion-core.test.mjs`, `tests/semana-core.test.mjs`, `cloudflare/tests/dimitri-recepcion.test.mjs`.
 
+- **La reunión corta** (`reunion-core.mjs`, puro; `cloudflare/worker/lib/dimitri/reunion.js`): si el asunto les toca a 2 o 3 agentes, «Reunirlos (cerca de US$X)» o escribir «reúnelos» (también en Telegram) hace **UNA llamada** (Sonnet) con las instrucciones de esos agentes.
+  Devuelve lo que dice cada uno, un acuerdo y un plan con quién y para cuándo: **nada nace hasta ENVIAR**, y cada pieza va al agente acordado (si el dueño cambia el departamento, lo elige el enrutador). El costo es un cálculo previo; cuenta en el tope del mes. Vive detrás del mismo interruptor de la recepción.
+- **El reporte semanal** (`reporte-core.mjs`, puro, nube y local; va debajo del resumen del lunes): lo que hay que decidir por persona (la línea «Para …» con que empieza cada entrega) · alertas de dinero (lo entregado por `fin` y el presupuesto) · cada departamento, agente por agente · agentes sin trabajo · gasto por agente.
+  **Sale de los registros, sin modelo.** El aviso y Telegram llevan solo lo urgente. Sin clave, sin saldo o con el tope puesto el reporte sale igual y dice por qué falta el resumen; un fallo pasajero se reintenta.
+- Pruebas: `tests/reunion-core.test.mjs`, `tests/reporte-core.test.mjs` y las de arriba.
+
 ## Internet para los agentes y nombres que se cambian (22 dic 2026, rama `mejora/agentes-buscan-y-nombres`, solo la nube)
 
 Pedido del dueño: los agentes que investigan tienen que buscar ellos («nosotros no vamos a estar pegando enlaces») y los nombres de agentes y departamentos se deben poder cambiar desde Claude.

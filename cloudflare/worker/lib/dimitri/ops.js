@@ -285,8 +285,8 @@ export async function enviarPlan({ env, db, C, msgId, edits, fetchIA, sala }) {
     if (t.state !== 'proposed') continue;
     const e = byI.get(t.i) || {};
     if (e.include === false) { t.state = 'skipped'; continue; }
-    if (e.dept === 'persona') { const quien = sub.personaDe(e.persona, sub.nombresDe(C.personas)); if (quien) { t.dept = 'persona'; t.persona = quien; } } // 26 oct 2026: otra persona del equipo (una cuenta de la plataforma o de Ajustes → Equipo)
-    else if (e.dept && ((C.depts[e.dept] && e.dept !== 'brain') || e.dept === 'dueno')) { t.dept = e.dept; delete t.persona; } // «Tú» es una opción más
+    if (e.dept === 'persona') { const quien = sub.personaDe(e.persona, sub.nombresDe(C.personas)); if (quien) { t.dept = 'persona'; t.persona = quien; delete t.agente; } } // 26 oct 2026: otra persona del equipo (una cuenta de la plataforma o de Ajustes → Equipo)
+    else if (e.dept && ((C.depts[e.dept] && e.dept !== 'brain') || e.dept === 'dueno')) { if (t.dept !== e.dept) delete t.agente; t.dept = e.dept; delete t.persona; } // «Tú» es una opción más
     if (typeof e.instruction === 'string' && e.instruction.trim()) t.instruction = e.instruction.trim().slice(0, 4000);
     if (typeof e.team === 'boolean') t.team = e.team;
     if (e.at === null) t.at = null; else if (typeof e.at === 'number') t.at = e.at;
@@ -320,7 +320,9 @@ export async function enviarPlan({ env, db, C, msgId, edits, fetchIA, sala }) {
           task = serv.altaTarea({ ...asignadaA(quien, { por: yoMismo, nota: String(t.why || '').slice(0, 600) }), ...comunes }, { id: ids.get(t.i), por: 'dimitri', arrancar: false });
           serv.avisar('persona', `👤 ${dijo || 'El dueño'} te asignó «${task.title}»${t.why ? ': ' + String(t.why).slice(0, 300) : ''}.`, { persona: quien });
         } else {
-          task = await nuevaTarea(serv, { dept: t.dept, text: t.instruction, team: t.team, at: t.at, by: 'sub', id: ids.get(t.i), por: 'dimitri', extra: { title: t.title, sub: { msg: m.id, i: t.i }, prioridad: t.prioridad, limite: t.limite, proyecto: proyecto?.id, bloqueadaPor: espera } });
+          task = await nuevaTarea(serv, { dept: t.dept, text: t.instruction, team: t.team, at: t.at, by: 'sub', id: ids.get(t.i), por: 'dimitri',
+            agent: t.agente, porque: t.agente ? 'lo acordado en una reunión corta' : null,
+            extra: { title: t.title, sub: { msg: m.id, i: t.i }, prioridad: t.prioridad, limite: t.limite, proyecto: proyecto?.id, bloqueadaPor: espera } });
         }
         t.state = 'sent'; t.taskId = task.id; t.agent = task.agent; enviadas.push(task);
       } catch (err) { t.state = 'failed'; t.error = String(err.message || err).slice(0, 300); }
