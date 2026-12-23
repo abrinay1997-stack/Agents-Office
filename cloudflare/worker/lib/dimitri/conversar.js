@@ -30,6 +30,8 @@ import { yoDe } from '../tareas/servicios.js';
 import { conLecturaUnica } from './lectura-unica.js';
 import { recepcionEncendida, pasaPorRecepcion, preguntaAlAgente } from '../../../../recepcion-core.mjs';
 import { recibir, contestaElAgente } from './recepcion.js';
+import { pideReunion } from '../../../../reunion-core.mjs';
+import { reunir } from './reunion.js';
 import { notasDelChat, oficinaTexto, viendoTexto, resumenRapido } from './datos.js';
 import { DEPTS_ESTUDIO } from '../agentes/herramientas.js';
 
@@ -48,7 +50,7 @@ export function leerPeticion(b) {
   const c = b?.context && typeof b.context === 'object' && typeof b.context.view === 'string' ? b.context : null;
   const context = c ? { view: c.view.slice(0, 20), label: String(c.label || '').slice(0, 160), kind: c.kind ? String(c.kind).slice(0, 20) : null, id: c.id ? String(c.id).slice(0, 300) : null, ...(c.rango ? { rango: String(c.rango).slice(0, 8) } : {}) } : null;
   const answers = b?.answers && typeof b.answers === 'object' && typeof b.answers.msg === 'string' && Array.isArray(b.answers.picks) ? { msg: b.answers.msg.slice(0, 40), picks: b.answers.picks.slice(0, 6) } : null;
-  return { ok: true, texto: text || (attach.length ? 'Mira esto.' : 'Mira estas imágenes.'), attach, imagenes: vis.images, context, answers, directo: b?.directo === true, agente: typeof b?.agente === 'string' ? b.agente.slice(0, 40) : '' };
+  return { ok: true, texto: text || (attach.length ? 'Mira esto.' : 'Mira estas imágenes.'), attach, imagenes: vis.images, context, answers, directo: b?.directo === true, agente: typeof b?.agente === 'string' ? b.agente.slice(0, 40) : '', reunion: b?.reunion === true };
 }
 
 const estudioDeptos = (cfg, C) => (Array.isArray(cfg.media?.departments) && cfg.media.departments.length ? cfg.media.departments : DEPTS_ESTUDIO).map((k) => C.depts[k]?.name).filter(Boolean).join(', ');
@@ -80,18 +82,27 @@ export async function conversar({ env: env0, db: db0, usuario, modulos, req: p, 
   const historia = st.messages.slice(-4).map((m) => m.text).join(' ');
   const estudioish = !!(attach.length || imagenes.length || context?.view === 'studio' || estudioLote.pideEstudio(text, { hayLotes: false }) || st.messages.slice(-2).some((m) => m.who === 'sub' && m.mode === 'estudio' && m.studio?.creatives?.some((c) => c.state === 'proposed' || c.state === 'sent')));
   // 23 dic 2026: la recepción. Si el asunto es de un agente, lo dice y ya: no se lee ni se paga el resto. Apagada, este turno es el de siempre.
-  const alAgente = preguntaAlAgente({ texto: text, agente: p.agente, mensajes: st.messages });
+  // Preguntarle a uno y reunirlos van con el mismo interruptor: apagado, un referido viejo del chat ya no gasta (ni con el botón ni escribiendo «reúnelos»)
+  const conRecepcion = recepcionEncendida(cfg2);
+  if (!conRecepcion && (p.agente || p.reunion)) throw new Error('Eso está apagado: se enciende en Ajustes → Funciones nuevas («Dimitri te dice a qué agente le toca»).');
+  const alAgente = conRecepcion && preguntaAlAgente({ texto: text, agente: p.agente, mensajes: st.messages });
   if (alAgente) {
     const r = await contestaElAgente(ctxFn, { C: C2, ...alAgente, mensajes: st.messages }).catch((e) => { if (signal?.aborted) return null; throw e; });
     if (!r || signal?.aborted) return detenido({ sala, text, attach, context, quien });
     return anexarTurno({ sala, text, context, quien, ultimoId, respuesta: `**${r.agente.name}:** ${r.texto}`, extra: { agente: r.agente, pregunta: alAgente.pregunta.slice(0, 1200) } });
   }
-  if (p.agente) throw new Error('Esa pregunta ya no es la última del chat. Escríbela de nuevo.');
+  const junta = conRecepcion && pideReunion({ texto: text, boton: p.reunion, mensajes: st.messages });
+  if (junta) {
+    const r = await reunir(ctxFn, { C: C2, ...junta, lista: lista2, yo: yoDe(usuario), office }).catch((e) => { if (signal?.aborted) return null; throw e; });
+    if (!r || signal?.aborted) return detenido({ sala, text, attach, context, quien });
+    return anexarTurno({ sala, text, context, quien, ultimoId, ...r });
+  }
+  if (p.agente || p.reunion) throw new Error('Esa pregunta ya no es la última del chat. Escríbela de nuevo.');
   const pide = { texto: text, directo: p.directo, adjuntos: attach.length + imagenes.length, elegida: !!picked, estudio: estudioish, context, mensajes: st.messages };
-  if (recepcionEncendida(cfg2) && pasaPorRecepcion(pide)) {
+  if (conRecepcion && pasaPorRecepcion(pide)) {
     const rec = await recibir(ctxFn, { C: C2, texto: text, mensajes: st.messages });
     if (signal?.aborted) return detenido({ sala, text, attach, context, quien });
-    if (rec) return anexarTurno({ sala, text, context, quien, ultimoId, respuesta: rec.texto, extra: { ia: rec.ia, derivar: rec.referidos.map(({ id, name, dept }) => ({ id, name, dept })) } });
+    if (rec) return anexarTurno({ sala, text, context, quien, ultimoId, respuesta: rec.texto, extra: { ia: rec.ia, derivar: rec.referidos.map(({ id, name, dept }) => ({ id, name, dept })), ...(rec.reunion ? { reunir: rec.reunion } : {}) } });
   }
   const { notes, read } = await notasDelChat(db, { texto: text, historia, context, conCifras: estudioish, conVoz: estudioish, env });
   const studioBlock = estudioish ? await bloqueEstudio({ env, db, office, attach, text }) : '';

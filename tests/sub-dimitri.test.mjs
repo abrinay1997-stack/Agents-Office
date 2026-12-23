@@ -20,6 +20,7 @@ async function office(t, answers) {
     let b = ''; rq.on('data', d => { b += d; }); rq.on('end', () => {
       const body = JSON.parse(b || '{}'); const sys = typeof body.system === 'string' ? body.system : JSON.stringify(body.system || '');
       const dim = /mano derecha del due/.test(sys); seen.push({ dim, system: sys, body });
+      if (answers.caida) { rs.writeHead(500, { 'content-type': 'application/json' }); return rs.end('{"type":"error","error":{"type":"api_error","message":"Internal server error"}}'); }
       const text = dim ? (answers.length ? answers.shift() : JSON.stringify({ mode: 'charla', reply: 'ok' })) : ROUTE;
       rs.writeHead(200, { 'content-type': 'application/json' });
       rs.end(JSON.stringify({ id: 'msg_1', type: 'message', role: 'assistant', model: 'claude-sonnet-4-5', stop_reason: 'end_turn', content: [{ type: 'text', text }], usage: { input_tokens: 10, output_tokens: 10 } }));
@@ -120,4 +121,13 @@ test('server: a video from the gallery can be attached (by id, no vision); «Nue
   await o.call('/api/sub/chat', { text: 'hola' });
   const c = await o.call('/api/sub/clear', {}); assert.ok(c.j.archived); assert.equal((await o.call('/api/sub')).j.messages.length, 0);
   const back = await o.call('/api/sub/restore', { id: c.j.archived }); assert.equal(back.status, 200); assert.ok(back.j.messages.some(x => x.text === 'hola'));
+});
+
+test('server: el resumen del lunes que cae por un fallo pasajero suelta la semana (el reloj lo reintenta); el que sale, la deja apuntada', { timeout: 60000 }, async t => {
+  const answers = []; answers.caida = true;
+  const o = await office(t, answers), semana = () => JSON.parse(fs.readFileSync(path.join(o.dir, 'data', 'weekly.json'), 'utf8')).week;
+  assert.equal((await o.call('/api/sub/weekly', {})).status, 500); assert.equal(semana(), undefined, 'si quedara apuntada, no se reintentaría hasta el otro lunes');
+  answers.caida = false;
+  const r = await o.call('/api/sub/weekly', {}); assert.equal(r.status, 200, JSON.stringify(r.j)); assert.match(semana(), /^\d{4}-\d+$/);
+  assert.match((await o.call('/api/sub')).j.messages.at(-1).text, /Resumen de la semana/);
 });

@@ -42,7 +42,7 @@ test('lo que se le dice al dueño: uno o varios', () => {
   const uno = rc.textoRecepcion([{ id: 'ada', name: 'PUBLICIDAD', dept: 'marketing', por: 'Ve tu cuenta de Meta.' }], DEPTS);
   assert.match(uno, /Eso le toca a \*\*PUBLICIDAD\*\* \(PANACLAW\): Ve tu cuenta de Meta\.\n/); assert.match(uno, /pregúntale/); assert.match(uno, /contéstame tú/);
   const dos = rc.textoRecepcion([{ name: 'PUBLICIDAD', dept: 'marketing', por: '' }, { name: 'COBROS', dept: 'fin', por: 'x' }], DEPTS);
-  assert.match(dos, /a 2 agentes/); assert.match(dos, /Empieza por PUBLICIDAD/);
+  assert.match(dos, /a 2 agentes/); assert.match(dos, /dime «reúnelos»/); assert.match(dos, /te contesta PUBLICIDAD, que lleva el asunto/);
 });
 
 test('«pregúntale»: por botón o escrito, solo para lo último que refirió', () => {

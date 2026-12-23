@@ -123,10 +123,10 @@ export const FUNCIONES = [
   {
     id: 'recepcion-dimitri',
     titulo: 'Dimitri te dice a qué agente le toca',
-    que: 'Antes de contestar, Dimitri mira si tu pregunta es de la especialidad de un agente. Si lo es, te dice de quién y por qué, con un botón para que ese agente te conteste ahí mismo. Si no, te contesta como siempre.',
+    que: 'Antes de contestar, Dimitri mira si tu pregunta es de la especialidad de un agente. Si lo es, te dice de quién y por qué, y ese agente te contesta ahí mismo. Si les toca a varios, los reúne y te trae un acuerdo.',
     donde: 'config', ruta: 'deputy.recepcion',
     lista: true, soloAMano: true, gasta: true,
-    nota: 'Usa una llamada corta al modelo más barato (Haiku 5.5, menos de un centavo). Si le preguntas al agente, esa respuesta cuesta lo mismo que en su chat. Con «Que me conteste Dimitri» te contesta él.',
+    nota: 'Usa una llamada corta al modelo más barato (Haiku 5.5, menos de un centavo). Si le preguntas al agente, esa respuesta cuesta lo mismo que en su chat; reunir a varios, cerca de US$0.03. Con «Que me conteste Dimitri» te contesta él.',
   },
   {
     id: 'dominios-conector',
