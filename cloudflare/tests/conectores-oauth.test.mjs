@@ -81,6 +81,13 @@ test('dos tareas a la vez: una sola renueva y las dos salen con el acceso nuevo'
   assert.equal(m.s.renovaciones, 1); assert.equal(fila(m).estado, 'conectado');
 });
 
+test('un servicio lento (más de 5 s): quien espera sale con el acceso nuevo, y si falla no espera de más', { skip: SALTAR }, async () => {
+  const m = await montar(); await iniciar(m); vencer(m, -1000); m.s.demora = 5500;
+  assert.deepEqual((await Promise.all([activo(m), activo(m)])).map((c) => c._token), Array(2).fill('ACCESO-SECRETO-2'));
+  vencer(m, -1000); m.s.demora = 50; m.s.falla = () => jr({}, 503); const t = Date.now();
+  await Promise.all([activo(m), activo(m)]); await activo(m); assert.ok(Date.now() - t < 3000);
+});
+
 test('permiso retirado: pasa a «venció» y pide iniciar sesión; un fallo pasajero conserva lo que hay y espera un minuto', { skip: SALTAR }, async () => {
   const m = await montar(); await iniciar(m); vencer(m, 60_000);
   m.s.falla = () => jr({ error: 'temporal' }, 503);

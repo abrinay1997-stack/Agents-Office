@@ -15,8 +15,8 @@ export const MINUTOS_IDA = 10;
 const MARGEN_MS = 5 * 60_000;      // se renueva antes de que venza: una tarea larga no se queda a medias
 const CANDADO_MS = 20_000;         // más que el plazo de una petición: si quien renovaba murió, otro sigue
 const REINTENTO_MS = 60_000;       // tras un fallo pasajero no se insiste en cada tarea
-const ESPERAS = 6, ESPERA_MS = 700;
 const TIEMPO_MS = 10_000;
+const ESPERA_MS = 700, ESPERAS = Math.ceil((TIEMPO_MS + 2000) / ESPERA_MS); // quien espera aguanta más que la petición de quien renueva
 const MAX_BYTES = 100_000;
 const ACCESO_VALIDO = /^[\x21-\x7E]{8,8000}$/;
 
@@ -165,7 +165,7 @@ export async function terminar({ db, env, params, usuario, ahoraMs = Date.now() 
   return { nombre };
 }
 
-const leerSesion = (db, nombre) => db.prepare('select sesion_cifrada, expira, estado from conectores_oauth where nombre = ?').bind(nombre).first();
+const leerSesion = (db, nombre) => db.prepare('select sesion_cifrada, expira, estado, candado from conectores_oauth where nombre = ?').bind(nombre).first();
 const vigente = (f, ahoraMs) => f.expira == null || f.expira > ahoraMs + MARGEN_MS;
 
 /** Se acabó: hay que volver a iniciar sesión. Se suelta el acceso, y el conector pasa solo a «necesita su token». */
@@ -189,11 +189,13 @@ export async function ponerAlDia({ db, env, nombre, ahoraMs = Date.now(), espera
   const tomado = await db.prepare('update conectores_oauth set candado = ? where nombre = ? and candado < ?').bind(candado, nombre, ahoraMs).run();
   if (!tomado.meta?.changes) {
     if (f.expira > ahoraMs) return 'igual'; // al que hay le quedan minutos: no hace falta esperar
+    if (f.candado > ahoraMs + CANDADO_MS) return 'igual'; // nadie está renovando: acaba de fallar y se espera al próximo intento
     for (let i = 0; i < ESPERAS; i++) {
       await esperar(ESPERA_MS);
       const g = await leerSesion(db, nombre);
       if (g?.estado === 'caducado') return 'caducado';
-      if (g && vigente(g, ahoraMs)) return 'nuevo';
+      if (!g || vigente(g, ahoraMs)) return 'nuevo';
+      if (g.candado > ahoraMs + CANDADO_MS * 2) return 'igual'; // quien renovaba no pudo
     }
     return 'igual';
   }
