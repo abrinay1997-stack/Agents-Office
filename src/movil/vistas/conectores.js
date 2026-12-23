@@ -7,7 +7,7 @@ import { esc, svg, esqueleto, vacio, falla } from '../ui.js';
 import { conEstado } from '../../accion.js';
 import { estadoConector, TONO_ORDEN, monograma, herramientasDe, slugConector } from '../ajustes-core.mjs';
 import { iconoDe } from '../conectores.js';
-import { DEPT } from './campos.js';
+import { DEPTS } from '../deptos.js';
 
 const bonito = n => String(n || '').replace(/^plugin:[^:]+:/, '').replace(/^claude\.ai\s+/i, '').replace(/[-_]+/g, ' ').replace(/^./, c => c.toUpperCase());
 const GLIFO = { ok: '✓', warn: '!', bad: '✕', off: '–' };
@@ -29,7 +29,9 @@ export function registrar(shell) {
       const esNube = () => !!(mcp && mcp.nube) || !!window.AO_NUBE;
 
       async function cargar(fresco) {
+        const nombres = ctx.store.agentes(); // trae los nombres de los departamentos (nunca falla: sin red quedan los de fábrica)
         try { mcp = await ctx.store.conectores(!!fresco); err = ''; } catch (e) { err = e.message; }
+        await nombres;
         if (esNube()) { // lo de más que solo sabe la nube (y solo el administrador cambia)
           try { const [yo, c] = await Promise.all([ctx.api('/api/yo').catch(() => null), ctx.api('/api/conectores')]); admin = yo?.usuario?.rol === 'admin'; ext = c.conectores || []; cifrado = !!c.cifrado; } catch { ext = null; }
         }
@@ -38,7 +40,7 @@ export function registrar(shell) {
       function acciones() { ctx.cabecera({ acciones: esNube() && admin && ext ? [{ icono: 'mas1', etiqueta: 'Añadir un conector', alTocar: () => anadir() }] : [] }); }
       const lista = () => (mcp?.servers || []).filter(s => s.name && !s.office).sort((a, b) => TONO_ORDEN[estadoConector(a).tono] - TONO_ORDEN[estadoConector(b).tono] || bonito(a.name).localeCompare(bonito(b.name)));
       function tarjeta(s) {
-        const e = estadoConector(s), d = (s.depts || []).map(k => DEPT[k] || k), x = ext?.find(c => c.nombre === s.id);
+        const e = estadoConector(s), d = (s.depts || []).map(k => DEPTS[k] || k), x = ext?.find(c => c.nombre === s.id);
         return `<li><button type="button" class="mv-cxt ${e.tono}" data-id="${esc(s.id || s.name)}">${iconoHTML(s)}<span class="mv-cxt-t"><b>${esc(x?.etiqueta || bonito(s.name))}</b><small class="${e.tono}">${GLIFO[e.tono]} ${esc(e.txt)}</small><small>${d.length ? 'Sirve a: ' + esc(d.join(', ')) : 'No llega a ningún departamento'}</small></span>${svg('der', 'mv-der')}</button></li>`;
       }
       function pintar() {
@@ -53,7 +55,7 @@ export function registrar(shell) {
 
       // ---- el detalle
       function detalle(s) {
-        const e = estadoConector(s), x = ext?.find(c => c.nombre === s.id), h = herramientasDe(s), d = (s.depts || []).map(k => DEPT[k] || k);
+        const e = estadoConector(s), x = ext?.find(c => c.nombre === s.id), h = herramientasDe(s), d = (s.depts || []).map(k => DEPTS[k] || k);
         const lis = (l, vac) => l.length ? `<ul class="mv-herr">${l.slice(0, 40).map(t => `<li>${esc(t)}</li>`).join('')}${l.length > 40 ? `<li>y ${l.length - 40} más</li>` : ''}</ul>` : `<p class="mv-meta">${vac}</p>`;
         const hj = ctx.hoja({ titulo: x?.etiqueta || bonito(s.name), lleno: true, clase: 'mv-cx-det', cuerpo: `<div class="mv-cxd-cab">${iconoHTML(s, 'mv-cxi grande')}<div><p class="mv-cxd-e ${e.tono}">${GLIFO[e.tono]} <b>${esc(e.txt)}</b></p>${e.que ? `<p class="mv-meta">${esc(e.que)}</p>` : ''}${s.target ? `<p class="mv-meta">${esc(s.target)}</p>` : ''}</div></div>
           <h3 class="mv-gh">Llega a</h3><p class="mv-texto">${d.length ? esc(d.join(', ')) : 'Ningún departamento todavía.'}</p>
@@ -108,7 +110,7 @@ export function registrar(shell) {
               <label class="mv-opc"><input type="radio" name="cxDonde" value="secreto"${F.donde === 'secreto' ? ' checked' : ''}><span><b>Es un secreto del Worker</b><small>Ya está o lo guardaré en GitHub.</small></span></label></fieldset>
               <div class="mv-cm" id="cxAqui"${F.donde === 'aqui' ? '' : ' hidden'}><label class="mv-lab" for="cxToken">Token</label><input id="cxToken" type="password" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="${ed && F.tokenGuardado ? '••• guardado (escribe uno nuevo para cambiarlo)' : 'Pégalo aquí'}"></div>
               <div class="mv-cm" id="cxSec"${F.donde === 'secreto' ? '' : ' hidden'}><label class="mv-lab" for="cxSecN">Nombre del secreto</label><input id="cxSecN" maxlength="64" autocapitalize="characters" spellcheck="false" placeholder="MCP_${esc(slugConector(F.etiqueta || p.nombre).toUpperCase().replace(/-/g, '_').slice(0, 20))}_TOKEN" value="${esc(F.secreto)}"></div></div>
-            <fieldset class="mv-cm mv-checks"><legend class="mv-lab">Departamentos que lo usan</legend><div class="mv-chk-g">${Object.entries(DEPT).map(([k, t]) => `<label class="mv-chk"><input type="checkbox" name="cxDep" value="${k}"${F.departamentos.includes(k) ? ' checked' : ''}><span>${t}</span></label>`).join('')}</div></fieldset>
+            <fieldset class="mv-cm mv-checks"><legend class="mv-lab">Departamentos que lo usan</legend><div class="mv-chk-g">${Object.entries(DEPTS).map(([k, t]) => `<label class="mv-chk"><input type="checkbox" name="cxDep" value="${k}"${F.departamentos.includes(k) ? ' checked' : ''}><span>${esc(t)}</span></label>`).join('')}</div></fieldset>
             <div class="mv-cm"><label class="mv-lab" for="cxDominios">Dominios que puede consultar</label><textarea id="cxDominios" rows="3" maxlength="900" autocapitalize="none" spellcheck="false" placeholder="ejemplo.com">${esc(F.dominios || '')}</textarea><small>Uno por línea (ejemplo.com o *.ejemplo.com). Vacío = ninguno. Solo cuenta si el dueño enciende «Dominios por conector» en Ajustes → Seguridad. Lista corta y solo dominios propios de confianza: un dominio que deja subir o publicar texto sirve para sacar datos por la dirección.</small></div>
             <p class="mv-aviso" id="cxMsg" role="status" aria-live="polite" hidden></p><div id="cxTools">${herr()}</div>`;
         }
