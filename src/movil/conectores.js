@@ -4,7 +4,6 @@
 import { esc, svg } from './ui.js';
 
 export const ESTADO = { connected: ['Conectado', 'ok'], 'needs-auth': ['Pide entrar', 'warn'], failed: ['Sin conexión', 'bad'], pending: ['Conectando…', 'warn'], denied: ['Bloqueado para los agentes', 'warn'] };
-const DEPT = { emails: 'Correos', sales: 'Ventas', marketing: 'Marketing', ops: 'Operaciones', fin: 'Finanzas', delivery: 'Entregas' };
 const bonito = n => String(n || '').replace(/^plugin:[^:]+:/, '').replace(/[-_]/g, ' ').replace(/^./, c => c.toUpperCase());
 const sinSistema = s => !!s.name; // todos: el panel de escritorio también lista los apagados
 

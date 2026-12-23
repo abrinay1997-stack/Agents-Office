@@ -2217,8 +2217,8 @@
   .sg-btn.pri, .bz-btn.pri { background: var(--ink); color: var(--cream); border-color: var(--ink); } .sg-btn[hidden], .bz-btn[hidden] { display: none; } /* V4.5: Guardar left the tabs that apply at once (display: inline-flex beat [hidden]) */ .sg-btn:hover, .bz-btn:hover, .sg-x:hover, .bz-x:hover { border-color: var(--ink); }
   .bz-btn.ghost { color: var(--grey); }
   #setOv :is(button, input, select, textarea, summary):focus-visible, #bizOv :is(button, input, select, summary):focus-visible, #findOv input:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
-  .sg-wrap { display: grid; grid-template-columns: 190px 1fr; gap: 18px; margin-top: 12px; min-height: 0; flex: 1; }
-  .sg-tabs { display: flex; flex-direction: column; gap: 2px; } .sg-tabs button { text-align: left; font: 600 13px var(--ui); min-height: 34px; padding: 6px 10px; border: 0; border-radius: 9px; background: none; color: var(--ink); cursor: pointer; }
+  .sg-wrap { display: grid; grid-template-columns: 190px 1fr; grid-template-rows: minmax(0, 1fr); gap: 18px; margin-top: 12px; min-height: 0; flex: 1; }
+  .sg-tabs { display: flex; flex-direction: column; gap: 2px; min-height: 0; overflow-y: auto; scrollbar-width: thin; padding: 4px; margin: -4px; } /* la lista baja sola; el relleno deja ver el anillo de foco */ .sg-tabs button { flex: none; } .sg-tabs button { text-align: left; font: 600 13px var(--ui); min-height: 34px; padding: 6px 10px; border: 0; border-radius: 9px; background: none; color: var(--ink); cursor: pointer; }
   .sg-tabs button[aria-selected="true"] { background: var(--ink); color: var(--cream); } .sg-tabs button:hover:not([aria-selected="true"]) { background: rgba(127,127,127,.12); }
   .sg-pane { overflow: auto; min-height: 0; max-height: calc(100vh - 190px); padding-right: 4px; }
   .sg-f { display: flex; flex-direction: column; gap: 4px; margin: 0 0 14px; border: 0; padding: 0; } .sg-f label, .sg-l, .sg-f legend { font-size: 13px; font-weight: 600; }
@@ -2250,7 +2250,7 @@
   #fdList li:hover:not([aria-selected="true"]) { background: rgba(127,127,127,.12); }
   .fd-k { grid-row: span 2; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; font-weight: 700; color: var(--grey); padding-top: 2px; } .fd-t { font-size: 14px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .fd-s { font-size: 12px; color: var(--grey); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .fd-none { padding: 14px; color: var(--grey); font-size: 13px; } .fd-foot { margin: 0; padding: 8px 16px; font-size: 11.5px; color: var(--grey); border-top: 1px solid var(--hairline); }
-  @media (max-width: 640px) { .sg-wrap { grid-template-columns: 1fr; } .sg-tabs { flex-direction: row; overflow-x: auto; } .sg-tabs button { white-space: nowrap; } .sg-person { grid-template-columns: 1fr 1fr; } .sg-pane { max-height: none; } .sg-box { overflow: auto; } }
+  @media (max-width: 640px) { .sg-wrap { grid-template-columns: 1fr; grid-template-rows: none; } .sg-tabs { flex-direction: row; overflow-x: auto; } .sg-tabs button { white-space: nowrap; } .sg-person { grid-template-columns: 1fr 1fr; } .sg-pane { max-height: none; } .sg-box { overflow: auto; } }
   @media (prefers-reduced-motion: reduce) { #setOv, #bizOv, #findOv { transition: none; } }
   /* V4.4 (I3, I4, I6): people and comments in a task's detail */
   .td-people { border-top: 1px solid var(--hairline); margin-top: 12px; padding-top: 8px; }

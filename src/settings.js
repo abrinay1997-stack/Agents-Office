@@ -8,10 +8,10 @@
 // 8 oct 2026: «Estado» (the office's health, src/health.js) is the first tab — it was a dock button and a window of its own. The gear
 // carries its light; with something amber or red, the gear opens here. Key O opens it straight away.
 import { modal } from './modal.js';
+import { listaDeptos } from './deptos-nombre.js';
 import { unaTeclaOn, setUnaTecla } from './teclas1.js'; // IMG-26 (6 Oct 2026)
 import { conEstado, pedir, enviar } from './accion.js'; // 25 oct 2026: Guardar y las demás acciones dicen qué pasa
 
-const DEPT = { emails: 'Correos', sales: 'Ventas', marketing: 'Marketing', ops: 'Operaciones', fin: 'Finanzas', delivery: 'Entregas' };
 export function initSettings({ served, esc, keys = [], runKey, theme, health = null }) {
   const btn = document.getElementById('topSettings');
   const el = document.createElement('div'); el.id = 'setOv'; el.hidden = true;
@@ -53,18 +53,22 @@ export function initSettings({ served, esc, keys = [], runKey, theme, health = n
     if (f.type === 'number') return `<div class="sg-f">${lab}<input type="number" inputmode="decimal" id="${id}" data-p="${f.path}" value="${v ?? ''}"${f.default !== undefined ? ` placeholder="${f.default} (por defecto)"` : ''} min="${f.min}" max="${f.max}" step="${f.step || 1}"${desc}>${help}</div>`;
     if (f.type === 'time') return `<div class="sg-f">${lab}<input type="time" id="${id}" data-p="${f.path}" value="${esc(v || '')}"${desc}>${help}</div>`;
     if (f.type === 'list') return `<div class="sg-f">${lab}<textarea id="${id}" data-p="${f.path}" rows="3" placeholder="uno por línea"${desc}>${esc((v || []).join('\n'))}</textarea>${help}</div>`;
-    if (f.type === 'depts') return `<fieldset class="sg-f sg-depts"><legend>${esc(f.label)}</legend>${Object.entries(DEPT).map(([k, t]) => `<label><input type="checkbox" data-p="${f.path}" data-d="${k}"${(v || []).includes(k) ? ' checked' : ''}> ${t}</label>`).join('')}${help}</fieldset>`;
+    if (f.type === 'depts') return `<fieldset class="sg-f sg-depts"><legend>${esc(f.label)}</legend>${listaDeptos().map(([k, t]) => `<label><input type="checkbox" data-p="${f.path}" data-d="${k}"${(v || []).includes(k) ? ' checked' : ''}> ${esc(t)}</label>`).join('')}${help}</fieldset>`;
     if (f.type === 'checks') return `<fieldset class="sg-f sg-depts"><legend>${esc(f.label)}</legend>${f.options.map(([k, t]) => `<label><input type="checkbox" data-p="${f.path}" data-d="${k}"${(v ?? f.default ?? []).includes(k) ? ' checked' : ''}> ${esc(t)}</label>`).join('')}${help}</fieldset>`;
     if (f.type === 'people') return `<div class="sg-f"><span class="sg-l">${esc(f.label)}</span>${help}<div class="sg-people" data-p="${f.path}">${(v || []).map((p, i) => personRow(p, i)).join('')}</div><button type="button" class="sg-btn" data-a="add-person">+ Añadir una persona</button></div>`;
     return `<div class="sg-f">${lab}<input type="text" id="${id}" data-p="${f.path}" value="${esc(v ?? '')}" maxlength="${f.max || 200}"${f.placeholder ? ` placeholder="${esc(f.placeholder)}"` : ''}${desc}>${help}</div>`;
   }
-  const personRow = (p, i) => `<div class="sg-person"><input aria-label="Nombre" placeholder="Nombre" value="${esc(p.name || '')}" data-k="name"><input aria-label="Id de Telegram (opcional)" placeholder="Id de Telegram (opcional)" value="${esc(p.telegram || '')}" data-k="telegram" inputmode="numeric"><select aria-label="Departamento" data-k="dept"><option value="">Toda la oficina</option>${Object.entries(DEPT).map(([k, t]) => `<option value="${k}"${(p.depts || [])[0] === k ? ' selected' : ''}>${t}</option>`).join('')}</select><button type="button" class="sg-del" data-a="del-person" aria-label="Quitar a ${esc(p.name || 'esta persona')}">✕</button></div>`;
+  const personRow = (p, i) => `<div class="sg-person"><input aria-label="Nombre" placeholder="Nombre" value="${esc(p.name || '')}" data-k="name"><input aria-label="Id de Telegram (opcional)" placeholder="Id de Telegram (opcional)" value="${esc(p.telegram || '')}" data-k="telegram" inputmode="numeric"><select aria-label="Departamento" data-k="dept"><option value="">Toda la oficina</option>${listaDeptos().map(([k, t]) => `<option value="${k}"${(p.depts || [])[0] === k ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select><button type="button" class="sg-del" data-a="del-person" aria-label="Quitar a ${esc(p.name || 'esta persona')}">✕</button></div>`;
   function readPeople() { return [...el.querySelectorAll('.sg-person')].map(r => ({ name: r.querySelector('[data-k=name]').value.trim(), telegram: r.querySelector('[data-k=telegram]').value.trim(), depts: r.querySelector('[data-k=dept]').value ? [r.querySelector('[data-k=dept]').value] : [] })).filter(p => p.name); }
+  let tabVista = '';
   function render() {
     const tabs = el.querySelector('.sg-tabs'), pane = el.querySelector('.sg-pane');
     const all = tabList();
     if ((!served || data || sinAjustes) && !all.some(([k]) => k === tab)) tab = all[0][0]; // sinAjustes: el servidor no tiene /api/settings (la nube hasta la fase 6): no se queda esperando para siempre
+    const arriba = tabs.scrollTop;
     tabs.innerHTML = all.map(([k, t]) => `<button type="button" role="tab" id="sgt-${k}" aria-selected="${tab === k}" aria-controls="sgp" data-tab="${k}" tabindex="${tab === k ? 0 : -1}">${esc(t)}</button>`).join('');
+    tabs.scrollTop = arriba; // repintar no mueve la lista; al cambiar de sección, la elegida queda a la vista
+    if (tabVista !== tab) { tabVista = tab; tabs.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }
     pane.id = 'sgp'; pane.setAttribute('aria-labelledby', 'sgt-' + tab); delete pane.dataset.nube;
     el.querySelector('[data-a="save"]').hidden = NO_SAVE.includes(tab) || !served || ajeno().some(t => t.key === tab);
     const otra = ajeno().find(t => t.key === tab); if (otra) { pane.innerHTML = ''; otra.render(pane); return; }

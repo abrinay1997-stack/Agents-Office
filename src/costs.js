@@ -3,6 +3,7 @@
 // saved and what they are worth; the budget; suggestions (a cheaper model, a routine nobody reads) with one click to apply;
 // and the month as CSV for the accountant. The server builds the figures (costs.mjs → /api/costs).
 import { modal } from './modal.js';
+import { nombreDepto } from './deptos-nombre.js';
 import { conEstado, enviar, pedir, fallaHTML } from './accion.js';
 const ajuste = k => (globalThis.AO_NUBE ? 'Ajustes → Costos' : `<code>costs.${k}</code>`); // en la nube se cambia en Ajustes, no en un archivo
 
@@ -15,7 +16,7 @@ export function initCosts({ served, esc }) {
   document.body.appendChild(el);
   let data = null, opener = null, err = '';
   const usd = n => n >= 100 ? 'US$' + Math.round(n).toLocaleString('es-PA') : n >= 1 ? 'US$' + n.toFixed(2) : n > 0 ? 'US$' + n.toFixed(3) : 'US$0';
-  const DEPT = { emails: 'Correos', sales: 'Ventas', marketing: 'Marketing', ops: 'Operaciones', fin: 'Finanzas', delivery: 'Entregas', oficina: 'La oficina (enrutar, Dimitri)' };
+  const nombreDe = k => (k === 'oficina' ? 'La oficina (enrutar, Dimitri)' : nombreDepto(k));
   const monthName = m => { const [y, mo] = m.split('-'); return new Date(+y, +mo - 1, 1).toLocaleDateString('es-PA', { month: 'long', year: 'numeric' }); };
   /* VAN-06: quién se pasó de SU tope (por agente o por rutina). El del mes de toda la oficina ya se ve en la primera tarjeta;
      esto dice quién está parado y por qué, para que la cola no parezca atascada sin motivo. */
@@ -66,7 +67,7 @@ export function initCosts({ served, esc }) {
       <h3>Últimas 8 semanas</h3>${chart(d.weeks)}
       <details class="cs-more"><summary>Ver la tabla por semana</summary>${table(['Semana', 'Tareas', 'Fallos', 'Costo'], d.weeks.map(w => [new Date(w.start).toLocaleDateString('es-PA', { day: 'numeric', month: 'short' }), w.tasks, w.failed, usd(w.usd)]))}</details>
       <div class="cs-cols">
-        <section><h3>Por departamento</h3>${d.byDept.length ? table(['Departamento', 'Tareas', 'Costo'], d.byDept.map(x => [esc(DEPT[x.key] || x.key), x.tasks, usd(x.usd)])) : '<p class="cs-empty">Aún nada este mes.</p>'}</section>
+        <section><h3>Por departamento</h3>${d.byDept.length ? table(['Departamento', 'Tareas', 'Costo'], d.byDept.map(x => [esc(nombreDe(x.key)), x.tasks, usd(x.usd)])) : '<p class="cs-empty">Aún nada este mes.</p>'}</section>
         <section><h3>Por agente</h3>${d.byAgent.filter(x => x.key !== '—').length ? table(['Agente', 'Tareas', 'Costo'], d.byAgent.filter(x => x.key !== '—').slice(0, 10).map(x => [esc(x.name), x.tasks, usd(x.usd)])) : '<p class="cs-empty">Aún nada este mes.</p>'}</section>
       </div>
       ${qualityHTML(d.quality)}

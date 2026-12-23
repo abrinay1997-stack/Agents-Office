@@ -20,16 +20,17 @@ const INYECCION = '<link rel="stylesheet" href="/nube.css"><script src="/nube.js
 const conNube = (h) => { const i = h.lastIndexOf('</body>'); return h.slice(0, i) + INYECCION + h.slice(i); }; // la ÚLTIMA: la página trae '</body>' dentro de un script (en producción lo hace HTMLRewriter)
 const TIPO = { js: 'text/javascript', css: 'text/css' };
 
-async function abrir({ ancho, conectores = [], extraEnv = {}, modelos = null, tema = null, movil = false }) {
+async function abrir({ ancho, alto = 900, conectores = [], extraEnv = {}, modelos = null, tema = null, deptos = null, movil = false }) {
   const { d1, env } = await oficina({ env: extraEnv, conector: false });
   const ins = d1._db.prepare("insert into conectores (id,nombre,url,secreto,departamentos,herramientas_lectura,herramientas_envio,activo,created_at) values (?,?,?,?,?,?,?,1,'x')");
   const ext = d1._db.prepare("insert into conectores_extra (nombre, auth_tipo, token_cifrado, plantilla, etiqueta, updated_at) values (?,?,?,?,?,'x')");
   for (const c of conectores) { ins.run(c.nombre, c.nombre, c.url, null, '["emails"]', '["search_threads"]', '[]'); ext.run(c.nombre, c.auth || 'bearer', c.cifrado === false ? null : 'v1.aaaa.bbbb', c.plantilla || null, c.etiqueta || null); }
   if (modelos) d1._db.prepare("insert into docs (clave, json, version, actualizado) values ('modelos', ?, 1, 'x')").run(JSON.stringify(modelos));
+  if (deptos) d1._db.prepare("insert into docs (clave, json, version, actualizado) values ('departamentos', ?, 1, 'x')").run(JSON.stringify({ nombres: deptos }));
   const { manejar } = await import('../worker/lib/rutas.js');
   const entrada = await manejar(new Request('https://oficina.test/api/acceso', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email: 'dueno@panaclaw.test', contrasena: 'una-clave-larga-123' }) }), env); // secrets-ok
   const cookie = entrada.headers.get('set-cookie').split(';')[0];
-  const ctx = await nav.newContext({ viewport: { width: ancho, height: 900 } }), p = await ctx.newPage(); const errores = [];
+  const ctx = await nav.newContext({ viewport: { width: ancho, height: alto } }), p = await ctx.newPage(); const errores = [];
   if (tema) await p.addInitScript((t) => { try { localStorage.setItem('ao.theme', t); } catch { /* sin almacenamiento */ } }, tema);
   p.on('pageerror', (e) => errores.push(String(e)));
   await p.route('https://oficina.test/**', async (r) => {
@@ -148,6 +149,29 @@ test('versión móvil: el formulario ofrece iniciar sesión, va al servicio y vu
   await p.waitForSelector('body.movil', { timeout: 40000 }); await p.waitForFunction(() => /Sesión iniciada/.test(document.querySelector('#nubeAviso')?.textContent || ''), null, { timeout: 20000 });
   assert.equal(p.url().includes('sesion='), false); assert.deepEqual(errores, []); await ctx.close();
 });
+
+
+for (const [ancho, alto] of [[1365, 646], [1280, 420], [700, 600]]) {
+  test(`Ajustes a ${ancho}×${alto}: la lista de secciones baja sola, no pisa «Guardar», llega a «Conectores MCP», y los departamentos llevan el nombre del dueño`, { skip: SALTAR }, async (t0) => {
+    if (!nav) return t0.skip('sin Chromium');
+    const { p, ctx, errores } = await abrir({ ancho, alto, conectores: CONECTORES, deptos: { marketing: 'PANACLAW', ops: 'CLIENTES' } });
+    await p.waitForFunction(() => window.AO_NUBE?.yo?.() && window.AO_AJUSTES_EXTRA?.length >= 4 && window.AO_DEPTOS?.marketing, null, { timeout: 60000 });
+    await p.evaluate(() => document.getElementById('topSettings').click());
+    await p.waitForSelector('#setOv [data-tab="nube-conectores"]', { state: 'attached', timeout: 20000 });
+    const m = await p.evaluate(() => { const l = document.querySelector('#setOv .sg-tabs'), r = l.getBoundingClientRect(), pie = document.querySelector('#setOv .sg-foot').getBoundingClientRect(); return { abajo: r.bottom, pie: pie.top, alto: l.clientHeight, todo: l.scrollHeight }; });
+    assert.ok(m.abajo <= m.pie + 1, `la lista termina antes del pie: ${JSON.stringify(m)}`); assert.ok(m.todo > m.alto, 'hay más secciones que sitio: la lista se desplaza');
+    const caja = await p.locator('#setOv .sg-tabs').boundingBox(); await p.mouse.move(caja.x + 60, caja.y + 60); await p.mouse.wheel(0, 4000); // la rueda del ratón, como el dueño
+    await p.waitForFunction(() => { const l = document.querySelector('#setOv .sg-tabs'); return l.scrollTop > 0 && l.scrollTop + l.clientHeight >= l.scrollHeight - 2; }, null, { timeout: 5000 });
+    await p.click('#setOv [data-tab="nube-conectores"]'); await p.waitForSelector('#setOv .cn-card');
+    const vista = await p.evaluate(() => { const l = document.querySelector('#setOv .sg-tabs').getBoundingClientRect(), b = document.querySelector('#setOv [data-tab="nube-conectores"]').getBoundingClientRect(); return b.top >= l.top - 1 && b.bottom <= l.bottom + 1; });
+    assert.ok(vista, 'la sección elegida sigue a la vista después de repintar');
+    await p.click('[data-a=nuevo]'); await p.click('.cn-tile:has-text("Zapier MCP")'); await p.waitForSelector('.cn-deptos');
+    const deps = await p.$$eval('.cn-deptos label', (l) => l.map((x) => x.textContent.trim()));
+    assert.ok(deps.includes('PANACLAW') && deps.includes('CLIENTES') && deps.includes('Ventas') && !deps.includes('Marketing'), deps.join());
+    if (process.env.AO_FOTOS) await p.screenshot({ path: `${process.env.AO_FOTOS}/ajustes-${ancho}.png` });
+    assert.deepEqual(errores, []); await ctx.close();
+  });
+}
 
 /* ---------- accesibilidad con axe-core (AO_AXE=<axe.min.js>; sin él se salta) ---------- */
 const AXE = process.env.AO_AXE && existsSync(process.env.AO_AXE) ? process.env.AO_AXE : null;
