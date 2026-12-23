@@ -167,7 +167,7 @@ export const GUIA = [
       'reunion', 'reunelos', 'juntar agentes', 'acuerdo', 'reporte semanal', 'reporte de los agentes', 'resumen del lunes'],
     texto: 'Con «Dimitri te dice a qué agente le toca» encendido, una pregunta de la especialidad de un agente no la contesta Dimitri: '
       + 'dice de quién es y por qué, y con «Preguntarle a…» (o escribiendo «pregúntale», también en Telegram) ese agente contesta en el mismo chat. '
-      + 'Si les toca a varios (hasta 3), «Reunirlos» los junta en una sola consulta, con su costo en el botón: sale un acuerdo con qué se hace, quién y para cuándo, y nada nace hasta que lo envías. '
+      + 'Si les toca a varios (hasta 3), «Reunirlos» los junta en una sola consulta, con su costo en el botón: sale un acuerdo con qué se hace, quién y para cuándo, y nada nace hasta que lo envías. Si llegara cortado, ves lo que alcanzó a llegar y lo repites sin escribir la pregunta otra vez. '
       + '«Contéstame tú» lo deja con Dimitri. Usa el modelo más barato para decidir. El estado de la oficina, las tareas y los planes siguen siendo de Dimitri. Viene apagado. '
       + 'Aparte, cada lunes a las 8 llega a su chat el resumen con el reporte de todos los agentes: lo que hay que decidir (por persona), alertas de dinero, '
       + 'qué hizo cada uno, quién no tuvo trabajo y el gasto. El reporte sale de los registros, sin IA.' },

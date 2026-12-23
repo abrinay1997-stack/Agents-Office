@@ -47,11 +47,11 @@ async function anotarCosto({ db, cfg }, tipo, modelo, r, t0) {
 }
 
 /** { text, usd, modelo, stop }. `imagenes`: [{ media_type, data }] ya validadas. `signal`: para «Detener». `resuelto`: lo que devolvió resolverModelo (para no elegirlo dos veces). Lanza Error con un mensaje en español (sin claves ni el cuerpo crudo del proveedor). */
-export async function preguntar(ctx, sistema, usuario, { maxTokens = 6000, tipo = 'dimitri', imagenes = null, model = null, resuelto = null, sinPensar = false } = {}) {
+export async function preguntar(ctx, sistema, usuario, { maxTokens = 6000, tipo = 'dimitri', imagenes = null, model = null, resuelto = null, sinPensar = false, esfuerzo = null } = {}) {
   const { modelo } = resuelto || await resolverModelo(ctx, { tipo, model });
   const contenido = imagenes?.length && !modelo.meta ? sdkContent(usuario, imagenes) : usuario;
   const t0 = Date.now();
-  const r = await llamarModelo({ env: ctx.env, modelo, sistema: sistemaParaApi(sistema, modelo), mensajes: [{ role: 'user', content: contenido }], herramientas: [], maxTokens, sinPensar, fetchFn: fetchDe(ctx) });
+  const r = await llamarModelo({ env: ctx.env, modelo, sistema: sistemaParaApi(sistema, modelo), mensajes: [{ role: 'user', content: contenido }], herramientas: [], maxTokens, sinPensar, esfuerzo, fetchFn: fetchDe(ctx) });
   const usd = await anotarCosto(ctx, tipo, modelo, r, t0);
   return { text: textoDe(r.content), usd, modelo: modelo.id, stop: r.stop_reason };
 }
