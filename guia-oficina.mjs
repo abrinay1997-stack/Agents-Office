@@ -162,7 +162,12 @@ export const GUIA = [
   { id: 'dimitri', tema: 'oficina', titulo: 'Dimitri: qué hace y qué no', donde: 'Dimitri (S) · Telegram', vistas: [],
     palabras: ['dimitri', 'subgerente', 'que puedes hacer', 'que sabes hacer', 'ayuda', 'como funcionas', 'quien eres', 'que haces'],
     texto: 'Es la mano derecha del dueño: contesta, analiza, propone planes y cambios. En la nube además consulta él mismo —tareas, bitácora, Contenido, anuncios, galería, Cerebro, agentes, costos y los conectores de lectura— para no adivinar, y se ve cada paso. Nunca aprueba, envía, publica, paga ni borra: propone y espera tu clic (ENVIAR A LOS JEFES, HACER, GENERAR). Sus cambios son una lista cerrada que se puede deshacer unos segundos. Puede crear notas o añadir información a una nota del Cerebro. En la nube cada administrador tiene su propio chat con Dimitri (nadie lee el de otro) y puede ver o renombrar sus conversaciones guardadas con el reloj 🕘 de su cabecera. Solo habla con él un administrador.' },
-  { id: 'buscar-atajos', tema: 'oficina', titulo: 'Buscar en todo y atajos de teclado', donde: 'Ctrl+K · tecla «?»', vistas: [],
+  { id: 'recepcion', tema: 'oficina', titulo: 'Recepción (a qué agente le toca)', donde: 'Dimitri (S) · se enciende en Ajustes → Funciones nuevas', vistas: [],
+    palabras: ['a que agente', 'a quien le toca', 'que agente', 'recepcion', 'refiere', 'preguntale', 'contestame tu', 'quien se encarga'],
+    texto: 'Con «Dimitri te dice a qué agente le toca» encendido, una pregunta de la especialidad de un agente no la contesta Dimitri: '
+      + 'dice de quién es y por qué, y con «Preguntarle a…» (o escribiendo «pregúntale», también en Telegram) ese agente contesta en el mismo chat. '
+      + '«Contéstame tú» lo deja con Dimitri. Usa el modelo más barato para decidir. El estado de la oficina, las tareas y los planes siguen siendo de Dimitri. Viene apagado.' },
+  { id: 'buscar-atajos', tema: 'oficina', titulo: 'Buscar en todo y atajos', donde: 'Ctrl+K · tecla «?»', vistas: [],
     palabras: ['buscar', 'busqueda', 'atajo', 'atajos', 'teclas', 'ctrl k', 'tecla'],
     texto: 'Ctrl+K busca en tareas y entregas, agentes, rutinas, notas e imágenes. Teclas: E Estudio, P Calendario, K Contenido, R Analíticas, J Anuncios, G Cerebro, H Tareas, N Negocio, U Costos, O Estado, S Dimitri, T panel de tareas, «,» Ajustes, B banco de presets, «?» la lista completa. Los atajos de una letra se apagan en Ajustes → Atajos de teclado. Alt+Mayús+M dicta por voz donde el navegador lo permita.' },
   { id: 'movil', tema: 'oficina', titulo: 'La versión del teléfono', donde: 'Se activa sola en pantallas de teléfono · Ajustes → Apariencia → Versión', vistas: [],

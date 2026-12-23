@@ -28,6 +28,8 @@ import { listarHabilidades } from '../../../../biblioteca-core.mjs';
 import { contextoDeOps, oficinaDelDueno } from './ops.js';
 import { yoDe } from '../tareas/servicios.js';
 import { conLecturaUnica } from './lectura-unica.js';
+import { recepcionEncendida, pasaPorRecepcion, preguntaAlAgente } from '../../../../recepcion-core.mjs';
+import { recibir, contestaElAgente } from './recepcion.js';
 import { notasDelChat, oficinaTexto, viendoTexto, resumenRapido } from './datos.js';
 import { DEPTS_ESTUDIO } from '../agentes/herramientas.js';
 
@@ -46,7 +48,7 @@ export function leerPeticion(b) {
   const c = b?.context && typeof b.context === 'object' && typeof b.context.view === 'string' ? b.context : null;
   const context = c ? { view: c.view.slice(0, 20), label: String(c.label || '').slice(0, 160), kind: c.kind ? String(c.kind).slice(0, 20) : null, id: c.id ? String(c.id).slice(0, 300) : null, ...(c.rango ? { rango: String(c.rango).slice(0, 8) } : {}) } : null;
   const answers = b?.answers && typeof b.answers === 'object' && typeof b.answers.msg === 'string' && Array.isArray(b.answers.picks) ? { msg: b.answers.msg.slice(0, 40), picks: b.answers.picks.slice(0, 6) } : null;
-  return { ok: true, texto: text || (attach.length ? 'Mira esto.' : 'Mira estas imágenes.'), attach, imagenes: vis.images, context, answers };
+  return { ok: true, texto: text || (attach.length ? 'Mira esto.' : 'Mira estas imágenes.'), attach, imagenes: vis.images, context, answers, directo: b?.directo === true, agente: typeof b?.agente === 'string' ? b.agente.slice(0, 40) : '' };
 }
 
 const estudioDeptos = (cfg, C) => (Array.isArray(cfg.media?.departments) && cfg.media.departments.length ? cfg.media.departments : DEPTS_ESTUDIO).map((k) => C.depts[k]?.name).filter(Boolean).join(', ');
@@ -77,6 +79,20 @@ export async function conversar({ env: env0, db: db0, usuario, modulos, req: p, 
   if (answers?.msg) { const q = st.messages.find((x) => x.id === answers.msg); if (q?.plan?.questions?.length && !q.plan.answers) { picked = sub.answerText(q.plan.questions, answers.picks); if (picked.answers.length) { if (picked.text) text = picked.text; } else picked = null; } }
   const historia = st.messages.slice(-4).map((m) => m.text).join(' ');
   const estudioish = !!(attach.length || imagenes.length || context?.view === 'studio' || estudioLote.pideEstudio(text, { hayLotes: false }) || st.messages.slice(-2).some((m) => m.who === 'sub' && m.mode === 'estudio' && m.studio?.creatives?.some((c) => c.state === 'proposed' || c.state === 'sent')));
+  // 23 dic 2026: la recepción. Si el asunto es de un agente, lo dice y ya: no se lee ni se paga el resto. Apagada, este turno es el de siempre.
+  const alAgente = preguntaAlAgente({ texto: text, agente: p.agente, mensajes: st.messages });
+  if (alAgente) {
+    const r = await contestaElAgente(ctxFn, { C: C2, ...alAgente, mensajes: st.messages }).catch((e) => { if (signal?.aborted) return null; throw e; });
+    if (!r || signal?.aborted) return detenido({ sala, text, attach, context, quien });
+    return anexarTurno({ sala, text, context, quien, ultimoId, respuesta: `**${r.agente.name}:** ${r.texto}`, extra: { agente: r.agente, pregunta: alAgente.pregunta.slice(0, 1200) } });
+  }
+  if (p.agente) throw new Error('Esa pregunta ya no es la última del chat. Escríbela de nuevo.');
+  const pide = { texto: text, directo: p.directo, adjuntos: attach.length + imagenes.length, elegida: !!picked, estudio: estudioish, context, mensajes: st.messages };
+  if (recepcionEncendida(cfg2) && pasaPorRecepcion(pide)) {
+    const rec = await recibir(ctxFn, { C: C2, texto: text, mensajes: st.messages });
+    if (signal?.aborted) return detenido({ sala, text, attach, context, quien });
+    if (rec) return anexarTurno({ sala, text, context, quien, ultimoId, respuesta: rec.texto, extra: { ia: rec.ia, derivar: rec.referidos.map(({ id, name, dept }) => ({ id, name, dept })) } });
+  }
   const { notes, read } = await notasDelChat(db, { texto: text, historia, context, conCifras: estudioish, conVoz: estudioish, env });
   const studioBlock = estudioish ? await bloqueEstudio({ env, db, office, attach, text }) : '';
   const recent = sub.recentText(lista2, C2.agents), viewing = await viendoTexto({ c: context, db, office, C: C2, lista: lista2, yo: yoDe(usuario) });
@@ -126,11 +142,25 @@ export async function conversar({ env: env0, db: db0, usuario, modulos, req: p, 
   const fallback = plan.bad ? 'Se me cortó la respuesta y no la pude leer. ¿La repito más corta?' : studio ? (studio.creatives.length ? 'Te propongo esto. Nada se genera hasta que pulses GENERAR.' : studio.actions.length ? 'Esto puedo hacer; pulsa HACER si te parece.' : plan.loteNoEsta ? 'Los lotes de fotos todavía no están en la nube: siguen en la oficina de tu computadora.' : 'No encontré cómo hacerlo con los modelos encendidos.') : plan.tasks.length || ops.length ? 'Así lo haría:' : plan.questions.length ? 'Antes de seguir, dime:' : '¿Me das un poco más de detalle?';
   const reply = (plan.reply || fallback) + (opsFuera ? '\n\n' + opsFuera : '') + (plan.loteNoEsta ? '\n\n_(Los lotes de fotos todavía no están en la nube: siguen en la oficina de tu computadora.)_' : '') + (plan.cut ? '\n\n_(La respuesta me llegó cortada: puede faltar algo. Si ves algo incompleto, pídemelo de nuevo.)_' : '') + (shield ? `\n\n🛡 ${shield[0].toUpperCase() + shield.slice(1)}: no las sigo, y esta respuesta no trae cambios para hacer.` : '');
   const m = sub.message('sub', reply, { mode: plan.mode, ia: resuelto.nombre, ...(quien?.nombre ? { para: quien.nombre } : {}), ...(pasos.length ? { pasos } : {}), ...(read.length ? { read } : {}), ...(plan.tasks.length || plan.questions.length ? { plan: { tasks: plan.tasks, questions: plan.questions, ...(plan.proyecto ? { proyecto: plan.proyecto } : {}) } } : {}), ...(studio ? { studio } : {}), ...(ops.length ? { ops } : {}), ...(shield ? { shield } : {}), ...(plan.bad ? { retry: true } : {}), ...(plan.cut ? { cut: true } : {}) });
-  // si mientras pensaba el dueño abrió otra conversación o empezó una nueva, esta respuesta es de otra charla: no se mete en la que está viendo
-  if (ultimoId && !(await sala.mensaje(ultimoId))) throw new Error('Cambiaste de conversación mientras yo pensaba, así que no guardé esa respuesta. Vuelve a enviar tu mensaje donde quieras seguir.');
+  await mismaCharla(sala, ultimoId);
   if (picked) { const q = await sala.mensaje(answers.msg); if (q?.plan) { q.plan.answers = picked.answers; await sala.reemplazar(q); } }
   await sala.anexar(u, m);
   return { messages: [u, m], ...(picked ? { answered: { msg: answers.msg, answers: picked.answers } } : {}) };
+}
+
+/** Si mientras pensaba el dueño abrió otra conversación o empezó una nueva, esta respuesta es de otra charla: no se mete en la que está viendo. */
+async function mismaCharla(sala, ultimoId) {
+  if (ultimoId && !(await sala.mensaje(ultimoId))) throw new Error('Cambiaste de conversación mientras yo pensaba, así que no guardé esa respuesta. Vuelve a enviar tu mensaje donde quieras seguir.');
+}
+
+/** Un turno que no escribió Dimitri con su prompt: a quién le toca (`derivar`: sus botones) o lo que contestó un agente (`agente`). */
+async function anexarTurno({ sala, text, context, quien, ultimoId, respuesta, extra }) {
+  const visto = context?.view ? { context: { view: context.view, label: context.label || '' } } : {};
+  const u = sub.message('user', text, { ...(quien?.nombre ? { por: quien.nombre } : {}), ...visto });
+  const m = sub.message('sub', respuesta, { mode: 'charla', ...(quien?.nombre ? { para: quien.nombre } : {}), ...extra });
+  await mismaCharla(sala, ultimoId);
+  await sala.anexar(u, m);
+  return { messages: [u, m] };
 }
 
 export const DOC_ESTADO_IA = 'dimitri-ia-estado';

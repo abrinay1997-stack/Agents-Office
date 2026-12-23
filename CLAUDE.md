@@ -994,6 +994,21 @@ migraciones; el índice es una línea por carril); y **el chat del equipo entra 
 pantalla mínima (C1–C2 de `docs/plan-chat-interno.md`) va ANTES de encender `chat.config.activo`:
 un mensaje que nadie puede abrir en la oficina es peor que no tenerlo.
 
+## Dimitri: la recepción y el resumen con datos de verdad (23 dic 2026, rama `mejora/dimitri-recepcion`, la recepción solo en la nube)
+
+Pedido del dueño: que Dimitri sea la puerta de entrada y diga a qué agente le toca cada cosa, sin gastar en leerlo todo («si es más barato hacer reunión con los agentes que les compete… priorizamos eso»).
+- **La recepción** (`recepcion-core.mjs`, puro; `cloudflare/worker/lib/dimitri/recepcion.js`): antes de leer notas, estado y manual, UNA llamada corta decide si la pregunta es de la especialidad de un agente. Interruptor **apagado**:
+  Ajustes → Funciones nuevas → «Dimitri te dice a qué agente le toca» (`deputy.recepcion`, `soloAMano`, `gasta`).
+  - **Modelo:** Haiku 5.5 sin razonamiento, o el que el dueño ponga en «Enrutador» (Ajustes → Modelos). Va al libro como `dimitri`.
+  - **A quién refiere:** sale del roster vivo (nombre, puesto, «Hace»), solo los puestos con brief. **Nunca escribas un nombre de agente en el código.** El texto lo arma el código, no el modelo.
+  - **Ante la duda, contesta Dimitri:** una respuesta rota, un id inventado o un fallo de la IA siguen el camino de siempre. No pasan por ella las fotos, el Estudio, las opciones tocadas, algo abierto, la respuesta a una pregunta suya ni lo que se le pide a él.
+  - **En el chat:** el mensaje lleva `derivar: [{ id, name, dept }]`; los botones son `src/sub-recepcion.js` (escritorio y teléfono). «Preguntarle a X» (o escribir «pregúntale», también en Telegram)
+    corre el chat directo de ese agente (`lib/agentes/chat.js`: solo lectura, su guardián, el tope del mes) y su respuesta queda en este chat con `agente` y `pregunta`. «Contéstame tú» lo deja con Dimitri.
+- **El resumen del lunes** (`semana-core.mjs`, puro, lo usan la nube y la local): solo trabajos de **7 días** (antes, los 15 últimos de cualquier fecha: repetía uno de hacía dos meses), los fallos **por causa** (la clave, el saldo o la red no bajan la calidad del agente)
+  y, en la nube, **lo leído de Meta** (`GET /api/anuncios?rango=7d`, sin llamar a Meta). Si esa lectura falla lo dice, y nunca lo cuenta como «falta conectar».
+- **Precios:** Haiku 5.5 tiene su fila en `costs-core.mjs` (antes caía en la de Haiku 4.5, diez veces más cara) y Sonnet 5.5 la suya (lo releído de la caché, a la mitad).
+- Pruebas: `tests/recepcion-core.test.mjs`, `tests/semana-core.test.mjs`, `cloudflare/tests/dimitri-recepcion.test.mjs`.
+
 ## Internet para los agentes y nombres que se cambian (22 dic 2026, rama `mejora/agentes-buscan-y-nombres`, solo la nube)
 
 Pedido del dueño: los agentes que investigan tienen que buscar ellos («nosotros no vamos a estar pegando enlaces») y los nombres de agentes y departamentos se deben poder cambiar desde Claude.

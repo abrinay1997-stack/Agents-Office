@@ -121,6 +121,14 @@ export const FUNCIONES = [
     nota: 'Usa la clave de IA de siempre: US$0.01 por búsqueda más lo que gaste la IA en leer. Cuenta en el presupuesto de IA del mes. Una tarea ya aprobada para enviar no usa internet.',
   },
   {
+    id: 'recepcion-dimitri',
+    titulo: 'Dimitri te dice a qué agente le toca',
+    que: 'Antes de contestar, Dimitri mira si tu pregunta es de la especialidad de un agente. Si lo es, te dice de quién y por qué, con un botón para que ese agente te conteste ahí mismo. Si no, te contesta como siempre.',
+    donde: 'config', ruta: 'deputy.recepcion',
+    lista: true, soloAMano: true, gasta: true,
+    nota: 'Usa una llamada corta al modelo más barato (Haiku 5.5, menos de un centavo). Si le preguntas al agente, esa respuesta cuesta lo mismo que en su chat. Con «Que me conteste Dimitri» te contesta él.',
+  },
+  {
     id: 'dominios-conector',
     titulo: 'Dominios permitidos por conector',
     que: 'Dejar que un conector consulte páginas de una lista corta de dominios tuyos.',

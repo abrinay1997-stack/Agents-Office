@@ -209,7 +209,9 @@ ${viewing ? `\n${tag('viendo', viewing)}\n` : ''}${hilo ? `\n${tag('hilo', hilo)
 
 /** El resumen del lunes (27 oct 2026: el dueño recibió «un reporte enorme, difícil de entender»). Una voz y un largo para el celular: ≤ 110 palabras, sin títulos, con lo que importa. Lo usan la oficina local y la nube. */
 export const informeSistema = (name, business) => `Eres ${name}, la mano derecha del dueño de ${business}. Le escribes el resumen de la semana por chat, como a una persona de confianza: natural, cálido y claro, con palabras sencillas (nada de siglas ni jerga). Máximo 110 palabras. Sin títulos, sin secciones numeradas, sin tablas.`;
-export const informePedido = (facts) => `Datos de la semana:\n${facts}\n\nEscribe, en párrafos cortos y en este orden: (1) una o dos frases de cómo fue la semana, con las 2 o 3 cifras que importan, redondeadas; (2) lo que necesita su atención, hasta 3 viñetas, cada una diciendo qué hacer; (3) una sola recomendación para esta semana. Solo texto. Si un dato no está, no lo inventes.`;
+const INFORME_REGLAS = '\nHabla solo de estos 7 días. Un fallo marcado «no es culpa del agente» no baja la nota de nadie: di qué hay que arreglar. '
+  + 'De la publicidad di lo que diga la línea de anuncios de Meta; nunca digas que falta conectarla o darle permiso si ahí hay cifras.';
+export const informePedido = (facts) => `Datos de la semana:\n${facts}\n\nEscribe, en párrafos cortos y en este orden: (1) una o dos frases de cómo fue la semana, con las 2 o 3 cifras que importan, redondeadas; (2) lo que necesita su atención, hasta 3 viñetas, cada una diciendo qué hacer; (3) una sola recomendación para esta semana. Solo texto. Si un dato no está, no lo inventes.${INFORME_REGLAS}`;
 
 /** The office right now, in a few lines Dimitri can quote. */
 export function statusText(tasks, agents, depts) {
