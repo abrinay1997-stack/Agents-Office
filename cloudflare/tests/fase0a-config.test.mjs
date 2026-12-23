@@ -19,6 +19,12 @@ test('CON-01: wrangler.jsonc declara el binding IMAGES (el código lo lee con en
   assert.deepEqual(w.images, { binding: 'IMAGES' });
 });
 
+test('conectores: la oficina puede llamar a otro Worker de su misma cuenta (sin esta bandera, Cloudflare contesta 1042 y Economy no conecta)', () => {
+  const w = JSON.parse(sinComentarios(leer('wrangler.jsonc')));
+  assert.ok(w.compatibility_flags.includes('global_fetch_strictly_public'));
+  assert.ok(w.compatibility_flags.includes('nodejs_compat'));
+});
+
 test('CON-01: aJpegDeEnv convierte con el binding (éxito), dice qué hacer sin él y traduce el fallo del binding', async () => {
   const JPEG = Uint8Array.from([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3]);
   const visto = [];

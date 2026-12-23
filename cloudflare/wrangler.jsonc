@@ -5,7 +5,9 @@
   "name": "agents-office",
   "main": "./worker/index.js",
   "compatibility_date": "2026-09-16",
-  "compatibility_flags": ["nodejs_compat"],
+  // `global_fetch_strictly_public`: sin ella, Cloudflare no deja que la oficina llame a otro Worker de la MISMA cuenta por su dirección workers.dev
+  // (error 1042, que llega como un 404): Economy no se podía conectar. https://developers.cloudflare.com/workers/observability/errors/
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
 
   "assets": {
     "directory": "./public/",
