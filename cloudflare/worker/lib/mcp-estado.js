@@ -10,6 +10,8 @@ const coincide = (c, x) => { const n = norm(x); return !!n && (norm(c.nombre) ==
 /** El MCP de la propia oficina (oficina-mcp.mjs) nunca llega a un agente, ni nombrándolo en allow o departments (como mcp.isOffice). */
 export const esDeLaOficina = (c) => /oficina-mcp\.mjs/i.test(String(c.url || '')) || norm(c.nombre) === 'agentsoffice';
 const host = (u) => { try { return new URL(u).host; } catch { return ''; } };
+const queFalta = (f) => (f.secreto ? 'Falta guardar su token como secreto del Worker y volver a desplegar.'
+  : f.oauth_estado === 'caducado' ? 'El permiso venció: vuelve a iniciar sesión en Ajustes → Conectores MCP.' : 'Falta su token: ponlo en Ajustes → Conectores MCP.');
 const lista = (v) => { try { const a = JSON.parse(v || '[]'); return Array.isArray(a) ? a : []; } catch { return []; } };
 
 /** `filas`: la tabla conectores; `cfg`: ajustes.mcp ({ allow, deny, departments }) tal como los guarda Ajustes. */
@@ -27,7 +29,7 @@ export function resumenMcp({ filas = [], env = {}, cfg = {}, ahora = Date.now() 
     const lectura = lista(f.herramientas_lectura), envio = lista(f.herramientas_envio);
     const status = !f.activo ? 'disabled' : conToken ? 'connected' : 'needs-auth';
     return { id: c.nombre, raw: c.nombre, name: f.etiqueta || nombreBonito(c.nombre), key: norm(c.nombre), plugin: '', status,
-      detail: status === 'needs-auth' ? (f.secreto ? 'Falta guardar su token como secreto del Worker y volver a desplegar.' : 'Falta su token: ponlo en Ajustes → Conectores MCP.') : '', target: host(f.url), source: 'nube', iconUri: iconoUri({ plantilla: f.plantilla, nombre: f.etiqueta || f.nombre }), auth: f.auth_tipo || (f.secreto ? 'bearer' : 'ninguna'),
+      detail: status === 'needs-auth' ? queFalta(f) : '', target: host(f.url), source: 'nube', iconUri: iconoUri({ plantilla: f.plantilla, nombre: f.etiqueta || f.nombre }), auth: f.auth_tipo || (f.secreto ? 'bearer' : 'ninguna'),
       tools: [...lectura, ...envio], depts: denied ? [] : depts, allowed: permitido, denied, defaultDenied: false, ...(oficina ? { office: true } : {}),
       kinds: Object.fromEntries([...lectura.map((t) => [t, 'read']), ...envio.map((t) => [t, 'write'])]) };
   });

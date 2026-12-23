@@ -4,7 +4,7 @@ export const ESCRIBEN = [
   '/api/skills/mi-skill', '/api/skills/papelera/restaurar', '/api/skills/mi-skill/volver',
   '/api/funciones', '/api/conectar-claude/cortar-todas', '/api/conectar-claude/abc123', '/api/conectar-claude/solicitudes/g0123456789ab/aprobar', '/api/conectar-claude/solicitudes/g0123456789ab/rechazar',
   '/api/yo/sesiones/cerrar', '/api/yo/sesiones/cerrar-todas',
-  '/api/modelos', '/api/modelos/probar', '/api/modelos/comparar', '/api/conectores/probar', '/api/conectores/gmail/token',
+  '/api/modelos', '/api/modelos/probar', '/api/modelos/comparar', '/api/conectores/probar', '/api/conectores/gmail/token', '/api/conectores/gmail/oauth',
   '/api/conectores', '/api/conectores/gmail', '/api/migrar/notas', '/api/migrar/filas', '/api/migrar/docs', '/api/agentes/olead/ejecutar',
   '/api/tasks', '/api/tasks/abc123', '/api/tasks/abc123/approve', '/api/tasks/abc123/reject', '/api/tasks/approve-batch', '/api/tasks/abc123/revise', '/api/tasks/abc123/undo', '/api/tasks/abc123/draft',
   '/api/tasks/abc123/run', '/api/tasks/abc123/stop', '/api/tasks/abc123/archive', '/api/tasks/abc123/repeat', '/api/tasks/abc123/example',

@@ -61,6 +61,7 @@ export function registrar(shell) {
           <h3 class="mv-gh">Herramientas que envían <span>${h.envia.length}</span></h3>${lis(h.envia, 'Ninguna.')}${h.envia.length ? '<p class="mv-meta">Estas solo corren en una ejecución que tú hayas aprobado, y solo hacia quien salga en el borrador aprobado.</p>' : ''}
           <p class="mv-aviso" id="mvCxMsg" role="status" aria-live="polite" hidden></p>`,
           acciones: [{ texto: 'Probar conexión', alTocar: async (hh, b) => probar(s, b, hh) },
+            ...(esNube() && admin && x && puedeEntrar(x) ? [{ texto: x.oauth ? 'Volver a iniciar sesión' : 'Iniciar sesión', alTocar: async (hh) => { msg(hh, 'Abriendo el servicio…'); await entrar(x.nombre, m => msg(hh, m, true)); } }] : []),
             ...(esNube() && admin && x ? [{ texto: x.activo ? 'Apagar' : 'Encender', alTocar: async (hh, b) => alternar(x, b, hh) }, { texto: 'Editar', alTocar: (hh) => { hh.cerrar(); setTimeout(() => anadir(x), 280); } }, { texto: 'Quitar', tipo: 'peligro', alTocar: async (hh, b) => quitar(x, b, hh) }] : [])] });
         return hj;
       }
@@ -86,11 +87,18 @@ export function registrar(shell) {
         if (r.ok) { hh.cerrar(); ctx.toast('Conector quitado.'); document.dispatchEvent(new CustomEvent('ao:conectores')); await cargar(true); } else msg(hh, r.error, true);
       }
 
+      /** Manda a la persona al servicio a dar su permiso; vuelve sola a la oficina (nube-conectores.js enseña cómo fue). */
+      async function entrar(nombre, fallo) { try { location.assign((await ctx.api(`/api/conectores/${nombre}/oauth`, { method: 'POST', body: {} })).url); } catch (e) { fallo(e.message); } }
+      const puedeEntrar = x => cifrado && x.auth_tipo === 'bearer' && !x.secreto && (!x.tokenPuesto || !!x.oauth);
+
       // ---- añadir / editar
       async function anadir(editar) {
         let plantillas = [];
         try { const j = await ctx.api('/api/conectores/plantillas'); plantillas = j.plantillas || []; if (j.cifrado !== undefined) cifrado = !!j.cifrado; } catch (e) { ctx.toast('No se pudo abrir: ' + e.message); return; }
-        const F = editar ? { paso: 'datos', existente: true, nombre: editar.nombre, plantilla: editar.plantilla || 'otro', etiqueta: editar.etiqueta || '', url: '', urlVisible: editar.url, auth: editar.auth_tipo, cabecera: editar.cabecera || '', donde: editar.secreto ? 'secreto' : cifrado ? 'aqui' : 'secreto', secreto: editar.secreto || '', token: '', tokenGuardado: editar.tokenGuardado, departamentos: [...(editar.departamentos || [])], dominios: (editar.dominios_permitidos || []).join('\n'), tools: [...editar.herramientas_lectura.map(n => ({ name: n, tipo: 'lectura' })), ...editar.herramientas_envio.map(n => ({ name: n, tipo: 'envio' }))], marcadas: new Set([...editar.herramientas_lectura, ...editar.herramientas_envio]) } : { paso: 'elegir' };
+        const F = editar ? { paso: 'datos', existente: true, nombre: editar.nombre, plantilla: editar.plantilla || 'otro', etiqueta: editar.etiqueta || '', url: '', urlVisible: editar.url, auth: editar.auth_tipo, cabecera: editar.cabecera || '',
+          donde: editar.secreto ? 'secreto' : editar.oauth ? 'sesion' : cifrado ? 'aqui' : 'secreto', secreto: editar.secreto || '', token: '', conSesion: editar.oauth === 'conectado', tokenGuardado: editar.tokenGuardado,
+          departamentos: [...(editar.departamentos || [])], dominios: (editar.dominios_permitidos || []).join('\n'),
+          tools: [...editar.herramientas_lectura.map(n => ({ name: n, tipo: 'lectura' })), ...editar.herramientas_envio.map(n => ({ name: n, tipo: 'envio' }))], marcadas: new Set([...editar.herramientas_lectura, ...editar.herramientas_envio]) } : { paso: 'elegir' };
         const hj = ctx.hoja({ titulo: editar ? 'Editar conector' : 'Añadir conector', lleno: true, clase: 'mv-cx-form', cuerpo: '<div id="mvCxF"></div>', acciones: [{ texto: 'Probar conexión', alTocar: (hh, b) => probarForm(b) }, { texto: 'Guardar conector', tipo: 'primario', alTocar: (hh, b) => guardarForm(hh, b) }] });
         const cu = hj.cuerpo.querySelector('#mvCxF'), [bProbar, bGuardar] = hj.acciones();
         const plant = () => plantillas.find(p => p.id === F.plantilla) || plantillas.at(-1) || { id: 'otro', nombre: 'Otro', auth: 'bearer', pista: '' };
@@ -98,14 +106,15 @@ export function registrar(shell) {
           bProbar.hidden = bGuardar.hidden = F.paso === 'elegir'; hj.titulo(F.paso === 'elegir' ? 'Añadir conector' : `${F.existente ? 'Editar' : 'Añadir'}: ${plant().nombre}`);
           if (F.paso === 'elegir') { cu.innerHTML = `<p class="mv-intro">¿Qué quieres conectar?</p><ul class="mv-tiles">${plantillas.map(p => `<li><button type="button" class="mv-tile" data-pl="${esc(p.id)}"><img src="${esc(p.iconUri)}" alt="" width="40" height="40"><span>${esc(p.nombre)}</span></button></li>`).join('')}</ul>`; return; }
           const p = plant(), ed = !!F.existente;
-          const pasos = p.pasos ? `<details class="mv-acord" open><summary>Cómo conectarlo en pocos pasos</summary><ol>${p.pasos.map(t => `<li>${esc(t)}</li>`).join('')}</ol></details>` : (p.pista ? `<p class="mv-aviso">${esc(p.pista)}${p.oauth ? ' <b>Suele pedir iniciar sesión con OAuth, algo que la oficina todavía no hace.</b>' : ''}</p>` : '');
+          const pasos = p.pasos ? `<details class="mv-acord" open><summary>Cómo conectarlo en pocos pasos</summary><ol>${p.pasos.map(t => `<li>${esc(t)}</li>`).join('')}</ol></details>` : (p.pista ? `<p class="mv-aviso">${esc(p.pista)}${p.oauth ? ' <b>Suele pedir iniciar sesión: elige «Iniciar sesión en el servicio».</b>' : ''}</p>` : '');
           cu.innerHTML = `${pasos}<div class="mv-cm"><label class="mv-lab" for="cxEt">Nombre que verás</label><input id="cxEt" maxlength="60" autocomplete="off" value="${esc(F.etiqueta)}" placeholder="${esc(p.nombre)}"></div>
             ${ed ? `<p class="mv-meta">Dirección: ${esc(F.urlVisible)}. Para cambiarla, quita el conector y añádelo otra vez.</p>` : '<div class="mv-cm"><label class="mv-lab" for="cxUrl">Dirección del servidor MCP (https)</label><input id="cxUrl" type="url" inputmode="url" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="https://…" value="' + esc(F.url || '') + '"></div>'}
             <fieldset class="mv-cm"><legend class="mv-lab">Autenticación</legend>${[['bearer', 'Token (Bearer)', 'Lo más común'], ['cabecera', 'Cabecera propia', 'Por ejemplo X-API-Key'], ['ninguna', 'Sin autenticación', 'La dirección ya trae su permiso, o es pública']].map(([k, t, d]) => `<label class="mv-opc"><input type="radio" name="cxAuth" value="${k}"${F.auth === k ? ' checked' : ''}><span><b>${t}</b><small>${d}</small></span></label>`).join('')}</fieldset>
             <div class="mv-cm" id="cxCab"${F.auth === 'cabecera' ? '' : ' hidden'}><label class="mv-lab" for="cxCabN">Nombre de la cabecera</label><input id="cxCabN" maxlength="40" autocapitalize="none" spellcheck="false" placeholder="X-API-Key" value="${esc(F.cabecera)}"></div>
             <div id="cxTok"${F.auth === 'ninguna' ? ' hidden' : ''}><fieldset class="mv-cm"><legend class="mv-lab">Dónde vive el token</legend>
               <label class="mv-opc"><input type="radio" name="cxDonde" value="aqui"${F.donde === 'aqui' ? ' checked' : ''}${cifrado ? '' : ' disabled'}><span><b>Guardarlo aquí, cifrado</b><small>${cifrado ? 'No se puede volver a ver.' : 'Falta AO_CLAVE_CIFRADO en Cloudflare.'}</small></span></label>
-              <label class="mv-opc"><input type="radio" name="cxDonde" value="secreto"${F.donde === 'secreto' ? ' checked' : ''}><span><b>Es un secreto del Worker</b><small>Ya está o lo guardaré en GitHub.</small></span></label></fieldset>
+              <label class="mv-opc"><input type="radio" name="cxDonde" value="secreto"${F.donde === 'secreto' ? ' checked' : ''}><span><b>Es un secreto del Worker</b><small>Ya está o lo guardaré en GitHub.</small></span></label>
+              <label class="mv-opc"><input type="radio" name="cxDonde" value="sesion"${F.donde === 'sesion' ? ' checked' : ''}${cifrado ? '' : ' disabled'}><span><b>Iniciar sesión en el servicio</b><small>Al guardar vas a dar tu permiso y vuelves. Se renueva solo.</small></span></label></fieldset>
               <div class="mv-cm" id="cxAqui"${F.donde === 'aqui' ? '' : ' hidden'}><label class="mv-lab" for="cxToken">Token</label><input id="cxToken" type="password" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="${ed && F.tokenGuardado ? '••• guardado (escribe uno nuevo para cambiarlo)' : 'Pégalo aquí'}"></div>
               <div class="mv-cm" id="cxSec"${F.donde === 'secreto' ? '' : ' hidden'}><label class="mv-lab" for="cxSecN">Nombre del secreto</label><input id="cxSecN" maxlength="64" autocapitalize="characters" spellcheck="false" placeholder="MCP_${esc(slugConector(F.etiqueta || p.nombre).toUpperCase().replace(/-/g, '_').slice(0, 20))}_TOKEN" value="${esc(F.secreto)}"></div></div>
             <fieldset class="mv-cm mv-checks"><legend class="mv-lab">Departamentos que lo usan</legend><div class="mv-chk-g">${Object.entries(DEPT).map(([k, t]) => `<label class="mv-chk"><input type="checkbox" name="cxDep" value="${k}"${F.departamentos.includes(k) ? ' checked' : ''}><span>${t}</span></label>`).join('')}</div></fieldset>
@@ -135,13 +144,15 @@ export function registrar(shell) {
         async function guardarForm(hh, b) {
           leer();
           if (!F.existente) F.nombre = slugConector(F.etiqueta || plant().nombre || 'conector', (ext || []).map(c => c.nombre));
-          if (!F.tools && !F.confirmoSin) { F.confirmoSin = true; decir('Mejor toca «Probar conexión» primero para elegir qué herramientas se permiten. Si prefieres guardarlo sin herramientas, toca «Guardar conector» otra vez.', true); return; }
+          const vaAEntrar = F.auth === 'bearer' && F.donde === 'sesion' && !F.conSesion;
+          if (!F.tools && !vaAEntrar && !F.confirmoSin) { F.confirmoSin = true; decir('Mejor toca «Probar conexión» primero para elegir qué herramientas se permiten. Si prefieres guardarlo sin herramientas, toca «Guardar conector» otra vez.', true); return; }
           const body = { nombre: F.nombre, etiqueta: F.etiqueta || undefined, plantilla: F.plantilla === 'otro' ? undefined : F.plantilla, auth_tipo: F.auth, cabecera: F.auth === 'cabecera' ? F.cabecera : undefined, departamentos: F.departamentos, dominios_permitidos: String(F.dominios || '').split('\n').map(x => x.trim()).filter(Boolean) };
           if (F.url) body.url = F.url;
-          if (F.auth !== 'ninguna') { if (F.donde === 'secreto' && F.secreto) body.secreto = F.secreto; else if (F.token) body.token = F.token; }
+          if (F.auth !== 'ninguna') { if (F.donde === 'secreto' && F.secreto) body.secreto = F.secreto; else if (F.token && F.donde === 'aqui') body.token = F.token; }
           const t = F.tools || []; body.herramientas_lectura = t.filter(h => h.tipo === 'lectura' && F.marcadas.has(h.name)).map(h => h.name); body.herramientas_envio = t.filter(h => h.tipo === 'envio' && F.marcadas.has(h.name)).map(h => h.name);
           const r = await conEstado(b, () => ctx.api('/api/conectores', { method: 'POST', body }), { ocupado: 'Guardando…', hecho: 'Guardado ✓', ms: 900 });
           if (!r.ok) { decir(r.error, true); return; }
+          if (vaAEntrar) { F.existente = true; await entrar(F.nombre, m => decir(m, true)); return; }
           hh.cerrar(); ctx.toast('Guardado. Los agentes de esos departamentos lo usan desde su próxima tarea.'); document.dispatchEvent(new CustomEvent('ao:conectores')); await cargar(true);
         }
         cu.addEventListener('click', e => { const t = e.target.closest('[data-pl]'); if (!t) return; const p = plantillas.find(x => x.id === t.dataset.pl); Object.assign(F, { paso: 'datos', plantilla: p.id, etiqueta: p.id === 'otro' ? '' : p.nombre, url: '', auth: p.auth, cabecera: '', donde: cifrado ? 'aqui' : 'secreto', secreto: '', token: '', departamentos: [], tools: null, marcadas: new Set() }); dibujar(); hj.cuerpo.scrollTop = 0; });

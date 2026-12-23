@@ -150,7 +150,7 @@ async function armarHerramientas({ db, env, agente, tarea, modo, writes, gasto, 
     if (!permitidas.size) continue;
     try {
       const cli = crearClienteMcp({ conector: c, env, fetchFn, presupuesto });
-      const lista = await cli.listar();
+      const lista = await cli.listar({ solo: permitidas });
       for (const x of lista.excluidas || []) remotas.push({ servidor: c.nombre, motivo: `«${x.name}» se dejó fuera: ${x.motivo}` });
       for (const t of lista) if (permitidas.has(t.name)) defs.push({ nombre: `mcp__${c.nombre}__${t.name}`, servidor: c.nombre, original: t.name, descripcion: t.description, esquema: t.inputSchema, remota: true });
     } catch (e) { remotas.push({ servidor: c.nombre, motivo: String(e.message).slice(0, 200) }); }
