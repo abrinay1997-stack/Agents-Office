@@ -373,7 +373,7 @@ const PROVIDER = (() => {
   if (/openrouter\.ai$/.test(host)) return { id: 'openrouter', name: 'OpenRouter', host, model: process.env.ANTHROPIC_MODEL || '' };
   return { id: 'other', name: host, host, model: process.env.ANTHROPIC_MODEL || '' };
 })();
-const PUEDE_VER = PROVIDER.id === 'anthropic' || /^(1|si|sí|true)$/i.test(process.env.AO_VISION || ''); // 28 oct 2026: ¿el modelo de esta oficina mira imágenes? Claude sí; Meta Muse Spark no; otro proveedor compatible solo si el dueño lo dice (AO_VISION=1)
+const PUEDE_VER = PROVIDER.id === 'anthropic' || (PROVIDER.id === 'meta' && /^muse-(spark-1\.3|ember-1\.1)$/.test(PROVIDER.model)) || /^(1|si|sí|true)$/i.test(process.env.AO_VISION || ''); // 28 oct 2026: ¿el modelo de esta oficina mira imágenes? Claude sí; Muse Spark 1.3 y Ember 1.1 también (24 dic 2026); otro proveedor compatible solo si el dueño lo dice (AO_VISION=1)
 let backend = 'claude-cli', sdk = null, SdkAbortError = null; // la clase de aborto del SDK (en 0.91 su `name` es 'Error': se reconoce por la clase)
 if (process.env.ANTHROPIC_API_KEY) {
   try {

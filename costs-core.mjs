@@ -14,7 +14,7 @@
 export const PRICES_AS_OF = '2026-09-25';
 export const PRICE_SOURCES = [
   'Anthropic (Claude): precios oficiales de la API, platform.claude.com/docs/pricing',
-  'Meta Muse Spark: nivel estándar, eesel.ai / aiweekly.co (sep 2026)',
+  'Meta Muse Spark 1.3 y Muse Ember 1.1: nivel estándar, dev.meta.ai/docs/pricing-rate-limits (24 dic 2026). El nivel Contributor se retiró el 16 dic 2026',
   'DeepSeek V4.1 Flash: hora pico, benchlm.ai/deepseek/api-pricing (sep 2026)',
   'Kimi (Moonshot): benchlm.ai/moonshot/api-pricing, morphllm.com/kimi-api (sep 2026)',
   'GLM (Z.ai): aipricing.guru/z-ai-pricing, developer.puter.com (sep 2026)',
@@ -32,7 +32,8 @@ export const PRICES = [
   // Haiku 5.5: hasta 100.000 tokens de entrada por llamada (la oficina no pasa de ahí); por encima, Anthropic cobra 0.50 / 2.50. Verificado en su página el 23 dic 2026.
   { provider: 'anthropic', model: 'claude-haiku-5-5', name: 'Claude Haiku 5.5', match: /haiku-5/, in: 0.1, out: 0.5, cacheRead: 0.01, cacheWrite: 0.125 },
   { provider: 'anthropic', model: 'claude-haiku-4-5', name: 'Claude Haiku 4.5', match: /haiku/, in: 1, out: 5, cacheRead: 0.1, cacheWrite: 1.25 },
-  { provider: 'meta', model: 'muse-spark', name: 'Meta Muse Spark', match: /muse|spark|meta/, in: 1.25, out: 4.25, cacheRead: 0.15, cacheWrite: 1.25 },
+  { provider: 'meta', model: 'muse-ember-1.1', name: 'Meta Muse Ember 1.1', match: /muse-ember/, in: 0.07, out: 0.35, cacheRead: 0.002, cacheWrite: 0.07 }, // antes que Spark: su patrón también lo alcanzaría
+  { provider: 'meta', model: 'muse-spark-1.3', name: 'Meta Muse Spark 1.3', match: /muse|spark|meta/, in: 1.25, out: 4.25, cacheRead: 0.15, cacheWrite: 1.25 },
   { provider: 'deepseek', model: 'deepseek-v4.1-flash', name: 'DeepSeek V4.1 Flash', match: /deepseek/, in: 0.30, out: 1.20, cacheRead: 0.006, cacheWrite: 0.30 },
   { provider: 'moonshot', model: 'kimi-k3', name: 'Kimi K3', match: /kimi-k3/, in: 3, out: 15, cacheRead: 0.30, cacheWrite: 3 },
   { provider: 'moonshot', model: 'kimi-k2.6', name: 'Kimi K2.6', match: /kimi/, in: 0.95, out: 4, cacheRead: 0.095, cacheWrite: 0.95 },

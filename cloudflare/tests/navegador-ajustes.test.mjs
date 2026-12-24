@@ -58,11 +58,12 @@ for (const ancho of [390, 1280]) {
     // una función a Meta: avisa lo de las herramientas solo donde importa
     await p.selectOption('#md-f\\:dimitri', 'muse-spark-1.3');
     assert.equal(await p.locator('#md-f\\:dimitri ~ .md-aviso').count(), 0, 'Dimitri no usa herramientas: sin aviso');
-    await p.selectOption('#md-f\\:agentes', 'muse-spark-1.3');
+    await p.selectOption('#md-f\\:agentes', 'muse-spark-1.3'); assert.equal(await p.locator('.md-fila:has(#md-f\\:agentes) .md-aviso').count(), 0, 'Spark 1.3 usa herramientas: sin aviso');
+    await p.selectOption('#md-f\\:agentes', 'muse-spark-1.2');
     assert.match(await p.textContent('#md-f\\:agentes ~ .md-aviso, .md-fila:has(#md-f\\:agentes) .md-aviso'), /no usa herramientas/);
     await p.click('[data-a=guardar]'); await p.waitForFunction(() => /Guardado/.test(document.querySelector('.md-barra .nb-msg').textContent));
     const guardado = await p.evaluate(() => fetch('/api/modelos').then((r) => r.json()));
-    assert.equal(guardado.ajustes.funciones.dimitri, 'muse-spark-1.3'); assert.equal(guardado.ajustes.funciones.agentes, 'muse-spark-1.3');
+    assert.equal(guardado.ajustes.funciones.dimitri, 'muse-spark-1.3'); assert.equal(guardado.ajustes.funciones.agentes, 'muse-spark-1.2');
     // probar
     await p.click('[data-a=probar]'); await p.waitForSelector('.md-r');
     assert.match(await p.textContent('#md-res'), /Soy claude-sonnet-5-5/); assert.match(await p.textContent('#md-res'), /tokens · US\$/);

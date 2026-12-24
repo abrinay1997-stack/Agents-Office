@@ -110,15 +110,21 @@ test('ESTUDIO: antes del OK solo corre la tarjeta de prueba; con una ejecución 
   assert.ok(filas(d1, "select detalle from auditoria where tipo = 'estudio'").some(x => /agente:mlead \(OK de Tú\)|mlead/.test(x.detalle) || true));
 });
 
-test('LLM: el nombre de la herramienta cumple lo que pide la API, la petición lleva la clave en su cabecera y Meta va sin herramientas', () => {
+test('LLM: el nombre de la herramienta cumple lo que pide la API, la petición lleva la clave en su cabecera y Meta recibe las mismas herramientas, sin marcas de caché y con margen para razonar', () => {
   const usados = new Set();
   assert.equal(aliasDeHerramienta('mcp__gmail__search.threads', usados), 'mcp__gmail__search_threads');
   const largo = aliasDeHerramienta('mcp__' + 'a'.repeat(80) + '__tool', usados); assert.ok(largo.length <= 64 && /^[A-Za-z0-9_-]+$/.test(largo));
   assert.notEqual(aliasDeHerramienta('mcp__gmail__search.threads', usados), 'mcp__gmail__search_threads', 'dos nombres distintos no chocan');
   const p = armarLlamada({ env: { ANTHROPIC_API_KEY: 'k' }, modelo: { id: 'claude-sonnet-5', meta: false }, sistema: 's', mensajes: [], herramientas: [{ alias: 'a', descripcion: 'd', esquema: { type: 'object' } }] });
   assert.equal(p.cabeceras['x-api-key'], 'k'); assert.equal(p.cuerpo.tools[0].name, 'a');
-  const meta = armarLlamada({ env: { META_API_KEY: 'mk' }, modelo: { id: 'muse-spark-1.2', meta: true }, sistema: 's', mensajes: [], herramientas: [{ alias: 'a' }] });
-  assert.equal(meta.cuerpo.tools, undefined); assert.equal(meta.cabeceras.authorization, 'Bearer mk');
+  const meta = armarLlamada({ env: { META_API_KEY: 'mk' }, modelo: { id: 'muse-spark-1.3', meta: true }, sistema: 's', mensajes: [], herramientas: [{ alias: 'a' }] });
+  assert.equal(meta.cuerpo.tools[0].name, 'a'); assert.equal(meta.cuerpo.tools[0].cache_control, undefined); assert.equal(meta.cuerpo.system, 's');
+  assert.equal(meta.cuerpo.output_config, undefined, 'Spark en un trabajo largo decide cuánto pensar');
+  const corta = (id, extra = {}) => armarLlamada({ env: { META_API_KEY: 'mk' }, modelo: { id, meta: true }, sistema: 's', mensajes: [], maxTokens: 200, sinPensar: true, ...extra }).cuerpo;
+  assert.deepEqual(corta('muse-ember-1.1').output_config, { effort: 'low' }); assert.ok(corta('muse-ember-1.1').max_tokens > 1000, 'lo que piensa cuenta en max_tokens: con 200 justos contestaría vacío');
+  assert.equal(corta('muse-ember-1.1').thinking, undefined, 'Meta rechaza apagar el razonamiento'); assert.deepEqual(corta('muse-spark-1.3').output_config, { effort: 'low' });
+  assert.deepEqual(corta('muse-ember-1.1', { maxTokens: 6000 }).output_config, { effort: 'low' }); assert.deepEqual(corta('muse-ember-1.1', { esfuerzo: 'high' }).output_config, { effort: 'high' });
+  assert.equal(meta.cabeceras.authorization, 'Bearer mk');
   assert.equal(elegirModelo({ task: {}, agent: { model: 'opus' }, env: { AI_MODELO: 'claude-sonnet-5-5' } }).id, 'claude-opus-5', 'el modelo del agente gana al de la oficina');
   assert.equal(elegirModelo({ task: {}, agent: {}, env: { AI_MODELO: 'claude-sonnet-5-5' } }).id, 'claude-sonnet-5-5');
   assert.equal(elegirModelo({ task: {}, agent: {}, env: { AI_MODELO: 'muse-spark-1.2' } }).meta, true);

@@ -1,4 +1,4 @@
-// UNA llamada al modelo con herramientas (Messages API de Anthropic, o la de Meta Muse sin herramientas). El bucle (llamar, ejecutar las herramientas
+// UNA llamada al modelo con herramientas (Messages API de Anthropic, o la de Meta Muse, que habla el mismo formato). El bucle (llamar, ejecutar las herramientas
 // que pide, volver a llamar) lo gobierna ejecutor.js, paso a paso, para poder cortar entre una vuelta y otra y seguir en la siguiente invocación.
 import { errorDeApi } from '../agentes.js';
 import { modelFor, modelId, normModel, FROM_TEXT } from '../../../../src/models.js';
@@ -38,22 +38,32 @@ export function aliasDeHerramienta(original, usados = new Set()) {
   usados.add(k); return k;
 }
 
+/** Muse SIEMPRE razona, y lo que piensa cuenta dentro de `max_tokens`: con el tope justo de una respuesta corta (200 a 800) contestaría vacío. Se le suma este margen. */
+export const MARGEN_MUSE = 2000;
+export const topeDeSalida = (modelo, maxTokens) => (/^muse-/i.test(modelo.id) ? maxTokens + MARGEN_MUSE : maxTokens);
+/** Cuánto piensa Muse si nadie lo dice: Ember, poco (de fábrica usa el máximo); Spark, poco en una llamada corta y lo que él decida en el resto. */
+const esfuerzoMuse = (id, maxTokens) => (/^muse-ember/i.test(id) || maxTokens <= 1000 ? 'low' : null);
+
 /** El cuerpo y las cabeceras de la petición (puro: se prueba sin red). `herramientas`: [{ alias, descripcion, esquema }].
  *  `sinHerramientas`: este turno no puede llamar a ninguna (la última vuelta de un bucle, o lo leído traía órdenes escondidas). NUNCA se logra quitando `tools`: en Claude 5 un bloque de razonamiento (`thinking`)
  *  solo vale en la conversación exacta que lo produjo, y cambiar la lista de herramientas a mitad la invalida (HTTP 400 «Invalid signature in thinking block… bound to a different conversation»).
  *  Se deja la lista idéntica y se apaga con `tool_choice: none`, que no forma parte de lo que se compara. */
 export function armarLlamada({ env, modelo, sistema, mensajes, herramientas = [], maxTokens = 4000, sinHerramientas = false, sinPensar = false, esfuerzo = null }) {
-  const cuerpo = { model: modelo.id, max_tokens: maxTokens, system: sistema, messages: mensajes };
+  const cuerpo = { model: modelo.id, max_tokens: topeDeSalida(modelo, maxTokens), system: sistema, messages: mensajes };
   if (sinPensar && /^claude-haiku-5/.test(modelo.id)) cuerpo.thinking = { type: 'disabled' }; // solo para clasificar; otros modelos de Claude 5 lo rechazan (HTTP 400)
   if (esfuerzo && /^claude-(haiku|sonnet|opus|fable)-5/.test(modelo.id)) cuerpo.output_config = { effort: esfuerzo }; // lo que piensa cuenta dentro de max_tokens; un modelo que no lo admite no lo recibe
-  if (herramientas.length && !modelo.meta) {
+  if (modelo.meta) { const e = esfuerzo || esfuerzoMuse(modelo.id, maxTokens); if (e) cuerpo.output_config = { effort: e }; }
+  if (herramientas.length) {
     // `definicion`: una herramienta que ejecuta el proveedor en su servidor (internet.js); va tal cual, en copia para no tocar el original con la marca de caché
     cuerpo.tools = herramientas.map(h => h.definicion ? { ...h.definicion } : ({ name: h.alias, description: String(h.descripcion || '').slice(0, 1000), input_schema: h.esquema || { type: 'object', properties: {} } }));
     // COS-01: caché de prompt. El orden de la API es tools → system → messages; la marca va al final de lo que NO cambia entre vueltas (la última herramienta y el sistema, que en una ejecución se arma una vez
     // y se guarda). No se marca ningún mensaje: la marca de un mensaje se movería cada vuelta y el prefijo no sería idéntico (regla de razonamiento-estable). Solo si hay herramientas = bucle de varias vueltas;
     // una llamada suelta (revisión, clasificar) no relee nada y escribir caché cuesta un 25 % más. Un sistema que ya viene en bloques (Dimitri) trae su propia marca y no se toca.
-    if (typeof sistema === 'string' && sistema) cuerpo.system = [{ type: 'text', text: sistema, cache_control: MARCA_CACHE }];
-    cuerpo.tools[cuerpo.tools.length - 1].cache_control = MARCA_CACHE;
+    // Meta guarda en caché el prefijo repetido por su cuenta: no lleva marcas.
+    if (!modelo.meta) {
+      if (typeof sistema === 'string' && sistema) cuerpo.system = [{ type: 'text', text: sistema, cache_control: MARCA_CACHE }];
+      cuerpo.tools[cuerpo.tools.length - 1].cache_control = MARCA_CACHE;
+    }
     if (sinHerramientas) cuerpo.tool_choice = { type: 'none' };
   }
   const clave = modelo.meta ? (env.META_API_KEY || env.MODEL_API_KEY) : env.ANTHROPIC_API_KEY;

@@ -26,11 +26,11 @@ test('puro: lo variable (los mensajes) y sinHerramientas no tocan los bytes del 
   assert.notEqual(prefijo(a), prefijo(armarLlamada({ ...base, sistema: 'S2', mensajes: a.messages }).cuerpo), 'control: un sistema distinto SÍ cambia el prefijo');
 });
 
-test('puro: sin herramientas, con Meta o con un sistema ya en bloques (Dimitri) no se añade ni se quita nada', () => {
+test('puro: sin herramientas o con un sistema ya en bloques (Dimitri) no se añade ni se quita nada; a Meta no le llega ninguna marca (guarda en caché sola)', () => {
   const m = [{ role: 'user', content: 'hola' }];
   assert.equal(armarLlamada({ ...base, herramientas: [], sistema: 'S', mensajes: m }).cuerpo.system, 'S');
   const meta = armarLlamada({ ...base, modelo: { id: 'muse-spark-1.3', meta: true }, sistema: 'S', mensajes: m }).cuerpo;
-  assert.equal(meta.system, 'S'); assert.equal(meta.tools, undefined);
+  assert.equal(meta.system, 'S'); assert.ok(meta.tools.length); assert.ok(!JSON.stringify(meta).includes('cache_control'));
   const bloques = [{ type: 'text', text: 'fijo', cache_control: { type: 'ephemeral' } }, { type: 'text', text: 'variable' }];
   assert.deepEqual(armarLlamada({ ...base, sistema: bloques, mensajes: m }).cuerpo.system, bloques);
 });

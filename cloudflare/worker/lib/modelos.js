@@ -3,7 +3,7 @@
 // cada proveedor tiene su endpoint fijo en agentes/llm.js, así que ni un modelo personalizado puede mandar una llave a otro host.
 import { leerDoc, guardarDoc } from './almacen.js';
 import { validarAjustes, VACIO, PROVEEDORES, CATALOGO, todos, buscar, ficha, costoEstimado } from '../../../modelos-core.mjs';
-import { elegirModelo, armarLlamada, llamarModelo, textoDe } from './agentes/llm.js';
+import { elegirModelo, armarLlamada, llamarModelo, textoDe, topeDeSalida } from './agentes/llm.js';
 import * as costos from './agentes/costos.js';
 import { ahora } from './ids.js';
 import { limpiarSecretos } from './secretos.js';
@@ -104,7 +104,7 @@ export const TOPE = TOPE_PRUEBAS_HORA;
 /** El costo máximo de comparar dos modelos con este pedido: la entrada estimada por caracteres y la salida al tope. */
 export function costoMaximoComparar(ids, pedido, ajustes, cfgPrices = {}, maxTokens = 300) {
   const tin = Math.ceil((String(pedido || PREGUNTA_PRUEBA).length + 120) / 3.2);
-  const filas = ids.map(id => { const m = buscar(id, ajustes); const f = m && ficha(m, cfgPrices); return { id, usd: f?.precio ? costoEstimado(f.precio, tin, maxTokens) : null }; });
+  const filas = ids.map(id => { const m = buscar(id, ajustes); const f = m && ficha(m, cfgPrices); return { id, usd: f?.precio ? costoEstimado(f.precio, tin, topeDeSalida(m, maxTokens)) : null }; });
   return { filas, total: filas.reduce((n, f) => n + (f.usd || 0), 0), sinPrecio: filas.some(f => f.usd === null) };
 }
 

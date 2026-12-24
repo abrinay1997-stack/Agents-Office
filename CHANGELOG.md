@@ -1,5 +1,15 @@
 # Changelog
 
+## Muse Spark para lo profundo, Muse Ember para lo ligero — 24 dic 2026
+
+Pedido del dueño: Meta retiró Muse Spark «Contributor» el 16 dic 2026.
+
+- **Muse Ember 1.1** entra al catálogo de Ajustes → Modelos con su precio (US$0.07 / US$0.35 por millón); Muse Spark 1.3 queda para el razonamiento profundo (US$1.25 / US$4.25).
+- **Muse ya usa los conectores y mira imágenes** en tareas, chats y Dimitri, con los mismos candados. Antes esas tareas caían a Claude. No busca en internet desde la oficina: lo dice en su entrega.
+- **Margen para razonar:** Muse siempre piensa y eso gasta del tope de salida; las llamadas cortas ya no pueden quedar vacías.
+- El iniciador de Windows (opción 2) usa los modelos nuevos: el retirado contestaba error.
+- En el teléfono, guardar los modelos ya no borra el de «Conectar notas del Cerebro».
+
 ## El Cerebro aprende, se mide, se reacomoda, se revisa y entiende (issue #45) — 27 oct 2026
 
 Pedido del dueño: implementar la mejora del Cerebro (ideas del issue #45): la «base segura» y el mapa entero en la nube.
