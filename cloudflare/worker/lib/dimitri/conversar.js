@@ -113,7 +113,7 @@ export async function conversar({ env: env0, db: db0, usuario, modulos, req: p, 
   const equipoTxt = sub.equipoText({ people: C2.personas, yo: quien?.nombre ? { nombre: quien.nombre, rol: quien.rol } : null, tasks: lista2, via: quien?.via, depts: C2.depts });
   // 27 oct 2026: qué IA corre (y de dónde sale), la guía que toca, las skills y los métodos de la Biblioteca de cada jefe, y si este turno puede consultar
   const resuelto = await resolverModelo(ctxFn, { tipo: 'dimitri' });
-  const conConsultas = cfg2.deputy?.consultas !== false && !!resuelto.modelo.caps?.herramientas && !resuelto.modelo.meta;
+  const conConsultas = cfg2.deputy?.consultas !== false && !!resuelto.modelo.caps?.herramientas;
   const [skillsAll, lib] = await Promise.all([listarFilas(db, 'skills', { limite: 200 }).catch(() => []), cargarBibliotecaNube({ env, db, agentes: C2.agents }).catch(() => null)]);
   const skillsOf = (a) => skillsAll.filter((x) => x && x.text && (x.everyone || (x.agents || []).includes(a.id) || (x.departments || []).includes(a.department))).map((x) => x.name);
   const habilidadesOf = (a) => (lib && a.lead ? listarHabilidades(lib.b, a, '').map((h) => h.id) : []);
@@ -186,7 +186,7 @@ const MOTIVO_AJENO = /Cambiaste de conversaci/; // no es un fallo de la IA
 export async function infoModelo({ env, db }) {
   const cfg = await leerCfg(db), r = await resolverModelo({ env, db, cfg }, { tipo: 'dimitri' });
   const [e, est] = await Promise.all([estadoDelMes(db, cfg.costs).catch(() => null), leerDoc(db, DOC_ESTADO_IA, {}).then((d) => d.valor || {}).catch(() => ({}))]);
-  return { id: r.modelo.id, nombre: r.nombre, de: r.modelo.de || '', herramientas: !!r.modelo.caps?.herramientas && !r.modelo.meta, consultas: cfg.deputy?.consultas !== false && !!r.modelo.caps?.herramientas && !r.modelo.meta,
+  return { id: r.modelo.id, nombre: r.nombre, de: r.modelo.de || '', herramientas: !!r.modelo.caps?.herramientas, consultas: cfg.deputy?.consultas !== false && !!r.modelo.caps?.herramientas,
     ...(e ? { gasto: { usd: Math.round((+e.spent || 0) * 100) / 100, tope: +e.budget > 0 ? +e.budget : null, nivel: e.level || 'none' } } : {}),
     ...(est.fallo?.at ? { fallo: { at: +est.fallo.at, motivo: String(est.fallo.motivo || '').slice(0, 160) } } : {}),
     ...(est.respaldo?.a || est.respaldo?.de ? { respaldo: { de: String(est.respaldo.de || ''), a: String(est.respaldo.a || ''), motivo: String(est.respaldo.motivo || '').slice(0, 160) } } : {}) };

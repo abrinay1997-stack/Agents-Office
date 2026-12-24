@@ -53,7 +53,7 @@ Para empezar, pídele a tu asistente: «Usa como_funciona y estado_oficina y dim
 
 ## Dimitri con otro modelo
 
-Dimitri (y los agentes) piensan con el modelo que pongas en la oficina: Claude por defecto, o un proveedor compatible con el formato de Anthropic con `ANTHROPIC_BASE_URL` (la opción 2 del iniciador apunta a **Meta Muse Spark**; también DeepSeek, Kimi, GLM u **OpenRouter**, que da acceso a modelos de OpenAI y otros, por verificar modelo por modelo). Desde el 9 oct 2026:
+Dimitri (y los agentes) piensan con el modelo que pongas en la oficina: Claude por defecto, o un proveedor compatible con el formato de Anthropic con `ANTHROPIC_BASE_URL` (la opción 2 del iniciador apunta a **Meta Muse Spark 1.3**, y a **Muse Ember 1.1** para lo ligero; también DeepSeek, Kimi, GLM u **OpenRouter**, que da acceso a modelos de OpenAI y otros, por verificar modelo por modelo). Desde el 9 oct 2026:
 
 - Dimitri lee su respuesta aunque el modelo escriba algo antes del JSON, ponga un ejemplo o lo meta en un bloque de código (`sub.pickJSON`).
 - Lo que propone y no se puede hacer (un id que no existe, una acción que no está en la lista, una tarea tuya que se intentó cancelar) te lo dice en la respuesta, en vez de perderse.

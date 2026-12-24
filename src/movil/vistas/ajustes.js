@@ -169,7 +169,7 @@ export function registrar(shell) {
         pie.hidden = true;
       }
       // ---- Modelos (solo en la nube, solo administradores: lo sirve /api/modelos)
-      const FUNCIONES = [['agentes', 'Agentes (todos)', true], ['dimitri', 'Dimitri', false], ['redactar', 'Mejorar y redactar', false], ['resumen', 'Resumen del lunes e informes', false], ['enrutador', 'Enrutador', false], ['revision', 'Revisión del jefe', false]];
+      const FUNCIONES = [['agentes', 'Agentes (todos)', true], ['dimitri', 'Dimitri', false], ['redactar', 'Mejorar y redactar', false], ['resumen', 'Resumen del lunes e informes', false], ['enrutador', 'Enrutador', false], ['revision', 'Revisión del jefe', false], ['cerebro', 'Conectar notas del Cerebro', false]];
       let M = null;
       const opcionesM = (sel, vacioT) => `<option value=""${!sel ? ' selected' : ''}>${esc(vacioT)}</option>` + ['anthropic', 'meta'].map(p => { const l = M.catalogo.filter(m => m.proveedor === p); return l.length ? `<optgroup label="${p === 'meta' ? 'Meta' : 'Anthropic'}">${l.map(m => `<option value="${esc(m.id)}"${sel === m.id ? ' selected' : ''}>${esc(m.nombre)}${m.personalizado ? ' (propio)' : ''}</option>`).join('')}</optgroup>` : ''; }).join('');
       const filaM = (rot, k, val, vacioT, herr) => `<div class="mv-cm"><label class="mv-lab" for="mvm-${esc(k)}">${esc(rot)}</label><select id="mvm-${esc(k)}" data-k="${esc(k)}" data-herr="${herr ? 1 : 0}">${opcionesM(val, vacioT)}</select><small class="mv-ayuda" data-av="${esc(k)}">${esc(avisoModelo(M.catalogo, val, herr))}</small></div>`;

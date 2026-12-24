@@ -49,7 +49,7 @@ async function anotarCosto({ db, cfg }, tipo, modelo, r, t0) {
 /** { text, usd, modelo, stop }. `imagenes`: [{ media_type, data }] ya validadas. `signal`: para «Detener». `resuelto`: lo que devolvió resolverModelo (para no elegirlo dos veces). Lanza Error con un mensaje en español (sin claves ni el cuerpo crudo del proveedor). */
 export async function preguntar(ctx, sistema, usuario, { maxTokens = 6000, tipo = 'dimitri', imagenes = null, model = null, resuelto = null, sinPensar = false, esfuerzo = null } = {}) {
   const { modelo } = resuelto || await resolverModelo(ctx, { tipo, model });
-  const contenido = imagenes?.length && !modelo.meta ? sdkContent(usuario, imagenes) : usuario;
+  const contenido = imagenes?.length && modelo.caps?.vision !== false ? sdkContent(usuario, imagenes) : usuario;
   const t0 = Date.now();
   const r = await llamarModelo({ env: ctx.env, modelo, sistema: sistemaParaApi(sistema, modelo), mensajes: [{ role: 'user', content: contenido }], herramientas: [], maxTokens, sinPensar, esfuerzo, fetchFn: fetchDe(ctx) });
   const usd = await anotarCosto(ctx, tipo, modelo, r, t0);
@@ -59,12 +59,12 @@ export async function preguntar(ctx, sistema, usuario, { maxTokens = 6000, tipo 
 /**
  * El chat con consultas. `herramientas`: [{ alias, descripcion, esquema }] · `ejecutar(alias, entrada) → { texto, esError?, resumen?, titulo?, inyeccion? }` (nunca lanza: un fallo es un resultado con esError).
  * `alPaso({ n, tipo, nombre, titulo, estado, resumen, ms })` se llama al empezar (estado 'en_curso') y al acabar cada consulta ('ok' | 'error'), para enseñarlo en vivo.
- * Un modelo sin herramientas (Muse Spark) contesta de una vez, con lo que ya está en el prompt. Una consulta que trae órdenes escondidas (`inyeccion`) corta el bucle: no se sigue leyendo.
+ * Un modelo sin herramientas contesta de una vez, con lo que ya está en el prompt. Una consulta que trae órdenes escondidas (`inyeccion`) corta el bucle: no se sigue leyendo.
  * → { text, usd, modelo, stop, pasos, llamadas, inyeccion? }
  */
 export async function preguntarConHerramientas(ctx, sistema, usuario, { maxTokens = 6000, tipo = 'dimitri', imagenes = null, model = null, resuelto = null, herramientas = [], ejecutar = null, alPaso = null, maxVueltas = MAX_VUELTAS, maxLlamadas = MAX_LLAMADAS } = {}) {
   const { modelo } = resuelto || await resolverModelo(ctx, { tipo, model });
-  const sinHerramientas = !herramientas.length || !ejecutar || !modelo.caps?.herramientas || modelo.meta;
+  const sinHerramientas = !herramientas.length || !ejecutar || !modelo.caps?.herramientas;
   if (sinHerramientas) { const r = await preguntar(ctx, sistema, usuario, { maxTokens, tipo, imagenes, resuelto: { modelo } }); return { ...r, pasos: [], llamadas: 0 }; }
   const ff = fetchDe(ctx), sis = sistemaParaApi(sistema, modelo);
   let mensajes = [{ role: 'user', content: imagenes?.length ? sdkContent(usuario, imagenes) : usuario }];
