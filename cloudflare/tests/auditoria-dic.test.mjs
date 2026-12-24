@@ -23,7 +23,8 @@ test('quien deja de administrar no conserva sus enlaces: invitaciones y contrase
   const poner = async (sello, autor) => {
     const h = await sha256(sello), t = Date.now(), hoy = new Date(t).toISOString();
     const cols = tabla => filas(db, `pragma table_info(${tabla})`);
-    const meter = (tabla, dado) => { const usar = cols(tabla).filter(c => c.name in dado || (c.notnull && c.dflt_value == null)); db._db.prepare(`insert into ${tabla} (${usar.map(c => c.name).join(',')}) values (${usar.map(() => '?').join(',')})`).run(...usar.map(c => dado[c.name] ?? (/int/i.test(c.type) ? t : hoy))); };
+    const meter = (tabla, dado) => { const usar = cols(tabla).filter(c => c.name in dado || (c.notnull && c.dflt_value == null));
+      db._db.prepare(`insert into ${tabla} (${usar.map(c => c.name).join(',')}) values (${usar.map(() => '?').join(',')})`).run(...usar.map(c => dado[c.name] ?? (/int/i.test(c.type) ? t : hoy))); };
     meter('invitaciones', { id: crypto.randomUUID(), email: sello + '@x.test', rol: 'admin', token_hash: h, creada_por: autor, created_at: hoy, expires_at: new Date(t + 864e5).toISOString() });
     meter('reinicios', { id: crypto.randomUUID(), user_id: carla, token_hash: h, creado_por: autor, created_at: hoy, expires_at: new Date(t + 864e5).toISOString() });
   };

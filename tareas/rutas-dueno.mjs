@@ -42,7 +42,8 @@ export function crearRutasDueno({ alm, cat, json, body, yo = () => null, pump = 
     const r = leerCampos(b, { existeProyecto: p => !!cat.proyecto(p), existeEtiqueta: e => cat.etiquetas().some(x => x.id === e) });
     if (r.error) return { status: 400, error: r.error };
     const entero = String(b.title || b.texto || '').trim(), notas = String(b.notas ?? b.text ?? '').trim();
-    const title = entero.length > MAX.titulo ? entero.slice(0, MAX.titulo - 1).trimEnd() + '…' : entero, text = (title === entero ? notas : [entero, notas].filter(Boolean).join('\n\n')).slice(0, MAX.texto); // el título es lo que hay que hacer; las notas, el detalle. Lo que no cabe en el título no se pierde: va entero a las notas
+    const title = entero.length > MAX.titulo ? entero.slice(0, MAX.titulo - 1).trimEnd() + '…' : entero, text = (title === entero ? notas : [entero, notas].filter(Boolean).join('\n\n')).slice(0, MAX.texto);
+      // el título es lo que hay que hacer; las notas, el detalle. Lo que no cabe en el título no se pierde: va entero a las notas
     if (!title) return { status: 400, error: 'escribe qué tienes que hacer' };
     let para = null; // a quién se la asigno (null = para mí)
     if (b.persona !== undefined && b.persona !== null && String(b.persona).trim() && String(b.persona).trim() !== 'yo') {

@@ -232,7 +232,8 @@ function definir({ nombre, descripcion, props, lee, destructiva, ejecutar }) {
 
 definir({
   nombre: 'tareas', lee: true, ejecutar: (_c, office, a) => leerTareas(office, a),
-  descripcion: 'Lee las TAREAS de la oficina (las de los agentes y las de las personas). `accion`: listar (filtros estado/dept/agente/quien/texto; por páginas), ver (una tarea con sus pasos, comentarios y bitácora; pide `id`), entrega (lo que escribió el agente, ENTERO y por páginas: `id`, `campo`), agenda (lo que viene: `dias`, `dept`, `agente`), '
+  descripcion: 'Lee las TAREAS de la oficina (las de los agentes y las de las personas). `accion`: listar (filtros estado/dept/agente/quien/texto; por páginas), ver (una tarea con sus pasos, comentarios y bitácora; pide `id`), '
+    + 'entrega (lo que escribió el agente, ENTERO y por páginas: `id`, `campo`), agenda (lo que viene: `dias`, `dept`, `agente`), '
     + 'mias (la lista de quien conecta), proyectos (y etiquetas), resumen (cifras de los últimos `dias`), equipo (las personas a las que se puede asignar). Solo lee.',
   props: { accion: { type: 'string', enum: [...ACCIONES_TAREAS] }, id: comun.id, estado: { type: 'string', enum: ESTADOS }, dept: comun.dept, agente: comun.agente, quien: { type: 'string', maxLength: 80, description: 'Una persona, o «yo».' },
     texto: { type: 'string', maxLength: 80 }, archivadas: { type: 'boolean' }, campo: { type: 'string', enum: ['resultado', 'borrador'] }, dias: { type: 'integer', minimum: 1, maximum: 180 }, cursor },

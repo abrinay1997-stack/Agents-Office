@@ -166,7 +166,8 @@ export function crearNucleoProgramador({ almacen, cola, conductor, porId = null,
       auditar({ que: 'retirada', pieza: id, conductor: e.conductor, motivo });
     } catch (err) {
       const veces = (e.sinRetirar || 0) + 1, sigue = mismo && veces < RETIRAR_MAX;
-      mover(e, 'fallo', { error: `No se pudo quitar de ${e.conductor}: ${textoError(err)}. ${sigue ? 'Lo intento otra vez en unos minutos.' : 'Quítala allí a mano.'}`, ...(mismo ? { sinRetirar: veces, siguienteIntento: ahora() + ESPERAS[Math.min(veces, ESPERAS.length) - 1] } : {}) }); await guardar(d);
+      mover(e, 'fallo', { error: `No se pudo quitar de ${e.conductor}: ${textoError(err)}. ${sigue ? 'Lo intento otra vez en unos minutos.' : 'Quítala allí a mano.'}`, ...(mismo ? { sinRetirar: veces, siguienteIntento: ahora() + ESPERAS[Math.min(veces, ESPERAS.length) - 1] } : {}) });
+        await guardar(d);
       if (!sigue || veces === 1) avisar(`Una pieza cambió o perdió tu OK, pero no se pudo quitar de ${e.conductor}: ${sigue ? 'lo sigo intentando; si corre prisa, quítala allí a mano' : 'quítala allí a mano'}. (${textoError(err)})`, { key: 'retirar-' + id, level: 'error' });
     }
   }

@@ -464,7 +464,8 @@ async function pausarSinSaldo(deps, { token, datos, task }) {
   const { db, ahora: reloj = () => Date.now() } = deps;
   await guardarAvance(db, task.id, token, datos, reloj(), { soltar: true });
   const freno = deps.freno ||= await leerFreno(db), prov = proveedorDe(datos.modelo);
-  if (!freno.parado(prov, reloj()) && await freno.poner(prov, reloj())) await emitirAviso(db, { kind: 'saldo', level: 'error', key: 'saldo-' + prov, text: `Tu cuenta de ${NOMBRE_PROVEEDOR[prov]} se quedó sin saldo. Los agentes están en pausa: no se perdió ninguna tarea y siguen solos cuando recargues (lo comprobamos cada 30 minutos).` }, { ahora: reloj() });
+  if (!freno.parado(prov, reloj()) && await freno.poner(prov, reloj())) await emitirAviso(db,
+    { kind: 'saldo', level: 'error', key: 'saldo-' + prov, text: `Tu cuenta de ${NOMBRE_PROVEEDOR[prov]} se quedó sin saldo. Los agentes están en pausa: no se perdió ninguna tarea y siguen solos cuando recargues (lo comprobamos cada 30 minutos).` }, { ahora: reloj() });
   return { estado: 'sin-saldo', proveedor: prov };
 }
 
@@ -500,11 +501,13 @@ async function fallar(deps, { fila, token, datos, task, error }) {
       if (paso.kind === 'limit') s.avisar('limit', `El proveedor de IA llegó a su límite de uso. «${m.title}» se reintenta sola a las ${new Date(paso.at).toLocaleTimeString('es-PA', { hour: '2-digit', minute: '2-digit' })}.`, { level: 'warn', task: m.id, key: 'limit' });
       estado = 'reintento';
     } else {
-      const porque = paso.kind === 'login' ? 'El proveedor de IA rechazó la clave. Revisa el secreto en Cloudflare y pulsa Reintentar.' : paso.kind === 'limit' ? 'Se alcanzó el límite de uso del proveedor de IA y ya no quedan reintentos. Pulsa Reintentar cuando se renueve.' : 'No se pudo terminar esta tarea: ' + msg;
+      const porque = paso.kind === 'login' ? 'El proveedor de IA rechazó la clave. Revisa el secreto en Cloudflare y pulsa Reintentar.' :
+        paso.kind === 'limit' ? 'Se alcanzó el límite de uso del proveedor de IA y ya no quedan reintentos. Pulsa Reintentar cuando se renueve.' : 'No se pudo terminar esta tarea: ' + msg;
       if (esOrden && (m.draft || m.result) && !m.error) { // falló el envío o la corrección, no el trabajo: lo que ya estaba escrito se queda tal cual
         const volver = m.needsOk && !m.approved ? { state: 'waiting', waitingAt: ahora } : { state: 'done', doneAt: m.doneAt || ahora };
         Object.assign(m, volver, { lastError: porque, lastErrorKind: paso.kind, retryAt: undefined });
-        s.avisar(paso.kind === 'login' ? 'login' : 'failed', fila.modo === 'approve' ? `«${m.title}»: diste tu visto bueno, pero no se pudo hacer: ${msg.slice(0, 160)}. No salió nada y el borrador sigue ahí para que lo apruebes otra vez.` : `«${m.title}»: no se pudo hacer la corrección: ${msg.slice(0, 160)}. Sigue como estaba.`, { level: 'error', task: m.id, ...(paso.kind === 'login' ? { key: 'login' } : {}) });
+        s.avisar(paso.kind === 'login' ? 'login' : 'failed', fila.modo === 'approve' ? `«${m.title}»: diste tu visto bueno, pero no se pudo hacer: ${msg.slice(0, 160)}. No salió nada y el borrador sigue ahí para que lo apruebes otra vez.` :
+          `«${m.title}»: no se pudo hacer la corrección: ${msg.slice(0, 160)}. Sigue como estaba.`, { level: 'error', task: m.id, ...(paso.kind === 'login' ? { key: 'login' } : {}) });
         estado = 'fallo'; s.alm.guardarEjecucion(base, m, { por: 'agente:' + task.agent }); return;
       }
       Object.assign(m, { state: 'done', doneAt: ahora, result: parcial ? `${parcial}\n\n---\n⚠ INCOMPLETA — ${porque}` : porque, error: true, errorKind: paso.kind, retryAt: undefined });

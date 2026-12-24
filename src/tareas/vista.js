@@ -146,7 +146,8 @@ function init(ov, ctx) {
   function pista() {
     if (S.modo === 'buscar') { hint.textContent = ''; return; }
     const r = leerRapida(rin.value); const bits = [];
-    if (r.prioridad) bits.push(`prioridad ${r.prioridad}`); if (r.limite) bits.push(`para el ${new Date(String(r.limite).slice(0, 10) + 'T12:00').toLocaleDateString('es', { weekday: 'long', day: 'numeric', month: 'short' })}`); if (r.at) bits.push(`${paraMi() || paraPersona() ? 'para' : 'arranca'} ${new Date(r.at).toLocaleString('es', { weekday: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}`); if (r.etiquetas) bits.push(r.etiquetas.map(e => '#' + e).join(' '));
+    if (r.prioridad) bits.push(`prioridad ${r.prioridad}`); if (r.limite) bits.push(`para el ${new Date(String(r.limite).slice(0, 10) + 'T12:00').toLocaleDateString('es', { weekday: 'long', day: 'numeric', month: 'short' })}`);
+      if (r.at) bits.push(`${paraMi() || paraPersona() ? 'para' : 'arranca'} ${new Date(r.at).toLocaleString('es', { weekday: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}`); if (r.etiquetas) bits.push(r.etiquetas.map(e => '#' + e).join(' '));
     hint.textContent = rin.value.trim() && bits.length ? 'Entendí: ' + bits.join(' · ') : '';
   }
   async function etiquetasDe(nombres = []) { const ids = []; for (const n of nombres) { const ya = S.cat.etiquetas.find(e => e.nombre.toLowerCase() === n); if (ya) ids.push(ya.id); else { try { ids.push((await datos.etiqueta.crear({ nombre: n })).etiqueta.id); } catch {} } } return ids; }

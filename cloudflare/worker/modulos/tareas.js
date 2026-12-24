@@ -87,7 +87,8 @@ const SOBRE_TAREA = /^\/api\/(?:tareas|tasks)\/([A-Za-z0-9_-]{3,40})\/(estado|to
 const BORRAR_TAREA = /^\/api\/tasks\/([A-Za-z0-9_-]{3,40})$/;
 export async function vetoNoAdmin({ db, ruta, b, metodo = 'POST' }) {
   if (b && typeof b === 'object' && b.needsOk === false) return 'Solo un administrador decide que una tarea no pida su visto bueno.';
-  if (ruta === '/api/tareas/lote/deshacer' && Array.isArray(b?.antes)) { const ids = new Set(b.antes.map(f => String(f?.id))); for (const f of (await db.prepare("select id from filas where coleccion = 'tareas' and json_extract(json,'$.state') = 'waiting'").all()).results) if (ids.has(f.id)) return 'Una de esas tareas espera el visto bueno del dueño: solo un administrador la cambia.'; }
+  if (ruta === '/api/tareas/lote/deshacer' && Array.isArray(b?.antes)) { const ids = new Set(b.antes.map(f => String(f?.id)));
+    for (const f of (await db.prepare("select id from filas where coleccion = 'tareas' and json_extract(json,'$.state') = 'waiting'").all()).results) if (ids.has(f.id)) return 'Una de esas tareas espera el visto bueno del dueño: solo un administrador la cambia.'; }
   const m = SOBRE_TAREA.exec(ruta) || (metodo === 'DELETE' ? BORRAR_TAREA.exec(ruta) : null);
   if (!m) return null;
   const f = await db.prepare("select json_extract(json,'$.state') as st from filas where coleccion = 'tareas' and id = ?").bind(m[1]).first();

@@ -40,7 +40,8 @@ export function registrar(shell) {
         const t = st.tareas.find(x => x.id === id); if (!t) return;
         try {
           await ctx.api(`/api/tasks/${id}/${que}`, { method: 'POST', body: que === 'reject' ? { feedback } : {} });
-          if (que === 'approve') ctx.toast(t.preview?.channel || t.preview?.to?.length ? 'Aprobada. Sale en unos segundos.' : 'Aprobada.', { accion: 'Deshacer', alAccion: async () => { try { await ctx.api(`/api/tasks/${id}/undo`, { method: 'POST', body: {} }); ctx.toast('Deshecho: no sale.'); } catch (e) { ctx.toast('Ya no se puede deshacer: ' + e.message); } ctx.store.refrescar(); }, ms: 9000 });
+          if (que === 'approve') ctx.toast(t.preview?.channel || t.preview?.to?.length ? 'Aprobada. Sale en unos segundos.' : 'Aprobada.',
+            { accion: 'Deshacer', alAccion: async () => { try { await ctx.api(`/api/tasks/${id}/undo`, { method: 'POST', body: {} }); ctx.toast('Deshecho: no sale.'); } catch (e) { ctx.toast('Ya no se puede deshacer: ' + e.message); } ctx.store.refrescar(); }, ms: 9000 });
           else ctx.toast('Devuelta con tus comentarios.');
         } catch (e) { ctx.toast('No se pudo: ' + e.message); }
         await ctx.store.refrescar();
@@ -55,7 +56,8 @@ export function registrar(shell) {
         if (bt) return hacer(ctx, bt, () => ctx.api(`/api/tareas/${id}/tomar`, { method: 'POST', body: {} }), { aviso: 'Es tuya, con el borrador del agente. Está en Tareas → Mías.', ocupado: 'Tomándola…', despues: () => ctx.store.refrescar() });
         if (e.target.closest('[data-aprobar]')) {
           const r = RIESGO[t.risk] || RIESGO.bajo, p = t.preview || {}, a2 = [...(p.to || []), ...(p.phones || [])];
-          const ok = await ctx.confirmar({ titulo: a2.length || p.channel ? '¿Aprobar y enviar?' : '¿Aprobar?', texto: `${t.title}${a2.length ? `\nPara: ${a2.slice(0, 4).join(', ')}${a2.length > 4 ? ` y ${a2.length - 4} más` : ''}` : ''}${(p.amounts || []).length ? `\nImportes: ${p.amounts.map(n => '$' + n).join(', ')}` : ''}\n${r[0]}.`, ok: 'Aprobar', peligro: t.risk === 'alto' });
+          const ok = await ctx.confirmar({ titulo: a2.length || p.channel ? '¿Aprobar y enviar?' : '¿Aprobar?',
+            texto: `${t.title}${a2.length ? `\nPara: ${a2.slice(0, 4).join(', ')}${a2.length > 4 ? ` y ${a2.length - 4} más` : ''}` : ''}${(p.amounts || []).length ? `\nImportes: ${p.amounts.map(n => '$' + n).join(', ')}` : ''}\n${r[0]}.`, ok: 'Aprobar', peligro: t.risk === 'alto' });
           if (ok) decidir(id, 'approve');
         } else if (e.target.closest('[data-devolver]')) {
           const h = ctx.hoja({ titulo: 'Devolver con comentarios', cuerpo: '<label class="mv-lab" for="mvFb">¿Qué debe cambiar?</label><textarea id="mvFb" class="mv-campo" rows="4" placeholder="Más corto, sin el descuento…" autofocus></textarea>', acciones: [{ texto: 'Cancelar', alTocar: x => x.cerrar() }, { texto: 'Devolver', tipo: 'primario', alTocar: x => { const v = x.cuerpo.querySelector('#mvFb').value.trim(); if (!v) { x.cuerpo.querySelector('#mvFb').focus(); return; } x.cerrar(); decidir(id, 'reject', v); } }] });

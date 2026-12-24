@@ -106,7 +106,8 @@ export async function estado(env, db) {
   const ultima = lista.filter(t => t.state === 'done' && !t.error && t.doneAt).sort((a, b) => b.doneAt - a.doneAt)[0];
   const freno = await leerFreno(db), sinSaldo = Object.keys(freno.ver());
   if (!hayLlave(env)) add('claude', 'Proveedor de IA', 'bad', 'Falta el secreto de la llave (ANTHROPIC_API_KEY o META_API_KEY): ninguna tarea puede correr.', 'Guárdala como secreto del repositorio en GitHub y vuelve a desplegar.');
-  else if (sinSaldo.length) add('claude', 'Proveedor de IA', 'bad', `Sin saldo en ${sinSaldo.map(p => NOMBRE_PROVEEDOR[p]).join(' y ')} desde ${ago(now - Math.min(...sinSaldo.map(p => freno.ver()[p].desde)))}. Los agentes están en pausa; no se perdió ninguna tarea.`, 'Recarga la cuenta del proveedor. En menos de 30 minutos siguen solos.');
+  else if (sinSaldo.length) add('claude', 'Proveedor de IA', 'bad', `Sin saldo en ${sinSaldo.map(p => NOMBRE_PROVEEDOR[p]).join(' y ')} desde ${ago(now - Math.min(...sinSaldo.map(p => freno.ver()[p].desde)))}. Los agentes están en pausa; no se perdió ninguna tarea.`,
+    'Recarga la cuenta del proveedor. En menos de 30 minutos siguen solos.');
   else add('claude', 'Proveedor de IA', 'ok', ultima ? `Última tarea terminada ${ago(now - ultima.doneAt)}.` : 'Todavía no terminó ninguna tarea.');
   const { results: cons } = await db.prepare('select nombre, secreto, activo from conectores').all();
   const sinToken = cons.filter(c => c.activo && c.secreto && (!secretoPermitido(c.secreto) || !env[c.secreto]));

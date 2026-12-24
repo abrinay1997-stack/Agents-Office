@@ -12,7 +12,12 @@ export const HANDOFF = /^\s*(?:\*\*)?PASAR A UNA PERSONA\s*:?\s*(?:\*\*)?\s*/i;
  * ¿El borrador dice, en su última línea, que al aprobarlo NO sale nada? (esa línea se la pide `modeLineFor`). Ante la duda, false y se ejecuta como siempre:
  * una excepción («salvo…»), un correo, un teléfono, un importe o cualquier otra acción anunciada en esa línea.
  */
-const NADA_SALE = /\b(nada|ning[úu]n[ao]?\s+\S+)\s+(que\s+|por\s+|para\s+)?(necesita\s+salir|tiene\s+que\s+salir|debe\s+salir|sale|saldr[áa]|se\s+env[íi]a|se\s+enviar[áa]|se\s+publica|enviar|publicar|salir)|\bno\s+(sale|saldr[áa]|se\s+env[íi]a|se\s+enviar[áa])\s+nada\b|\bno\s+(requiere|necesita)\s+(ning[úu]n\s+)?(env[íi]o|enviar)|\bnothing\s+(needs?\s+to\s+go(\s+out)?|will\s+go\s+out|goes\s+out|to\s+send|(needs?\s+to\s+be|is|will\s+be)\s+sent)/i;
+const NADA_SALE = new RegExp([
+  /\b(nada|ning[úu]n[ao]?\s+\S+)\s+(que\s+|por\s+|para\s+)?(necesita\s+salir|tiene\s+que\s+salir|debe\s+salir|sale|saldr[áa]|se\s+env[íi]a|se\s+enviar[áa]|se\s+publica|enviar|publicar|salir)/,
+  /\bno\s+(sale|saldr[áa]|se\s+env[íi]a|se\s+enviar[áa])\s+nada\b/,
+  /\bno\s+(requiere|necesita)\s+(ning[úu]n\s+)?(env[íi]o|enviar)/,
+  /\bnothing\s+(needs?\s+to\s+go(\s+out)?|will\s+go\s+out|goes\s+out|to\s+send|(needs?\s+to\s+be|is|will\s+be)\s+sent)/,
+].map(r => r.source).join('|'), 'i');
 export function nadaQueEnviar(borrador) {
   const l = String(borrador || '').trim().split('\n').map(s => s.replace(/[*_#>`~]/g, '').trim()).filter(s => s && !/^[-–—]+$/.test(s)).pop() || '';
   if (l.length > 260 || !NADA_SALE.test(l)) return false;

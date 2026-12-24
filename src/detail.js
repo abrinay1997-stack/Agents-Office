@@ -116,7 +116,8 @@ export function initDetail(ctx) {
     if (t.state === 'scheduled') out.push(b('unschedule', 'Ejecutar ahora'));
     if (editable) out.push(b('done', 'Marcar como hecha'));
     if (t.state === 'doing') out.push(b('stop', 'Detener al agente', 'warn'));
-    if (t.state === 'waiting') { out.push(b('approve', t.preview?.channel || t.preview?.to?.length ? 'Aprobar y enviar' : 'Aprobar', 'pri')); out.push(b('reject', 'Devolver con la nota')); if (t.sid && isLive() && !t.team && !t.routine) out.push(b('tomar', 'Lo termino yo')); if (t.sid && isLive() && !editingDraft) out.push(b('editdraft', 'Editar el borrador')); }
+    if (t.state === 'waiting') { out.push(b('approve', t.preview?.channel || t.preview?.to?.length ? 'Aprobar y enviar' : 'Aprobar', 'pri')); out.push(b('reject', 'Devolver con la nota'));
+      if (t.sid && isLive() && !t.team && !t.routine) out.push(b('tomar', 'Lo termino yo')); if (t.sid && isLive() && !editingDraft) out.push(b('editdraft', 'Editar el borrador')); }
     if (t.state === 'done' && !t.piece) out.push(b('repeat', t.error ? 'Reintentar' : 'Repetir', t.error ? 'pri' : ''));
     if (t.state === 'done' && !t.error && !t.piece && t.result && live && t.sid) out.push(t.example ? '<span class="td-tag">⭐ Es un ejemplo de este agente</span>' : b('example', '⭐ Guardar como ejemplo')); // H5
     out.push(b('chat', 'Abrir el chat del agente'));
@@ -172,7 +173,8 @@ export function initDetail(ctx) {
     if (a === 'vote-send') { const why = el.querySelector('#tdWhy').value.trim(); const r = await post(`/tasks/${encodeURIComponent(t.sid)}/vote`, { vote: 'down', reason: why }); voting = false; if (!r.error) t.vote = 'down'; render(); return msg(why ? 'Anotado: el agente lo tendrá en cuenta la próxima vez.' : 'Anotado.'); } // D2
     if (a === 'approve') return run('approve', {}, 'Aprobado: sale en unos segundos (puedes deshacerlo abajo).');
     if (a === 'reject') { const fb = el.querySelector('#tdFb').value.trim(); if (!fb) { el.querySelector('#tdFb').focus(); return msg('Escribe qué debe cambiar.', true); } return run('reject', { feedback: fb }, 'Devuelto: lo rehace con tu nota.'); }
-    if (a === 'tomar') { const c = await conEstado(btn, async () => { const r = await post(`/tareas/${encodeURIComponent(t.sid)}/tomar`); if (r.error) throw new Error(r.error); }, { ocupado: 'Tomándola…' }); if (c.ok) { close(); dispatchEvent(new CustomEvent('ao:cambio', { detail: { area: 'tareas' } })); dispatchEvent(new CustomEvent('ao:abrir-tarea', { detail: { id: t.sid } })); } return; } // se queda con el borrador, sin gastar otra ejecución
+    if (a === 'tomar') { const c = await conEstado(btn, async () => { const r = await post(`/tareas/${encodeURIComponent(t.sid)}/tomar`); if (r.error) throw new Error(r.error); }, { ocupado: 'Tomándola…' });
+      if (c.ok) { close(); dispatchEvent(new CustomEvent('ao:cambio', { detail: { area: 'tareas' } })); dispatchEvent(new CustomEvent('ao:abrir-tarea', { detail: { id: t.sid } })); } return; } // se queda con el borrador, sin gastar otra ejecución
     if (a === 'repeat') return run('repeat', {}, 'Listo: es una tarea nueva en pendientes.');
     if (a === 'archive') { const note = el.querySelector('.td-withnote')?.checked; return run('archive', { note }, 'Archivada.'); }
     if (a === 'delete') { const note = el.querySelector('.td-withnote')?.checked; return run('delete', { note }, 'Eliminada.'); } // V4.1: no confirm box — the toast offers DESHACER for 8 s
