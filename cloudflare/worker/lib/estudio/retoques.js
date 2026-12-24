@@ -7,7 +7,7 @@
 //
 // Qué NO (24 dic 2026): las LUT y «Recortar para cada red». Tampoco terminan en la oficina local: las dos LUT de fábrica no vienen con el repositorio, el
 // Estudio no recibe archivos .cube, y ni la LUT guardada ni los recortes por red se guardan en la galería. La QA que mide (verificar.mjs) no corre: nunca un ✓ inventado.
-import { correrPasos, mascara, mascaraDesde, usarSharp } from '../../../../imagen-local.mjs';
+import { correrPasos, mascara, mascaraDesde, medirSerie, usarSharp } from '../../../../imagen-local.mjs';
 import { canalDe } from '../../../../presets-api-core.mjs';
 import { cargarFabrica } from '../../../../presets/fabrica-worker.js';
 import { crearMotor, decodificarPng, codificarPng, promediar } from './motor-imagen.js';
@@ -72,14 +72,16 @@ async function enTurno(fn) {
 export async function retocar(env, bytes, ops, { leerRef = null, canal = null } = {}) {
   for (const o of ops) if (!OPS_NUBE.has(o?.op)) throw new Error(motivoOp(o?.op));
   return enTurno(async () => {
-    let foto = await decodificar(env, bytes); const { formato, reducida } = foto, lado = `${foto.raw.width}×${foto.raw.height}`;
-    const entregar = () => { const x = foto.raw; foto = null; return x; }; // los píxeles de entrada (hasta 17 MB) no se quedan vivos aquí mientras corren los pasos
     let ref = null;
     const idRef = ops.find((o) => o?.op === 'transferir-color' && o.ref)?.ref; // copiar el color: la referencia es una imagen de la galería (de ella solo se miden sus colores)
     if (idRef && leerRef) { const b = await leerRef(idRef); if (b) ref = (await decodificar(env, b, LADO_MASCARA)).raw; }
+    const idPatron = ops.find((o) => o?.op === 'igualar-serie' && o.ref)?.ref; let patron; // de la foto patrón solo se miden la luz, el tono y la línea del suelo
+    if (idPatron && leerRef) { const b = await leerRef(idPatron); if (b) patron = medirSerie((await decodificar(env, b, LADO_MASCARA)).raw); }
+    let foto = await decodificar(env, bytes); const { formato, reducida } = foto, lado = `${foto.raw.width}×${foto.raw.height}`;
+    const entregar = () => { const x = foto.raw; foto = null; return x; }; // los píxeles de entrada (hasta 17 MB) no se quedan vivos aquí mientras corren los pasos
     const motor = crearMotor(env); usarSharp(motor);
     const entrada = formato === 'jpeg' || formato === 'jpg' ? 'jpg' : formato === 'webp' ? 'webp' : 'png';
-    const E = await correrPasos(entregar(), ops.map(({ de, ...p }) => p), { canal: canalDe(cargarFabrica().canales, ops, canal), referencia: ref, mascara: mascaraNube }, entrada);
+    const E = await correrPasos(entregar(), ops.map(({ de, ...p }) => p), { canal: canalDe(cargarFabrica().canales, ops, canal), referencia: ref, patron, mascara: mascaraNube }, entrada);
     const avisos = [...new Set(E.avisos)], r = E.r;
     if (reducida) avisos.unshift(`La foto era más grande de ${MAX_LADO} px: en la nube se retoca a ${lado}.`);
     const sinHacer = E.hechos.filter((p) => p.hecho === false);

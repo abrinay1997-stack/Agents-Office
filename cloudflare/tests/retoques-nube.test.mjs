@@ -174,3 +174,24 @@ test('preparar para un canal sale al tamaño y formato del canal, y el pedido po
   const m = await sharp(Buffer.from(await R2.get(f).then((o) => o.arrayBuffer()))).metadata();
   assert.equal(m.format, canal.formato); assert.equal(m.width / m.height, canal.ancho / canal.alto);
 });
+
+test('igualar a la foto patrón: lleva la luz de la patrón a tu foto (una referencia puesta a mano o la primera aprobada del lote); sin patrón lo dice', { skip: SIN }, async () => {
+  const cama = (madera) => sharp(Buffer.from(`<svg width="600" height="450"><rect width="100%" height="100%" fill="#f4f3f0"/><rect x="180" y="150" width="240" height="180" fill="${madera}"/></svg>`)).png().toBuffer();
+  const { api, R2 } = await montar({ IMAGES: imagenes(), GEMINI_API_KEY: CLAVE });
+  await encender(api);
+  const oscura = await subir(api, await cama('#4a3020')), patron = await subir(api, await cama('#8b5a34'));
+  const r = await api('/api/media/presets/apply', { metodo: 'POST', cuerpo: { pila: ['ref-serie-patron'], entradas: { foto: [oscura], referencias: [patron] } } });
+  assert.equal(r.status, 200, r.t);
+  const file = r.j.jobs[0].items[0], it = (await api('/api/media/item/' + encodeURIComponent(file))).j;
+  assert.deepEqual(it.post.pasos.map((p) => [p.op, p.hecho]), [['igualar-serie', true]], 'y no copia además todo el color de la patrón');
+  const centro = async (b) => { const { data, info } = await sharp(b).raw().toBuffer({ resolveWithObject: true }); const p = (225 * info.width + 300) * info.channels; return [...data.subarray(p, p + 3)]; };
+  const sale = await centro(Buffer.from(await R2.get(file).then((o) => o.arrayBuffer())));
+  assert.ok(sale[0] > 0x4a + 30, 'el mueble oscuro se aclara hacia la patrón: ' + sale);
+  // en un lote la patrón llega aparte y va al paso de DESPUÉS de la IA
+  const plan = async (entradas) => (await api('/api/media/presets/compile', { metodo: 'POST', cuerpo: { pila: ['cat-serie-muebles'], entradas } })).j.plan;
+  const paso = (p) => p.local.despues.find((o) => o.op === 'igualar-serie');
+  assert.equal(paso(await plan({ foto: [oscura], patron: [patron] })).ref, patron);
+  assert.equal(paso(await plan({ foto: [oscura] })).ref, undefined);
+  const sin = await retocar({ IMAGES: imagenes() }, await cama('#4a3020'), [{ op: 'igualar-serie' }]);
+  assert.match(sin.sinHacer[0], /foto patrón/);
+});
