@@ -172,7 +172,8 @@ test('fotografiar Facebook: si pedir las reacciones falla, se lee sin ellas y la
   assert.equal(n, 1); assert.equal(fila.seguidores, 800); assert.equal(fila.alcance, 77);
   assert.equal(fila.datos.avisos.parcial, true); assert.match(fila.datos.avisos.publicaciones[0], /con reacciones.*no dio permiso/);
   const p = metricas.leer().publicaciones.find(x => x.externoId === 'P1_1');
-  assert.ok(p, 'la publicación se guardó sin sus reacciones'); assert.equal(p.meGusta, 0);
+  assert.ok(p, 'la publicación se guardó sin sus reacciones');
+  assert.equal(p.meGusta, null, 'lo que no se leyó es «sin dato», no cero'); assert.equal(p.interacciones, null);
 });
 
 test('si una métrica ya no existe, las demás siguen: cada grupo se pide por su lado', async () => {
@@ -232,4 +233,12 @@ test('lo leído alimenta las cuentas de Analíticas: serie diaria y cifras del p
   const k = kpis({ serie, publicaciones }, { desde: '2026-09-01', hasta: '2026-09-29' });
   assert.equal(k.seguidores.valor, dia.seguidores);
   assert.ok(k.interacciones.valor > 0);
+});
+
+test('Facebook: las interacciones de una publicación llegan sumadas (reacciones, comentarios y compartidos)', async () => {
+  const { meta, metricas } = montar();
+  await meta.sincronizar();
+  await metricas.fotografiarCuenta(meta.estado().cuentas.find(c => c.id === 'facebook:P1'));
+  const p = metricas.leer().publicaciones.find(x => x.externoId === 'P1_1');
+  assert.deepEqual([p.meGusta, p.comentarios, p.compartidos, p.interacciones], [20, 3, 2, 25]);
 });

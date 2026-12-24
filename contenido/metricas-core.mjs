@@ -147,11 +147,14 @@ export function crearRecolector({ graph, tokenDe, ahora = () => Date.now() }) {
       catch (e) { errores?.push(e); fallos.push(`${ruta} (${fields.includes('reactions') ? 'con reacciones' : 'básico'}): ${mensajeMeta(e)}`.slice(0, 240)); }
     }
     const lista = (r?.data ?? []).filter(p => Date.parse(p.created_time) >= desde).slice(0, MAX_PUBLICACIONES).map(p => {
-      const reacciones = num(p.reactions?.summary?.total_count) ?? 0, comentarios = num(p.comments?.summary?.total_count) ?? 0, compartidos = num(p.shares?.count) ?? 0;
+      // leídas con menos campos no traen reacciones ni comentarios: eso es «sin dato», no cero (sin compartidos, Facebook no manda el campo)
+      const reacciones = num(p.reactions?.summary?.total_count), comentarios = num(p.comments?.summary?.total_count), compartidos = num(p.shares?.count) ?? 0;
+      const interacciones = reacciones === null && comentarios === null ? null : (reacciones ?? 0) + (comentarios ?? 0) + compartidos;
       return {
         externoId: String(p.id), tipo: p.full_picture ? 'imagen' : 'texto', enlace: p.permalink_url ?? '', texto: String(p.message ?? '').slice(0, 300),
         miniaturaMeta: p.full_picture ?? '', publicadaAt: p.created_time ? new Date(p.created_time).toJSON() : null,
-        meGusta: reacciones, comentarios, guardados: null, compartidos, alcance: null, vistas: null, // Facebook no los da por publicación interacciones: reacciones + comentarios + compartidos,
+        meGusta: reacciones, comentarios, guardados: null, compartidos, alcance: null, vistas: null, // Facebook no los da por publicación
+        interacciones,
       };
     });
     // Parcial: se leyeron, pero con menos campos (sin reacciones). No es lo mismo que no poder leer nada, y la pantalla lo dice distinto.
