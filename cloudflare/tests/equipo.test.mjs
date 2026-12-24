@@ -370,7 +370,8 @@ test('el Hub nunca se alcanza desde fuera: no hay ruta pública a /difundir ni a
 test('las páginas del acceso son públicas; la oficina lleva nube.js SOLO con sesión; /nube.js sin sesión, 401', { skip: SALTAR }, async () => {
   const o = await oficina(); const cookie = await o.galleta(o.ana);
   const t = async (ruta, c) => { const r = await o.llamar(ruta, { cookie: c }); return { s: r.status, t: await r.text() }; };
-  for (const ruta of ['/login.html', '/login.js', '/acceso.css', '/acceso-tema.js', '/invitacion.html', '/invitacion.js']) assert.equal((await t(ruta)).s, 200, ruta);
+  const web = ['/web/inter-5.3.2.woff2', '/web/icono-192.png', '/web/manifest.webmanifest']; // letras, íconos y ficha de instalación
+  for (const ruta of ['/login.html', '/login.js', '/acceso.css', '/acceso-tema.js', '/invitacion.html', '/invitacion.js', ...web]) assert.equal((await t(ruta)).s, 200, ruta);
   assert.equal((await t('/invitacion/' + 'a'.repeat(48))).t, 'ASSET:/invitacion.html', 'el enlace de invitación abre la página nativa sin sesión');
   assert.equal((await t('/invitacion/no-hex-!!')).s, 404);
   assert.equal((await t('/')).t, 'ASSET:/login.html');

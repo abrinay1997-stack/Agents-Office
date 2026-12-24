@@ -35,6 +35,8 @@
     "__AO_ANUNCIOS_VERSION__": "readonly",
     "__AO_PIEZA_VERSION__": "readonly",
     "__AO_TAREAS_VERSION__": "readonly",
+    "__AO_MOVIL_VERSION__": "readonly",
+    "__AO_MOVIL_D_VERSION__": "readonly",
     "AO_MOVIL": "readonly"
   }
 }

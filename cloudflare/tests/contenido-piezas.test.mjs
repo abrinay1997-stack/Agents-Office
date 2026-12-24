@@ -149,3 +149,17 @@ test('las respuestas de la nube tienen la MISMA forma que las de la oficina loca
   assert.equal(aprobar[1].status, aprobar[0].status);
   assert.deepEqual(Object.keys(aprobar[1].datos).sort(), Object.keys(aprobar[0].datos).sort());
 });
+
+test('un editor borra sus borradores, pero no lo que un administrador ya aprobó', { skip: SALTAR }, async () => {
+  const d = await montar({ meta: false });
+  const { sembrar, pedir } = await import('./d1-memoria.mjs'); const { manejar } = await import('../worker/lib/rutas.js');
+  const u = await sembrar(d.d1, { email: 'ed2@panaclaw.test', rol: 'editor' });
+  const ed = (await pedir(manejar, d.env, '/api/acceso', { metodo: 'POST', cuerpo: { email: u.email, contrasena: u.clave } })).headers.get('set-cookie').split(';')[0];
+  const nueva = async titulo => (await d.api('/api/contenido/piezas', { metodo: 'POST', cuerpo: { titulo } })).datos.pieza;
+  const a = await nueva('borrador'), b = await nueva('aprobada');
+  assert.equal((await d.api('/api/contenido/piezas/' + a.id, { metodo: 'DELETE', cookie: ed })).status, 200);
+  d.d1._db.prepare("update contenido_piezas set json = json_set(json, '$.estado', 'aprobada') where id = ?").run(b.id);
+  const r = await d.api('/api/contenido/piezas/' + b.id, { metodo: 'DELETE', cookie: ed });
+  assert.equal(r.status, 403, JSON.stringify(r.datos)); assert.match(r.datos.error, /administrador/);
+  assert.equal((await d.api('/api/contenido/piezas/' + b.id, { metodo: 'DELETE' })).status, 200);
+});

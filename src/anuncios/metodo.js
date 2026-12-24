@@ -84,7 +84,7 @@ function revisionHTML(S, ctx) {
   const leido = r.leidoCon === 'diario' ? 'Sale de las cifras diarias ya guardadas (sin clics únicos ni rankings). «Leer de Meta ahora» trae la lectura completa.'
     : r.leidoCon && r.leidoCon !== 'completo' ? `Meta no entregó todos los campos (lectura «${r.leidoCon}»): lo que falta sale como «${SIN}».` : '';
   const cab = `<div class="anu-barra"><p class="anu-ayuda">Días completos, hasta ayer${r.leidoAt ? ` · leído ${esc(haceCuanto(r.leidoAt, ctx.ahora()))}` : ''}. ${res.campanas || 0} ${res.campanas === 1 ? 'campaña' : 'campañas'}
-    ${res.pendientes ? ` · ${res.pendientes} cosas por mirar` : ''}${pv.sano ? ` · ${pv.sano} sanas` : ''}.</p>
+    ${res.pendientes ? ` · ${res.pendientes} ${res.pendientes === 1 ? 'cosa' : 'cosas'} por mirar` : ''}${pv.sano ? ` · ${pv.sano} ${pv.sano === 1 ? 'sana' : 'sanas'}` : ''}.</p>
     <button type="button" class="anu-btn" data-ma="fresco"${S.leyendo ? ' disabled aria-busy="true"' : ''}>${S.leyendo ? 'Leyendo de Meta…' : 'Leer de Meta ahora'}</button></div>`;
   const lista = (r.campanas || []).length ? `<ul class="anu-tarjs anu-met-lista">${r.campanas.map(c => campanaHTML(c, r, { puedeEtapa: ctx.servida })).join('')}</ul>`
     : '<div class="anu-vacio"><b>No hay campañas encendidas que revisar</b><span>La revisión mira lo que está activo en tu cuenta. Cuando enciendas una campaña, aparecerá aquí con su veredicto.</span></div>';

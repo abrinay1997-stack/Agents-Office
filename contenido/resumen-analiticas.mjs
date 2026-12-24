@@ -5,12 +5,13 @@
 // (9 oct 2026) Con `cuenta` (id, @usuario o nombre, de `cuentas`), solo esa cuenta; sin ella, el total por red y una línea por cuenta.
 import { kpis, porFormato, mejoresPublicaciones, enfoque, numeroCorto, sumarDias, deFiltro, buscarCuenta, nombreCuenta, compararCuentas, publicacionesLeidasDesde, DIAS_SEMANA } from '../src/contenido-cifras.js';
 import { mejoresDelDia } from '../src/contenido-hora.js';
+import { ymdLocal } from '../src/contenido-publicadas.js'; // el día de la oficina, no el de Londres
 
 const NOMBRE = { instagram: 'Instagram', facebook: 'Facebook' };
 const flecha = c => (c?.cambio == null ? '' : ` (${c.cambio > 0 ? '+' : ''}${Math.round(c.cambio)} % frente a los ${'{d}'} días anteriores)`);
 const quien = c => `${nombreCuenta(c)} (${NOMBRE[c.red] || c.red}${c.usuario && c.nombre ? `, «${c.nombre}»` : ''})`;
 
-export function resumenAnaliticas({ serie = [], publicaciones = [], ultimaFoto = null } = {}, { dias = 30, hoy = new Date().toISOString().slice(0, 10), hora = null, cuentas = [], cuenta = '' } = {}) {
+export function resumenAnaliticas({ serie = [], publicaciones = [], ultimaFoto = null } = {}, { dias = 30, hoy = ymdLocal(new Date()), hora = null, cuentas = [], cuenta = '' } = {}) {
   const hasta = sumarDias(hoy, -1), desde = sumarDias(hasta, -(dias - 1));
   let una = null;
   if (cuenta) {

@@ -66,6 +66,11 @@ test('SIN SALDO en Claude: lo que corre con Meta sigue', { skip: SALTAR }, async
   let anthropic = 0; const fetchFn = async url => { if (String(url).includes('anthropic.com')) anthropic++; return new Response(JSON.stringify(texto('Listo.\nFuentes: —')), { status: 200 }); };
   await minutos(env, fetchFn, 2);
   assert.equal((await tareaEnDisco(d1, m.id)).state, 'done'); assert.equal((await tareaEnDisco(d1, c.id)).state, 'next'); assert.equal(anthropic, 0);
+  // y se mira el modelo de cada TAREA: con Meta sin saldo, la de un agente de Meta que pide Claude corre, y la suya espera
+  d1._db.prepare("update docs set json = ? where clave = 'agentes.saldo'").run(JSON.stringify({ meta: { desde: Date.now(), proximo: Date.now() + 20 * MIN } })); // secrets-ok: es el nombre de un documento
+  const pide = await tarea(env, { agent: 'imail', title: 'Pide Claude', model: 'sonnet' }), espera = await tarea(env, { agent: 'imail', title: 'Con lo suyo' });
+  await minutos(env, fetchFn, 3);
+  assert.equal((await tareaEnDisco(d1, pide.id)).state, 'done'); assert.equal((await tareaEnDisco(d1, espera.id)).state, 'next');
 });
 
 test('SIN SALDO en Claude: la tarea que pediste con Muse sale aunque su agente sea de Claude, y la que pediste con Claude espera aunque su agente sea de Muse', { skip: SALTAR }, async () => {

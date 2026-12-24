@@ -155,7 +155,7 @@ export function registrar(shell) {
         return h;
       }
       function barra() {
-        const n = E.sel.size; barraSel.hidden = !(E.seleccionando && E.tab === 'cola'); fab.hidden = E.seleccionando && E.tab === 'cola';
+        const n = E.sel.size; barraSel.hidden = !(E.seleccionando && E.tab === 'cola'); fab.hidden = E.tab === 'bandeja' || (E.seleccionando && E.tab === 'cola');
         if (barraSel.hidden) return;
         barraSel.innerHTML = `<span class="md-sel-n">${n} ${n === 1 ? 'elegida' : 'elegidas'}</span><button type="button" class="mv-btn primario" data-lote="aprobar"${n ? '' : ' aria-disabled="true"'}>Aprobar</button><button type="button" class="mv-btn" data-lote="revision"${n ? '' : ' aria-disabled="true"'}>A revisión</button><button type="button" class="mv-btn" data-lote="mover"${n ? '' : ' aria-disabled="true"'}>Mover</button><button type="button" class="mv-btn peligro" data-lote="papelera"${n ? '' : ' aria-disabled="true"'}>Papelera</button>`;
       }

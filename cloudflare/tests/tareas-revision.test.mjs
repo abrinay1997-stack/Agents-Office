@@ -133,3 +133,13 @@ test('MEDIO-1: la zona se instala desde la entrada (fetch y cron); Date() sigue 
   assert.equal(await conZona('America/Panama', async () => new Date('2026-10-26T09:00').getTime()), DateReal.UTC(2026, 9, 26, 14)); assert.equal(globalThis.Date, DateReal, 'el Date de verdad vuelve');
   instalarZona('America/Panama'); await conZona('Asia/Tokyo', async () => {}); assert.ok(globalThis.Date.__zonaOficina, 'conZona respeta el parche que ya había');
 });
+
+test('con dos administradores, el historial de aprobaciones dice QUIÉN fue (cuenta y nombre), no solo «Tú»', { skip: SALTAR }, async () => {
+  const o = await oficina();
+  await conSesion(o.d1, async s => { const l = s.alm.load(); l.push(Object.assign(crearTarea({ dept: 'ops', agent: 'olead', title: 'Correo', text: 'Correo', needsOk: true }, { id: () => 'firma1' }), { state: 'waiting', draft: 'Para: a@b.test' })); s.alm.save(l); });
+  assert.equal((await o.api('POST', '/api/tasks/firma1/approve', {})).status, 200);
+  const uid = o.d1._db.prepare("select id from users where rol = 'admin'").get().id;
+  const h = (await cargarTareas(o.d1)).find(t => t.id === 'firma1').approvals.at(-1);
+  assert.equal(h.porId, uid); assert.ok(h.quien, 'el nombre se ve en el historial');
+  assert.equal(o.d1._db.prepare("select codigo from auditoria_agentes where tarea = 'firma1' and decision = 'approve'").get().codigo, 'por:' + uid);
+});

@@ -17,7 +17,8 @@ async function reducirFoto(archivo) {
 }
 
 export function registrar(shell) {
-  if (!window.AO_NUBE) return; // en la oficina de tu computadora no hay cuentas
+  // Con el paquete en la memoria del teléfono, este archivo puede llegar ANTES que nube.js: se espera su aviso (en la oficina local nunca llega)
+  if (!window.AO_NUBE) { globalThis.addEventListener?.('ao:yo', () => registrar(shell), { once: true }); return; }
   // ───────────────────────────── mi perfil
   shell.registrarVista({
     id: 'perfil', titulo: 'Mi perfil', icono: 'persona', grupo: 'mas', sec: 'cuenta', texto: 'Tu nombre, foto y contraseña',

@@ -106,7 +106,7 @@ export function registrar(shell) {
         const plant = () => plantillas.find(p => p.id === F.plantilla) || plantillas.at(-1) || { id: 'otro', nombre: 'Otro', auth: 'bearer', pista: '' };
         function dibujar() {
           bProbar.hidden = bGuardar.hidden = F.paso === 'elegir'; hj.titulo(F.paso === 'elegir' ? 'Añadir conector' : `${F.existente ? 'Editar' : 'Añadir'}: ${plant().nombre}`);
-          if (F.paso === 'elegir') { cu.innerHTML = `<p class="mv-intro">¿Qué quieres conectar?</p><ul class="mv-tiles">${plantillas.map(p => `<li><button type="button" class="mv-tile" data-pl="${esc(p.id)}"><img src="${esc(p.iconUri)}" alt="" width="40" height="40"><span>${esc(p.nombre)}</span></button></li>`).join('')}</ul>`; return; }
+          if (F.paso === 'elegir') { cu.innerHTML = `<p class="mv-intro">¿Qué quieres conectar?</p><ul class="mv-cxts">${plantillas.map(p => `<li><button type="button" class="mv-cxt" data-pl="${esc(p.id)}"><img src="${esc(p.iconUri)}" alt="" width="40" height="40"><span>${esc(p.nombre)}</span></button></li>`).join('')}</ul>`; return; }
           const p = plant(), ed = !!F.existente;
           const pasos = p.pasos ? `<details class="mv-acord" open><summary>Cómo conectarlo en pocos pasos</summary><ol>${p.pasos.map(t => `<li>${esc(t)}</li>`).join('')}</ol></details>` : (p.pista ? `<p class="mv-aviso">${esc(p.pista)}${p.oauth ? ' <b>Suele pedir iniciar sesión: elige «Iniciar sesión en el servicio».</b>' : ''}</p>` : '');
           cu.innerHTML = `${pasos}<div class="mv-cm"><label class="mv-lab" for="cxEt">Nombre que verás</label><input id="cxEt" maxlength="60" autocomplete="off" value="${esc(F.etiqueta)}" placeholder="${esc(p.nombre)}"></div>

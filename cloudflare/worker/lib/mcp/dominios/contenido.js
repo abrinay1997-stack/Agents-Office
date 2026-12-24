@@ -116,11 +116,12 @@ registrarHerramienta({ dominio: 'contenido',
   },
 });
 
+const horaOficina = ms => new Date(ms).toLocaleString('es-PA', { timeZone: 'America/Panama', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) + ' (hora de Panamá)';
 function colaTexto(c) {
   const e = c?.entradas && typeof c.entradas === 'object' ? Object.entries(c.entradas) : [];
-  const cab = `Modo de publicación: ${c?.modo || 'apagado'}${c?.conductor?.nombre || c?.conductor?.id ? ` · conductor: ${c.conductor.nombre || c.conductor.id}` : ''}${c?.conductor?.listo === false ? ' (no está listo)' : ''}`;
+  const cab = `Modo de publicación: ${c?.modo || 'apagado'}${c?.conductor?.nombre || c?.conductor?.id ? ` · conductor: ${c.conductor.nombre || c.conductor.id}` : ''}${c?.conductor?.ok === false ? ` (no está listo${c.conductor.motivo ? `: ${c.conductor.motivo}` : ''})` : ''}`;
   if (!e.length) return `${cab}\nLa cola está vacía: nada aprobado espera salir.`;
-  const fila = ([id, x]) => `- ${id} · ${x.estado}${x.momento ? ` · sale ${new Date(x.momento).toISOString().slice(0, 16).replace('T', ' ')}Z` : ''}`
+  const fila = ([id, x]) => `- ${id} · ${x.estado}${x.momento ? ` · sale ${horaOficina(x.momento)}` : ''}`
     + `${x.error ? ` · error: ${String(x.error).slice(0, 160)}` : ''}${x.intentos ? ` · intentos ${x.intentos}` : ''}`;
   return `${cab}\n${e.slice(0, 80).map(fila).join('\n')}`;
 }

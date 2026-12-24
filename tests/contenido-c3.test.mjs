@@ -34,7 +34,7 @@ test('lo publicado se junta con su pieza: por el enlace, o por la red, la hora y
   assert.deepEqual(Object.keys(r.porPieza).sort(), ['a', 'c']);
   assert.deepEqual(r.porPieza.a.map(x => x.id).sort(), ['fb|1', 'ig|1']);
   assert.deepEqual(r.sueltas.map(x => x.id), ['fb|2', 'ig|3']);
-  assert.deepEqual(sumaResultados(r.porPieza.a), { alcance: 1500, interacciones: 89, meGusta: 0, comentarios: 0, guardados: 0, compartidos: 0, vistas: 0, redes: ['instagram', 'facebook'] });
+  assert.deepEqual(sumaResultados(r.porPieza.a), { alcance: 1500, interacciones: 89, meGusta: null, comentarios: null, guardados: null, compartidos: null, vistas: null, redes: ['instagram', 'facebook'] });
   // un texto que dice otra cosa no casa aunque la hora sí
   assert.deepEqual(Object.keys(emparejar([{ id: 'x', fecha: '2026-10-01', hora: '19:00', redes: ['instagram'], texto: 'Promo de octubre en la tienda' }], [{ id: 'p', red: 'instagram', texto: 'Feliz cumpleaños al equipo', publicadaAt: local('2026-10-01', '19:01') }]).porPieza), []);
   assert.equal(enlaceLimpio('HTTPS://www.Instagram.com/p/ABC/?igsh=1'), 'instagram.com/p/abc');
@@ -182,4 +182,15 @@ test('la demo: lo publicado de ejemplo (sin tocar la vencida), lo que vuelve y l
   await assert.rejects(d.guardarPlantilla('', { texto: 'x' }), /nombre/);
   await d.guardarPlantilla('Nueva', { texto: 'Hola', redes: ['instagram'] });
   await d.borrarPlantilla('nueva'); assert.equal((await d.plantillas()).length, 2);
+});
+
+test('«sin dato» no es cero: lo que la red no da no se suma ni se enseña como 0', async () => {
+  const { resultadoDe, sumaResultados, cifrasTxt, alcanceTxt } = await import('../src/contenido-publicadas.js');
+  const { porFormato } = await import('../src/contenido-cifras.js');
+  const fb = resultadoDe({ id: 'f', red: 'facebook', alcance: 0, vistas: 0, interacciones: 7 }), ig = resultadoDe({ id: 'i', red: 'instagram', alcance: 300, interacciones: 5 });
+  assert.equal(fb.alcance, null, 'Facebook no da el alcance por publicación (lo guardado antes trae 0)');
+  assert.equal(resultadoDe({ id: 'z', red: 'instagram', alcance: 0, interacciones: 0 }).alcance, 0, 'un cero de verdad sigue siendo cero');
+  assert.equal(sumaResultados([fb]).alcance, null); assert.equal(sumaResultados([fb, ig]).alcance, 300); assert.equal(sumaResultados([fb, ig]).interacciones, 12);
+  assert.equal(alcanceTxt(fb), 'alcance sin dato'); assert.equal(cifrasTxt(sumaResultados([fb])), 'alcance sin dato · 7 interacciones');
+  assert.equal(porFormato([{ tipo: 'imagen', alcance: null, interacciones: 1 }, { tipo: 'imagen', alcance: 100, interacciones: 1 }])[0].alcance, 100, 'la media es de las que sí lo dicen');
 });

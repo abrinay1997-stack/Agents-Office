@@ -88,7 +88,7 @@ export function registrar(shell) {
         if (!r.ok) { const j = await r.json().catch(() => ({})); throw new Error(j.error || `la oficina respondió ${r.status}`); }
         let final = null, errorSrv = '';
         const linea = l => { if (!l.trim()) return; let o; try { o = JSON.parse(l); } catch { return; }
-          if (o.type === 'start') { corrida = o.run; pintarVivo(); } else if (o.type === 'reply') { vivo = o.text || ''; vivoModo = o.mode || ''; pintarVivo(); } else if (o.type === 'paso' && o.paso) { const i = pasosVivos.findIndex(x => x.n === o.paso.n); if (i >= 0) pasosVivos[i] = o.paso; else pasosVivos.push(o.paso); pintar(); } else if (o.type === 'done') final = o; else if (o.type === 'error') errorSrv = o.error || 'no pude responder'; };
+          if (o.type === 'start') { corrida = o.run; pintarVivo(); } else if (o.type === 'reply') { vivo = o.text || ''; vivoModo = o.mode || ''; pintarVivo(); } else if (o.type === 'paso' && o.paso) { const i = pasosVivos.findIndex(x => x.n === o.paso.n); if (i >= 0) pasosVivos[i] = o.paso; else pasosVivos.push(o.paso); pintar(); } else if (o.type === 'done' || (!o.type && o.messages)) final = o; else if (o.type === 'error') errorSrv = o.error || 'no pude responder'; };
         if (r.body?.getReader) { const rd = r.body.getReader(), dec = new TextDecoder(); let buf = ''; for (;;) { const { done, value } = await rd.read(); if (done) break; buf += dec.decode(value, { stream: true }); const ls = buf.split('\n'); buf = ls.pop(); ls.forEach(linea); } buf += dec.decode(); linea(buf); }
         else (await r.text()).split('\n').forEach(linea);
         if (errorSrv) throw new Error(errorSrv);
@@ -107,14 +107,14 @@ export function registrar(shell) {
         if (salida) { texto = salida.text; X.devolver([]); }
         mensajes = mensajes.filter(m => m.id !== 'tmp-fallo'); ocupado = true; fallo = null; vivo = ''; vivoModo = ''; pasosVivos = []; corrida = ''; deteniendo = false; caja.value = ''; ajustaAlto();
         const v = viendo(), contexto = v ? { view: v.view, label: v.label, kind: v.kind || null, id: v.id || null } : null;
-        mensajes.push({ id: 'tmp', who: 'user', text: texto, attach: salida ? salida.attach : undefined, at: Date.now(), ...(v ? { context: { label: v.label } } : {}) }); pintar(); const desde = Date.now() - 5000;
+        mensajes.push({ id: 'tmp', who: 'user', text: texto, attach: salida ? salida.attach : undefined, at: Date.now(), ...(v ? { context: { label: v.label } } : {}) }); pintar(); const desde = Date.now() - 5000, previas = new Set(mensajes.map(m => m.id));
         try {
           if (via === 'estado') { const j = await ctx.api('/api/sub/estado', { method: 'POST', body: { text: texto } }); mensajes = mensajes.filter(m => m.id !== 'tmp').concat(j.messages || []); }
           else { const j = await pedirChat({ text: texto, ...(salida && salida.attach.length ? { attach: salida.attach } : {}), ...(salida && salida.vision ? { vision: salida.vision } : {}), ...(contexto ? { context: contexto } : {}), ...(answers ? { answers } : {}), ...extra }); mensajes = mensajes.filter(m => m.id !== 'tmp').concat(j.messages || []); if (j.answered) { const q = mensajes.find(x => x.id === j.answered.msg); if (q?.plan) q.plan.answers = j.answered.answers; } }
         } catch (e) {
           mensajes = mensajes.filter(m => m.id !== 'tmp');
           const mio = { id: 'tmp-fallo', who: 'user', text: texto, at: Date.now(), ...(v ? { context: { label: v.label } } : {}) };
-          try { const j = await ctx.api('/api/sub'); const l = j.messages || []; if (l.some(m => m.who === 'sub' && m.at >= desde)) { mensajes = l; throw null; } } catch (x) { if (x === null) { ocupado = false; pintar(); ctx.store.refrescar(); return; } }
+          try { const j = await ctx.api('/api/sub'); const l = j.messages || []; if (l.some(m => m.who === 'sub' && m.at >= desde && !previas.has(m.id))) { mensajes = l; throw null; } } catch (x) { if (x === null) { ocupado = false; pintar(); ctx.store.refrescar(); return; } }
           iaFallo = { at: Date.now(), motivo: e.message }; ponerIa(false); mensajes.push(mio); fallo = { texto, motivo: e.message, answers, via, extra, adj: salida ? guardadas : null }; if (salida) X.devolver(guardadas); // su mensaje se queda a la vista, con el motivo y «Reintentar» debajo
         }
         ocupado = false; vivo = ''; corrida = ''; pintar(); ctx.store.refrescar();

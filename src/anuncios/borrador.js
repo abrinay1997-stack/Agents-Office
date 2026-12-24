@@ -119,7 +119,7 @@ export function pasoDe(campo) {
 }
 
 /* ---------- el costo máximo en palabras ---------- */
-/** { dia, total, campana } → «hasta 5,00 US$ al día · 70,00 US$ en total · tope de la campaña 150,00 US$». Sin cifras, ''. */
+/** { dia, total, campana } → «hasta US$5,00 al día · US$70,00 en total · tope de la campaña US$150,00». Sin cifras, ''. */
 export function costoTexto(c, moneda = 'USD') {
   if (!c) return '';
   const p = [];

@@ -20,10 +20,12 @@ import { crearGuardadosD1, crearPlantillasD1 } from './textos.js';
 import { crearMejorar } from './redaccion.js';
 import { aprenderDeLoPublicado, llevarIndicadoresMeta, indicadoresEstado } from './aprender.js';
 import { describirZona } from '../zona.js';
-import { leerDoc, mutarDoc, guardarDoc } from '../almacen.js';
+import { leerDoc, mutarDoc, guardarDoc, guardarFila } from '../almacen.js';
 import { emitirAviso } from '../avisos.js';
 import { crearPresupuesto } from './presupuesto.js';
 import { crearHistoriasAuto, interaccionesDe } from '../../../../contenido/historias-auto.mjs';
+import { crearTarea } from '../../../../tareas/modelo.mjs';
+import { itemsBandeja } from '../bandeja-tabla.js';
 
 /** Un aviso para el dueño (la lista `notices`, la misma forma que data/notices.json: lo último 200; el mismo problema se dice una vez cada 6 horas). */
 export function avisarD1(db, ahora = Date.now) {
@@ -67,7 +69,7 @@ export async function crearServicio({ env, db, ahora = Date.now, fetchFn = (...a
   const salidas = async () => { const e = (await crearColaD1(db).leer()).entradas; return id => publica(e[id]) || null; };
   async function informe(mes, { guardar = false, cuenta = '' } = {}) {
     const [y, mm] = mes.split('-').map(Number), hasta = `${mes}-${String(new Date(y, mm, 0).getDate()).padStart(2, '0')}`, cuentas = cond.meta.estado().cuentas || [];
-    const r = informeDelMes({ mes, cuentas, cuenta, piezas: await almacen.listar({ desde: `${mes}-01`, hasta }), salidaDe: await salidas(), analiticas: await analit.leer({ dias: 180 }), bandeja: [], hora: await mejorHora.horas(config.redes) });
+    const r = informeDelMes({ mes, cuentas, cuenta, piezas: await almacen.listar({ desde: `${mes}-01`, hasta }), salidaDe: await salidas(), analiticas: await analit.leer({ dias: 180 }), bandeja: cuenta ? [] : await itemsBandeja(db), hora: await mejorHora.horas(config.redes) });
     if (!guardar) return r;
     const una = cuentas.find(c => c.id === r.cuenta), sufijo = una ? ' ' + String(una.usuario || una.nombre || una.externoId).replace(/[^\p{L}\p{N}._-]+/gu, '-').slice(0, 40) : '';
     const nombre = `${mes} redes${sufijo}`, texto = `---\ntipo: informe\nmes: ${mes}\n${una ? `cuenta: ${una.id}\n` : ''}creado: ${new Date(ahora()).toISOString()}\n---\n${r.texto}`;
@@ -118,7 +120,16 @@ export async function crearServicio({ env, db, ahora = Date.now, fetchFn = (...a
     estado: { leer: async () => (await leerDoc(db, 'contenido.historias', {})).valor || {}, guardar: v => guardarDoc(db, 'contenido.historias', v) },
   });
 
+  /** «Llenar la semana» le pide los borradores al puesto de redes (igual que la oficina local): la tarea queda en cola y el reloj la arranca. Solo deja borradores. */
+  const encargar = async ({ texto, titulo }) => {
+    const a = mejorar.agente(); if (!a) throw new Error('no hay ningún puesto de Marketing');
+    const t = crearTarea({ dept: a.department, text: texto, agent: a.id, title: titulo, needsOk: false, por: 'contenido' }, { ahora: ahora() });
+    await guardarFila(db, 'tareas', t.id, t, ahora());
+    return { id: t.id, titulo: t.title, agent: t.agent, agente: a.name };
+  };
+
   const controlador = crearControlador({
+    encargar,
     historias,
     almacen, notice: aviso, programador, metricool: cond.metricool, conductorMeta: () => (config.conductor === 'meta' ? cond.conductores.meta : null),
     puedeConvertir: () => !!env['IMAGES'], mejorHora, informe, guardados, mejorar: mejorar.mejorar, publicadas, plantillas, analiticasTexto, quienLlena: mejorar.quien, ahora,

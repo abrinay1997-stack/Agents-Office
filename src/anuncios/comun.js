@@ -8,10 +8,11 @@ const nulo = v => v == null || v === '' || (typeof v === 'number' && !Number.isF
 const nro = v => (nulo(v) ? null : Number(v));
 export const SIN = '—';
 
-/** 12.4, 'USD' → «12,40 US$». null → «—». La moneda va siempre: la de la cuenta. */
+/** 12.4, 'USD' → «US$12,40». null → «—». La moneda va siempre: la de la cuenta. */
 export function dinero(v, moneda = 'USD', { decimales } = {}) {
   const n = nro(v); if (n == null) return SIN;
   const cur = String(moneda || 'USD').toUpperCase(), d = decimales ?? (Math.abs(n) >= 1000 ? 0 : 2);
+  if (cur === 'USD') return `${n < 0 ? '-' : ''}US$${Math.abs(n).toLocaleString('es', { minimumFractionDigits: d, maximumFractionDigits: d })}`; // como en el resto de la oficina
   try { return new Intl.NumberFormat('es', { style: 'currency', currency: cur, minimumFractionDigits: d, maximumFractionDigits: d }).format(n); }
   catch { return `${n.toLocaleString('es', { minimumFractionDigits: d, maximumFractionDigits: d })} ${cur}`; }
 }

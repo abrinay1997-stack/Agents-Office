@@ -19,16 +19,16 @@ import { construirAnuncios, CSS_ANUNCIOS } from '../build-anuncios.mjs';
 const plano = s => s.replace(/\s/g, ' '); // Intl pone espacios duros
 
 test('el dinero lleva siempre la moneda de la cuenta; lo que no se sabe es «—», nunca 0', () => {
-  assert.match(plano(dinero(12.4, 'USD')), /^12,40 US\$$/);
-  assert.match(plano(dinero(0, 'USD')), /^0,00 US\$$/, 'un 0 de verdad sí se escribe');
+  assert.match(plano(dinero(12.4, 'USD')), /^US\$12,40$/);
+  assert.match(plano(dinero(0, 'USD')), /^US\$0,00$/, 'un 0 de verdad sí se escribe');
   assert.equal(dinero(null, 'USD'), SIN); assert.equal(dinero(undefined), SIN); assert.equal(dinero(NaN), SIN); assert.equal(dinero('abc'), SIN);
-  assert.match(plano(dinero(1500, 'USD')), /^1\.?500 US\$$/, 'de mil para arriba, sin centavos');
+  assert.match(plano(dinero(1500, 'USD')), /^US\$1\.?500$/, 'de mil para arriba, sin centavos');
   assert.match(plano(dinero(3, 'EUR')), /€/);
   assert.match(dinero(3, 'XX1'), /XX1/, 'una moneda rara también se nombra');
   assert.equal(plano(pct(1.234)), '1,23 %'); assert.equal(pct(null), SIN);
   assert.equal(num(12345), '12.345'); assert.equal(num(null), SIN); assert.equal(frec(1.5), '1,50');
   assert.equal(resultados({ resultados: 12, resultadoTexto: 'conversaciones' }), '12 conversaciones'); assert.equal(resultados({ resultados: null, resultadoTexto: 'x' }), SIN);
-  assert.match(plano(presupuesto({ tipo: 'diario', usd: 8 }, 'USD')), /8,00 US\$ al día/); assert.equal(presupuesto(null, 'USD'), SIN);
+  assert.match(plano(presupuesto({ tipo: 'diario', usd: 8 }, 'USD')), /US\$8,00 al día/); assert.equal(presupuesto(null, 'USD'), SIN);
 });
 
 test('tendencias y topes: una flecha siempre con su palabra; sin con qué comparar se dice', () => {
@@ -97,7 +97,7 @@ test('el HTML: el nombre es el botón; nunca un botón dentro de otro; el interr
 
 test('el resumen: avisos ordenados, cuatro cifras contra los topes, la tarjeta de conexión sin Meta', () => {
   const d = datosDeEjemplo('7d'), h = plano(resumenHTML(d));
-  assert.match(h, /Gasto de hoy/); assert.match(h, new RegExp(`del tope diario de ${TOPES_DEMO.diario},00 US\\$`));
+  assert.match(h, /Gasto de hoy/); assert.match(h, new RegExp(`del tope diario de US\\$${TOPES_DEMO.diario},00`));
   assert.match(h, /data-acc="pausar" data-id="ej-c-1"/, 'las tarjetas del Resumen llevan su interruptor'); assert.match(h, /Gasto del mes/); assert.match(h, /Resultados · 7 días/); assert.match(h, /Costo por resultado · 7 días/);
   assert.match(h, /sube 14,2 %/); assert.match(h, /Campañas activas <span class="anu-cuenta">2</);
   const av = avisosHTML({ avisos: [{ nivel: 'info', texto: 'i' }, { nivel: 'bad', texto: 'b' }], error: null });
@@ -169,23 +169,23 @@ test('A2 · qué ofrece cada estado: ACTIVE pausa (nunca activa), PAUSED activa 
 });
 
 test('A2 · el segundo botón dice la cifra con su moneda; la confirmación vence; los errores con su cifra', () => {
-  const conf = { token: 't', texto: 'Activar «X» — gasta hasta 15,00 US$ al día, 105,00 US$ esta semana', cifras: { dia: 15, semana: 105, mes: 300, campana: 450 }, vence: new Date(Date.now() + 60000).toISOString() };
-  assert.equal(plano(botonSi('activar', conf, 'USD')), 'Sí, activar — hasta 15,00 US$ al día');
-  assert.equal(plano(botonSi('subir_presupuesto', { cifras: { dia: 12 } })), 'Sí, subir — hasta 12,00 US$ al día');
-  assert.equal(plano(botonSi('activar', { cifras: { campana: 60 } })), 'Sí, activar — hasta 60,00 US$ en la campaña', 'un presupuesto total');
+  const conf = { token: 't', texto: 'Activar «X» — gasta hasta US$15,00 al día, US$105,00 esta semana', cifras: { dia: 15, semana: 105, mes: 300, campana: 450 }, vence: new Date(Date.now() + 60000).toISOString() };
+  assert.equal(plano(botonSi('activar', conf, 'USD')), 'Sí, activar — hasta US$15,00 al día');
+  assert.equal(plano(botonSi('subir_presupuesto', { cifras: { dia: 12 } })), 'Sí, subir — hasta US$12,00 al día');
+  assert.equal(plano(botonSi('activar', { cifras: { campana: 60 } })), 'Sí, activar — hasta US$60,00 en la campaña', 'un presupuesto total');
   assert.equal(botonSi('relanzar', { cifras: {} }), 'Sí, relanzar — nace en pausa');
-  assert.match(plano(cifrasConfirmarHTML(conf.cifras, 'USD')), /Al día<\/dt><dd>hasta 15,00 US\$.*Esta semana.*105,00 US\$.*Hasta fin de mes.*En toda la campaña/);
+  assert.match(plano(cifrasConfirmarHTML(conf.cifras, 'USD')), /Al día<\/dt><dd>hasta US\$15,00.*Esta semana.*US\$105,00.*Hasta fin de mes.*En toda la campaña/);
   const f = fila('campana', camp('PAUSED', { nombre: 'X' }));
   const c = plano(confirmarHTML(f, 'activar', conf, { aviso: 'reinicia el aprendizaje' }));
-  assert.match(c, /data-dlg="si">Sí, activar — hasta 15,00 US\$ al día</); assert.match(c, /Antes de decir que sí.*reinicia el aprendizaje/); assert.ok(c.indexOf('reinicia') < c.indexOf('data-dlg="si"'), 'el aviso va ANTES del «Sí»');
+  assert.match(c, /data-dlg="si">Sí, activar — hasta US\$15,00 al día</); assert.match(c, /Antes de decir que sí.*reinicia el aprendizaje/); assert.ok(c.indexOf('reinicia') < c.indexOf('data-dlg="si"'), 'el aviso va ANTES del «Sí»');
   const v = confirmarHTML(f, 'activar', { ...conf, vence: new Date(Date.now() - 1).toISOString() });
   assert.match(v, /Venció: vuelve a pedirlo\./); assert.doesNotMatch(v, /data-dlg="si"/, 'vencida: no hay «Sí»');
-  const t = plano(errorHTML(f, 'activar', { error: 'tope', motivo: 'Sumaría 37,00 US$ al día', tope: 30, quedaria: 37 }));
-  assert.match(t, /No cabe en tus topes/); assert.match(t, /Tu tope<\/dt><dd>30,00 US\$/); assert.match(t, /Quedaría en<\/dt><dd>37,00 US\$/); assert.match(t, /No hay atajo/); assert.doesNotMatch(t, /data-dlg="si"/);
-  assert.match(plano(errorHTML(f, 'bajar_presupuesto', { error: 'meta', motivo: 'mínimo', minimo: 1 })), /data-dlg="minimo" data-minimo="1">Poner el mínimo \(1,00 US\$\)/);
+  const t = plano(errorHTML(f, 'activar', { error: 'tope', motivo: 'Sumaría US$37,00 al día', tope: 30, quedaria: 37 }));
+  assert.match(t, /No cabe en tus topes/); assert.match(t, /Tu tope<\/dt><dd>US\$30,00/); assert.match(t, /Quedaría en<\/dt><dd>US\$37,00/); assert.match(t, /No hay atajo/); assert.doesNotMatch(t, /data-dlg="si"/);
+  assert.match(plano(errorHTML(f, 'bajar_presupuesto', { error: 'meta', motivo: 'mínimo', minimo: 1 })), /data-dlg="minimo" data-minimo="1">Poner el mínimo \(US\$1,00\)/);
   assert.match(errorHTML(f, 'activar', { error: 'confirmacion', motivo: 'venció' }), /data-dlg="otra"/);
   const fo = formularioHTML(f, 'subir_presupuesto', { moneda: 'USD' });
-  assert.match(plano(fo), /Ahora: <b>10,00 US\$ al día/); assert.match(fo, /en USD/); assert.match(fo, /Ver lo que gasta/);
+  assert.match(plano(fo), /Ahora: <b>US\$10,00 al día/); assert.match(fo, /en USD/); assert.match(fo, /Ver lo que gasta/);
   assert.match(formularioHTML(f, 'relanzar'), /EN PAUSA/);
   assert.equal(errorImporte('subir_presupuesto', '8', 10), 'Para subirlo, el importe nuevo tiene que ser mayor que el de ahora.');
   assert.equal(errorImporte('bajar_presupuesto', '8', 10), ''); assert.match(errorImporte('bajar_presupuesto', '', 10), /importe/); assert.match(errorImporte('bajar_presupuesto', '0', 10), /mayor que 0/);
@@ -204,7 +204,7 @@ test('A2 · la demo respeta las reglas del dinero: dos clics con la cifra, topes
   // activar: el primer clic NO activa; trae la cifra
   const c1 = d.accion({ tipo: 'activar', id: 'ej-c-4' });
   assert.equal(c1.status, 200); assert.ok(!c1.ok && c1.confirmar?.token); assert.equal(estado('ej-c-4'), 'PAUSED', 'el primer clic no gasta');
-  assert.match(plano(c1.confirmar.texto), /gasta hasta 10,00 US\$ al día, 70,00 US\$ esta semana/); assert.equal(c1.confirmar.cifras.dia, 10);
+  assert.match(plano(c1.confirmar.texto), /gasta hasta US\$10,00 al día, US\$70,00 esta semana/); assert.equal(c1.confirmar.cifras.dia, 10);
   assert.equal(d.accion({ tipo: 'activar', id: 'ej-c-4', confirmacion: 'inventado' }).error, 'confirmacion', 'un token que no existe no vale');
   assert.equal(estado('ej-c-4'), 'PAUSED');
   const c2 = d.accion({ tipo: 'activar', id: 'ej-c-4' }); t += 121000;
@@ -219,7 +219,7 @@ test('A2 · la demo respeta las reglas del dinero: dos clics con la cifra, topes
   const s2 = d.accion({ tipo: 'subir_presupuesto', id: 'ej-c-1', valor: 12 });
   assert.ok(s2.confirmar); assert.match(s2.aviso, /reinicia el aprendizaje/);
   const tope = d.accion({ tipo: 'subir_presupuesto', id: 'ej-c-1', valor: 20 });
-  assert.equal(tope.status, 409); assert.equal(tope.error, 'tope'); assert.equal(tope.tope, TOPES_DEMO.diario); assert.ok(tope.quedaria > TOPES_DEMO.diario); assert.match(plano(tope.motivo), /tope diario es 30,00 US\$/);
+  assert.equal(tope.status, 409); assert.equal(tope.error, 'tope'); assert.equal(tope.tope, TOPES_DEMO.diario); assert.ok(tope.quedaria > TOPES_DEMO.diario); assert.match(plano(tope.motivo), /tope diario es US\$30,00/);
   assert.equal(d.accion({ tipo: 'subir_presupuesto', id: 'ej-c-1', valor: 9, confirmacion: s2.confirmar.token }).error, 'confirmacion', 'un token de otra cifra no sirve para esta');
   assert.equal(buscar(d.vista().campanas, 'ej-c-1').nodo.presupuesto.usd, 8, 'el presupuesto no cambió');
   // bajar: libre; por debajo del mínimo, Meta lo rechaza con el mínimo
@@ -246,17 +246,17 @@ test('A2 · la tarjeta de Dimitri: lo que baja el gasto con HACER; lo que gasta 
   assert.ok(!GASTO_OPS.has('anuncio_pausar') && !GASTO_OPS.has('anuncio_bajar_presupuesto'));
   for (const t of ['anuncio_pausar', 'anuncio_bajar_presupuesto', 'anuncio_activar', 'anuncio_reanudar', 'anuncio_subir_presupuesto', 'anuncio_relanzar']) assert.ok(opLabel({ type: t, id: 'x', nombre: 'Combo', valor: 9 }), t);
   assert.match(opLabel({ type: 'anuncio_activar', id: 'x', nombre: 'Combo' }), /Activar en Meta «Combo» \(gasta\)/);
-  assert.match(plano(opLabel({ type: 'anuncio_bajar_presupuesto', id: 'x', nombre: 'Combo', valor: 5 })), /a 5,00 US\$/);
+  assert.match(plano(opLabel({ type: 'anuncio_bajar_presupuesto', id: 'x', nombre: 'Combo', valor: 5 })), /a US\$5,00/);
   const esc = s => String(s).replace(/</g, '&lt;');
   const vence = Date.now() + 90000;
   const m = { id: 'm1', ops: [{ k: 0, type: 'anuncio_pausar', id: 'c1', nombre: 'Combo', state: 'proposed' },
-    { k: 1, type: 'anuncio_activar', id: 'c4', nombre: 'Reseñas', state: 'proposed', confirmar: { token: 'tk', texto: 'Activar «Reseñas» — gasta hasta 10,00 US$ al día', cifras: { dia: 10, semana: 70 }, vence } }] };
+    { k: 1, type: 'anuncio_activar', id: 'c4', nombre: 'Reseñas', state: 'proposed', confirmar: { token: 'tk', texto: 'Activar «Reseñas» — gasta hasta US$10,00 al día', cifras: { dia: 10, semana: 70 }, vence } }] };
   const h = plano(opsHTML(m, { esc, now: Date.now() }));
-  assert.match(h, /class="so-gasto" data-msg="m1" data-k="1">Sí, activar — hasta 10,00 US\$ al día</); assert.match(h, /gasta hasta 10,00 US\$ al día/);
+  assert.match(h, /class="so-gasto" data-msg="m1" data-k="1">Sí, activar — hasta US\$10,00 al día</); assert.match(h, /gasta hasta US\$10,00 al día/);
   assert.match(h, /HACER \(1\)/, 'HACER solo cuenta lo que baja el gasto');
   assert.deepEqual(opsBody('m1', m.ops).items.map(i => i.k), [0], 'el op de gasto nunca va por HACER');
   assert.doesNotMatch(plano(opsHTML({ ...m, ops: [{ ...m.ops[1], confirmar: { ...m.ops[1].confirmar, vence: Date.now() - 1 } }] }, { esc, now: Date.now() })), /class="so-gasto"/, 'vencida: sin botón');
-  assert.equal(plano(gastoBoton(m.ops[1])), 'Sí, activar — hasta 10,00 US$ al día');
+  assert.equal(plano(gastoBoton(m.ops[1])), 'Sí, activar — hasta US$10,00 al día');
   assert.deepEqual(gastoBody(m.ops[1]), { tipo: 'activar', id: 'c4', confirmacion: 'tk' });
   assert.deepEqual(gastoBody({ type: 'anuncio_subir_presupuesto', id: 's', valor: 8, confirmar: { token: 't2' } }, { valor: '9,5' }), { tipo: 'subir_presupuesto', id: 's', valor: 9.5, confirmacion: 't2' });
   assert.deepEqual(gastoHecho(m.ops[1], true, { ok: true, hecho: { texto: 'Activaste «Reseñas».' } }), { state: 'done', confirmar: null, desc: 'Activaste «Reseñas».', error: '' });
@@ -298,9 +298,9 @@ test('A3 · cada problema lleva a su paso y a su campo (también los nombres de 
 });
 
 test('A3 · el costo máximo en palabras, con la moneda; sin fin y diario, el aviso de que no se podrá activar', () => {
-  assert.equal(plano(costoTexto({ dia: 5, total: 70, campana: 70 }, 'USD')), 'hasta 5,00 US$ al día · 70,00 US$ en total · tope de la campaña 70,00 US$');
-  assert.equal(plano(costoTexto({ dia: null, total: 120, campana: 120 })), 'hasta 120,00 US$ en total · tope de la campaña 120,00 US$');
-  assert.match(plano(costoTexto({ dia: 5, total: null, campana: 150 })), /^hasta 5,00 US\$ al día · sin fecha de fin, el total no tiene límite · tope de la campaña 150,00 US\$$/);
+  assert.equal(plano(costoTexto({ dia: 5, total: 70, campana: 70 }, 'USD')), 'hasta US$5,00 al día · US$70,00 en total · tope de la campaña US$70,00');
+  assert.equal(plano(costoTexto({ dia: null, total: 120, campana: 120 })), 'hasta US$120,00 en total · tope de la campaña US$120,00');
+  assert.match(plano(costoTexto({ dia: 5, total: null, campana: 150 })), /^hasta US\$5,00 al día · sin fecha de fin, el total no tiene límite · tope de la campaña US\$150,00$/);
   assert.equal(costoTexto(null), '');
   assert.match(avisoSinFin({ presupuesto: { tipo: 'diario', usd: 5 }, fin: null }), /no cabe en tu tope por campaña: podrás crearla en pausa, pero no activarla/);
   assert.equal(avisoSinFin({ presupuesto: { tipo: 'diario', usd: 5 }, fin: '2026-10-20' }), ''); assert.equal(avisoSinFin({ presupuesto: { tipo: 'total', usd: 5 }, fin: null }), '');
@@ -335,7 +335,7 @@ test('A3 · la demo valida con problemas reales, crea EN PAUSA (y aparece en Cam
   v = B.validar(nb.id).borrador.validacion;
   const campos = v.problemas.map(p => p.campo);
   for (const c of ['presupuesto.usd', 'publico.edadMin', 'creativos.0.texto']) assert.ok(campos.includes(c), c);
-  assert.ok(v.problemas.some(p => /pasa tu tope diario de 30,00/.test(plano(p.texto))), 'el tope diario, con su cifra');
+  assert.ok(v.problemas.some(p => /pasa tu tope diario de US\$30,00/.test(plano(p.texto))), 'el tope diario, con su cifra');
   assert.ok(!campos.includes('creativos.0.llamada'), '«Comprar» vale para mensajes por WhatsApp');
   B.cambiar(nb.id, { presupuesto: { tipo: 'diario', usd: 5 }, publico: { ...nb.publico }, creativos: [{ id: 'c1', media: 'demo/anu-combo.jpg', formato: '1:1', texto: 'Lentes listos en 1 día.', titular: '', descripcion: '', llamada: 'WHATSAPP_MESSAGE' }] });
   const m = B.mejorar(nb.id, { creativo: 'c1', campo: 'texto' });
@@ -379,7 +379,7 @@ test('A3 · el HTML: la lista dice de quién y su costo; el asistente marca el p
   const demo = crearDemo({ ahora: () => t }), B = crearDemoBorradores({ demo, ahora: () => t, topes: demo.topes }), items = B.lista().items;
   const h = plano(listaBorradoresHTML(items, { agentName: id => (id === 'ada' ? 'Anuncios' : id), ahora: t }));
   assert.match(h, /data-a="nueva">\+ Nueva campaña/); assert.match(h, /De: Dimitri/); assert.match(h, /De: ANUNCIOS \(agente\)/); assert.match(h, /Creado en pausa/);
-  assert.match(h, /data-vercamp="ej-c-4"/); assert.match(h, /Costo máximo: hasta 10,00 US\$ al día/); assert.match(h, /Costo máximo: se calcula al revisarlo/);
+  assert.match(h, /data-vercamp="ej-c-4"/); assert.match(h, /Costo máximo: hasta US\$10,00 al día/); assert.match(h, /Costo máximo: se calcula al revisarlo/);
   assert.match(plano(listaBorradoresHTML(items, { confirmar: 'ej-b-1' })), /¿Borrar «Examen de la vista — octubre»\?.*data-bborrar-si="ej-b-1"/);
   assert.match(listaBorradoresHTML([]), /Todavía no hay borradores/);
   const nb = B.crear({}).borrador, v = B.validar(nb.id).borrador;
@@ -389,7 +389,7 @@ test('A3 · el HTML: la lista dice de quién y su costo; el asistente marca el p
   assert.deepEqual(problemasPorPaso(v), [0, 0, 0, 1, 0]); assert.match(asistenteHTML(v, 0, {}), /1 por arreglar/);
   for (const p of [0, 1, 2, 3, 4]) { const x = asistenteHTML(v, p, { moneda: 'USD' }); assert.doesNotMatch(x, /<button[^>]*>(?:(?!<\/button>).)*<button/s, `paso ${p}: un botón dentro de otro`); }
   assert.match(asistenteHTML(v, 1, {}), /Advantage\+: Meta busca a quién mostrarlo/); assert.match(asistenteHTML(v, 1, {}), /value="" checked><span><b>Ninguna/);
-  assert.match(plano(asistenteHTML(v, 2, { moneda: 'USD' })), /Costo máximo: <b>hasta 5,00 US\$ al día · 70,00 US\$ en total/);
+  assert.match(plano(asistenteHTML(v, 2, { moneda: 'USD' })), /Costo máximo: <b>hasta US\$5,00 al día · US\$70,00 en total/);
   assert.match(asistenteHTML({ ...v, fin: null }, 2, {}), /no cabe en tu tope por campaña/);
   const c4 = pasoCreativosHTML({ ...v, creativos: [{ id: 'c1', media: 'demo/anu-combo.jpg', formato: '1:1', texto: 'Hola', titular: '', llamada: 'WHATSAPP_MESSAGE' }] }, {}, { estudio: true, mejora: { cr: 'c1', campo: 'texto', estado: 'lista', texto: 'Propuesta <b>', porque: 'Porque sí', agente: 'ANUNCIOS' } });
   assert.match(c4, /data-bestudio>Crear con el Estudio/); assert.match(c4, /Propuesta de <b>ANUNCIOS<\/b>/); assert.match(c4, /Propuesta &lt;b&gt;/, 'la propuesta va escapada'); assert.match(c4, /data-busar="0" data-campo="texto">Usar/);
@@ -459,7 +459,7 @@ test('A5 · el orden: prioridad, lo aplicable antes que lo informativo, lo nuevo
 test('A5 · el cambio exacto en palabras, con la moneda y el porcentaje', () => {
   const d = datosDeEjemplo('7d'), f = buscar(d.campanas, 'ej-as-2');
   const t = plano(cambioTexto(sg('e', { regla: 'escalar', objeto: { id: 'ej-as-2', nivel: 'conjunto', nombre: 'Ciudad' }, cambio: { tipo: 'subir_presupuesto', id: 'ej-as-2', valor: 8.4 } }), { moneda: 'USD', f }));
-  assert.match(t, /Subir el presupuesto de «Ciudad» de 7,00 US\$ al día a 8,40 US\$ al día \(\+20 %\)/);
+  assert.match(t, /Subir el presupuesto de «Ciudad» de US\$7,00 al día a US\$8,40 al día \(\+20 %\)/);
   assert.match(cambioTexto(sg('p')), /Pausar «A»\. Baja el gasto/);
   assert.match(cambioTexto(sg('b', { cambio: { tipo: 'borrador', id: 'a' } })), /No se crea nada en Meta/);
 });
@@ -473,7 +473,7 @@ test('A5 · el HTML de las sugerencias: dato, porqué, cambio, efecto y riesgo; 
   assert.doesNotMatch(h, /ej-s-7|ej-s-8/, 'en Vivas no salen la aplicada ni la descartada');
   assert.match(plano(h), /Vivas <b class="anu-cuenta">6<\/b>/);
   const ap = sugerenciasHTML(r, { filtro: 'aplicada', buscarFila: bf });
-  assert.match(ap, /Qué pasó después/); assert.match(plano(ap), /11,90 US\$ menos/); assert.match(ap, /Aplicada/); assert.doesNotMatch(ap, /data-sapl/);
+  assert.match(ap, /Qué pasó después/); assert.match(plano(ap), /US\$11,90 menos/); assert.match(ap, /Aplicada/); assert.doesNotMatch(ap, /data-sapl/);
   assert.match(sugerenciasHTML(r, { filtro: 'descartada', buscarFila: bf }), /Descartada: no vuelve en 7 días/);
   assert.match(sugerenciasHTML({ ...r, sinObjetivo: 'No me dijiste qué costo por resultado te parece bueno.' }), /Costo por resultado que te parece bueno[\s\S]*data-a="ajustes"/);
   assert.match(sugerenciasHTML(null, { error: 'la oficina no contestó' }), /data-a="recargar-s"/);
@@ -524,7 +524,7 @@ test('A5 · Creativos con la demo: agrupados, cada uno con su estado, sus cifras
   assert.equal(sugerenciaDe(l.find(g => g.anuncios[0].id === 'ej-ad-21'), sug.items).id, 'ej-s-3');
   const h = plano(creativosHTML(d, sug, { rango: '7d' }));
   assert.match(h, /se está cansando/); assert.match(h, /funciona/); assert.match(h, /sin datos/); assert.match(h, /data-crvar="ej-s-3"/); assert.match(h, /data-crnueva="ej-ad-11"/);
-  assert.match(h, /Costo por resultado<\/dt><dd>1,43 US\$/); assert.doesNotMatch(h, /<button[^>]*>(?:(?!<\/button>).)*<button/s);
+  assert.match(h, /Costo por resultado<\/dt><dd>US\$1,43/); assert.doesNotMatch(h, /<button[^>]*>(?:(?!<\/button>).)*<button/s);
   assert.match(creativosHTML({ ...d, campanas: [] }, null), /Todavía no hay creativos con cifras/);
   const b = borradorDeCreativo(l.find(g => g.anuncios[0].id === 'ej-ad-11'), { ahora: 1 });
   assert.equal(b.objetivo, 'mensajes'); assert.equal(b.destino, 'whatsapp'); assert.equal(b.creativos[0].llamada, 'WHATSAPP_MESSAGE', '«Enviar mensaje» no vale para WhatsApp: la primera que vale');
@@ -539,7 +539,7 @@ test('A5 · la demo aplica con las reglas del dinero: pausar con DESHACER, escal
   assert.equal(buscar(demo.vista().campanas, 'ej-ad-23').nodo.estado, 'PAUSED');
   assert.ok(demo.deshacer({ token: p.deshacer.token }).ok); S.alDeshacer(p.deshacer.token); assert.equal(viva('ej-s-2'), 'viva', 'DESHACER la devuelve a viva');
   const e = S.aplicar('ej-s-4'); assert.ok(e.confirmar && !e.ok, 'lo que gasta NO se hace en el primer clic'); assert.equal(viva('ej-s-4'), 'viva');
-  assert.match(plano(botonSi('subir_presupuesto', e.confirmar, 'USD')), /^Sí, subir — hasta 8,40 US\$ al día$/);
+  assert.match(plano(botonSi('subir_presupuesto', e.confirmar, 'USD')), /^Sí, subir — hasta US\$8,40 al día$/);
   assert.equal(buscar(demo.vista().campanas, 'ej-as-2').nodo.presupuesto.usd, 7);
   const si = demo.accion({ tipo: 'subir_presupuesto', id: 'ej-as-2', valor: 8.4, confirmacion: e.confirmar.token, sugerencia: 'ej-s-4' }); S.alConfirmar('ej-s-4', si);
   assert.ok(si.ok); assert.equal(buscar(demo.vista().campanas, 'ej-as-2').nodo.presupuesto.usd, 8.4); assert.equal(viva('ej-s-4'), 'aplicada');

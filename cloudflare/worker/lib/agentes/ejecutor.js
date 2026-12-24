@@ -443,7 +443,13 @@ async function finalizar(deps, { fila, token, datos, task, C, agente, aj, apr, m
   // Un «devuelve» con su corrección enseña al agente (classify + lección); un aviso de presupuesto si se cruzó
   if (feedback && ['reject', 'revise'].includes(datos.origen)) {
     try {
-      const v = await clasificarCorreccion(async (sistema, usuario) => textoDe((await llamarModelo({ env, modelo: { id: datos.modelo.id, meta: datos.modelo.meta }, sistema, mensajes: [{ role: 'user', content: usuario }], maxTokens: 200, fetchFn, presupuesto })).content), agente, task, feedback);
+      const { id, meta } = datos.modelo;
+      const v = await clasificarCorreccion(async (sistema, usuario) => {
+        const resp = await llamarModelo({ env, modelo: { id, meta }, sistema, mensajes: [{ role: 'user', content: usuario }], maxTokens: 200, fetchFn, presupuesto });
+        await anotarCosto(db, { tarea: task.id, agente: agente.id, dept: task.dept, tipo: 'leccion', modelo: resp.model || id, proveedor: meta ? 'meta' : 'anthropic',
+          usage: resp.usage, cfgPrices: aj.costs?.prices, t: ahora }).catch(e => console.error('[agentes] costo:', e?.message));
+        return textoDe(resp.content);
+      }, agente, task, feedback);
       await registrarLeccion(db, agente, task, feedback, v);
     } catch (e) { console.warn('[agentes] lección:', e?.message); }
   }
@@ -537,11 +543,18 @@ export async function crearCorridasPendientes(db, ahora = Date.now(), { sinPresu
   const lista = (await db.prepare("select json from filas where coleccion = 'tareas' and json_extract(json,'$.state') = 'doing' order by orden, id").all()).results.map(r => JSON.parse(r.json)); // solo lo que está en marcha
   if (sinPresupuesto) { // B8/BAJO-11: con «detener al llegar al presupuesto» y el tope cruzado, nada nuevo arranca; lo aprobado o devuelto vuelve a esperar (no se queda semanas «en curso») y el dueño decide cuando haya presupuesto
     const vivasP = new Set((await corridasVivas(db)).map(c => c.tarea));
-    const quedan = lista.filter(t => t.state === 'doing' && t.corrida && t.draft && !vivasP.has(t.id) && ['approve', 'draft', 'routine'].includes(t.corrida.modo));
+    const quedan = lista.filter(t => t.state === 'doing' && t.corrida && (t.draft || t.result) && !vivasP.has(t.id));
     if (quedan.length) await conSesion(db, {}, async s => {
       for (const t of quedan) {
-        s.alm.cambiar(t.id, x => { if (x.state !== 'doing' || !x.corrida) return false; delete x.corrida; delete x.tomadaPor; delete x.approving; Object.assign(x, { state: 'waiting', waitingAt: x.waitingAt || ahora }); }, { por: 'oficina' });
-        s.avisar('budget-hold', `«${t.title}» vuelve a esperar tu visto bueno: se llegó al presupuesto del mes y no empieza nada nuevo. Cuando subas el tope o empiece el mes, apruébala otra vez.`, { level: 'warn', task: t.id, key: 'budget-hold-' + t.id });
+        const espera = !!t.draft && ['approve', 'draft', 'routine'].includes(t.corrida.modo); // la que tenía borrador vuelve a esperar tu OK; la que ya estaba entregada vuelve a «hecha» con lo que decía
+        s.alm.cambiar(t.id, x => {
+          if (x.state !== 'doing' || !x.corrida) return false;
+          delete x.corrida; delete x.tomadaPor; delete x.approving;
+          Object.assign(x, espera ? { state: 'waiting', waitingAt: x.waitingAt || ahora } : { state: 'done', doneAt: x.doneAt || ahora });
+        }, { por: 'oficina' });
+        s.avisar('budget-hold', espera
+          ? `«${t.title}» vuelve a esperar tu visto bueno: se llegó al presupuesto del mes y no empieza nada nuevo. Cuando subas el tope o empiece el mes, apruébala otra vez.`
+          : `No se hizo tu corrección en «${t.title}»: se llegó al presupuesto del mes. Lo entregado sigue como estaba; pídela otra vez cuando subas el tope o empiece el mes.`, { level: 'warn', task: t.id, key: 'budget-hold-' + t.id });
       }
     });
     return nuevas;

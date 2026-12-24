@@ -27,7 +27,7 @@ export function registrar(shell) {
         return l.length ? `<h3 class="mv-gh">${esc(nombre)}</h3><ul class="mv-lista">${l.join('')}</ul>` : '';
       }).join('');
       const nAv = contar(ctx.store.st), t = tema();
-      const h = ctx.hoja({ titulo: 'Más', lleno: true, clase: 'mv-mas', cuerpo: `${`<ul class="mv-lista"><li><button type="button" class="mv-lista-b" data-avisos>${svg('nube', 'mv-lista-i')}<span><b>Avisos</b><small>${nAv ? nAv + ' sin atender' : 'Todo en orden'}</small></span>${svg('der', 'mv-der')}</button></li></ul>`}${bloques}
+      const h = ctx.hoja({ titulo: 'Más', lleno: true, clase: 'mv-mas', cuerpo: `${`<ul class="mv-lista"><li><button type="button" class="mv-lista-b" data-avisos>${svg('campana', 'mv-lista-i')}<span><b>Avisos</b><small>${nAv ? nAv + ' sin atender' : 'Todo en orden'}</small></span>${svg('der', 'mv-der')}</button></li></ul>`}${bloques}
         <h3 class="mv-gh">Tema</h3><div class="mv-seg" role="group" aria-label="Tema">${TEMAS.map(([k, n]) => `<button type="button" data-tema="${k}" aria-pressed="${t === k}">${n}</button>`).join('')}</div>
         <h3 class="mv-gh">Versión</h3><ul class="mv-lista"><li><button type="button" class="mv-lista-b" data-escritorio>${svg('escritorio', 'mv-lista-i')}<span><b>Oficina 3D (versión de escritorio)</b><small>Pasa a la oficina completa. Vuelve desde Ajustes → Apariencia.</small></span></button></li></ul>` });
       h.cuerpo.addEventListener('click', e => {

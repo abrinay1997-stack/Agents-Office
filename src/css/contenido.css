@@ -263,7 +263,7 @@ body.dark .pz-cnt.over { color: #FF8A73; }
 .pz-l1 { display: flex; align-items: center; gap: 4px; min-width: 0; font-size: 10.5px; line-height: 16px; white-space: nowrap; overflow: hidden; }
 .pz-h { font-variant-numeric: tabular-nums; font-weight: 700; color: var(--ink); letter-spacing: .01em; }
 .pz-st { font-weight: 800; margin-left: auto; flex: none; }
-.pz-l1 .pz-warn { flex: none; margin: 0; }
+.pz-l1 :is(.pz-warn, .pz-h, svg) { flex: none; margin: 0; } .pz-l1 .pz-f { min-width: 0; overflow: hidden; }
 .cv-ev.pz .pz-l1 .pz-f span { font-size: 10.5px; }
 body.dark .pz-h { color: #ECEAE3; }
 .cv-ev.pz.pz-venc { border-left-color: #B4391E; } body.dark .cv-ev.pz.pz-venc { border-left-color: #FF8A73; }

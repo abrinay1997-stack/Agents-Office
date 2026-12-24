@@ -159,7 +159,7 @@ export function porFormato(publicaciones = []) {
     .map(([tipo, lista]) => ({
       tipo, nombre: NOMBRE_FORMATO[tipo] ?? tipo, cantidad: lista.length,
       interacciones: media(lista.map(p => p.interacciones)),
-      alcance: media(lista.map(p => p.alcance)),
+      alcance: media(lista.map(p => p.alcance).filter(v => v != null)), // lo que la red no dio no baja la media
     }))
     .sort((a, b) => b.interacciones - a.interacciones);
 }

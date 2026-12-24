@@ -7,6 +7,7 @@
 // por red y, si hay varias cuentas, una línea por cuenta.
 import { kpis, porFormato, mejoresPublicaciones, numeroCorto, deFiltro, nombreCuenta, compararCuentas, publicacionesLeidasDesde, DIAS_SEMANA } from '../src/contenido-cifras.js';
 import { mejoresDelDia } from '../src/contenido-hora.js';
+import { ymdLocal } from '../src/contenido-publicadas.js'; // el día de la oficina, no el de Londres
 
 const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
 const NOMBRE = { instagram: 'Instagram', facebook: 'Facebook', linkedin: 'LinkedIn', x: 'X', threads: 'Threads', bluesky: 'Bluesky', tiktok: 'TikTok', pinterest: 'Pinterest', youtube: 'YouTube' };
@@ -16,7 +17,7 @@ const ultimoDia = mes => { const [y, m] = mes.split('-').map(Number); return `${
 const plural = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`;
 const cambio = c => (c?.cambio == null ? '' : ` (${c.cambio > 0 ? '+' : ''}${Math.round(c.cambio)} % frente al mes anterior)`);
 
-export function informeDelMes({ mes, piezas = [], salidaDe = () => null, analiticas = {}, bandeja = [], hora = null, hoy = new Date().toISOString().slice(0, 10), cuentas = [], cuenta = '' } = {}) {
+export function informeDelMes({ mes, piezas = [], salidaDe = () => null, analiticas = {}, bandeja = [], hora = null, hoy = ymdLocal(new Date()), cuentas = [], cuenta = '' } = {}) {
   if (!/^\d{4}-\d{2}$/.test(mes || '')) throw new Error('el mes va como AAAA-MM');
   const una = cuenta ? cuentas.find(c => c.id === cuenta) : null;
   if (cuenta && !una) throw Object.assign(new Error('esa cuenta no está en Analíticas'), { status: 404 });

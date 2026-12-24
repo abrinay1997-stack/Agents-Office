@@ -72,15 +72,24 @@ export function armarLlamada({ env, modelo, sistema, mensajes, herramientas = []
   return { url: modelo.meta ? API_META : API_ANTHROPIC, cabeceras: cab, cuerpo, tieneClave: !!clave, secreto: modelo.meta ? 'META_API_KEY' : 'ANTHROPIC_API_KEY' };
 }
 
+/** Lo más que se espera una respuesta: menos que el candado de una corrida (5 min), para que una llamada colgada no la deje sin dueño y se repita a la vez. */
+export const TOPE_LLAMADA_MS = 4 * 60_000;
+const conTope = (tope, signal) => (signal ? AbortSignal.any([signal, tope]) : tope);
+
 /** → { content, stop_reason, usage, model }. Lanza Error con un mensaje en español (sin clave ni cuerpo crudo) y el estado HTTP entre corchetes, para que reliability lo clasifique. */
-export async function llamarModelo({ env, modelo, sistema, mensajes, herramientas, maxTokens, sinHerramientas = false, sinPensar = false, esfuerzo = null, fetchFn = (...a) => fetch(...a), presupuesto = null }) {
+export async function llamarModelo({ env, modelo, sistema, mensajes, herramientas, maxTokens, sinHerramientas = false, sinPensar = false, esfuerzo = null, fetchFn = (...a) => fetch(...a), presupuesto = null,
+  signal = null, topeMs = TOPE_LLAMADA_MS }) {
   const p = armarLlamada({ env, modelo, sistema, mensajes, herramientas, maxTokens, sinHerramientas, sinPensar, esfuerzo });
   if (!p.tieneClave) throw Object.assign(new Error(`Falta el secreto ${p.secreto} en Cloudflare.`), { fatal: true });
   presupuesto?.externa();
+  const tope = AbortSignal.timeout(topeMs);
+  const lento = () => new Error(`El proveedor de IA tardó más de ${Math.max(1, Math.round(topeMs / 60_000))} minutos en contestar (network).`);
   let r;
-  try { r = await fetchFn(p.url, { method: 'POST', headers: p.cabeceras, body: JSON.stringify(p.cuerpo) }); }
-  catch (e) { throw new Error(`No se pudo llamar al proveedor de IA (network): ${String(e?.message || '').replace(/sk-[\w-]+/g, '«clave»').slice(0, 120)}`); }
+  try { r = await fetchFn(p.url, { method: 'POST', headers: p.cabeceras, body: JSON.stringify(p.cuerpo), signal: conTope(tope, signal) }); }
+  catch (e) { if (tope.aborted) throw lento(); throw new Error(`No se pudo llamar al proveedor de IA (network): ${String(e?.message || '').replace(/sk-[\w-]+/g, '«clave»').slice(0, 120)}`); }
   const datos = await r.json().catch(() => null);
+  if (!datos && tope.aborted) throw lento();
+  if (!datos && r.ok) throw new Error('La respuesta del proveedor de IA llegó cortada (network).'); // antes pasaba por una respuesta vacía
   if (!r.ok) throw Object.assign(new Error(`${errorDeApi(r.status, datos)} [HTTP ${r.status}]`), esSinSaldo(r.status, datos) ? { sinSaldo: true } : {});
   if (datos?.stop_reason === 'refusal') throw new Error('Claude declined this request');
   return { content: Array.isArray(datos?.content) ? datos.content : [], stop_reason: datos?.stop_reason || 'end_turn', usage: datos?.usage || {}, model: datos?.model || modelo.id };

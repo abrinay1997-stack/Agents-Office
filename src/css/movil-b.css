@@ -26,7 +26,7 @@
 .mv-etq:focus-within, .mv-sr:focus + .mv-etq { outline: 3px solid var(--mv-foco); outline-offset: 2px; }
 
 /* ---- Cerebro ---- */
-.mv-herr { position: static; padding-top: 4px; padding-bottom: 4px; }
+[data-vista="cerebro"] .mv-chips { position: static; padding-top: 4px; padding-bottom: 4px; } [data-vista="cerebro"] .mv-scroll { padding-bottom: 92px; }
 .mv-chip .mv-i { width: 18px; height: 18px; }
 [data-vista="cerebro"] .mv-chips, [data-vista="estudio"] .mv-chips { position: static; }
 [data-vista="estudio"] .mv-scroll > .mv-chips { position: sticky; }
@@ -137,7 +137,7 @@
 .mv-carp-cab .mv-btn { flex: 1 1 140px; }
 .mv-carp-t b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .mv-carp-t small { color: var(--mv-grey); font-size: 13px; white-space: nowrap; }
-.mv-sel-fila { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; padding: 0 16px 8px; padding-left: max(16px, env(safe-area-inset-left)); }
+.mv-sel-fila { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; padding: 0 16px 8px; padding-left: max(16px, env(safe-area-inset-left)); }
 .mv-selbar { position: sticky; bottom: 0; z-index: 3; display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 12px; padding: 10px 16px; padding-bottom: max(10px, env(safe-area-inset-bottom)); background: var(--mv-bg); border-top: 1px solid var(--mv-line); font-weight: 700; }
 .mv-selbar .mv-btn { flex: none; }
 .mv-selbar .mv-btn[aria-disabled="true"] { opacity: .5; }
@@ -148,3 +148,5 @@
 .mv-pap { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 12px; border-bottom: 1px solid var(--mv-line); }
 .mv-pap-i { flex: none; width: 56px; height: 56px; border-radius: 10px; object-fit: cover; background: var(--mv-line); display: grid; place-items: center; } .mv-pap-i svg { width: 24px; height: 24px; }
 .mv-pap .mv-conv-b { flex: 1 1 60%; min-height: 0; } .mv-pap .mv-btn { flex: 1 1 40%; min-height: 44px; padding: 0 10px; }
+
+.mv-sel-fila > .mv-chip { padding: 0 9px; gap: 4px; font-size: 14px; }

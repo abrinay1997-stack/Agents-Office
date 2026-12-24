@@ -1,0 +1,15 @@
+/* 24 dic 2026 — la barra de arriba, una sola regla. Antes cada vista pintaba su icono por su cuenta y Tareas no lo hacía. */
+#topdock .tb-ic[aria-pressed="true"]:not(#topPanel) { background: var(--ink); color: var(--cream); border-color: var(--ink); }
+body.dark #topdock .tb-ic:hover, body.dark #topdock .tb-ic[aria-pressed="true"]:not(#topPanel) { background: var(--ink); color: var(--cream); }
+
+/* La cabecera de Dimitri: todos sus botones con la misma forma; el subtítulo cede cuando el panel es angosto. */
+#subOv .sb-head { container: subcab / inline-size; z-index: 6; gap: 4px; }
+#subOv .sb-head .sb-hd { margin-left: 6px; }
+#subOv .sb-head :is(.sb-iab, .sb-histb, .sb-clear, .sb-fold, .sb-max, .sb-x) { flex: none; display: inline-grid; place-items: center; width: 32px; height: 32px; padding: 0 !important; border: 0; border-radius: 9px; background: none; color: var(--ink); font-size: 15px; cursor: pointer; }
+#subOv .sb-head :is(.sb-iab, .sb-histb, .sb-clear, .sb-fold, .sb-max, .sb-x):hover { background: color-mix(in srgb, var(--ink) 9%, transparent); }
+#subOv .sb-histb svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+@container subcab (max-width: 470px) { #subOv .sb-sub { display: none; } }
+/* La campanita y el chat del equipo los pone la nube: con el mismo borde que sus vecinos. */
+#topdock :is(.nt-campana, .ch-btn).tb-ic { border: 1px solid var(--hairline); border-radius: 10px; background: color-mix(in srgb, var(--cream) 94%, transparent); }
+body.dark #topdock :is(.nt-campana, .ch-btn).tb-ic { background: #1B1C21; }
+#topdock :is(.nt-campana, .ch-btn).tb-ic:hover { background: var(--ink); color: var(--cream); border-color: var(--ink); }

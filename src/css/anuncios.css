@@ -20,14 +20,14 @@ body.dark #anuOv { --anu-card: #1E1F24; --anu-soft: rgba(236,234,227,.05); --anu
 #anuOv code { font-size: .92em; background: var(--anu-soft); padding: 0 4px; border-radius: 4px; overflow-wrap: anywhere; }
 
 /* la banda de arriba (tinta, también en oscuro, como Tareas y el calendario) */
-#anuOv .anu-top { display: flex; align-items: center; gap: 16px; min-height: 60px; padding: 8px 18px; background: #151414; color: #FDFFF8; flex: none; flex-wrap: wrap; }
+#anuOv .anu-top { position: relative; display: flex; align-items: center; gap: 8px 16px; min-height: 60px; box-sizing: border-box; padding: 8px 62px 8px 18px; background: #151414; color: #FDFFF8; flex: none; }
 #anuOv .anu-h1 { font-family: var(--serif); font-weight: 400; font-size: 24px; letter-spacing: .03em; margin: 0; }
-#anuOv .anu-tabs { display: flex; gap: 4px; flex-wrap: wrap; }
-#anuOv .anu-tabs button { display: inline-flex; align-items: center; gap: 7px; min-height: 36px; padding: 0 14px; border-radius: 99px; border: 1px solid rgba(253,255,248,.22); background: transparent; color: #FDFFF8; font-size: 13.5px; cursor: pointer; }
+#anuOv .anu-tabs { display: flex; gap: 4px; min-width: 0; overflow-x: auto; scrollbar-width: none; padding: 3px; margin: -3px; } /* una sola fila: si no cabe, se desliza */
+#anuOv .anu-tabs button { flex: none; display: inline-flex; align-items: center; gap: 7px; min-height: 36px; padding: 0 14px; border-radius: 99px; border: 1px solid rgba(253,255,248,.22); background: transparent; color: #FDFFF8; font-size: 13.5px; cursor: pointer; }
 #anuOv .anu-tabs button:hover { background: rgba(253,255,248,.1); }
 #anuOv .anu-tabs button[aria-selected="true"] { background: #FDFFF8; color: #151414; border-color: #FDFFF8; font-weight: 600; }
 #anuOv .anu-top :focus-visible { outline-color: #8FB0FF; }
-#anuOv .anu-x { margin-left: auto; color: #FDFFF8; border-color: rgba(253,255,248,.3); }
+#anuOv .anu-x { position: absolute; right: 16px; top: 13px; color: #FDFFF8; border-color: rgba(253,255,248,.3); }
 
 /* la franja de ejemplo y la línea de la última lectura */
 #anuOv .anu-ejemplo { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin: 0; padding: 9px 18px; background: color-mix(in srgb, var(--t-ambar) 16%, var(--cream)); color: var(--ink); font-size: 13px; border-bottom: 1px solid var(--anu-line); flex: none; }

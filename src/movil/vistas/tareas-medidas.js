@@ -35,9 +35,9 @@ export function montarMedidas(cont, ctx, { abrir }) {
     cont.innerHTML = `<div class="mv-seg mv-seg-in" role="group" aria-label="Periodo">${[7, 30, 90].map(n => `<button type="button" data-dias="${n}" aria-pressed="${n === dias}">${n} días</button>`).join('')}</div>
       <p class="mv-meta mv-px">Toca una cifra para ver sus tareas.</p>
       <div class="mv-kpis">${cifrasDe(r, dias).map(([k, t, valor, pie, tono]) => `<button type="button" class="mv-kpi ${tono}" data-kpi="${k}"${idsDeCifra(r, k).length ? '' : ' disabled'}><small>${esc(t)}</small><b>${esc(valor)}</b><span>${esc(pie)}</span></button>`).join('')}</div>
-      ${en.length ? `<section class="mv-sec"><h3>Cuánto pasa en cada estado <small>mediana</small></h3><ul class="mv-dl">${en.map(([k, x]) => fila(esc(NOMBRE_ESTADO[k]), esc(minutosTexto(x.mediana)), `${x.n} veces`)).join('')}</ul></section>` : '<p class="mv-meta">El tiempo en cada estado sale de la bitácora: aparecerá con las próximas tareas.</p>'}
-      ${r.carga?.length ? `<section class="mv-sec"><h3>Carga ahora <small>tareas abiertas</small></h3><ul class="mv-dl">${r.carga.slice(0, 10).map(c => fila(`${c.persona ? '👤 ' : ''}${esc(c.quien)}`, String(c.abiertas))).join('')}</ul></section>` : ''}
-      ${r.porDept?.length ? `<section class="mv-sec"><h3>Por departamento <small>${dias} días</small></h3><ul class="mv-dl">${r.porDept.map(d => fila(esc(d.nombre), `${d.hechas} hechas`, `${d.fallidas ? d.fallidas + ' fallaron · ' : ''}US$ ${String(d.costo).replace('.', ',')}`)).join('')}</ul></section>` : ''}`;
+      ${en.length ? `<section class="mv-det-sec"><h3>Cuánto pasa en cada estado <small>mediana</small></h3><ul class="mv-dl">${en.map(([k, x]) => fila(esc(NOMBRE_ESTADO[k]), esc(minutosTexto(x.mediana)), `${x.n} veces`)).join('')}</ul></section>` : '<p class="mv-meta">El tiempo en cada estado sale de la bitácora: aparecerá con las próximas tareas.</p>'}
+      ${r.carga?.length ? `<section class="mv-det-sec"><h3>Carga ahora <small>tareas abiertas</small></h3><ul class="mv-dl">${r.carga.slice(0, 10).map(c => fila(`${c.persona ? '👤 ' : ''}${esc(c.quien)}`, String(c.abiertas))).join('')}</ul></section>` : ''}
+      ${r.porDept?.length ? `<section class="mv-det-sec"><h3>Por departamento <small>${dias} días</small></h3><ul class="mv-dl">${r.porDept.map(d => fila(esc(d.nombre), `${d.hechas} hechas`, `${d.fallidas ? d.fallidas + ' fallaron · ' : ''}US$ ${String(d.costo).replace('.', ',')}`)).join('')}</ul></section>` : ''}`;
     cont._ags = ags;
   }
   cont.addEventListener('click', e => {

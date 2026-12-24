@@ -209,3 +209,13 @@ test('Metricool no publica en otra cuenta; el simulacro apunta la cuenta', async
   const r = await s.programar({ redes: ['instagram'], medios: [], texto: 'x', momento: Date.now() + MIN, cuentas: { instagram: 'instagram:IG2' } });
   assert.deepEqual(JSON.parse(fs.readFileSync(archivo, 'utf8')).posts[r.id].cuentas, { instagram: 'instagram:IG2' });
 });
+
+test('cuentaResuelta: la cuenta elegida sin hermana nunca cae en la de Ajustes, aunque el token vea una sola página', async () => {
+  const { cuentaResuelta } = await import('../src/contenido-cuentas.js');
+  const ajena = { id: 'instagram:IG9', red: 'instagram', paginaId: '' }, pagina = { id: 'facebook:P1', red: 'facebook', paginaId: 'P1' };
+  const info = { cuentas: [ajena, pagina], porDefecto: { facebook: 'facebook:P1' } };
+  assert.equal(cuentaResuelta({ cuentas: { instagram: 'instagram:IG9' } }, 'facebook', info), '');
+  assert.equal(cuentaResuelta({ cuentas: { instagram: 'instagram:404' } }, 'facebook', info), '');
+  assert.equal(cuentaResuelta({}, 'facebook', info), 'facebook:P1', 'sin nada elegido, la de Ajustes');
+  assert.equal(cuentaResuelta({ cuentas: { instagram: 'instagram:IG9' } }, 'facebook', { cuentas: [{ ...ajena, paginaId: 'P1' }, pagina] }), 'facebook:P1');
+});

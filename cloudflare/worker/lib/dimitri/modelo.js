@@ -36,10 +36,7 @@ export function sistemaParaApi(sistema, modelo) {
   return [{ type: 'text', text: fijo, cache_control: { type: 'ephemeral' } }, { type: 'text', text: variable }];
 }
 
-const fetchDe = ({ env, fetchFn, signal }) => {
-  const base = fetchFn || env.__pruebas?.fetch || ((...a) => fetch(...a));
-  return signal ? (u, init = {}) => base(u, { ...init, signal }) : base;
-};
+const fetchDe = ({ env, fetchFn }) => fetchFn || env.__pruebas?.fetch || ((...a) => fetch(...a));
 
 async function anotarCosto({ db, cfg }, tipo, modelo, r, t0) {
   try { return await costos.anotar(db, { tipo, modelo: r.model || modelo.id, proveedor: modelo.meta ? 'meta' : 'anthropic', usage: r.usage, cfgPrices: cfg?.costs?.prices, ms: Date.now() - t0 }); }
@@ -51,7 +48,7 @@ export async function preguntar(ctx, sistema, usuario, { maxTokens = 6000, tipo 
   const { modelo } = resuelto || await resolverModelo(ctx, { tipo, model });
   const contenido = imagenes?.length && modelo.caps?.vision !== false ? sdkContent(usuario, imagenes) : usuario;
   const t0 = Date.now();
-  const r = await llamarModelo({ env: ctx.env, modelo, sistema: sistemaParaApi(sistema, modelo), mensajes: [{ role: 'user', content: contenido }], herramientas: [], maxTokens, sinPensar, esfuerzo, fetchFn: fetchDe(ctx) });
+  const r = await llamarModelo({ env: ctx.env, modelo, sistema: sistemaParaApi(sistema, modelo), mensajes: [{ role: 'user', content: contenido }], herramientas: [], maxTokens, sinPensar, esfuerzo, fetchFn: fetchDe(ctx), signal: ctx.signal });
   const usd = await anotarCosto(ctx, tipo, modelo, r, t0);
   return { text: textoDe(r.content), usd, modelo: modelo.id, stop: r.stop_reason };
 }
@@ -73,7 +70,7 @@ export async function preguntarConHerramientas(ctx, sistema, usuario, { maxToken
   for (let vuelta = 0; vuelta < maxVueltas; vuelta++) {
     const conTools = vuelta < maxVueltas - 1 && llamadas < maxLlamadas && !inyeccion;
     const t0 = Date.now();
-    const r = await llamarModelo({ env: ctx.env, modelo, sistema: sis, mensajes, herramientas, sinHerramientas: !conTools, maxTokens, fetchFn: ff }); // la lista de herramientas no cambia entre vueltas: ver armarLlamada
+    const r = await llamarModelo({ env: ctx.env, modelo, sistema: sis, mensajes, herramientas, sinHerramientas: !conTools, maxTokens, fetchFn: ff, signal: ctx.signal }); // la lista de herramientas no cambia entre vueltas: ver armarLlamada
     usd += await anotarCosto(ctx, tipo, modelo, r, t0);
     stop = r.stop_reason;
     const usos = usosDe(r.content);

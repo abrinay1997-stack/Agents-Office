@@ -444,7 +444,10 @@ else {
     // los temporizadores y las esperas no cambian (page.clock.install falsea también los temporizadores y volvía frágiles otros pasos).
     const partida = new Date(2026, 9, 14, 12, 0, 0).getTime() - Date.now();
     await page.addInitScript(desfase => { const D = Date; window.Date = class extends D { constructor(...a) { if (a.length) super(...a); else super(D.now() + desfase); } static now() { return D.now() + desfase; } }; }, partida);
-    const errors = []; page.on('pageerror', e => errors.push(e.message)); page.on('console', m => { if (m.type() === 'error') errors.push(m.text().slice(0, 120)); });
+    const errors = []; page.on('pageerror', e => errors.push(e.message));
+    // la letra y los iconos (/web/) salen del servidor: en la demo suelta se usa la letra del sistema, y no es un error
+    const sinServidor = m => /file:\/\/\/web\//.test(m.text() + ' ' + (m.location()?.url || ''));
+    page.on('console', m => { if (m.type() === 'error' && !sinServidor(m)) errors.push(m.text().slice(0, 120)); });
     await page.goto('file://' + path.join(ROOT, 'dist', 'command-centre-v2.html') + '?s=check'); await page.waitForTimeout(3000);
     await step('smoke: loads without page errors', async () => { if (errors.length) throw new Error(errors[0]); });
     await step('smoke: 35 agents at their desks', async () => { const n = await page.evaluate(() => Object.keys(window.CC.R).length); if (n !== 35) throw new Error('agents: ' + n); return n + ' agents'; });
@@ -757,7 +760,10 @@ else {
         await ph.keyboard.press('Escape'); await ph.waitForFunction(() => document.getElementById('setOv').hidden, null, { timeout: 3000 });
         if (await ph.evaluate(() => document.activeElement && document.activeElement.id) !== 'topMore') throw new Error('focus did not come back to «⋯»');
         await ph.click('#topContenido'); await ph.waitForFunction(() => document.body.classList.contains('ctOpen'), null, { timeout: 4000 });
-        await ph.locator('#ctGrid .cv-ev.pz').first().click(); await ph.waitForFunction(() => !document.querySelector('.ct-panel').hidden, null, { timeout: 4000 });
+        await ph.locator('#ctGrid .cv-ev.pz').first().click();
+        // el editor llega en su propio paquete y entra con una animación: se mide cuando ya es el diálogo y está quieto
+        await ph.waitForFunction(() => { const p = document.querySelector('.ct-panel'); return !p.hidden && p.getAttribute('role') === 'dialog' && !p.getAnimations().some(x => x.playState === 'running'); }, null, { timeout: 15000 })
+          .catch(() => {}); // si no llega, lo dice la medida de abajo
         const r = await ph.evaluate(() => { const p = document.querySelector('.ct-panel').getBoundingClientRect(); return { w: p.width, top: p.top, role: document.querySelector('.ct-panel').getAttribute('role'), side: document.documentElement.scrollWidth > innerWidth }; });
         if (r.w < 380 || r.role !== 'dialog') throw new Error(`the piece is not a full sheet on a phone: ${JSON.stringify(r)}`);
         if (r.side) throw new Error('the page scrolls sideways on a phone');

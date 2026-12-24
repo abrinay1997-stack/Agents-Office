@@ -2,7 +2,7 @@
 // Creativos, Borradores (y el asistente de 5 pasos a pantalla completa) e Historial.
 // LA REGLA DEL DINERO (plan §3) ES INNEGOCIABLE y aquí no se relaja: lo que BAJA el gasto (pausar, bajar un presupuesto) es un toque con DESHACER;
 // lo que GASTA (activar, reanudar, subir un presupuesto, alargar, relanzar) pide DOS toques: el primero pregunta al servidor y este contesta la
-// cifra exacta («hasta 15,00 US$ al día») y los topes; el segundo, en una hoja inferior que repite esa cifra, es «Sí, activar — hasta …». Si no cabe
+// cifra exacta («hasta US$15,00 al día») y los topes; el segundo, en una hoja inferior que repite esa cifra, es «Sí, activar — hasta …». Si no cabe
 // en los topes, el servidor dice que no y no hay atajo. Todo se crea EN PAUSA. Quien decide es SIEMPRE el servidor (anuncios/acciones.mjs):
 // aquí solo se ofrece, se enseña la cifra y se espera el «Sí». Datos y demo: los mismos de escritorio (src/anuncios/datos.js).
 import { crearDatos } from '../../anuncios/datos.js';

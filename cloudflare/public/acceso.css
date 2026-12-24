@@ -1,5 +1,7 @@
 /* La pantalla de acceso y la de invitación, con los mismos colores y letras que la oficina (src/shell.html): crema, tinta, serif de marca, azul de foco.
    Sin estilos en línea: la CSP de estas páginas no admite 'unsafe-inline'. */
+@font-face { font-family: Inter; src: url(/web/inter-5.3.2.woff2) format("woff2"); font-weight: 100 900; font-style: normal; font-display: swap; }
+@font-face { font-family: "Instrument Serif"; src: url(/web/instrument-serif-5.3.1.woff2) format("woff2"); font-weight: 400; font-style: normal; font-display: swap; }
 :root {
   color-scheme: light;
   --cream: #FDFFF8; --ink: #151414; --grey: #5A5A5A; --focus: #2B6BEB; --hairline: rgba(21,20,20,.18);

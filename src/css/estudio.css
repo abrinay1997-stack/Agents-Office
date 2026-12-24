@@ -136,6 +136,8 @@ body.dark #studioOv .st-go.st-go-falta { border-color: #FF9A8C; }
 body.dark #studioOv .st-fsel { background: #1E1F24; border-color: rgba(236,234,227,.3); }
 #studioOv .st-fsel:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 #studioOv .st-filt .st-folders { flex: 1 1 160px; min-width: 0; padding: 2px 0; border-bottom: 0; }
+/* con menos sitio, las carpetas en su propia fila: al lado del buscador solo asomaba una */
+#studioOv:is([data-ancho="medio"], [data-ancho="estrecho"]) .st-filt .st-folders { order: 9; flex: 1 1 100%; }
 #studioOv .st-gmas { position: relative; }
 #studioOv .st-gmas > summary { list-style: none; width: 36px; height: 34px; box-sizing: border-box; display: grid; place-items: center; border: 1px solid var(--hairline); border-radius: 99px; cursor: pointer; color: var(--ink); }
 #studioOv .st-gmas > summary::-webkit-details-marker { display: none; }
@@ -231,6 +233,7 @@ body.dark #studioOv .st-go.st-armado { background: var(--cream); color: #151414;
 #studioOv.st-basico .st-s5 > .st-sets:empty { display: none; }
 #studioOv.st-basico .st-s5 > .st-sets:empty + .st-bchips { grid-column: 1 / -1; }
 #studioOv.st-basico .st-bchips { display: flex; flex-direction: column; gap: 0; margin-top: 8px; }
+#studioOv.st-basico .st-bchips > .st-lab { flex: none; } /* en columna, su base de 140 px se volvía alto */
 #studioOv.st-basico .st-s5 > .st-h { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 #studioOv.st-basico .st-ratios { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; } #studioOv.st-basico .st-ratios > .st-lab { flex-basis: 100%; }
 #studioOv.st-basico .st-mpick .st-mp-top { flex-wrap: nowrap; } #studioOv.st-basico .st-mpick .st-mp-name { white-space: normal; } #studioOv.st-basico .st-mpick .st-mp-eng { display: none; }

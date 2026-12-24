@@ -4,8 +4,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { SALTAR } from './d1-memoria.mjs';
 import { oficina, tarea, tareaEnDisco, crearFetch, texto, usar, minutos, filas, pagina, todoD1, sis } from './agentes-ayudas.mjs';
-import { avanzar, crearCorrida } from '../worker/lib/agentes/ejecutor.js';
+import { avanzar, crearCorrida, TTL_CANDADO } from '../worker/lib/agentes/ejecutor.js';
 import { crearPresupuesto } from '../worker/lib/contenido/presupuesto.js';
+import { llamarModelo, TOPE_LLAMADA_MS } from '../worker/lib/agentes/llm.js';
+import { guardarDoc } from '../worker/lib/almacen.js';
+import { classify as errorKind } from '../../reliability.mjs';
 import * as TAREAS from '../worker/modulos/tareas.js';
 import * as CONTENIDO from '../worker/modulos/contenido.js';
 import * as ESTUDIO from '../worker/modulos/estudio.js';
@@ -182,4 +185,39 @@ test('un equipo (TEAM) corre en la nube como el jefe solo, sin trabarse; y sin l
   const sin = await oficina({ conector: false, env: { ANTHROPIC_API_KEY: '' } });
   const t2 = await tarea(sin.env); const f = crearFetch({});
   const [r] = await minutos(sin.env, f.fetchFn); assert.deepEqual(r.tomadas, []); assert.equal((await tareaEnDisco(sin.d1, t2.id)).state, 'next'); assert.equal(f.registro.anthropic.length, 0);
+});
+
+test('PRESUPUESTO: «más corto» sobre algo ya entregado, con el tope cruzado, vuelve a «hecha» con lo que decía y lo avisa (antes quedaba «en curso» hasta el mes siguiente)', { skip: SALTAR }, async () => {
+  const { d1, env } = await oficina({ env: GRANDE }), web = await pagina({ d1, env });
+  const t = await tarea(env); const f = crearFetch({ guion: [texto('Informe largo.\nFuentes: —')] });
+  await minutos(env, f.fetchFn); assert.equal((await tareaEnDisco(d1, t.id)).state, 'done');
+  await guardarDoc(d1, 'ajustes', { costs: { monthlyBudget: 1, stopAtBudget: true } });
+  d1._db.prepare("insert into costos (t, tarea, agente, dept, tipo, modelo, proveedor, tin, tout, usd, fuente) values (?,?,?,?,?,?,?,?,?,?,?)")
+    .run(Date.now(), null, 'elead', 'emails', 'task', 'claude-sonnet-5', 'anthropic', 1, 1, 5, 'tabla');
+  assert.equal((await web.admin('POST', `/api/tasks/${t.id}/revise`, { feedback: 'más corto' })).status, 200);
+  await minutos(env, f.fetchFn, 2);
+  const d = await tareaEnDisco(d1, t.id);
+  assert.equal(d.state, 'done'); assert.match(d.result, /Informe largo/); assert.ok(!d.corrida && !d.tomadaPor);
+  assert.ok(filas(d1, "select json from filas where coleccion = 'avisos'").some(a => /No se hizo tu corrección/.test(a.json)));
+  assert.equal(f.registro.anthropic.length, 1, 'no se llamó a la IA');
+});
+
+test('COSTO: cada llamada al modelo deja su línea en el libro, también la que clasifica una corrección', { skip: SALTAR }, async () => {
+  const { d1, env } = await oficina({ env: GRANDE }), web = await pagina({ d1, env });
+  const t = await tarea(env), f = crearFetch({ guion: [texto('Uno.\nFuentes: —'), texto('Dos.\nFuentes: —'), texto('{"scope":"always","rule":"Más corto"}')] });
+  await minutos(env, f.fetchFn);
+  await web.admin('POST', `/api/tasks/${t.id}/revise`, { feedback: 'siempre más corto' });
+  await minutos(env, f.fetchFn, 2);
+  assert.equal(f.registro.anthropic.length, 3);
+  assert.equal(filas(d1, 'select * from costos').length, 3);
+});
+
+test('LLAMADA COLGADA: se corta a su tope y cuenta como un fallo pasajero; una respuesta cortada no pasa por vacía', async () => {
+  const base = { env: { ANTHROPIC_API_KEY: 'k' }, modelo: { id: 'claude-sonnet-5' }, sistema: 's', mensajes: [], herramientas: [], maxTokens: 10 };
+  assert.ok(TOPE_LLAMADA_MS < TTL_CANDADO, 'el tope es menor que el candado de la corrida');
+  const colgada = (u, { signal }) => new Promise((_, mal) => { const vivo = setTimeout(() => {}, 5000); signal.addEventListener('abort', () => { clearTimeout(vivo); mal(signal.reason); }); });
+  await assert.rejects(llamarModelo({ ...base, topeMs: 20, fetchFn: colgada }), e => /tardó más/.test(e.message) && errorKind(e.message) === 'transient');
+  await assert.rejects(llamarModelo({ ...base, fetchFn: async () => new Response('{"content":[{"ty', { status: 200 }) }), e => errorKind(e.message) === 'transient');
+  const detener = new AbortController(); setTimeout(() => detener.abort(new Error('Detenido por ti.')), 10);
+  await assert.rejects(llamarModelo({ ...base, signal: detener.signal, fetchFn: colgada }), /Detenido por ti/);
 });

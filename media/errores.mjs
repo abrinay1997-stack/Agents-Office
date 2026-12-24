@@ -23,6 +23,7 @@ export function explicar(msg, status) {
   const m = String(msg || '').trim(), s = codigo(m, status), w = quien(m);
   const r = (clase, texto) => ({ clase, texto, detalle: texto === m ? '' : m });
   if (!m) return r('otro', 'falló sin decir por qué; reintenta');
+  if (/no pude descargar (el|la|los|las) /i.test(m)) return r('red', 'el servicio terminó el pedido, pero no se pudo descargar el archivo'); // no es «no aceptó el pedido»
   if (s === 403 && /Higgsfield/.test(m)) return r('saldo', 'sin créditos en Higgsfield: recarga en cloud.higgsfield.ai y reintenta'); // Higgsfield contesta 403 a «Not enough credits» (su propio cliente), no a una key mala
   if (s === 401 || s === 403 || /unauthori[sz]ed|invalid (api )?key|api key not valid|forbidden|permission denied/i.test(m)) return r('key', 'la key no es válida o no tiene permiso: revísala en la web del servicio y reinicia la oficina');
   if (s === 402 || /insufficient|credits?\b|balance|quota|billing/i.test(m)) return r('saldo', 'sin saldo o créditos en el servicio: recarga en su web y reintenta');

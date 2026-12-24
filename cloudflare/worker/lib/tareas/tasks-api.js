@@ -27,6 +27,8 @@ const draftFacts = draftFactsAp;
 
 /** Quién escribe un comentario o pasa una tarea: el dueño es «Tú»; otra persona del equipo, su nombre de usuario. */
 const quienEs = usuario => (usuario?.rol === 'admin' ? 'Tú' : String(usuario?.email || 'alguien').split('@')[0].slice(0, 80));
+/** Con varios administradores «Tú» no dice quién fue: el historial guarda también la cuenta y su nombre. */
+const firmaDe = u => ({ porId: u?.id || null, quien: String(u?.nombre || u?.email || '').split('@')[0].slice(0, 80) });
 
 export async function manejarTasks({ req, url, ruta, usuario, db, s, serv, b }) {
   const { alm, cat } = s; const C = serv.contexto; const metodo = req.method;
@@ -60,7 +62,7 @@ export async function manejarTasks({ req, url, ruta, usuario, db, s, serv, b }) 
   if (ruta === '/api/tasks/approve-batch' && metodo === 'POST') { // G6
     if (!esAdmin(usuario)) return dePaso(403, { error: SOLO_ADMIN_DECIDE });
     const out = [];
-    for (const id of (Array.isArray(b.ids) ? b.ids.slice(0, 50) : [])) out.push({ id: String(id), ...(await decidirBorrador({ s, db, id: String(id), verbo: 'approve', por: quienEs(usuario), apr: C.aprobaciones })) });
+    for (const id of (Array.isArray(b.ids) ? b.ids.slice(0, 50) : [])) out.push({ id: String(id), ...(await decidirBorrador({ s, db, id: String(id), verbo: 'approve', por: quienEs(usuario), firma: firmaDe(usuario), apr: C.aprobaciones })) });
     return dePaso(200, { ok: true, results: out, approved: out.filter(x => x.ok).length });
   }
 
@@ -106,7 +108,7 @@ export async function manejarTasks({ req, url, ruta, usuario, db, s, serv, b }) 
   if (m && metodo === 'POST') {
     if (m[2] === 'undo' || m[2] === 'draft') {
       if (!esAdmin(usuario)) return dePaso(403, { error: SOLO_ADMIN_DECIDE });
-      const r = m[2] === 'undo' ? await deshacerAprobacion({ s, db, id: m[1], por: quienEs(usuario) }) : await editarBorrador({ s, db, id: m[1], draft: b.draft, por: quienEs(usuario), apr: C.aprobaciones });
+      const r = m[2] === 'undo' ? await deshacerAprobacion({ s, db, id: m[1], por: quienEs(usuario), firma: firmaDe(usuario) }) : await editarBorrador({ s, db, id: m[1], draft: b.draft, por: quienEs(usuario), firma: firmaDe(usuario), apr: C.aprobaciones });
       if (m[2] === 'draft' && r.task) return dePaso(200, { ok: true, task: r.task });
       return dePaso(r.status || 200, r);
     }
@@ -135,7 +137,7 @@ export async function manejarTasks({ req, url, ruta, usuario, db, s, serv, b }) 
   }
   if ((accion === 'approve' || accion === 'reject') && metodo === 'POST') { // D1: el visto bueno del dueño sobre el borrador
     if (!esAdmin(usuario)) return dePaso(403, { error: SOLO_ADMIN_DECIDE });
-    const r = await decidirBorrador({ s, db, id, verbo: accion, nota: String(b.feedback || '').trim(), por: quienEs(usuario), apr: C.aprobaciones, huella: typeof b.huella === 'string' ? b.huella : null });
+    const r = await decidirBorrador({ s, db, id, verbo: accion, nota: String(b.feedback || '').trim(), por: quienEs(usuario), firma: firmaDe(usuario), apr: C.aprobaciones, huella: typeof b.huella === 'string' ? b.huella : null });
     return dePaso(r.status || 200, r);
   }
 

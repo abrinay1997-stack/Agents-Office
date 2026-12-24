@@ -173,12 +173,21 @@ export function iniciarDictado({ SR, doc = document, win = window } = {}) {
   try { idioma = idiomaDictado(win.navigator?.language, win.localStorage?.getItem('ao.dictado.lang')); } catch { idioma = idiomaDictado(win.navigator?.language); }
 
   const soltarPad = () => { if (campo && padOriginal !== null) { campo.style.paddingRight = padOriginal; padOriginal = null; } };
+  // ¿El sitio del botón se ve? Una caja con desplazamiento (el detalle de una tarea, Ajustes) puede haberlo dejado arriba o abajo de su borde.
+  function tapado(px, py) {
+    for (let e = campo.parentElement; e && e !== doc.body; e = e.parentElement) {
+      if (!/auto|scroll|hidden|clip/.test(win.getComputedStyle(e).overflowY)) continue;
+      const c = e.getBoundingClientRect(); if (py < c.top || py > c.bottom || px < c.left || px > c.right) return true;
+    }
+    return false;
+  }
   function colocar() {
     if (!campo || !campo.isConnected) return ocultar();
     const r = campo.getBoundingClientRect();
     if (r.width < 90 || r.height < 24 || r.bottom < 0 || r.top > win.innerHeight) return ocultar();
     const alto = r.height, multilinea = campo.tagName === 'TEXTAREA' && alto > 56;
     const x = Math.min(r.right - 34, win.innerWidth - 36), y = multilinea ? r.bottom - 34 : r.top + (alto - 30) / 2;
+    btn.style.visibility = tapado(x + 15, y + 15) ? 'hidden' : ''; // el campo sigue siendo el suyo: vuelve al volver a verse
     btn.style.left = Math.max(2, x) + 'px'; btn.style.top = Math.max(2, y) + 'px';
     // si hay un contenedor con transform/backdrop-filter, `fixed` se mide contra él: se corrige con lo que quedó
     const b = btn.getBoundingClientRect(); if (Math.abs(b.left - x) > 1 || Math.abs(b.top - y) > 1) { btn.style.left = Math.max(2, x - (b.left - x)) + 'px'; btn.style.top = Math.max(2, y - (b.top - y)) + 'px'; }

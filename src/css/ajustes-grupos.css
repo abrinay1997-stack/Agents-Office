@@ -1,0 +1,7 @@
+/* 24 dic 2026 — Ajustes en cinco grupos, y los campos de las secciones de la nube con la misma forma que los demás. */
+.sg-gr { flex: none; padding: 14px 10px 4px; font: 700 10.5px var(--ui); letter-spacing: .14em; text-transform: uppercase; color: var(--grey); }
+@media (max-width: 640px) { .sg-gr { padding: 0 2px 0 10px; align-self: center; white-space: nowrap; } }
+#setOv :is(.md-fila select, .nb-in) { width: 100%; box-sizing: border-box; min-height: 38px; padding: 7px 10px; font: 13.5px var(--ui); color: var(--ink); background: var(--cream); border: 1px solid var(--hairline); border-radius: 9px; }
+body.dark #setOv :is(.md-fila select, .nb-in) { background: #1B1C21; }
+#setOv :is(.md-fila select, .nb-in):focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+body.movil #setOv :is(.md-fila select, .nb-in) { min-height: 48px; font-size: 16px; }

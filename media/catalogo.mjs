@@ -168,9 +168,10 @@ const hfm = (id, name, kind, routes, cost, note) => {
 };
 const HFV = (prefix, extra = {}) => ({ text: `${prefix}/text-to-video`, image: `${prefix}/image-to-video`, reference: `${prefix}/reference-to-video`, ...extra });
 const OLD = ' Ya no figura en la documentación de Higgsfield (25 sep 2026): puede no responder.';
+// 24 dic 2026: ninguno por debajo de lo que publica higgsfield.ai/higgsfield-api (precio «desde»; la resolución y el sonido pueden subirlo). El tope usa estas cifras: ante la duda, la más alta.
 const HF_IMAGES = [
   hfm('soul-2', 'Soul 2', 'image', { text: 'higgsfield-ai/soul/v2/standard' }, 0.03, 'Fotos con estética de moda y redes, la firma de Higgsfield.'),
-  hfm('soul', 'Soul', 'image', { text: 'higgsfield-ai/soul/standard' }, 0.03, 'El Soul original; acepta una imagen de referencia. Precio aproximado.'),
+  hfm('soul', 'Soul', 'image', { text: 'higgsfield-ai/soul/standard' }, 0.066, 'El Soul original; acepta una imagen de referencia. Precio aproximado.'),
   hfm('soul-cinema', 'Soul Cinema', 'image', { text: 'higgsfield-ai/soul/cinema' }, 0.05, 'Fotogramas de cine: luz y encuadre de película.'),
   hfm('marketing-studio', 'Marketing Studio', 'image', { text: 'marketing-studio/image' }, 0.05, 'Piezas de marketing con tu producto: hasta 16 referencias. Precio aproximado.'),
   hfm('marketing-studio-flare', 'Marketing Studio 2.5 Flare', 'image', { text: 'marketing-studio/image/flare' }, 0.06, 'Marketing Studio 2.5, estilo Flare. Precio aproximado.'),
@@ -187,7 +188,7 @@ const HF_IMAGES = [
 ];
 const HF_VIDEOS = [
   hfm('kling-3-std', 'Kling 3.0', 'video', { text: 'kling-video/v3.0/std/text-to-video', image: 'kling-video/v3.0/std/image-to-video' }, 0.08, 'El equilibrio: buena calidad, sonido, imagen inicial y final.'),
-  hfm('kling-3-pro', 'Kling 3.0 Pro', 'video', { text: 'kling-video/v3.0/pro/text-to-video', image: 'kling-video/v3.0/pro/image-to-video' }, 0.11),
+  hfm('kling-3-pro', 'Kling 3.0 Pro', 'video', { text: 'kling-video/v3.0/pro/text-to-video', image: 'kling-video/v3.0/pro/image-to-video' }, 0.144),
   hfm('kling-3-4k', 'Kling 3.0 4K', 'video', { text: 'kling-video/v3.0/4k/text-to-video', image: 'kling-video/v3.0/4k/image-to-video' }, 0.2),
   hfm('kling-3-turbo', 'Kling 3.0 Turbo', 'video', { text: 'kling-video/v3.0-turbo/text-to-video', image: 'kling-video/v3.0-turbo/image-to-video' }, 0.06, 'El más rápido de Kling 3.'),
   hfm('kling-3-motion', 'Kling 3 · Copiar movimiento', 'video', { image: 'kling-video/v3/motion-control/std' }, 0.1, 'Tu personaje (imagen) hace el movimiento de un video.'),
@@ -205,21 +206,21 @@ const HF_VIDEOS = [
   hfm('seedance-2.5', 'Seedance 2.5', 'video', HFV('bytedance/seedance-2.5'), 0.1, 'Hasta 30 s, audio, muchas referencias.'),
   hfm('seedance-2.5-edit', 'Seedance 2.5 · Editar video', 'video', { edit: 'bytedance/seedance-2.5/video-edit' }, 0.1, 'Cambia un video existente con una frase.'),
   hfm('seedance-2.5-extend', 'Seedance 2.5 · Alargar video', 'video', { edit: 'bytedance/seedance-2.5/video-extend' }, 0.1, 'Continúa un video existente.'),
-  hfm('cinema-studio-4', 'Cinema Studio 4.0', 'video', { reference: 'higgsfield/cinema-studio/4.0' }, 0.12, 'Dirección de cine: género, época, luz, lente, cámara, movimiento y paleta. Precio aproximado.'),
-  hfm('genjutsu-motion', 'Genjutsu · Transferir movimiento', 'video', { edit: 'higgsfield/genjutsu/motion-transfer/v1.0' }, 0.1, 'Pasa el movimiento de un video a tus personajes (imágenes). Precio aproximado.'),
-  hfm('genjutsu-swap', 'Genjutsu · Cambiar un objeto', 'video', { edit: 'higgsfield/genjutsu/object-swap/v1.0' }, 0.1, 'Reemplaza un objeto del video por el de tus imágenes. Precio aproximado.'),
+  hfm('cinema-studio-4', 'Cinema Studio 4.0', 'video', { reference: 'higgsfield/cinema-studio/4.0' }, 0.144, 'Dirección de cine: género, época, luz, lente, cámara, movimiento y paleta. Precio aproximado.'),
+  hfm('genjutsu-motion', 'Genjutsu · Transferir movimiento', 'video', { edit: 'higgsfield/genjutsu/motion-transfer/v1.0' }, 0.108, 'Pasa el movimiento de un video a tus personajes (imágenes). Precio aproximado.'),
+  hfm('genjutsu-swap', 'Genjutsu · Cambiar un objeto', 'video', { edit: 'higgsfield/genjutsu/object-swap/v1.0' }, 0.108, 'Reemplaza un objeto del video por el de tus imágenes. Precio aproximado.'),
   hfm('minimax-hailuo-2.3', 'MiniMax Hailuo 2.3', 'video', { text: 'minimax/hailuo-2.3/standard/text-to-video', image: 'minimax/hailuo-2.3/standard/image-to-video' }, 0.045, 'Videos de 6 o 10 s.'),
   hfm('minimax-h3', 'MiniMax H3', 'video', HFV('minimax/h3'), 0.06, 'En 2K; texto, una imagen inicial o referencias. Precio aproximado.'),
-  hfm('wan-2.6', 'Wan 2.6', 'video', HFV('wan/v2.6'), 0.04, 'Económico; con un video de referencia también. Precio aproximado.'),
-  hfm('wan-2.7', 'Wan 2.7', 'video', HFV('wan/v2.7'), 0.045, 'Texto, imagen o referencias. Precio aproximado.'),
+  hfm('wan-2.6', 'Wan 2.6', 'video', HFV('wan/v2.6'), 0.053, 'Económico; con un video de referencia también. Precio aproximado.'),
+  hfm('wan-2.7', 'Wan 2.7', 'video', HFV('wan/v2.7'), 0.053, 'Texto, imagen o referencias. Precio aproximado.'),
   hfm('wan-3', 'Wan 3.0', 'video', HFV('alibaba/wan-3.0'), 0.05, 'Hasta 30 s, audio, referencias.'),
   hfm('wan-3-prime', 'Wan 3.0 Prime', 'video', HFV('alibaba/wan-3.0-prime'), 0.07, 'La versión alta de Wan 3. Precio aproximado.'),
-  hfm('ltx-2.5-pro', 'LTX 2.5 Pro', 'video', { text: 'lightricks/ltx-2.5/text-to-video/pro', image: 'lightricks/ltx-2.5/image-to-video/pro' }, 0.06, 'Con movimientos de cámara; 6, 8 o 10 s, vertical u horizontal.'),
-  hfm('ltx-2.5-fast', 'LTX 2.5 Fast', 'video', { text: 'lightricks/ltx-2.5/text-to-video/fast', image: 'lightricks/ltx-2.5/image-to-video/fast' }, 0.03, 'Rápido y barato; hasta 4K. Precio aproximado.'),
+  hfm('ltx-2.5-pro', 'LTX 2.5 Pro', 'video', { text: 'lightricks/ltx-2.5/text-to-video/pro', image: 'lightricks/ltx-2.5/image-to-video/pro' }, 0.084, 'Con movimientos de cámara; 6, 8 o 10 s, vertical u horizontal.'),
+  hfm('ltx-2.5-fast', 'LTX 2.5 Fast', 'video', { text: 'lightricks/ltx-2.5/text-to-video/fast', image: 'lightricks/ltx-2.5/image-to-video/fast' }, 0.063, 'Rápido y barato; hasta 4K. Precio aproximado.'),
   hfm('pixverse-6', 'PixVerse 6', 'video', { text: 'pixverse/v6/text-to-video', image: 'pixverse/v6/image-to-video' }, 0.05),
-  hfm('happy-horse-1', 'Happy Horse 1.0', 'video', HFV('alibaba/happy-horse'), 0.04, 'De Alibaba; texto, imagen o referencias. Precio aproximado.'),
-  hfm('happy-horse-1.1', 'Happy Horse 1.1', 'video', HFV('alibaba/happy-horse/v1.1'), 0.045, 'La versión nueva de Happy Horse. Precio aproximado.'),
-  hfm('grok-imagine-video', 'Grok Imagine Video 1.5', 'video', { reference: 'xai/grok-imagine-video/v1.5/reference-to-video' }, 0.05),
+  hfm('happy-horse-1', 'Happy Horse 1.0', 'video', HFV('alibaba/happy-horse'), 0.098, 'De Alibaba; texto, imagen o referencias. Precio aproximado.'),
+  hfm('happy-horse-1.1', 'Happy Horse 1.1', 'video', HFV('alibaba/happy-horse/v1.1'), 0.098, 'La versión nueva de Happy Horse. Precio aproximado.'),
+  hfm('grok-imagine-video', 'Grok Imagine Video 1.5', 'video', { reference: 'xai/grok-imagine-video/v1.5/reference-to-video' }, 0.056),
   { id: 'seedance-2-fast', engine: 'higgsfield', kind: 'video', name: 'Seedance 2.0 Fast', cost: 0.06, per: 's', note: OLD.trim(), legacy: true, roles: { start: 1, end: 1, reference: 9, video: 3 }, settings: seedanceSet(['480p', '720p']), hf: HF.seedance('bytedance/seedance-2.0/fast') },
   { id: 'seedance-2-mini', engine: 'higgsfield', kind: 'video', name: 'Seedance 2.0 Mini', cost: 0.04, per: 's', note: OLD.trim(), legacy: true, roles: { start: 1, end: 1, reference: 9, video: 3 }, settings: seedanceSet(['480p', '720p']), hf: HF.seedance('bytedance/seedance-2.0/mini') },
   { ...hfVideo('flux-3', 'Flux 3 (video)', { start: 1 }, t2v('blackforestlabs/flux-3/text-to-video'), 0.06, 'El video de Black Forest Labs.' + OLD), legacy: true },

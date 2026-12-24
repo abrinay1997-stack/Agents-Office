@@ -3,9 +3,9 @@
    :hover, ningún texto bajo 11 px, colores de las variables --mv-* (claro y oscuro con contraste AA), sin animación con «reducir movimiento». */
 
 /* ---- el asistente a pantalla completa: la barra de pestañas se va y el pie del asistente ocupa su sitio ---- */
-body.mv-inmersivo #mvRoot .mv-tabs, body.mv-inmersivo #mvRoot .mv-franja { display: none; }
+body.mv-inmersivo #mvRoot .mv-tabs { display: none; }
 body.mv-inmersivo #mvRoot .mv-main, body.mv-inmersivo #mvRoot.con-franja .mv-main { bottom: 0; }
-body.mv-inmersivo #mvRoot .mv-toasts, body.mv-inmersivo #mvRoot.con-franja .mv-toasts { bottom: calc(86px + env(safe-area-inset-bottom)); }
+body.mv-inmersivo #mvRoot .mv-toasts { bottom: calc(86px + env(safe-area-inset-bottom)); }
 
 /* ---- piezas comunes ---- */
 .md-lista { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
@@ -16,8 +16,8 @@ body.mv-inmersivo #mvRoot .mv-toasts, body.mv-inmersivo #mvRoot.con-franja .mv-t
 .md-h4 { margin: 14px 0 4px; font-size: 15px; } .md-h4.rojo { color: var(--mv-rojo); }
 .md-card { background: var(--mv-surf); border: 1px solid var(--mv-line); border-radius: var(--mv-radio); padding: 14px; margin: 8px 0; list-style: none; }
 .md-card-c { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; } .md-card-c small { display: block; color: var(--mv-grey); font-size: 13px; } .md-card-c b { display: block; font-size: 17px; }
-.md-aviso { margin: 10px 0; padding: 10px 12px; border-radius: 12px; background: var(--mv-ambar-bg); color: var(--mv-ambar); font-size: 14px; line-height: 1.4; }
-.md-aviso.rojo { background: var(--mv-rojo-bg); color: var(--mv-rojo); } .md-aviso.info { background: var(--mv-acc-bg); color: var(--mv-acc); }
+#mvRoot .md-aviso { margin: 10px 0; padding: 10px 12px; border-radius: 12px; background: var(--mv-ambar-bg); color: var(--mv-ambar); font-size: 14px; line-height: 1.4; }
+#mvRoot .md-aviso.rojo { background: var(--mv-rojo-bg); color: var(--mv-rojo); } #mvRoot .md-aviso.info { background: var(--mv-acc-bg); color: var(--mv-acc); }
 .md-aviso .mv-link { min-height: 44px; }
 .md-chip { display: inline-flex; align-items: center; max-width: 100%; text-align: left; min-height: 24px; padding: 2px 9px; border-radius: 99px; background: var(--mv-surf2); color: var(--mv-ink); font-size: 11.5px; font-weight: 800; letter-spacing: .02em; text-transform: uppercase; white-space: normal; overflow-wrap: anywhere; }
 .md-chip.mal { background: var(--mv-rojo-bg); color: var(--mv-rojo); } .md-chip.bien { background: var(--mv-acc-bg); color: var(--mv-acc); } .md-chip.aviso { background: var(--mv-ambar-bg); color: var(--mv-ambar); } .md-chip.info { background: var(--mv-surf2); color: var(--mv-azul); }
@@ -159,8 +159,9 @@ body.mv-inmersivo #mvRoot .mv-toasts, body.mv-inmersivo #mvRoot.con-franja .mv-t
 .md-cuenta{margin:2px 0 6px;font-size:13px;color:var(--mv-tx2,inherit)}
 .md-bj-cta{display:block;font-size:13px;color:var(--mv-tx2,inherit)}
 /* ---- la agenda con MINIATURAS (2 nov 2026): una miniatura por pieza, con el borde de su estado (punteado, raya, sólido, doble), el glifo de su formato y —en grande— el del estado ---- */
-.md-vistas { display: grid; grid-template-columns: repeat(6, 1fr); gap: 2px; }
-.md-vistas button { grid-column: span 2; min-width: 0; padding: 0 2px; font-size: 14px; } .md-vistas button:nth-child(n+4) { grid-column: span 3; }
+.md-vistas { gap: 1px; }
+.md-vistas button { flex: 1 1 auto; min-width: 0; padding: 0 3px; font-size: 13px; white-space: nowrap; }
+@media (max-width: 350px) { .md-vistas { margin-left: 8px; margin-right: 8px; } .md-vistas button { padding: 0 1px; font-size: 12px; } }
 .md-th { position: relative; flex: none; display: block; box-sizing: border-box; overflow: hidden; border-radius: 10px; background: var(--mv-surf2); border: 2px solid var(--mv-line); color: var(--mv-ink); }
 .md-th-lista { height: 68px; } .md-th-lista.r-1x1 { aspect-ratio: 1 / 1; } .md-th-lista.r-4x5 { aspect-ratio: 4 / 5; } .md-th-lista.r-9x16 { aspect-ratio: 9 / 16; }
 .md-th-semana { width: 100%; border-radius: 6px; } .md-th-semana.r-1x1 { aspect-ratio: 1 / 1; } .md-th-semana.r-4x5 { aspect-ratio: 4 / 5; } .md-th-semana.r-9x16 { aspect-ratio: 9 / 16; }

@@ -1,0 +1,17 @@
+{
+  "name": "Agents Office",
+  "short_name": "Oficina",
+  "description": "La oficina de agentes de PanaClaw",
+  "lang": "es",
+  "id": "/",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#FDFFF8",
+  "theme_color": "#FDFFF8",
+  "icons": [
+    { "src": "/web/icono-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/web/icono-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/web/icono-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

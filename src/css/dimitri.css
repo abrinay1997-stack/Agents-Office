@@ -173,7 +173,7 @@ body.dark .sc-card.sent.run { border-color: rgba(143,176,255,.55); }
 .sb-undob { font: 700 11.5px var(--ui); letter-spacing: .08em; text-transform: uppercase; min-height: 32px; padding: 0 12px; border-radius: 99px; border: 1px solid var(--cream); background: none; color: var(--cream); cursor: pointer; }
 
 /* sugerencias en una fila que se desliza, ya en conversación y en el teléfono (DIM-22) */
-#subOv .sb-chips.compact { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: thin; padding-bottom: 4px; }
+#subOv .sb-chips.compact { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-right: 14px; padding-right: 4px; padding-bottom: 4px; }
 #subOv .sb-chips.compact button { flex: none; white-space: nowrap; }
 @media (max-width: 899px) { #subOv .sb-chips.compact { scrollbar-width: none; } #subOv .sb-chips.compact::-webkit-scrollbar { display: none; } }
 #subOv .sb-chips button { min-height: 32px; }

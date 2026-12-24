@@ -30,9 +30,14 @@ export const undoneNote = o => (o.type === 'pieza_mover' && o.soltada ? ' — si
    segundo clic que dice la cifra, que va a POST /api/anuncios/accion con el token (plan de Anuncios §3). */
 export const GASTO_OPS = new Set(['anuncio_activar', 'anuncio_reanudar', 'anuncio_subir_presupuesto', 'anuncio_relanzar']);
 const VERBO_GASTO = { anuncio_activar: 'activar', anuncio_reanudar: 'reanudar', anuncio_subir_presupuesto: 'subir', anuncio_relanzar: 'relanzar' };
-const usd = (v, m = 'USD') => { const n = Number(v); if (!Number.isFinite(n)) return ''; try { return new Intl.NumberFormat('es', { style: 'currency', currency: String(m || 'USD').toUpperCase(), minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n); } catch { return `${n.toFixed(2)} ${m}`; } };
+const usd = (v, m = 'USD') => {
+  const n = Number(v), mon = String(m || 'USD').toUpperCase(), d = { minimumFractionDigits: 2, maximumFractionDigits: 2 };
+  if (!Number.isFinite(n)) return '';
+  if (mon === 'USD') return 'US$' + n.toLocaleString('es', { ...d });
+  try { return new Intl.NumberFormat('es', { style: 'currency', currency: mon, ...d }).format(n); } catch { return `${n.toFixed(2)} ${m}`; }
+};
 const anu = o => `«${o.nombre || o.title || o.id}»`;
-/** The second click's text, with the figure: «Sí, activar — hasta 15,00 US$ al día». */
+/** The second click's text, with the figure: «Sí, activar — hasta US$15,00 al día». */
 export function gastoBoton(o) {
   const c = o.confirmar?.cifras || {}, m = o.confirmar?.moneda || o.moneda || 'USD', verbo = VERBO_GASTO[o.type] || 'hacerlo';
   const cifra = Number(c.dia) > 0 ? `hasta ${usd(c.dia, m)} al día` : Number(c.campana) > 0 ? `hasta ${usd(c.campana, m)} en la campaña` : Number(c.semana) > 0 ? `hasta ${usd(c.semana, m)} esta semana` : o.type === 'anuncio_relanzar' ? 'nace en pausa' : '';

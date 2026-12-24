@@ -8,7 +8,7 @@ const vista = leer('src/movil/vistas/series.js'), pantalla = leer('cloudflare/pu
 
 test('móvil/series: se registra, solo con window.AO_NUBE, y entra en «Más → Trabajo»', () => {
   assert.match(indice, /vistas\/series\.js/); assert.match(indice, /agente, series\]\) r\(shell\)/);
-  assert.match(vista, /if \(!window\.AO_NUBE\) return/); assert.match(vista, /id: 'series'/); assert.match(vista, /grupo: 'mas'/); assert.match(vista, /sec: 'trabajo'/);
+  assert.match(vista, /if \(!window\.AO_NUBE\) \{.*'ao:yo'.*return; \}/); assert.match(vista, /id: 'series'/); assert.match(vista, /grupo: 'mas'/); assert.match(vista, /sec: 'trabajo'/);
 });
 test('móvil/series: usa conEstado y no llama al servidor ni inventa cifras ni tokens', () => {
   assert.match(vista, /import \{ conEstado \} from '\.\.\/\.\.\/accion\.js'/); assert.match(vista, /abrir\(cuerpo, \{ conEstado, movil: true \}\)/);

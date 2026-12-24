@@ -13,7 +13,7 @@ import { RUN } from './motores.mjs';
 import { explicar } from './errores.mjs';
 import { procesar, guardarCrudo, juntarAvisos } from './posproceso.mjs'; // banco de presets (F1): lo local y la QA, después del modelo
 import { renombrar } from '../fs-seguro.mjs';
-import { localDay, weightOf, usageOf, spendOn, cap, budgetOf, checkBudgetOf, jid, LOCAL, pubJob, trail, presetTrail, armarTrabajo, ratioOf as ratioOfCore, editRequestOf } from './trabajos-core.mjs'; // 25 oct 2026: lo puro, compartido con la nube // 9 oct 2026: renombrar con reintento (Windows: EPERM/EBUSY al pisar un archivo abierto)
+import { localDay, weightOf, usageOf, spendOn, cap, budgetOf, checkBudgetOf, jid, LOCAL, pubJob, marcarPosible, trail, presetTrail, armarTrabajo, ratioOf as ratioOfCore, editRequestOf } from './trabajos-core.mjs'; // 25 oct 2026: lo puro, compartido con la nube // 9 oct 2026: renombrar con reintento (Windows: EPERM/EBUSY al pisar un archivo abierto)
 
 let usageFile = '', jobsFile = '', hooks = {};
 /** configure(): where the day's count and the jobs are kept, and the hooks (onDone…), replaced. */
@@ -162,11 +162,13 @@ async function runJob(j) {
     const aceptado = !!j.remote?.length || j.aceptado === true || e?.fase === 'descarga'; // con id remoto, con el POST aceptado o fallando al DESCARGAR el resultado, el servicio ya pudo cobrar
     // `previo` solo por una señal POSITIVA de rechazo del propio POST (un 4xx, un código de rechazo del proveedor, o sin conexión con él) y sin que nada haya sido aceptado: nunca por el texto de un error ni por un fallo local (disco, almacén)
     if (j.state === 'failed') j.causa = j.cancel ? 'cancelado' : !aceptado && e?.rechazo === true ? 'previo' : ex.clase;
+    if (aceptado && !j.cancel && (e?.fase === 'descarga' || ['tiempo', 'red'].includes(ex.clase))) marcarPosible(j); // pudo cobrarse: cuenta en los topes
     if (!j.cancel) console.warn(`estudio: ${j.id} ${j.model}: ${e.message}`);
   }
   j.doneAt = Date.now(); j.cost = +(j.unit * j.items.length).toFixed(3); delete j.note;
   if (j.versionOf && j.items.length) { try { const o = item(j.versionOf); if (o) update(j.versionOf, { versions: [...new Set([...(Array.isArray(o.versions) ? o.versions : []), ...j.items])] }); } catch (e) { console.warn('estudio versions:', e.message); } } // V4.9: the original's record lists its versions; its file is never touched
   if (j.engine !== 'prueba' && j.engine !== LOCAL && j.items.length) spend({ video: 'videos', audio: 'audios', music: 'music' }[j.kind] || 'images', j.items.length, j.cost); // V4.10: a sound file counts in «audios»
+  if (j.posible > 0) { charge(j.posible); delete j.posible; } // una sola vez, aunque se reintente
   if (j.remote && j.state === 'done') delete j.remote; else if (j.remote && j.cancel) delete j.remote;
   saveJobs(); running--;
   const out = pub(j); for (const w of waiters.get(j.id) || []) w(out); waiters.delete(j.id);

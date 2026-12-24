@@ -11,7 +11,7 @@ import { postDePieza, revisarPublicacion } from '../src/contenido-reglas.js';
 import { AVISO_YA, motivoNoYa } from '../src/contenido-ya.js';
 export { AVISO_YA, motivoNoYa };
 import { hashtagsUsados } from './guardados-core.mjs';
-import { emparejar, comoEvento } from '../src/contenido-publicadas.js';
+import { emparejar, comoEvento, alcanceDe } from '../src/contenido-publicadas.js';
 import { huecos as huecosDe, queVuelven, repartir, encargo, origenVuelve, raizDe } from '../src/contenido-llenar.js';
 import { NOMBRE_RED, REDES } from './piezas-core.mjs';
 import { yaSalio, YA_SALIO } from './programador-core.mjs';
@@ -62,6 +62,11 @@ export function crearControlador({ almacen, notice = () => {}, ajustes = () => (
     const corta = p => ({ id: p.id, titulo: p.titulo, texto: String(p.texto || '').slice(0, 160), fecha: p.fecha, hora: p.hora, formato: p.formato, formatos: p.formatos || {}, redes: p.redes, medios: (p.medios || []).slice(0, 1), nMedios: (p.medios || []).length });
     return { desde, dias, redes, hora: { fuente: h?.fuente || 'ninguna', motivo: h?.motivo || '' }, huecos: repartir(hs, vs), vuelven: vs.map(x => ({ ...corta(x.pieza), resultado: x.resultado, ultima: x.ultima })), agente: await quienLlena() || '' };
   }
+  /** ¿Ya la decidió el dueño (aprobada) o ya está en la cola o en la red? Entonces borrarla deshace su decisión. */
+  const decidida = async id => {
+    const p = await almacen.leer(id), s = programador ? await programador.salidaDe(id) : null;
+    return p?.estado === 'aprobada' || ['espera', 'entregando', 'en_red', 'publicada', 'parcial'].includes(s?.estado);
+  };
   /** C3: crea lo elegido de «Llenar la semana» — las copias que vuelven (a revisión) y UNA tarea a Marketing con los demás huecos.
    *  9 oct 2026: también la usan las ops de Dimitri y del asistente (serve.mjs → runOp), con el mismo plan que propone GET. */
   async function llenar(b = {}) {
@@ -112,7 +117,7 @@ export function crearControlador({ almacen, notice = () => {}, ajustes = () => (
       }
       if (p === '/api/contenido/informe' && (metodo === 'GET' || metodo === 'POST')) { // plan M5 · U10: el informe del mes; POST lo guarda en el Cerebro
         if (!informe) return R(404, { error: 'sin informe' });
-        const b = metodo === 'POST' ? await body() : {}, mes = String(b.mes || query.get('mes') || new Date().toISOString().slice(0, 7));
+        const b = metodo === 'POST' ? await body() : {}, mes = String(b.mes || query.get('mes') || ymdLocal(new Date()).slice(0, 7));
         if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(mes)) return R(400, { error: 'el mes va como AAAA-MM' }); // (un mes 13 era un 500: ahora se dice)
         const cuenta = String(b.cuenta || query.get('cuenta') || ''); // 9 oct 2026: el informe de una cuenta sola (su id de Analíticas)
         if (cuenta && !/^(instagram|facebook):[\w.-]{1,80}$/.test(cuenta)) return R(400, { error: 'la cuenta va como instagram:<id> o facebook:<id>' });
@@ -163,7 +168,7 @@ export function crearControlador({ almacen, notice = () => {}, ajustes = () => (
         const pubs = d.publicaciones.map(comoEvento).filter(x => x && x.fecha >= desde && x.fecha <= hasta);
         const piezas = []; for (const x of await almacen.listar({ desde: dia(desde, -1), hasta: dia(hasta, 1) })) piezas.push({ ...x, salida: programador ? await programador.salidaDe(x.id) : null });
         const r = emparejar(piezas, pubs);
-        return R(200, { fuente: 'meta', ultimaFoto: d.ultimaFoto || null, porPieza: r.porPieza, sueltas: r.sueltas.map(x => ({ id: x.id, red: x.red, tipo: x.tipo, enlace: x.enlace, texto: x.texto, miniatura: x.miniatura, publicadaAt: x.publicadaAt, fecha: x.fecha, hora: x.hora, alcance: x.alcance, interacciones: x.interacciones, meGusta: x.meGusta, comentarios: x.comentarios, vistas: x.vistas })) });
+        return R(200, { fuente: 'meta', ultimaFoto: d.ultimaFoto || null, porPieza: r.porPieza, sueltas: r.sueltas.map(x => ({ id: x.id, red: x.red, tipo: x.tipo, enlace: x.enlace, texto: x.texto, miniatura: x.miniatura, publicadaAt: x.publicadaAt, fecha: x.fecha, hora: x.hora, alcance: alcanceDe(x), interacciones: x.interacciones, meGusta: x.meGusta, comentarios: x.comentarios, vistas: x.vistas })) });
       }
       if (p === '/api/contenido/plantillas' && metodo === 'GET') return R(200, { plantillas: plantillas ? await plantillas.listar() : [], carpeta: plantillas ? 'Contenido/Plantillas' : '' }); // C3
       if (p === '/api/contenido/plantillas' && metodo === 'POST') {
@@ -251,7 +256,7 @@ export function crearControlador({ almacen, notice = () => {}, ajustes = () => (
           const r = await almacen.guardar(id, b);
           return r.error ? R(r.nada ? 404 : 400, { error: r.error }) : R(200, { ok: true, pieza: await revisado(r.pieza), soltada: !!r.soltada });
         }
-        if (!accion && metodo === 'DELETE') { const b = await cuerpo().catch(() => ({})); if (b?.por === 'agente') return R(403, { error: 'los agentes no borran piezas: es del dueño' }); const r = await almacen.borrar(id); return r.error ? R(404, { error: r.error }) : R(200, { ok: true }); }
+        if (!accion && metodo === 'DELETE') { const b = await cuerpo().catch(() => ({})); if (b?.por === 'agente') return R(403, { error: 'los agentes no borran piezas: es del dueño' }); if (b?.soloBorrador && await decidida(id)) return R(403, { error: 'esta pieza ya está aprobada o entregada: solo un administrador la borra' }); const r = await almacen.borrar(id); return r.error ? R(404, { error: r.error }) : R(200, { ok: true }); }
         if (accion && metodo === 'POST') {
           const b = await body();
           if (b.por === 'agente') return R(403, { error: 'los agentes no aprueban ni devuelven piezas: es del dueño' });

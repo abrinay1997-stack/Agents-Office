@@ -5,6 +5,7 @@
 import { esc, svg, vacio, esqueleto, falla, hace } from '../ui.js';
 import { esperanOk } from '../datos.js';
 import { hacer } from './tareas-comun.js';
+import { DEPTS } from '../deptos.js';
 import { puedeTomar } from '../../../tareas/dueno.mjs';
 
 const RIESGO = { alto: ['Riesgo alto', 'alto'], medio: ['Riesgo medio', 'medio'], bajo: ['Riesgo bajo', 'bajo'] };
@@ -16,13 +17,14 @@ export function registrar(shell) {
     montar(el, ctx) {
       el.innerHTML = '<div class="mv-scroll"><div class="mv-cuerpo" aria-live="polite"></div></div>';
       const cuerpo = el.querySelector('.mv-cuerpo'), sc = el.querySelector('.mv-scroll'), st = ctx.store.st;
-      let foco = null;
+      let foco = null, nombres = new Map();
+      ctx.store.agentes().then(l => { nombres = new Map(l.map(a => [a.id, a.name])); pintar(); }); // el nombre que el dueño le puso, no su id
       function tarjeta(t) {
         const p = t.preview || {}, r = RIESGO[t.risk] || RIESGO.bajo, borrador = String(t.editedDraft || t.draft || t.result || '').trim();
         const montos = (p.amounts || []).map(n => '$' + n).join(', ');
         return `<article class="mv-aprob${t.id === foco ? ' foco' : ''}" data-id="${esc(t.id)}" tabindex="-1" aria-label="${esc(t.title)}">
           <header><span class="mv-riesgo ${r[1]}">${r[0]}</span><span class="mv-hace">${t.waitingAt ? hace(t.waitingAt) : ''}</span></header>
-          <h3>${esc(t.title)}</h3><p class="mv-meta">${esc([t.agent, t.dept].filter(Boolean).join(' · '))}${t.routine ? ' · rutina' : ''}</p>
+          <h3>${esc(t.title)}</h3><p class="mv-meta">${esc([nombres.get(t.agent) || '', DEPTS[t.dept] || t.dept].filter(Boolean).join(' · '))}${t.routine ? ' · rutina' : ''}</p>
           <section aria-label="Lo que saldrá"><h4>Lo que saldrá</h4><dl class="mv-datos">
             ${dato('Canal', esc(p.channel || ''))}${dato('Para', esc([...(p.to || []), ...(p.phones || [])].join(', ')))}${dato('Asunto', esc(p.subject || ''))}${dato('Importes', esc(montos))}${dato('Adjuntos', esc((p.attachments || []).join(', ')))}
             ${!p.channel && !(p.to || []).length && !p.subject ? '<div class="mv-dato"><dd>Nada sale a otras personas: es un resultado para ti.</dd></div>' : ''}</dl></section>

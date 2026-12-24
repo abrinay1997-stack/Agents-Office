@@ -7,7 +7,7 @@
 //      una pieza que escribió un agente (lleva su `tarea`) enseña a las notas que esa tarea citó en «Fuentes:»: lo que funcionó en las redes
 //      acerca sus notas, lo que no funcionó las aleja (memory.reinforce, idempotente por pieza: si las cifras cambian, se corrige).
 //   semanaContenido({ piezas, porPieza, sueltas, huecos, vuelven, conectado, ahora }) → el párrafo de redes del informe del lunes y de Dimitri
-import { sumaResultados, numeroCorto } from '../src/contenido-publicadas.js';
+import { sumaResultados, numeroCorto, alcanceTxt, alcanceDe } from '../src/contenido-publicadas.js';
 import { DIAS_DE_MADURACION } from '../src/contenido-cifras.js';
 
 export const MINIMO = 4;
@@ -23,7 +23,7 @@ export function puntuar(piezas = [], porPieza = {}, { ahora = Date.now(), madura
   const conCifras = piezas.filter(p => porPieza[p.id]?.length && momento(p) <= limite).map(p => ({ p, s: sumaResultados(porPieza[p.id]) }));
   const out = new Map();
   if (conCifras.length < MINIMO) return out;
-  conCifras.sort((a, b) => a.s.interacciones - b.s.interacciones || a.s.alcance - b.s.alcance);
+  conCifras.sort((a, b) => a.s.interacciones - b.s.interacciones || (a.s.alcance ?? 0) - (b.s.alcance ?? 0));
   const n = conCifras.length;
   conCifras.forEach((x, i) => out.set(x.p.id, { r: Math.round((0.25 + 0.75 * (i / (n - 1))) * 100) / 100, interacciones: x.s.interacciones, alcance: x.s.alcance, lugar: n - i, de: n }));
   return out;
@@ -51,11 +51,11 @@ export function semanaContenido({ piezas = [], porPieza = {}, sueltas = [], huec
   else if (!salieron.length && !sueltas.length) lineas.push('Redes (7 días): no salió nada.');
   else {
     const con = salieron.filter(p => porPieza[p.id]?.length).map(p => ({ p, s: sumaResultados(porPieza[p.id]) })).sort((a, b) => b.s.interacciones - a.s.interacciones);
-    const total = con.reduce((a, x) => ({ alcance: a.alcance + x.s.alcance, interacciones: a.interacciones + x.s.interacciones }), { alcance: 0, interacciones: 0 });
-    for (const m of sueltas) { total.alcance += +m.alcance || 0; total.interacciones += +m.interacciones || 0; }
+    const total = con.reduce((a, x) => ({ alcance: x.s.alcance == null ? a.alcance : (a.alcance ?? 0) + x.s.alcance, interacciones: a.interacciones + x.s.interacciones }), { alcance: null, interacciones: 0 });
+    for (const m of sueltas) { const v = alcanceDe(m); if (v != null) total.alcance = (total.alcance ?? 0) + v; total.interacciones += +m.interacciones || 0; }
     const porRed = {}; for (const p of salieron) for (const r of p.redes || []) porRed[r] = (porRed[r] || 0) + 1; for (const m of sueltas) porRed[m.red] = (porRed[m.red] || 0) + 1;
-    let l = `Redes (7 días): salieron ${salieron.length + sueltas.length} publicaciones (${Object.entries(porRed).map(([r, n]) => `${NOMBRE[r] || r} ${n}`).join(', ')})${sueltas.length ? `, ${sueltas.length} hechas fuera de Contenido` : ''}; ${numeroCorto(total.alcance)} de alcance y ${numeroCorto(total.interacciones)} interacciones.`;
-    if (con.length) l += ` La que más movió: «${titulo(con[0].p)}» (${numeroCorto(con[0].s.alcance)} de alcance, ${numeroCorto(con[0].s.interacciones)} interacciones).`;
+    let l = `Redes (7 días): salieron ${salieron.length + sueltas.length} publicaciones (${Object.entries(porRed).map(([r, n]) => `${NOMBRE[r] || r} ${n}`).join(', ')})${sueltas.length ? `, ${sueltas.length} hechas fuera de Contenido` : ''}; ${alcanceTxt(total)} y ${numeroCorto(total.interacciones)} interacciones.`;
+    if (con.length) l += ` La que más movió: «${titulo(con[0].p)}» (${alcanceTxt(con[0].s)}, ${numeroCorto(con[0].s.interacciones)} interacciones).`;
     if (con.length > 2) l += ` La que menos: «${titulo(con.at(-1).p)}» (${numeroCorto(con.at(-1).s.interacciones)} interacciones).`;
     lineas.push(l);
   }

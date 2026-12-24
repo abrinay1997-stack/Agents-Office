@@ -34,7 +34,7 @@ const NO_ESTA = {
   'to-dept': 'Mandar una imagen a un departamento necesita las tareas, que todavía no están en la nube.',
 };
 const noEsta = (m) => json({ error: m, pendiente: true }, 501);
-const NO_ESTA_LOTES = 'Los lotes del Estudio en la nube están apagados: un administrador los enciende en los ajustes del Estudio (lotesNube). Mientras, siguen en la oficina de tu computadora.';
+const NO_ESTA_LOTES = 'Los lotes del Estudio en la nube están apagados: un administrador los enciende en Ajustes → Funciones nuevas.';
 const MAX_JSON_SUBIDA = 24 * 1024 * 1024, MAX_ARCHIVO_PUT = 60 * 1024 * 1024;
 
 /** Cómo se activa un motor EN LA NUBE (la oficina local dice «setx … en Windows»). */

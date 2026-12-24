@@ -83,6 +83,12 @@ export function detalleHTML(r, ctx) {
       <label class="tv-dgnota" for="tvdgNota">Lo que tiene que saber (opcional)</label><textarea id="tvdgNota" data-dg="nota" rows="2" maxlength="600" placeholder="El contexto, el resultado que esperas, el límite…"></textarea>
       <label class="tv-tog tv-dg-agente"><input type="checkbox" data-dg="ok" checked> Que me pida el OK antes de enviar o publicar nada</label>
       <div class="tv-acc"><button type="button" class="tv-btn pri" data-acc="delegar-ok">Delegar</button><button type="button" class="tv-btn" data-acc="delegar-no">Cancelar</button></div></fieldset></div>` : '';
+  // Lo que se vino a leer va primero: con la entrega lista (espera el OK, o hecha) sube encima de los campos.
+  const lista = t.state === 'waiting' || t.state === 'done';
+  const dejo = t.borradorAgente ? `<section class="tv-dsec"><h3>Lo que dejó ${esc(origen?.name || 'el agente')}</h3><div class="tv-res">${esc(t.borradorAgente)}</div></section>` : '';
+  const hayEntrega = (t.result || t.draft) && !(mia && t.result === 'Hecha por ti.');
+  const entrega = dejo + (hayEntrega ? `<section class="tv-dsec tv-entrega"><h3>${t.state === 'waiting' ? 'El borrador' : 'El resultado'}</h3>
+      <div class="tv-res">${esc(t.state === 'waiting' ? t.draft || t.result : t.result)}</div></section>` : '');
   const html = `<header class="tv-dh"><span class="tv-pt t-${V.tono}" aria-hidden="true"></span>
       <div class="tv-dtit">${antes ? `<label class="tv-sr" for="tvdTit">Título</label><input id="tvdTit" class="tv-titin" data-c="title" value="${esc(t.title)}" maxlength="90">` : `<h2>${esc(t.title)}</h2>`}
       <p class="tv-dsub"><span class="tv-c t-${V.tono}">${esc(V.etiqueta)}</span>${d ? `<span class="tv-c tv-c-dept"><i style="background:${d.chip}"></i>${esc(d.name)}</span>` : ''}${quien ? `<span>${quien}</span>` : ''}${t.queue && t.state === 'next' && !mia ? `<span>${esc({ turno: 'empieza ya', agente: 'espera a que su agente termine', oficina: `turno ${t.queue.pos}`, bloqueada: 'espera otra tarea', persona: 'la tiene una persona', reintento: 'espera su reintento', presupuesto: 'el presupuesto del mes se acabó' }[t.queue.why] || '')}</span>` : ''}</p></div>
@@ -92,6 +98,7 @@ export function detalleHTML(r, ctx) {
     <div class="tv-dacc">${acc.map(([k, txt, cl]) => `<button type="button" class="tv-btn ${cl}" data-acc="${k}">${esc(txt)}</button>`).join('')}<span class="tv-guardado" role="status" aria-live="polite"></span></div>
     ${delegarForm}
     <div class="tv-devolver" hidden><label for="tvdNota">¿Qué debe cambiar?</label><textarea id="tvdNota" rows="3" placeholder="Más corto, con el precio de la nota de ofertas…"></textarea><div class="tv-acc"><button type="button" class="tv-btn pri" data-acc="devolver-ok">Devolver</button><button type="button" class="tv-btn" data-acc="devolver-no">Cancelar</button></div></div>
+    ${lista ? entrega : ''}
     <div class="tv-campos">@@CAMPOS@@
       ${campo('Prioridad', `<div class="tv-seg" role="group" aria-label="Prioridad">${prio}</div>`)}
       ${campo('Fecha límite', `<div class="tv-fl"><input type="date" data-c="limite" value="${esc(String(t.limite || '').slice(0, 10))}" aria-label="Fecha límite"${hecha ? ' disabled' : ''}>${lim ? `<span class="tv-c tv-c-lim ${lim.tono}">${esc(lim.texto)}</span>` : ''}</div>${hecha ? '' : `<div class="tv-rapidos">${[['Hoy', proxDia(0)], ['Mañana', proxDia(1)], ['Viernes', viernes()], ['Próx. semana', lunesProx()]].map(([n, f]) => `<button type="button" data-lim="${f}">${n}</button>`).join('')}${t.limite ? '<button type="button" data-lim="">Quitar</button>' : ''}</div>`}`)}
@@ -115,8 +122,7 @@ export function detalleHTML(r, ctx) {
         <div><small>La esperan:</small>${(r.siguientes || []).map(x => `<button type="button" class="tv-c tv-cbtn" data-abrir="${esc(x.id)}">${esc(x.title)} →</button>`).join('') || ' <em>nadie</em>'}</div></div></section>
     ${mia ? `<section class="tv-dsec"><h3>Notas</h3>${antes ? `<textarea data-c="text" rows="4" aria-label="Notas" maxlength="4000" placeholder="Lo que necesitas recordar: un teléfono, un dato, el porqué…">${esc(t.text)}</textarea>` : `<p class="tv-texto">${esc(t.text || '—')}</p>`}</section>`
     : `<section class="tv-dsec"><h3>El pedido</h3>${antes ? `<textarea data-c="text" rows="4" aria-label="El pedido" maxlength="4000">${esc(t.text)}</textarea>` : `<p class="tv-texto">${esc(t.text)}</p>`}${t.why ? `<p class="tv-ayuda">${esc(t.why)}</p>` : ''}</section>`}
-    ${t.borradorAgente ? `<section class="tv-dsec"><h3>Lo que dejó ${esc(origen?.name || 'el agente')}</h3><div class="tv-res">${esc(t.borradorAgente)}</div></section>` : ''}
-    ${(t.result || t.draft) && !(mia && t.result === 'Hecha por ti.') ? `<section class="tv-dsec"><h3>${t.state === 'waiting' ? 'El borrador' : 'El resultado'}</h3><div class="tv-res">${esc(t.state === 'waiting' ? t.draft || t.result : t.result)}</div></section>` : ''}
+    ${lista ? '' : entrega}
     ${(t.notas || []).length ? `<section class="tv-dsec"><h3>Lo que anotó el agente</h3><ul class="tv-bit">${t.notas.slice(-12).map(n => `<li><span>${esc(QUIEN(n.por, ctx))}</span> ${esc(n.texto)} <small>${esc(haceTexto(n.at))}</small></li>`).join('')}</ul></section>` : ''}
     <section class="tv-dsec"><h3>Comentarios</h3><ul class="tv-bit">${(t.comments || []).map(c => `<li><span>${esc(c.by)}</span> ${esc(c.text)} <small>${esc(haceTexto(c.at))}</small></li>`).join('') || '<li><em>Ninguno todavía.</em></li>'}</ul>
       <div class="tv-coment"><input data-comentar placeholder="Escribe un comentario (@persona avisa)" aria-label="Escribe un comentario" maxlength="2000"><button type="button" class="tv-btn" data-acc="comentar">Enviar</button></div></section>

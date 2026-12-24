@@ -143,7 +143,7 @@ test('versión móvil: el formulario ofrece iniciar sesión, va al servicio y vu
   const { p, ctx, errores } = await abrir({ ancho: 390, movil: true, extraEnv: { AO_CLAVE_CIFRADO: clave, __pruebas: { fetch: s.fetch } } });
   await permitir(p, s);
   await p.waitForSelector('body.movil', { timeout: 40000 }); await p.click('.mv-tab[data-tab="mas"]'); await p.click('.mv-hoja.mv-mas [data-vista=conectores]');
-  await p.click('[data-anadir]', { timeout: 15000 }); await p.click('.mv-tile:has-text("Otro")');
+  await p.click('[data-anadir]', { timeout: 15000 }); await p.click('.mv-cxt:has-text("Otro")');
   await p.fill('#cxUrl', URL_C); await p.click('label:has(input[name=cxDonde][value=sesion])'); assert.equal(await p.isVisible('#cxToken'), false);
   await p.click('button:has-text("Guardar conector")'); await p.click('#si');
   await p.waitForSelector('body.movil', { timeout: 40000 }); await p.waitForFunction(() => /Sesión iniciada/.test(document.querySelector('#nubeAviso')?.textContent || ''), null, { timeout: 20000 });

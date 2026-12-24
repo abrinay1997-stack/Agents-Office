@@ -1,5 +1,20 @@
 # Changelog
 
+## La oficina, más rápida y con el diseño revisado — 24 dic 2026
+
+Pedido del dueño: auditar todo y que se sienta una aplicación nativa.
+
+- **Se puede instalar** en el teléfono y en la computadora como una aplicación (la oficina de la nube).
+- **Diseño:** la campana va en la barra, Ajustes va en grupos, y lo que no bajaba o quedaba tapado ya se ve,
+  también con el teléfono acostado.
+- **Velocidad:** la versión del teléfono se guarda en el navegador y no se baja en cada visita.
+- **Servidor:** ninguna llamada a la IA se queda colgada, los costos se apuntan siempre y el informe del lunes
+  no se queda a medias.
+- **Contenido:** lo que Meta no informa sale como «—» y no como cero; «Llenar la semana» pide los borradores.
+- **Permisos:** solo un administrador borra lo aprobado y el historial dice quién aprobó.
+- **Estudio:** lo que un servicio aceptó y no se pudo descargar cuenta en tus topes; los precios de Higgsfield
+  ya no están por debajo de los que publica; al abrirlo se ve desde arriba, y los lotes apagados se explican.
+
 ## Muse o Claude, a elegir cada vez, y Muse también busca en internet — 24 dic 2026
 
 Pedido del dueño: «¿no pueden tener las dos opciones y elegir cuál se va a usar cada vez?». Solo en la oficina de la nube.
