@@ -104,11 +104,14 @@ export function advance(st, r, now = Date.now(), taskId = null, late = false) {
 
 /** Guess whether a task text is outbound (needs the owner's OK) when Claude has not said. */
 export function guessNeedsOk(text) {
-  const t = String(text).toLowerCase();
+  const t = String(text).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  const envia = /\b(envi(a|ar|ale|arle|en|e)|mand(a|ar|ale|arle|en|e)|responde(r|le|rle)?|contesta(r|le|rle)?|escribele|escribirle|recuerdale|avisa(r|le|rle)|publi(ca|car|que)|paga(r|le)?|cobra(r|le)?|agenda(r)?|reserva(r)?|cancela(r)?|borra(r)?|elimina(r)?|reenvia(r)?|factura(r|le)|borrador(es)?)\b/.test(t);
+  const lee = /\b(lista(r|me)?|resum(e|ir|en|eme)|dime|cuentame|que|cual(es)?|cuant[oa]s?|informe|reporte|compara(r)?|revisa(r)?|lee(r)?|busca(r)?|encuentra|investiga(r)?|analiza(r)?|audita(r)?|clasifica(r)?|cuenta|verifica(r)?|comprueba)\b/.test(t);
+  if (envia) return true;
   const outbound = /\b(send|sends|email them|reply to|replies|respond|chase|nudge|remind|reminder|post|publish|pay|invoice them|book|schedule a|cancel|update the crm|delete|forward|message)\b/.test(t);
   const readOnly = /\b(list|summari[sz]e|triage|tell me|what|report|match|reconcile|qualify|review|check|read|find|flag|count|draft)\b/.test(t);
   if (/\bdraft\b/.test(t) && !/\bsend\b/.test(t)) return true; // a draft exists to be sent — the send waits for the tick
-  return outbound || !readOnly;
+  return outbound || !(readOnly || lee);
 }
 
 /** The one-line question the agent asks when a routine's draft is waiting. */

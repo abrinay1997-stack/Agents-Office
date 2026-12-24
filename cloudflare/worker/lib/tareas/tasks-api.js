@@ -229,7 +229,7 @@ async function editarTarea({ s, serv, C, id, b, db, usuario }) {
   }
   if (typeof b.text === 'string') {
     const t = b.text.trim(); if (!t || t.length > 4000) return dePaso(400, { error: 'el texto debe tener entre 1 y 4000 caracteres' });
-    if (t !== cur.text) { patch.text = t; if (b.reroute !== false && b.agent === undefined && cur.agent && !cur.person) { const r = await serv.enrutar(patch.dept || cur.dept, t); Object.assign(patch, { title: r.title, plan: r.plan, needsOk: r.needsOk, why: r.why, ...(cur.team ? {} : { agent: r.agent }) }); } }
+    if (t !== cur.text) { patch.text = t; if (b.reroute !== false && b.agent === undefined && cur.agent && !cur.person) { const r = await serv.enrutar(patch.dept || cur.dept, t); Object.assign(patch, { title: r.title, plan: r.plan, needsOk: cur.needsOk === true || usuario?.rol !== 'admin' || r.needsOk, why: r.why, ...(cur.team ? {} : { agent: r.agent }) }); } }
   }
   if (typeof b.title === 'string' && b.title.trim()) patch.title = b.title.trim().slice(0, 90);
   if (b.model !== undefined) patch.model = normModel(b.model) || undefined;

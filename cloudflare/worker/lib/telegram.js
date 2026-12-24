@@ -7,7 +7,6 @@
 import { crearBot, crearAvisador, esc, chunks, configured, owners, avisosPorDefecto, aprobadoresDe, piezaTexto, piezaBotones, approvalText, approvalButtons, COMANDOS } from '../../../telegram-core.mjs';
 import { leerDoc, mutarDoc } from './almacen.js';
 import { avisosTodos } from './salud.js';
-import { cargarTareas } from './tareas/sesion.js';
 import { leerContexto } from './tareas/contexto.js';
 import { leerCfg } from './ajustes.js';
 import { crearOffice } from './agentes/herramientas.js';
@@ -27,7 +26,7 @@ export async function idsAdmins(env, db, cfg) {
 
 export const DOC_ESTADO = 'telegram.estado';
 const API = 'https://api.telegram.org';
-const ESTADO_VACIO = () => ({ pendingReject: {}, held: [], snoozeUntil: 0, gastos: {}, refused: {}, tareas: {}, avisosHasta: 0, avisosIds: [], ultimoUpdate: 0, errorAviso: '' });
+const ESTADO_VACIO = () => ({ pendingReject: {}, held: [], snoozeUntil: 0, gastos: {}, refused: {}, tareas: {}, avisosHasta: 0, avisosIds: [], ultimoUpdate: 0, errorAviso: '', porEnviar: {} });
 
 /** Lo que el bot recuerda, con lo que falte puesto a su valor de siempre. */
 export async function leerEstado(db) {
@@ -35,7 +34,16 @@ export async function leerEstado(db) {
   return { st: { ...ESTADO_VACIO(), ...(valor || {}) }, version };
 }
 
-const MAPAS = ['pendingReject', 'gastos', 'refused', 'tareas']; // objetos id → valor: se fusionan clave por clave
+/** Cuánto se espera antes del intento `n` (1, 2, 4… hasta 30 min), o lo que pida Telegram si es más. */
+export const esperaEnvio = (n, pedido = 0) => Math.max(Math.min(30, 2 ** (n - 1)) * 60e3 - 5e3, pedido * 1000);
+/** Guarda un mensaje que no salió por un fallo pasajero (máximo 40 en espera: se cae el más viejo). */
+export function encolarEnvio(st, chat, trozos, extra, ahora, pedido = 0) {
+  const m = (st.porEnviar ||= {});
+  m[`${ahora.toString(36)}-${crypto.randomUUID().slice(0, 6)}`] = { chat: String(chat), trozos, extra, n: 1, t: ahora, proximo: ahora + esperaEnvio(1, pedido) };
+  const ids = Object.keys(m).sort((a, b) => m[a].t - m[b].t); for (const id of ids.slice(0, Math.max(0, ids.length - 40))) delete m[id];
+}
+
+const MAPAS = ['pendingReject', 'gastos', 'refused', 'tareas', 'porEnviar']; // objetos id → valor: se fusionan clave por clave
 const igual = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 /** Los desconocidos avisados: solo las últimas 200 entradas y de las últimas 24 h (un extraño por mensaje no llena D1). */
 export function podarRefused(refused, ahora) {
@@ -76,9 +84,9 @@ export async function armar({ env, db, modulos, fetchFn = null, ahoraFn = () => 
 
   // Telegram: el token solo va en la URL; un error dice lo que Telegram contestó, nunca la URL
   const call = async (m, body) => {
-    let r; try { r = await f(`${API}/bot${token}/${m}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body || {}) }); } catch { throw new Error('Telegram no contesta'); }
+    let r; try { r = await f(`${API}/bot${token}/${m}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body || {}) }); } catch { throw Object.assign(new Error('Telegram no contesta'), { pasajero: true }); }
     const j = await r.json().catch(() => ({}));
-    if (!j.ok) throw new Error(String(j.description || 'Telegram ' + r.status).replace(token, '«token»'));
+    if (!j.ok) throw Object.assign(new Error(String(j.description || 'Telegram ' + r.status).replace(token, '«token»')), { pasajero: r.status === 429 || r.status >= 500, esperar: Number(j.parameters?.retry_after) || 0 });
     return j.result;
   };
   const callForm = async (m, campos, archivo) => {
@@ -88,7 +96,32 @@ export async function armar({ env, db, modulos, fetchFn = null, ahoraFn = () => 
     const j = await r.json().catch(() => ({})); if (!j.ok) throw new Error(String(j.description || 'Telegram ' + r.status).replace(token, '«token»')); return j.result;
   };
   const log = { warn: (...a) => console.warn('[telegram]', ...a.map((x) => String(x).replace(token, '«token»'))) };
-  const send = async (chat, text, extra = {}) => { for (const c of chunks(text)) { try { await call('sendMessage', { chat_id: chat, text: c, parse_mode: 'HTML', disable_web_page_preview: true, ...extra }); } catch (e) { log.warn(e.message); st.errorAviso = e.message.slice(0, 200); } } };
+  const enviarTrozo = (chat, text, extra) => call('sendMessage', { chat_id: chat, text, parse_mode: 'HTML', disable_web_page_preview: true, ...extra });
+  const send = async (chat, text, extra = {}) => {
+    const trozos = chunks(text);
+    for (let i = 0; i < trozos.length; i++) {
+      try { await enviarTrozo(chat, trozos[i], extra); } catch (e) {
+        log.warn(e.message); st.errorAviso = e.message.slice(0, 200);
+        if (e.pasajero) { encolarEnvio(st, chat, trozos.slice(i), extra, ahoraFn(), e.esperar); return; } // Telegram no estaba: sale solo cuando vuelva, en su orden
+      }
+    }
+  };
+  /** Lo que Telegram no aceptó por estar caído o lleno: se vuelve a intentar con espera creciente, hasta 12 horas. */
+  const reenviar = async () => {
+    const now = ahoraFn();
+    for (const [id, x] of Object.entries(st.porEnviar || {})) {
+      if (now - x.t > 12 * 3600e3) { delete st.porEnviar[id]; continue; }
+      if (x.proximo > now) continue;
+      try {
+        while (x.trozos.length) { await enviarTrozo(x.chat, x.trozos[0], x.extra); x.trozos = x.trozos.slice(1); }
+        delete st.porEnviar[id];
+      } catch (e) {
+        log.warn(e.message); st.errorAviso = e.message.slice(0, 200);
+        if (!e.pasajero) { delete st.porEnviar[id]; continue; }
+        st.porEnviar[id] = { ...x, n: x.n + 1, proximo: now + esperaEnvio(x.n + 1, e.esperar) }; return; // si no contesta, lo demás tampoco saldría ahora
+      }
+    }
+  };
 
   // la puerta de la oficina: por función, con la sesión del dueño (rol admin)
   const local = async (method, p, body, by) => {
@@ -116,7 +149,7 @@ export async function armar({ env, db, modulos, fetchFn = null, ahoraFn = () => 
   const refused = { get: (k) => st.refused[k], set: (k, v) => { st.refused[k] = v; } };
   // `saveSt` del bot: el estado vive en el objeto `st` y se guarda al terminar la invocación
   const bot = crearBot({ cfg: { ...cfg, deputy: { name: cfg.deputy?.name || 'Dimitri' } }, who, approvers, st, saveSt: () => {}, local, call, send, sendPieza, flushHeld: av.flushHeld, gastos, refused, silencioExtranos: true, log });
-  return { db, env, bot, av, st, guardar, send, call, who, notify, approvers, C, cfg, local, ahoraFn };
+  return { db, env, bot, av, st, guardar, send, reenviar, call, who, notify, approvers, C, cfg, local, ahoraFn };
 }
 
 /** Un update de Telegram (el webhook). Primero se anota su número (Telegram reintenta si tarda: un botón no se pulsa dos veces) y luego `crearBot.procesar` decide quién es y qué hacer:
@@ -137,6 +170,7 @@ const asc = (a, b) => (a.t || 0) - (b.t || 0);
 /** Lo que SALE cada minuto: lo retenido por el no molestar cuando acaba, las aprobaciones y fallos nuevos, los avisos de la oficina. La primera vez solo se apunta lo que ya había (no se manda el historial). */
 export async function salientes(t) {
   const { st, av, db, C, notify } = t, now = t.ahoraFn();
+  await t.reenviar();
   await av.flushHeld();
   // los avisos de la oficina (de las dos tablas) que no salieron todavía
   const avisos = await avisosTodos(db, 100);
@@ -151,7 +185,8 @@ export async function salientes(t) {
     st.avisosIds = st.avisosIds.slice(-300);
   }
   // las tareas: esperando el OK, falló, terminó
-  const lista = await cargarTareas(db, { ligera: false });
+  const campos = ['state', 'waitingAt', 'doneAt', 'error', 'archived', 'piece', 'stopped']; // cada minuto solo se mira esto; la tarea entera se lee cuando hay algo que decir
+  const lista = (await db.prepare(`select id, ${campos.map((k) => `json_extract(json,'$.${k}') ${k}`).join(', ')} from filas where coleccion = 'tareas' order by orden, id`).all()).results;
   const marca = (x) => (x.state === 'waiting' ? `w:${x.waitingAt || 0}` : x.state === 'done' ? `${x.error ? 'e' : 'd'}:${x.doneAt || 0}` : null);
   const primera = !Object.keys(st.tareas).length && !st.sembrado;
   for (const x of lista) {
@@ -162,7 +197,9 @@ export async function salientes(t) {
     st.tareas[x.id] = mk;
     if (primera) continue; // el historial no se manda
     if (x.state === 'done' && x.error && x.stopped) continue;
-    await av.tarea({ ...x, agentName: C.nombreAgente(x.agent), deptName: C.depts[x.dept]?.name || x.dept });
+    const f = await db.prepare("select json from filas where coleccion = 'tareas' and id = ?").bind(x.id).first(); if (!f) continue;
+    const c = JSON.parse(f.json);
+    await av.tarea({ ...c, agentName: C.nombreAgente(c.agent), deptName: C.depts[c.dept]?.name || c.dept });
   }
   st.sembrado = true;
   const ids = new Set(lista.map((x) => x.id)); for (const id of Object.keys(st.tareas)) if (!ids.has(id)) delete st.tareas[id]; // lo que ya no existe se olvida

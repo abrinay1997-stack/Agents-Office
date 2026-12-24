@@ -39,7 +39,6 @@ const ponerCache = (db, clave, version, texto) => {
 const quitarCache = (db, clave) => { const c = cacheDe(db), a = c.mapa.get(clave); if (a) { c.tam -= a.texto.length; c.mapa.delete(clave); } };
 
 const claveDe = (rel) => PREFIJO + rel;
-const escapeLike = (s) => s.replace(/[\\%_]/g, (m) => '\\' + m);
 const esTmp = (n) => n.endsWith('.tmp');
 
 // ------------------------------------------------------------ la fusión de tres vías
@@ -123,7 +122,7 @@ export async function abrirEspejo(db, { prefijos = [], exactos = [], semillas = 
   // lo de D1: primero qué hay y en qué versión; solo se trae lo que la caché no tiene al día
   const hay = new Map(); // clave → versión
   for (const p of prefijos) {
-    const { results } = await db.prepare("select clave, version from docs where clave like ? escape '\\'").bind(escapeLike(claveDe(p)) + '%').all();
+    const { results } = await db.prepare("select clave, version from docs where clave >= ? and clave < ?").bind(claveDe(p), claveDe(p) + '\uffff').all();
     for (const r of results) hay.set(r.clave, r.version);
   }
   if (exactos.length) { // todos los sueltos de una vez

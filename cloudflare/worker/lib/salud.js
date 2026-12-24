@@ -15,7 +15,7 @@ import { leerCfg } from './ajustes.js';
 import { leerModelos } from './modelos.js';
 import { cargarRoster, agentesSalida, nombresDeptos } from './tareas/roster.js';
 import { listarFilas } from './almacen.js';
-import { leerAvisos, leerAvisosDoc, marcarAvisosDocLeidos } from './avisos.js';
+import { contarSinLeer, leerAvisos, leerAvisosDoc, marcarAvisosDocLeidos } from './avisos.js';
 import { json } from './respuesta.js';
 
 export const VERSION_OFICINA = pkg.version || '?';
@@ -92,7 +92,7 @@ export async function completarEstado(respuesta, extra, db) {
   const checks = [...base.checks, ...extra.filter((c) => c && c.id && !ids.has(c.id))];
   const overall = checks.some((c) => c.state === 'bad') ? 'bad' : checks.some((c) => c.state === 'warn') ? 'warn' : 'ok';
   const notices = await avisosTodos(db, 30);
-  return json({ ...base, overall, checks, notices, unread: notices.filter((n) => !n.read).length });
+  return json({ ...base, overall, checks, notices, unread: await contarSinLeer(db) });
 }
 
 /** «Marcar todo como leído»: lo de la tabla `avisos` ya lo hace el módulo de agentes; aquí lo del doc `notices` (Contenido y Anuncios). */

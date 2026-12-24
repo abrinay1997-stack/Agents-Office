@@ -87,6 +87,7 @@ const SOBRE_TAREA = /^\/api\/(?:tareas|tasks)\/([A-Za-z0-9_-]{3,40})\/(estado|to
 const BORRAR_TAREA = /^\/api\/tasks\/([A-Za-z0-9_-]{3,40})$/;
 export async function vetoNoAdmin({ db, ruta, b, metodo = 'POST' }) {
   if (b && typeof b === 'object' && b.needsOk === false) return 'Solo un administrador decide que una tarea no pida su visto bueno.';
+  if (ruta === '/api/tareas/lote/deshacer' && Array.isArray(b?.antes)) { const ids = new Set(b.antes.map(f => String(f?.id))); for (const f of (await db.prepare("select id from filas where coleccion = 'tareas' and json_extract(json,'$.state') = 'waiting'").all()).results) if (ids.has(f.id)) return 'Una de esas tareas espera el visto bueno del dueño: solo un administrador la cambia.'; }
   const m = SOBRE_TAREA.exec(ruta) || (metodo === 'DELETE' ? BORRAR_TAREA.exec(ruta) : null);
   if (!m) return null;
   const f = await db.prepare("select json_extract(json,'$.state') as st from filas where coleccion = 'tareas' and id = ?").bind(m[1]).first();
@@ -111,6 +112,7 @@ function tareaConAprobacion(s, ruta, b) {
   const ids = new Set(); if (m) ids.add(m[1]);
   for (const k of ['ids', 'tareas']) if (Array.isArray(b?.[k])) for (const x of b[k]) ids.add(String(x));
   if (b?.id) ids.add(String(b.id));
+  if (Array.isArray(b?.antes)) for (const x of b.antes) if (x?.id) ids.add(String(x.id)); // deshacer un lote también mueve tareas
   if (!ids.size) return null;
   return s.alm.load().find(t => t.approving && ids.has(t.id)) || null;
 }
@@ -320,7 +322,7 @@ export function avisarLimites(s, C, ahora) {
   const hoy = dia(ahora);
   for (const p of s.cat.proyectos().filter(x => x.estado === 'activo')) {
     const g = progresoProyecto(p, l, ahora);
-    if (g.atrasado && p.avisoAtraso !== hoy) {
+    if (g.atrasado && !(p.avisoAtraso && ahora - Date.parse(p.avisoAtraso + 'T12:00') < 6.4 * 864e5)) { // una vez por semana, no cada día
       s.cat.cambiarProyecto(p.id, { avisoAtraso: hoy });
       s.avisar('proyecto', `El proyecto «${p.nombre}» va atrasado: ${g.hechas}/${g.total} hechas${g.vencidas ? `, ${g.vencidas} tareas vencidas` : ''}${g.bloqueadas ? `, ${g.bloqueadas} bloqueadas` : ''}. Míralo en Tareas → Proyectos (H).`, { level: 'warn', key: 'proyecto-' + p.id });
     }
@@ -356,6 +358,7 @@ export async function archivarViejas(db, ahora = Date.now()) {
  *  `max`: cuántos procesos a la vez (la local: cfg.concurrency, 3); `sinPresupuesto`: no arranca nada (el tope del mes);
  *  `frenados`: quién se pasó de SU tope (VAN-06, agentes/costos.js → frenos): esas tareas esperan y las demás siguen. */
 export async function tomarSiguiente(db, { max = 3, ahora = Date.now(), sinPresupuesto = false, frenados = null } = {}) {
+  if (!(await db.prepare("select 1 x from filas where coleccion = 'tareas' and json_extract(json,'$.state') = 'next' limit 1").first())) return []; // nada en cola: ni se carga la lista
   return conSesion(db, async s => {
     const { arrancar } = planear(s.alm.load(), { enVuelo: 0, max, ahora, sinPresupuesto, frenados });
     for (const id of arrancar) s.alm.cambiar(id, t => { t.state = 'doing'; t.startedAt = ahora; t.tomadaPor = 'agente:' + t.agent; delete t.ask; }, { por: 'oficina' });

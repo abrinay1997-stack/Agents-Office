@@ -31,6 +31,8 @@ import { crearPresupuesto } from '../contenido/presupuesto.js';
 import { analiticasResumen, DOC_PROYECTOS } from './datos.js';
 import { leerDoc } from '../almacen.js';
 
+const PARTE_ENTREGA = 3200; // cabe en lo que una consulta le enseña al modelo (3.500 letras)
+
 export const MAX_LLAMADAS_CONECTOR = 6;
 const dia = (ms) => { const d = new Date(ms); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 const ent = (v, min, max, def) => { const n = Math.trunc(+v); return Number.isFinite(n) ? Math.max(min, Math.min(max, n)) : def; };
@@ -78,6 +80,10 @@ export function crearConsultas({ env, db, office, C, lista, cfg, fetchFn = null,
   async function verTarea(e) {
     const id = cadena(e.id, 80); const t = porId.get(id) || lista.find((x) => x.id.startsWith(id) && id.length >= 5);
     if (!t) return falla(`No hay una tarea con el id «${id}». Búscala con buscar_tareas.`);
+    if (e.parte != null) { // la entrega completa, por partes, con sus renglones
+      const todo = String(t.result || t.draft || ''), n = Math.max(1, Math.ceil(todo.length / PARTE_ENTREGA)), i = ent(e.parte, 1, n, 1);
+      return todo ? ok(`${t.result ? 'Resultado' : 'Borrador'} de «${clip(t.title, 80)}», parte ${i} de ${n}:\n${todo.slice((i - 1) * PARTE_ENTREGA, i * PARTE_ENTREGA)}`, `parte ${i} de ${n}`) : falla('Esa tarea todavía no tiene entrega.');
+    }
     const proy = t.proyecto ? ((await leerDoc(db, DOC_PROYECTOS, { lista: [] })).valor?.lista || []).find((p) => p.id === t.proyecto)?.nombre || null : null;
     return ok(fichaTarea(t, { name, depts, bitacora: await bitacoraDe(t.id), proyecto: proy }), `«${clip(t.title, 40)}»`);
   }
@@ -192,7 +198,7 @@ export function crearConsultas({ env, db, office, C, lista, cfg, fetchFn = null,
   async function verRutinas(e) {
     const dep = cadena(e.departamento, 20), l = (await RT.rutinasConEstado(db, C.agents)).list.filter((r) => !dep || r.dept === dep);
     if (!l.length) return ok('No hay rutinas' + (dep ? ` en ${dep}` : '') + '.', '0 rutinas');
-    return ok(`${l.length} ${l.length === 1 ? 'rutina' : 'rutinas'}:\n${l.slice(0, 30).map((r) => `- «${clip(r.title, 60)}» [id ${r.id}] · ${depts[r.dept]?.name || r.dept} · ${name(r.agent)} · ${r.desc || ''}${r.paused ? ' · PAUSADA' : ''}${r.needsOk === false ? ' · no espera OK' : ' · espera OK'}${r.next ? ` · próxima ${cuando(r.next)}` : ''}${r.last ? ` · última ${cuando(r.last.at || r.last)}` : ''}`).join('\n')}`, `${l.length} rutinas`);
+    return ok(`${l.length} ${l.length === 1 ? 'rutina' : 'rutinas'}:\n${l.slice(0, 30).map((r) => `- «${clip(r.title, 60)}» [id ${r.id}] · ${depts[r.dept]?.name || r.dept} · ${name(r.agent)} · ${r.desc || ''}${r.paused ? ' · PAUSADA' : ''}${r.needsOk === false ? ' · no espera OK' : ' · espera OK'}${r.nextAt ? ` · próxima ${cuando(r.nextAt)}` : ''}${r.lastAt ? ` · última ${cuando(r.lastAt)}` : ''}`).join('\n')}`, `${l.length} rutinas`);
   }
   async function verCostos() {
     const lineas = await costos.leer(db, Date.now() - 70 * 864e5), r = costsCore.report(lineas, lista, C.agents, cfg.costs), b = r.budget || {};

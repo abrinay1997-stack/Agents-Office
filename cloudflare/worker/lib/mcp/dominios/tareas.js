@@ -10,14 +10,14 @@ import { registrarHerramienta } from '../registro.js';
 import { limpiarSecretos } from '../../secretos.js';
 import { conIdempotencia } from '../capa1/idempotencia.js';
 import { restringirRutas, ID } from '../tareas/acceso.js';
-import { filtrar, pagina, fichaTarea, lineaRutina, corta, ESTADOS } from '../tareas/formato.js';
+import { filtrar, pagina, fichaTarea, entrega, lineaRutina, corta, ESTADOS } from '../tareas/formato.js';
 import { revisarCuando, horarioNuevo } from '../tareas/cadencia.js';
 
 const DEPTS = ['emails', 'sales', 'marketing', 'ops', 'fin', 'delivery'];
 const PRIO = ['alta', 'media', 'baja'];
 const FECHA = /^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2})?$/;
 
-export const ACCIONES_TAREAS = Object.freeze(['listar', 'ver', 'agenda', 'mias', 'proyectos', 'resumen', 'equipo']);
+export const ACCIONES_TAREAS = Object.freeze(['listar', 'ver', 'entrega', 'agenda', 'mias', 'proyectos', 'resumen', 'equipo']);
 export const ACCIONES_TAREAS_CAMBIAR = Object.freeze(['crear', 'editar', 'mover', 'cancelar', 'delegar', 'tomar', 'hecha', 'comentar', 'proyecto_nuevo', 'etiqueta_nueva']);
 export const ACCIONES_RUTINAS = Object.freeze(['listar', 'ver']);
 export const ACCIONES_RUTINAS_CAMBIAR = Object.freeze(['crear', 'horario', 'pausar', 'reanudar', 'saltar', 'no_saltar']);
@@ -111,6 +111,7 @@ async function agenteValido(office, id, dept) {
 async function leerTareas(office, a) {
   switch (a.accion) {
     case 'listar': return pagina(filtrar(await office('/api/tasks?light=1'), { estado: a.estado, dept: a.dept, agente: a.agente, quien: a.quien, texto: a.texto, archivadas: a.archivadas === true }), a.cursor);
+    case 'entrega': return entrega((await office(`/api/tareas/${idDe(a)}`)).tarea || {}, a.campo, a.cursor);
     case 'ver': { const id = idDe(a); const [r, b] = await Promise.all([office(`/api/tareas/${id}`), office(`/api/tareas/${id}/bitacora`).catch(() => ({ lineas: [] }))]); return { texto: fichaTarea(r, b.lineas) }; }
     case 'agenda': { const q = new URLSearchParams(limpio({ dias: a.dias ? String(a.dias) : undefined, agente: a.agente, dept: a.dept })).toString(); return { texto: corta(String((await office(`/api/tareas/agenda${q ? '?' + q : ''}`)).texto || '(sin agenda)')) }; }
     case 'mias': return { texto: corta(String((await office('/api/tareas/mias')).texto || '(sin tareas tuyas)')) };
@@ -231,10 +232,10 @@ function definir({ nombre, descripcion, props, lee, destructiva, ejecutar }) {
 
 definir({
   nombre: 'tareas', lee: true, ejecutar: (_c, office, a) => leerTareas(office, a),
-  descripcion: 'Lee las TAREAS de la oficina (las de los agentes y las de las personas). `accion`: listar (filtros estado/dept/agente/quien/texto; por páginas), ver (una tarea con sus pasos, comentarios y bitácora; pide `id`), agenda (lo que viene: `dias`, `dept`, `agente`), '
+  descripcion: 'Lee las TAREAS de la oficina (las de los agentes y las de las personas). `accion`: listar (filtros estado/dept/agente/quien/texto; por páginas), ver (una tarea con sus pasos, comentarios y bitácora; pide `id`), entrega (lo que escribió el agente, ENTERO y por páginas: `id`, `campo`), agenda (lo que viene: `dias`, `dept`, `agente`), '
     + 'mias (la lista de quien conecta), proyectos (y etiquetas), resumen (cifras de los últimos `dias`), equipo (las personas a las que se puede asignar). Solo lee.',
   props: { accion: { type: 'string', enum: [...ACCIONES_TAREAS] }, id: comun.id, estado: { type: 'string', enum: ESTADOS }, dept: comun.dept, agente: comun.agente, quien: { type: 'string', maxLength: 80, description: 'Una persona, o «yo».' },
-    texto: { type: 'string', maxLength: 80 }, archivadas: { type: 'boolean' }, dias: { type: 'integer', minimum: 1, maximum: 180 }, cursor },
+    texto: { type: 'string', maxLength: 80 }, archivadas: { type: 'boolean' }, campo: { type: 'string', enum: ['resultado', 'borrador'] }, dias: { type: 'integer', minimum: 1, maximum: 180 }, cursor },
 });
 definir({
   nombre: 'tareas_cambiar', lee: false, destructiva: true, ejecutar: (c, office, a) => cambiarTareas(c, office, a),

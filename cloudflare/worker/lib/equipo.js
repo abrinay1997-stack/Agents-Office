@@ -92,6 +92,15 @@ export async function invitacionesPendientes(db) {
   return results.map((f) => ({ id: f.id, email: f.email, nombre: f.nombre, rol: f.rol, creada: f.created_at, expira: f.expires_at, por: f.por || '' }));
 }
 
+/** Los enlaces que dejó hechos quien deja de administrar (invitaciones y contraseñas) mueren con su permiso. */
+async function anularEnlacesDe(db, id) {
+  const t = ahora();
+  await db.batch([db.prepare('update invitaciones set revocada_at = ? where creada_por = ? and aceptada_at is null and revocada_at is null').bind(t, id),
+    db.prepare('update reinicios set usado_at = ? where creado_por = ? and usado_at is null').bind(t, id)]);
+}
+/** ¿Quien hizo el enlace sigue administrando la oficina? */
+const AUTOR_ADMIN = (col) => `exists (select 1 from users ua left join perfiles pa on pa.user_id = ua.id where ua.id = ${col} and ua.rol = 'admin' and pa.baja_at is null)`;
+
 /** Crea el enlace. El testigo se devuelve UNA vez (solo se guarda su huella). Una invitación pendiente al mismo correo se sustituye. */
 export async function crearInvitacion(db, creador, { email, nombre, rol }) {
   const correo = String(email ?? '').trim().toLowerCase();
@@ -117,7 +126,7 @@ const formatoTestigo = (t) => typeof t === 'string' && /^[0-9a-f]{48}$/.test(t);
 export async function invitacionVigente(db, bruto) {
   if (!formatoTestigo(bruto)) return null;
   const huella = await sha256(bruto);
-  const f = await db.prepare('select i.id, i.token_hash, i.email, i.nombre, i.rol, i.expires_at, i.aceptada_at, i.revocada_at, pc.nombre as por from invitaciones i left join perfiles pc on pc.user_id = i.creada_por where i.token_hash = ?').bind(huella).first();
+  const f = await db.prepare('select i.id, i.token_hash, i.email, i.nombre, i.rol, i.expires_at, i.aceptada_at, i.revocada_at, pc.nombre as por from invitaciones i left join perfiles pc on pc.user_id = i.creada_por where i.token_hash = ? and ' + AUTOR_ADMIN('i.creada_por')).bind(huella).first();
   if (!f || !igualSeguro(f.token_hash, huella) || f.aceptada_at || f.revocada_at || f.expires_at <= ahora()) return null;
   return f;
 }
@@ -167,6 +176,7 @@ export async function cambiarRol(db, id, rol) {
   if (u.id === await fundador(db) && rol !== 'admin') return { estado: 409, error: 'Quien fundó la oficina siempre es administrador.' };
   const r = await db.prepare(`update users set rol = ? where id = ? and (? = 'admin' or rol != 'admin' or ${OTRO_ADMIN})`).bind(rol, u.id, rol).run();
   if (!r.meta?.changes) return { estado: 409, error: 'La oficina no puede quedarse sin administrador: nombra antes a otro.' };
+  if (rol !== 'admin') await anularEnlacesDe(db, u.id);
   if (rol !== 'admin') await revocarDe(db, u.id); // bajó de rol: sus conexiones de Claude (MCP) se cortan (solo un administrador conecta)
   return { ok: true };
 }
@@ -183,6 +193,7 @@ export async function quitarMiembro(db, id, { yo = null } = {}) {
   const t = ahora();
   await db.prepare(`insert into perfiles (user_id, baja_at, updated_at) values (?,?,?) on conflict (user_id) do update set baja_at = excluded.baja_at, foto_clave = null, foto_tipo = null, foto_at = null, updated_at = excluded.updated_at`).bind(u.id, t, t).run();
   await db.prepare('delete from sessions where user_id = ?').bind(u.id).run();
+  await anularEnlacesDe(db, u.id);
   await revocarDe(db, u.id); // y sus conexiones de Claude (MCP)
   return { ok: true };
 }
@@ -226,10 +237,10 @@ export async function crearReinicio(db, admin, userId) {
   await db.prepare('insert into reinicios (id, token_hash, user_id, creado_por, created_at, expires_at) values (?,?,?,?,?,?)').bind(uuid(), await sha256(bruto), u.id, admin.id, t, enHoras(24)).run();
   return { testigo: bruto, para: (u.nombre || '').trim() || nombrePorCorreo(u.email) };
 }
-async function reinicioVigente(db, bruto) {
+export async function reinicioVigente(db, bruto) {
   if (!formatoTestigo(bruto)) return null;
   const huella = await sha256(bruto);
-  const f = await db.prepare(`select r.id, r.token_hash, r.user_id, r.expires_at, r.usado_at, u.email, p.nombre, pc.nombre as por from reinicios r join users u on u.id = r.user_id left join perfiles p on p.user_id = u.id left join perfiles pc on pc.user_id = r.creado_por where r.token_hash = ? and ${ACTIVO}`).bind(huella).first();
+  const f = await db.prepare(`select r.id, r.token_hash, r.user_id, r.expires_at, r.usado_at, u.email, p.nombre, pc.nombre as por from reinicios r join users u on u.id = r.user_id left join perfiles p on p.user_id = u.id left join perfiles pc on pc.user_id = r.creado_por where r.token_hash = ? and ${ACTIVO} and ${AUTOR_ADMIN('r.creado_por')}`).bind(huella).first();
   if (!f || !igualSeguro(f.token_hash, huella) || f.usado_at || f.expires_at <= ahora()) return null;
   return f;
 }
