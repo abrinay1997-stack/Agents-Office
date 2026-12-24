@@ -141,6 +141,15 @@ export async function correr({ capturas = false } = {}) {
     await page.setViewportSize({ width: 390, height: 844 }); await espera(200);
     await tocar('[data-vista="estudio"] [data-sel-modo]'); await tocar('[data-vista="estudio"] .mv-tile >> nth=0');
     for (const w of [320, 360, 390, 430]) { await page.setViewportSize({ width: w, height: 800 }); await espera(250); await desborda(`${w} px · selección`); }
+    // ---- mandar a un departamento (24 dic 2026) ----
+    await page.setViewportSize({ width: 390, height: 844 }); await tocar('[data-vista="estudio"] [data-sel-modo]');
+    await tocar('[data-vista="estudio"] .mv-tile >> nth=0'); await page.waitForSelector('.mv-hoja.mv-visor .mv-stage'); await espera(400);
+    await tocar('.mv-visor [data-acc]'); await page.waitForSelector('[data-a="depto"]'); await tocar('[data-a="depto"]'); await page.waitForSelector('.mv-hoja #mvDT'); await espera(300);
+    await foto('departamento'); await medir('Hoja «Mandar a un departamento»');
+    await page.locator('.mv-hoja [data-acc="1"]').last().tap(); await espera(250); paso(/qué hacer/i.test(await page.locator('#mvDE').innerText()), 'Departamento: sin decir qué hacer no crea nada y lo explica');
+    await page.fill('#mvDT', 'Úsala en el post del viernes'); for (const w of [320, 360, 430, 390]) { await page.setViewportSize({ width: w, height: 800 }); await espera(150); await desborda(`${w} px · departamento`); }
+    await page.locator('.mv-hoja [data-acc="1"]').last().tap(); paso(/Tarea creada/.test(await esperarToast(/Tarea creada/)), 'Departamento: avisa que la tarea quedó creada');
+    const mandada = [].concat((await o.api('/api/tasks')).tasks || await o.api('/api/tasks')).find(t => /post del viernes/.test(t.text || '')); paso(mandada?.refs?.length === 1, 'Departamento: la tarea lleva el archivo de referencia');
     paso(!errores.length, `sin errores de JavaScript en la consola${errores.length ? ': ' + errores.slice(0, 3).join(' | ') : ''}`);
     await ctx.close();
   } finally { await browser.close(); o.cerrar(); }

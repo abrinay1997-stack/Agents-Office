@@ -19,7 +19,7 @@ import { crearDatos, DEMO_MEDIOS } from './contenido-datos.js';
 import { ESTADO, FORMATO, RED, FICON, thumbHTML } from './pieza-base.js';
 import { iconoRed } from './redes-iconos.js';
 import { panelBajoDemanda } from './pieza-carga.js'; // C1 (8 oct 2026): el editor de la pieza llega en su propio paquete (dist/pieza-editor.js)
-import { cuentaAtras, siguienteHueco, vencida, requiereAccion, colaPorDia, motivoPasado, deshacerMover, textoSalida, cuotaTxt } from './contenido-cola.js';
+import { cuentaAtras, siguienteHueco, vencida, requiereAccion, colaPorDia, motivoPasado, deshacerMover, textoSalida, reintentoTxt, cuotaTxt } from './contenido-cola.js';
 import { revisarPublicacion, postDePieza, revisarMomento, medidaDeItem, CON_HISTORIAS, formatoDe } from './contenido-reglas.js';
 import { nivel as nivelHora, FUENTE as FUENTE_HORA } from './contenido-hora.js';
 import { initBandeja } from './contenido-bandeja.js';
@@ -333,7 +333,7 @@ export function initContenido({ served, esc, agentName = id => id, openStudio = 
   const SAL_COLOR = { espera: ['#2158CC', '#8FB0FF'], entregando: ['#2158CC', '#8FB0FF'], en_red: ['#13705A', '#4FD1A5'], publicada: ['#13705A', '#4FD1A5'], parcial: ['#B3261E', '#FFB4AB'], fallo: ['#B3261E', '#FFB4AB'] };
   const SAL_GLYPH = { espera: '◷', entregando: '↗', en_red: '✓', publicada: '●', parcial: '!', fallo: '!' };
   const SAL_BTN = { entregar: ['Entregar ya', 'Entregarla al conductor ahora (desde ese momento, cambiarla depende del conductor)'], quitar: ['Quitar de la cola', 'Le quita el OK y la retira del conductor si ya estaba allí'], reintentar: ['Reintentar', 'Volver a intentar entregarla'] };
-  const salidaBox = (p, sal) => `<div class="ct-salbox${sal.malo ? ' bad' : ''}"><span class="ct-saltxt">${esc(sal.texto)}</span>${sal.enlaces.map(l => `<a href="${esc(l.url)}" target="_blank" rel="noopener noreferrer">Ver en ${esc(l.red)}</a>`).join('')}${sal.acciones.map(a => `<button type="button" class="pz-lk${a === 'quitar' ? ' warn' : ''}" data-sal="${a}" data-id="${esc(p.id)}" title="${esc(SAL_BTN[a][1])}">${SAL_BTN[a][0]}</button>`).join('')}</div>`;
+  const salidaBox = (p, sal) => `<div class="ct-salbox${sal.malo ? ' bad' : ''}"><span class="ct-saltxt">${esc(sal.texto)}</span>${sal.enlaces.map(l => `<a href="${esc(l.url)}" target="_blank" rel="noopener noreferrer">Ver en ${esc(l.red)}</a>`).join('')}${sal.acciones.map(a => { const [l, ti] = a === 'reintentar-red' ? [reintentoTxt(p).boton, reintentoTxt(p).aviso] : SAL_BTN[a]; return `<button type="button" class="pz-lk${a === 'quitar' ? ' warn' : ''}" data-sal="${a}" data-id="${esc(p.id)}" title="${esc(ti)}">${esc(l)}</button>`; }).join('')}</div>`;
   const bannerHTML = () => {
     const c = colaInfo; if (!c) return '';
     if (c.modo === 'demo') return '<div class="ct-banner" role="note"><span><b>Demo:</b> aquí no sale nada. En la oficina, lo que apruebas lo programa el simulacro o Metricool.</span></div>';
@@ -670,7 +670,8 @@ export function initContenido({ served, esc, agentName = id => id, openStudio = 
   /** M1: entregar ya, reintentar o quitar de la cola. Quitar pide un segundo clic (le quita el OK y la retira del conductor). */
   async function accionSalida(b) {
     const que = b.dataset.sal, id = b.dataset.id;
-    if (que === 'quitar' && b.dataset.armed !== '1') { b.dataset.armed = '1'; const was = b.textContent; b.textContent = 'Pulsa otra vez para quitarla'; setTimeout(() => { if (document.contains(b)) { b.dataset.armed = ''; b.textContent = was; } }, 5000); return; }
+    if (que === 'reintentar-red' && b.dataset.armed !== '1') { const x = todasConocidas().find(p => p.id === id); if (x) note(reintentoTxt(x).aviso); }
+    if (['quitar', 'reintentar-red'].includes(que) && b.dataset.armed !== '1') { b.dataset.armed = '1'; const was = b.textContent; b.textContent = que === 'quitar' ? 'Pulsa otra vez para quitarla' : 'Pulsa otra vez: sale ahora'; setTimeout(() => { if (document.contains(b)) { b.dataset.armed = ''; b.textContent = was; } }, 5000); return; }
     b.disabled = true;
     try { const r = await datos.salida(id, que); if (r.pieza) put(r.pieza); await loadCola(); render(); loadResumen(); note(que === 'quitar' ? 'Quitada de la cola: vuelve a revisión, y si ya estaba en el conductor se retira en un momento.' : que === 'entregar' ? 'Se entrega en un momento.' : 'Se vuelve a intentar en un momento.'); }
     catch (er) { note(er.message, true); b.disabled = false; }

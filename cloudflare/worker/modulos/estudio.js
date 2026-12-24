@@ -5,8 +5,8 @@
 // mover, favoritos y «usado», papelera de 30 días, recuperar, vaciar, zip, servir cada archivo), los trabajos (pedir, estado, esperar,
 // cancelar, reintentar, olvidar, editar una imagen), los topes del día y del mes, «mejorar el prompt» y las voces propias de MiniMax.
 // El banco de presets (Fase 4 A+B, lib/estudio/presets.js) sí está, con sus lotes, las plantillas y los retoques de foto (cada uno dice si está apagado).
-// Lo que NO está (contesta 501 en español): «Mandar a un departamento» (tareas),
-// entender un video o un audio, y la QA que mide (usa `sharp`, que no existe en un Worker).
+// «Mandar a un departamento» crea la tarea con las mismas reglas que la barra (modulos/tareas.js → pedirTareaDb).
+// Lo que NO está (contesta 501 en español): entender un video o un audio, y la QA que mide (usa `sharp`, que no existe en un Worker).
 import { json, error, prohibido } from '../lib/respuesta.js';
 import { agentes } from '../lib/agentes.js';
 import { texto as textoIA } from '../lib/ia.js';
@@ -31,7 +31,6 @@ export const grupos = ['media', 'voces'];
 
 const NO_ESTA = {
   understand: 'Entender un video o un audio todavía no está en la nube.',
-  'to-dept': 'Mandar una imagen a un departamento necesita las tareas, que todavía no están en la nube.',
 };
 const noEsta = (m) => json({ error: m, pendiente: true }, 501);
 const NO_ESTA_LOTES = 'Los lotes del Estudio en la nube están apagados: un administrador los enciende en Ajustes → Funciones nuevas.';
@@ -182,6 +181,18 @@ export async function manejar(ctx) {
     }
 
     /* ---- lo que todavía no está ---- */
+    /* ---- «Mandar a un departamento»: una tarea cuyo agente recibe este archivo de referencia (serve.mjs, la misma ruta) ---- */
+    if (ruta === '/api/media/to-dept' && metodo === 'POST') {
+      const b = (await cuerpo(req)) || {}, file = galeria.validoId(b.file);
+      if (!file || !(await galeria.existe(db, file))) return error('no encuentro ese archivo en el Estudio', 404);
+      const cfg = await leerConfig(db), usan = Array.isArray(cfg.departments) ? cfg.departments : ['marketing', 'delivery', 'sales', 'ops'];
+      if (!usan.includes(b.dept)) return error('ese departamento no usa el Estudio', 400);
+      const texto = String(b.text || '').trim() || `Trabaja con este archivo del Estudio: ${file}`;
+      if (texto.length > 4000) return error('el texto es muy largo (máx. 4000)', 400);
+      const { pedirTareaDb } = await import('./tareas.js'); // al usarlo: el Estudio no carga las tareas en cada petición
+      const t = await pedirTareaDb(env, { dept: b.dept, text: texto, extra: { refs: [file] } }, { usuario });
+      return json({ task: { id: t.id, title: t.title, dept: t.dept, agent: t.agent } });
+    }
     for (const [k, msg] of Object.entries(NO_ESTA)) if (ruta === `/api/media/${k}` || ruta.startsWith(`/api/media/${k}/`)) return noEsta(msg);
 
     /* ---- la galería + el catálogo ---- */

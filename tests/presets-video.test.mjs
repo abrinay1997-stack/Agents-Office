@@ -467,3 +467,13 @@ test('revisión: el look con dos referencias dice cuál; la guía gana al origen
   const k = compila({ pila: ['vp-heroe', 'vs-mudo'], entradas: { foto: FOTO }, model: 'kling-3-std' });
   assert.ok(k.pasos_es.includes('Sin sonido (ajuste del modelo)'), 'donde se puede apagar, la línea se queda');
 });
+
+test('el costo de un video con preset cuenta la duración una vez y el precio de su resolución (igual que el servidor)', async () => {
+  const cat = await import('../media/catalogo.mjs');
+  for (const id of ['mmx-h3', 'veo-3.1', 'kling-3-pro']) {
+    const models = cat.models().map(m => ({ ...m, on: m.id === id })), m = cat.model(id);
+    const r = core.compilar({ ...base, models, pila: ['cam-acercar'], idea: 'una cafetera', model: id });
+    if (!r.request) continue;
+    assert.equal(+r.costo.usd.toFixed(3), cat.unitCost(m, cat.settingsFor(m, r.request.settings)), id);
+  }
+});

@@ -21,5 +21,5 @@ export const ESCRIBEN = [
   '/api/vinculo-telegram/desvincular', '/api/notas-personales/0123abcd-0000-0000-0000-000000000000/cerrar', '/api/costs/apply', '/api/anuncios/informe', '/api/contenido/analiticas/actualizar', '/api/contenido/meta/sincronizar',
   '/api/contenido/analiticas/indicadores',
   '/api/series/proponer', '/api/series/abc123/tanda', '/api/series/abc123/presupuesto', '/api/series/abc123/generar', '/api/series/abc123/continuar', '/api/series/abc123/resolver', '/api/series/abc123/pausar', '/api/series/abc123/cancelar', '/api/series/libro/resolver',
-  '/api/media/presets', '/api/media/plantillas', '/api/media/presets/apply', '/api/media/lotes', '/api/media/lotes/hoja', '/api/media/folders', '/api/media/move', '/api/media/restore', '/api/media/zip', '/api/media/edit', '/api/media/enhance', '/api/business/value', '/api/brain/upload',
+  '/api/media/presets', '/api/media/plantillas', '/api/media/presets/apply', '/api/media/lotes', '/api/media/lotes/hoja', '/api/media/folders', '/api/media/move', '/api/media/restore', '/api/media/zip', '/api/media/edit', '/api/media/enhance', '/api/media/to-dept', '/api/business/value', '/api/brain/upload',
 ];

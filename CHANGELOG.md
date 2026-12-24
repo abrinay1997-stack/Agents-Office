@@ -1,5 +1,13 @@
 # Changelog
 
+## Reintentar una red, mandar a un departamento y precios de video — 24 dic 2026
+
+- **Contenido:** si una publicación salió en una red y falló en otra, «Reintentar en Facebook» (o la que sea) la manda
+  otra vez solo ahí. Pide confirmación, lo que ya salió no se repite y lo dudoso no se ofrece.
+- **Estudio en la nube:** «Mandar a un departamento» crea la tarea con el archivo de referencia, también desde el teléfono.
+- **Precios de video:** la pantalla cobra lo mismo que el servidor según la resolución elegida, y un preset de video ya no
+  cuenta la duración dos veces.
+
 ## La oficina, más rápida y con el diseño revisado — 24 dic 2026
 
 Pedido del dueño: auditar todo y que se sienta una aplicación nativa.

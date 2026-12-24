@@ -24,6 +24,7 @@ const HUMANO = {
     'Generar, editar, mejorar, aplicar un preset, iniciar un lote o clonar una voz GASTA dinero en un motor: por MCP solo se prepara el costo (alcance «gasto»); GENERAR es el segundo paso de una persona.'),
   // Las rutas de GENERAR SERIE (presupuesto, generar, continuar, pausar, cancelar, resolver) NO se nombran aquí a propósito: dos pruebas de dinero (la «18c» de las series y la «N6» de las líneas huérfanas) vigilan que ningún archivo
   // fuera del módulo de series escriba las rutas de las series. Su exclusión y su motivo viven en `EXCLUSIONES_SERIES` (dominios/series.js) y `mcp-cobertura.test.mjs` comprueba que cada una está ahí.
+  '/api/media/to-dept': 'Pone a un agente a trabajar con un archivo del Estudio: es el botón de una persona en el visor (por MCP, `tareas_cambiar` crea la tarea y espera el OK).',
   '/api/sub/ops': 'Las ops de Dimitri se hacen con la herramienta `hacer` (lista cerrada, con DESHACER); esta ruta es la de la tarjeta de la página.',
   '/api/sub/studio': 'Es el clic GENERAR de la tarjeta de Dimitri en el Estudio: gasta.',
   '/api/chat': 'El chat directo con un agente puede gastar modelo y leer conectores del departamento: se abre desde la oficina.',

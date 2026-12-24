@@ -49,21 +49,26 @@ export function priceText(m) {
   if (!m || !(m.cost || m.perChar)) return 'gratis';
   if (Number(m.perChar) > 0) return `~US$${(m.perChar * 1000).toFixed(3)}/1000 car.`;
   const c = m.cost;
-  if (m.per === 's') return `~US$${c.toFixed(2)}/s`;
+  if (m.per === 's') { const p = Object.values(m.costBy || {}).flatMap(x => Object.values(x)), lo = Math.min(c, ...p), hi = Math.max(c, ...p); return `~US$${lo.toFixed(2)}${hi > lo ? `–${hi.toFixed(2)}` : ''}/s`; } // según la resolución
   if (m.per === 'char') return `~US$${(c * 1000).toFixed(3)}/1000 car.`;
   if (m.per === 'kchar') return `~US$${c.toFixed(3)}/1000 car.`;
   const unit = m.kind === 'video' ? 'video' : m.kind === 'audio' ? 'audio' : m.kind === 'music' ? 'pista' : 'imagen';
   return `~US$${c < 0.01 ? c.toFixed(3) : c.toFixed(2)}/${unit}`;
+}
+/** El precio de la unidad con los ajustes elegidos: `costBy` { ajuste: { valor: US$ } } gana al precio base (la misma cuenta que unitCost de media/catalogo.mjs). */
+export function tarifa(m, s = {}) {
+  let c = m.cost; for (const [k, mapa] of Object.entries(m.costBy || {})) if (mapa[s[k]] != null) c = mapa[s[k]];
+  return c;
 }
 /** What one request costs: per character read (perChar, as media.mjs estimates it: never under US$0.001), per second of video, or per item. */
 export function unitCost(m, s = {}, textLen = 0) {
   if (!m) return 0;
   if (Number(m.perChar) > 0) return Math.max(0.001, +(m.perChar * Math.max(1, textLen)).toFixed(4));
   if (!m.cost) return 0;
-  if (m.per === 's') return m.cost * (m.seconds || Number(s.duration) || 5);
+  if (m.per === 's') return tarifa(m, s) * (m.seconds || Number(s.duration) || 5);
   if (m.per === 'char') return m.cost * Math.max(1, textLen);
   if (m.per === 'kchar') return m.cost * Math.max(1, textLen) / 1000;
-  return m.cost;
+  return tarifa(m, s);
 }
 
 /* ---------- voices ---------- */

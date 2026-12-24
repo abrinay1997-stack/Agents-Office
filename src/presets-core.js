@@ -907,7 +907,9 @@ export function compilar(opts = {}) {
 
   /* ---------- costo ---------- */
   const n = Math.max(1, Math.min(kind === 'video' ? 4 : 8, +opts.n || 1));
-  const unit = c.per === 's' ? (c.costo || 0) * (Number(limpios.duration) || 5) : (c.costo || 0);
+  // `costo` ya es el de un clip con los ajustes por defecto: en video se parte de la tarifa por segundo (con la de su resolución), no de él
+  let porSegundo = c.tarifa ?? 0; for (const [k, mapa] of Object.entries(c.costBy || {})) if (mapa[limpios[k] ?? st[k]?.default] != null) porSegundo = mapa[limpios[k] ?? st[k]?.default];
+  const unit = c.per === 's' && c.tarifa != null ? porSegundo * (c.segundos || Number(limpios.duration ?? st.duration?.default) || 5) : (c.costo || 0);
   const costoUsd = unit * n;
 
   const request = {

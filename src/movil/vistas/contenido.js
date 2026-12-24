@@ -6,7 +6,7 @@
 //   · PERFIL   la cuadrícula de Instagram a 3:4, lo programado encima de lo publicado.
 // NO duplica reglas: las de cada red son contenido-reglas.js, la cola es contenido-cola.js, y quién aprueba lo decide el servidor (solo el dueño;
 // guardar no aprueba). Los botones que piden algo al servidor usan conEstado (ocupado → hecho ✓ | error con «Reintentar»).
-import { colaPorDia, requiereAccion, textoSalida, momentoDe, cuentaAtras } from '../../contenido-cola.js';
+import { colaPorDia, requiereAccion, textoSalida, reintentoTxt, momentoDe, cuentaAtras } from '../../contenido-cola.js';
 import { ESTADO, FORMATO, FICON } from '../../pieza-base.js';
 import { formatoDe, nombreFormato } from '../../contenido-reglas.js';
 import { mesGrid, cabeceraSemana } from '../agenda.js';
@@ -141,7 +141,7 @@ export function registrar(shell) {
         const cola = colaPorDia(E.piezas.filter(p => p.estado === 'aprobada' || p.estado === 'revision'), ahora, 14).filter(([, l]) => l.length);
         const fila = (p, motivoTxt = '') => {
           const sal = textoSalida(p, ahora);
-          const botones = (sal?.acciones || []).map(a => `<button type="button" class="mv-btn ${a === 'quitar' ? '' : 'primario'}" data-sal="${a}" data-id="${esc(p.id)}">${{ entregar: 'Entregar ya', quitar: 'Quitar de la cola', reintentar: 'Reintentar' }[a]}</button>`).join('');
+          const botones = (sal?.acciones || []).map(a => `<button type="button" class="mv-btn ${a === 'quitar' ? '' : 'primario'}" data-sal="${a}" data-id="${esc(p.id)}">${esc(rotuloSalida(a, p))}</button>`).join('');
           const aprobar = p.estado === 'revision' ? `<button type="button" class="mv-btn primario" data-aprobar="${esc(p.id)}"${puedeAprobar(p) ? '' : ' aria-disabled="true"'}>Aprobar</button>` : '';
           return `${tarjeta(p, { hora: true })}${motivoTxt || sal ? `<li class="md-sal"><p class="${sal?.malo || motivoTxt && !sal ? 'rojo' : ''}">${esc(sal ? sal.texto : motivoTxt)}</p>${sal?.enlaces?.length ? sal.enlaces.map(e => `<a class="mv-link" href="${esc(e.url)}" target="_blank" rel="noopener noreferrer">Ver en ${esc(e.red)}</a>`).join('') : ''}${botones || aprobar ? `<div class="md-sal-b">${botones}${aprobar}</div>` : ''}</li>` : ''}`;
         };
@@ -193,13 +193,13 @@ export function registrar(shell) {
               ${E.ajustes.publicarYa === true && !['publicada', 'parcial'].includes(p.salida?.estado) ? `<button type="button" class="mv-btn peligro" data-a="ahora"${errores.length || motivoNoYa(E.ajustes) ? ' aria-disabled="true"' : ''}>Publicar ahora</button>` : ''}
               ${p.estado === 'borrador' || p.estado === 'idea' ? '<button type="button" class="mv-btn" data-a="revision">Pedir mi revisión</button>' : ''}
               ${p.estado === 'aprobada' || p.estado === 'revision' ? '<button type="button" class="mv-btn" data-a="devolver">Devolver a borrador</button>' : ''}
-              ${(sal?.acciones || []).map(a => `<button type="button" class="mv-btn" data-sal="${a}" data-id="${esc(p.id)}">${{ entregar: 'Entregar ya', quitar: 'Quitar de la cola', reintentar: 'Reintentar' }[a]}</button>`).join('')}
+              ${(sal?.acciones || []).map(a => `<button type="button" class="mv-btn" data-sal="${a}" data-id="${esc(p.id)}">${esc(rotuloSalida(a, p))}</button>`).join('')}
               <button type="button" class="mv-btn peligro" data-a="papelera">A la papelera</button>
             </div></div>`,
         });
         h.cuerpo.addEventListener('click', async e => {
           const b = e.target.closest('button'); if (!b || b.getAttribute('aria-disabled') === 'true' && b.dataset.a === 'aprobar') { if (b?.dataset.a === 'aprobar') ctx.toast(errores[0] || 'Todavía no se puede aprobar.'); return; }
-          if (b.dataset.sal) { const r = await con(b, () => accionSalida(b.dataset.sal, b.dataset.id), { hecho: 'Hecho' }); if (r.ok) { h.cerrar(); await cargar({ silencioso: true }); } return; }
+          if (b.dataset.sal) { if (!(await seguro(b.dataset.sal, b.dataset.id))) return; const r = await con(b, () => accionSalida(b.dataset.sal, b.dataset.id), { hecho: 'Hecho' }); if (r.ok) { h.cerrar(); await cargar({ silencioso: true }); } return; }
           const a = b.dataset.a; if (!a) return;
           if (a === 'editar') { h.cerrar(); setTimeout(() => ctx.navegar('crear', { id: p.id }), 200); return; }
           if (a === 'aprobar') { const r = await aprobarPieza(ctx, p); if (r.ok) { h.cerrar(); ctx.toast('Aprobada. ' + resumenSalida(r.pieza || p)); await cargar({ silencioso: true }); } else if (r.error) ctx.toast(r.error); return; }
@@ -228,7 +228,12 @@ export function registrar(shell) {
         });
         return h;
       }
-      const accionSalida = (a, id) => ctx.api(`/api/contenido/piezas/${encodeURIComponent(id)}/${a === 'entregar' ? 'entregar' : a === 'quitar' ? 'quitar' : 'reintentar'}`, { method: 'POST', body: {} });
+      const rotuloSalida = (a, p) => (a === 'reintentar-red' ? reintentoTxt(p).boton : { entregar: 'Entregar ya', quitar: 'Quitar de la cola', reintentar: 'Reintentar' }[a]);
+      /** Volver a mandar solo a la red que falló: sale de verdad, así que se confirma en una hoja. */
+      /** Sale de inmediato: primero la hoja que lo dice; si se arrepiente, no pasa nada (ni un error). */
+      const seguro = async (a, id) => { if (a !== 'reintentar-red') return true; const t = reintentoTxt(porId(id)); return ctx.confirmar({ titulo: `¿${t.boton}?`, texto: t.aviso, ok: t.confirmar }); };
+      const reintentarRed = id => ctx.api(`/api/contenido/piezas/${encodeURIComponent(id)}/reintentar`, { method: 'POST', body: { redes: true, confirmado: true } });
+      const accionSalida = (a, id) => a === 'reintentar-red' ? reintentarRed(id) : ctx.api(`/api/contenido/piezas/${encodeURIComponent(id)}/${a === 'entregar' ? 'entregar' : a === 'quitar' ? 'quitar' : 'reintentar'}`, { method: 'POST', body: {} });
 
       // ---------------------------------------------------------------- lote (selección múltiple)
       async function lote(tipo, b) {
@@ -271,7 +276,7 @@ export function registrar(shell) {
         if (t.dataset.dia) { seleccionarDia(t.dataset.dia); if (E.vista === 'miniaturas') abrirDia(E.diaSel); return; }
         if (t.hasAttribute('data-nueva-dia')) return ctx.navegar('crear', { fecha: t.dataset.nuevaDia || '' });
         if (t.hasAttribute('data-seleccionar')) { E.seleccionando = !E.seleccionando; E.sel.clear(); return pintar(); }
-        if (t.dataset.sal) { const r = await con(t, () => (t.dataset.sal === 'quitar' ? ctx.confirmar({ titulo: '¿Quitarla de la cola?', texto: 'No saldrá en las redes. La pieza se queda como la dejaste.', ok: 'Quitar de la cola' }).then(si => { if (!si) throw new Error('Cancelado'); return accionSalida('quitar', t.dataset.id); }) : accionSalida(t.dataset.sal, t.dataset.id)), { hecho: 'Hecho' }); if (r.ok) await cargar({ silencioso: true }); return; }
+        if (t.dataset.sal) { if (!(await seguro(t.dataset.sal, t.dataset.id))) return; const r = await con(t, () => (t.dataset.sal === 'quitar' ? ctx.confirmar({ titulo: '¿Quitarla de la cola?', texto: 'No saldrá en las redes. La pieza se queda como la dejaste.', ok: 'Quitar de la cola' }).then(si => { if (!si) throw new Error('Cancelado'); return accionSalida('quitar', t.dataset.id); }) : accionSalida(t.dataset.sal, t.dataset.id)), { hecho: 'Hecho' }); if (r.ok) await cargar({ silencioso: true }); return; }
         if (t.dataset.aprobar) { if (t.getAttribute('aria-disabled') === 'true') { const p = porId(t.dataset.aprobar); ctx.toast((p?.revision?.errores || [])[0] || (!p?.hora ? 'Ponle una hora para poder aprobarla.' : 'Su hora está muy cerca o ya pasó.')); return; } const p = porId(t.dataset.aprobar); const r = await aprobarPieza(ctx, p); if (r.ok) { ctx.toast('Aprobada. ' + resumenSalida(r.pieza || p)); await cargar({ silencioso: true }); } else if (r.error) ctx.toast(r.error); return; }
         if (t.hasAttribute('data-aprobar-todos')) { E.sel = new Set(E.piezas.filter(p => (p.estado === 'borrador' || p.estado === 'idea') && p.fecha >= hoyYmd() && p.fecha <= sumaDias(hoyYmd(), 7) && puedeAprobar(p)).map(p => p.id)); return lote('aprobar', t); }
         const pz = t.closest('[data-pz]'); if (pz) {

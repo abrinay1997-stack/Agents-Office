@@ -506,7 +506,7 @@ export function capsOf(m, { familias } = {}) {
     refYFotogramas: refYFotogramas(x),
     transparencia: !!st.background?.values?.includes('transparent'),
     calidad: info.tier, velocidad: info.speed,
-    costo: unitCost(x, settingsFor(x)), per: x.per || 'item', ...(x.perChar ? { perChar: x.perChar } : {}),
+    costo: unitCost(x, settingsFor(x)), tarifa: x.cost, ...(x.costBy ? { costBy: x.costBy } : {}), ...(x.seconds ? { segundos: x.seconds } : {}), per: x.per || 'item', ...(x.perChar ? { perChar: x.perChar } : {}),
     necesita: [...(x.needs || [])],
     maxPrompt: x.maxPrompt || 4000,
     ...(x.legacy ? { legacy: true } : {}),

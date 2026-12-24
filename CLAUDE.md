@@ -1131,3 +1131,17 @@ Pedido del dueño: que se vea entero, que fluya y que se sienta una aplicación 
 - **Elegir para una vez:** `src/models.js` gana la clave `spark` (Muse Spark) solo en `MODEL_KEYS_NUBE`/`normModelNube`; `MODEL_KEYS` (la oficina local, que corre la CLI de Claude) sigue siendo sonnet/opus/fable. `/api/health` devuelve en `models` solo los que tienen su clave (`salud.js → modelosElegibles`) y de ahí salen los selectores: panel T, detalle, calendario, vista Tareas, chat con un agente (`#mModelo`, `model` en `POST /api/chat`) y teléfono (`tareas-comun.js → modelosNube`, `campoModelo`). Sin elegir = «el de siempre»: no se manda nada y decide Ajustes → Modelos.
 - **Internet con Muse:** la búsqueda de Meta no acepta tope por petición, así que es una herramienta de la oficina, `buscar_en_internet` (`worker/lib/agentes/internet-meta.js`): cada uso es una petición aparte a la Responses API, con los `TOPES` de `internet.js`, contada en `datos.internet.busquedas`, guardada enseguida y revisada con `injectionIn` ANTES de enseñarla. Mismo interruptor y misma regla: nunca en una ejecución que envía o gasta. El precio va en la fila del modelo (`busqueda` en `costs-core.mjs`).
 - Pruebas: `cloudflare/tests/agentes-internet-meta.test.mjs`. La forma de la respuesta de Meta sale de su documentación.
+
+## Lo que quedó de la auditoría (24 dic 2026, tercera parte)
+
+- **Reintentar solo la red que falló** (`contenido/reintento-core.mjs`, puro, local y nube): la cola en `parcial` (o en `fallo`
+  tras entregarse) trae `salida.reintentables`. `POST /api/contenido/piezas/<id>/reintentar { redes: true | [red], confirmado: true }`;
+  sin `confirmado`, 409 `confirmar`; un agente, 403. Cada reintento es una entrega nueva con clave `r<n>:…`, vale 30 min y
+  nunca toca la red que ya salió. **Un fallo del que no se sabe si salió lleva `dudosa: true` y nunca se ofrece**: un conductor que
+  añada un fallo así tiene que marcarlo (`falla(j, msg, true)` en `meta-publicar-core.mjs`).
+- **«Mandar a un departamento» en la nube:** `POST /api/media/to-dept` → `pedirTareaDb` (`modulos/tareas.js`), que es lo mismo
+  que escribir en la barra. Otro módulo que cree una tarea usa esa función. En el teléfono, `vistas/estudio-depto.js`.
+- **El precio de un video es uno:** `tarifa()` de `src/studio-voz.js`, `unitCost` de `media/catalogo.mjs` y el compilador de
+  presets aplican `costBy` igual (los tests los comparan). `capsOf().costo` ya trae la duración: para calcular se usa `tarifa`.
+  Un servicio que no publica precio por resolución o por sonido no lo lleva: no se inventa.
+- Pruebas: `tests/contenido-reintento.test.mjs`, y casos en `contenido-meta`, `estudio`, `studio-voz` y `presets-video`.

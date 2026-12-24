@@ -20,7 +20,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { renombrar } from '../fs-seguro.mjs'; // 9 oct 2026: renombrar con reintento (Windows: EPERM/EBUSY al pisar un archivo abierto)
-import { crearNucleoProgramador, publica, reintentarEntrada, entregarYaEntrada, estadoDeCola } from './programador-core.mjs';
+import { crearNucleoProgramador, publica, reintentarEntrada, reintentarRedesEntrada, entregarYaEntrada, estadoDeCola } from './programador-core.mjs';
 // Lo que decide (planear, los plazos) y el motor de la vuelta salieron a programador-core.mjs, sin disco: el Worker de Cloudflare usa el mismo.
 export { planear, GRACIA_MS, MARGEN_MS, COMPROBAR_CADA_MS, COMPROBAR_HASTA_MS } from './programador-core.mjs';
 
@@ -38,6 +38,12 @@ export function crearProgramador({ almacen, archivo, conductor, porId = null, mo
     estado: () => estadoDeCola({ d: leer(), c: conductor(), modo: modo(), horasAntes: horasAntes(), ultimo: nucleo.ultimo() }),
     /** Volver a intentar lo que falló (desde el principio de su espera). */
     reintentar(id) { const d = leer(), r = reintentarEntrada(d.entradas?.[id], ahora()); if (r.ok) guardar(d); return r; },
+    /** Volver a mandar SOLO las redes que fallaron (`redes`; vacío = todas las que se puedan). */
+    reintentarRedes(id, { redes = null, pieza = null } = {}) {
+      const d = leer(), r = reintentarRedesEntrada(d.entradas?.[id], { redes, pieza, conductor: conductor(), modo: modo(), ahora: ahora() });
+      if (r.ok) guardar(d);
+      return r;
+    },
     /** Entregar ya, sin esperar a `entregarHorasAntes` (desde ese momento, cambiarla depende de lo que deje el conductor). */
     entregarYa(id) { const d = leer(), r = entregarYaEntrada(d.entradas?.[id]); if (r.ok) guardar(d); return r; },
     /** Un conductor avisa de que algo salió o falló: se mira ya (en un tick, en fila con los demás: nunca dos a la vez). */
