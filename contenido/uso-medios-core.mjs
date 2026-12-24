@@ -3,6 +3,7 @@
 // que ya habían salido, y no había forma de borrarlo nunca. Ahora manda si a la red todavía le hace falta el archivo:
 //   · publicada  → no estorba: Instagram o Facebook ya tiene su copia y la cola no vuelve a mandar esa pieza. El archivo se va; la pieza queda como historia.
 //   · pendiente  → todavía puede salir: se avisa y, si la persona insiste (`quitar`), se quita de la pieza (una aprobada vuelve a revisión).
+//     Lo «publicado» en simulacro cuenta como pendiente: no salió de verdad.
 //   · saliendo   → se está publicando en este momento: hay que esperar unos minutos. Es lo único que no se puede forzar.
 export const ANTES_MS = 3 * 60e3;        // desde aquí ya puede estar saliendo
 export const DESPUES_MS = 45 * 60e3;     // Meta directo publica como mucho 30 min tarde; pasado esto, el archivo ya no se usa
@@ -11,6 +12,7 @@ const OLVIDADA_MS = 2 * 864e5;           // la cola olvida lo terminado a los 60
 /** Qué le pasa a la pieza `p` con su `salida` (lo que dice la cola, o null). → 'publicada' | 'pendiente' | 'saliendo' */
 export function claseDeUso(p = {}, salida = null, ahora = Date.now()) {
   const e = salida?.estado;
+  if ((salida?.conductor || p.entregada?.conductor) === 'simulacro' && e !== 'entregando') return 'pendiente'; // el simulacro dice «publicada» sin que nada saliera: ninguna red tiene copia
   if (e === 'publicada' || e === 'parcial') return 'publicada';
   if (e === 'entregando') return 'saliendo';
   if (e === 'en_red' && Number.isFinite(salida.momento)) {

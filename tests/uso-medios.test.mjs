@@ -18,6 +18,9 @@ test('la clase de uso según la cola', () => {
   for (const e of ['espera', 'fallo', 'cancelada']) assert.equal(c({ estado: e, momento: T - 5 * H }), 'pendiente', e);
   assert.equal(c(null), 'pendiente'); assert.equal(c(null, { ...ap, fecha: '2026-10-01' }), 'publicada', 'la cola olvida a los 60 días');
   assert.equal(c(null, { estado: 'borrador', fecha: '2026-10-01' }), 'pendiente', 'un borrador viejo nunca salió');
+  const sim = { conductor: 'simulacro' }; // «publicada» en simulacro no salió: ninguna red tiene copia
+  assert.equal(c({ ...sim, estado: 'publicada' }), 'pendiente'); assert.equal(c({ ...sim, estado: 'en_red', momento: T - H }), 'pendiente');
+  assert.equal(c(null, { ...ap, fecha: '2026-10-01', entregada: sim }), 'pendiente'); assert.equal(c({ conductor: 'meta', estado: 'publicada' }), 'publicada');
 });
 test('solo estorba lo que no ha salido; «saliendo» manda sobre «se puede quitar»', () => {
   const l = [{ id: 'a', titulo: 'A', medios: ['x'] }, { id: 'b', titulo: 'B', medios: [], historias: ['x'] }, { id: 'c', medios: ['y'] }], cola = { a: { estado: 'publicada' } };
