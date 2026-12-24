@@ -22,7 +22,7 @@ const espera = ms => new Promise(r => setTimeout(r, ms));
 const listen = srv => new Promise(r => srv.listen(0, '127.0.0.1', () => r(srv.address().port)));
 const ymd = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
-export async function oficina({ semilla = true } = {}) {
+export async function oficina({ semilla = true, config = null } = {}) {
   const claude = http.createServer((rq, rs) => { rq.resume(); rq.on('end', () => { rs.writeHead(500); rs.end('{}'); }); });
   const cport = await listen(claude);
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ao-movil-')), data = path.join(dir, 'data'), brain = path.join(dir, 'brain');
@@ -41,6 +41,7 @@ export async function oficina({ semilla = true } = {}) {
     ];
     fs.writeFileSync(path.join(data, 'tasks.json'), JSON.stringify(lista));
   }
+  if (config) fs.writeFileSync(path.join(dir, 'local.json'), JSON.stringify(config)); // ajustes de esa oficina temporal
   const probe = http.createServer(), port = await listen(probe); await new Promise(r => probe.close(r));
   const env = { ...process.env, PORT: String(port), AO_DATA: data, AO_BRAIN: brain, AO_LOCAL_CONFIG: path.join(dir, 'local.json'), CLAUDE_BIN: path.join(dir, 'no-claude.exe'), ANTHROPIC_BASE_URL: `http://127.0.0.1:${cport}`, ANTHROPIC_API_KEY: 'x',
     TELEGRAM_BOT_TOKEN: '', META_ACCESS_TOKEN: '', METRICOOL_USER_TOKEN: '', METRICOOL_USER_ID: '', GEMINI_API_KEY: '', HF_KEY: '', FAL_KEY: '' };

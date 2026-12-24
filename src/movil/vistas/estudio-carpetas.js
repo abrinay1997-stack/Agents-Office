@@ -5,6 +5,7 @@
 // Las reglas del nombre (vacío, repetido, 60 letras, 200 carpetas) están en estudio-puro.js y las repite el servidor.
 import { esc } from '../ui.js';
 import { ic } from '../b-comun.js';
+import { textoCarpeta } from '../../estudio-papelera.js';
 import { limpiarNombreCarpeta, errorNombreCarpeta, carpetaDeFicha, origenes, textoMovida } from '../estudio-puro.js';
 
 /** Espera a que una hoja que se está cerrando se haya ido de verdad (cerrar es asíncrono: sale por el historial). Dos hojas que cambian a la vez se pisan. */
@@ -97,6 +98,7 @@ export async function renombrar(ctx, E, id, { alCambiar = () => {} } = {}) {
 export async function eliminar(ctx, E, id, { alCambiar = () => {} } = {}) {
   const f = E.folders.find(x => x.id === id); if (!f) return false;
   const n = f.n ?? E.items.filter(i => i.folder === id).length;
+  if (f.nTotal !== undefined) return eliminarArbol(ctx, E, f, alCambiar);
   if (!(await ctx.confirmar({ titulo: `¿Eliminar «${f.name}»?`, texto: n ? `Sus ${n} ${n === 1 ? 'archivo se queda' : 'archivos se quedan'} en el Estudio, sin carpeta. No se borra ninguna imagen.` : 'Está vacía. No se borra ninguna imagen.', ok: 'Eliminar la carpeta', cancelar: 'Conservarla', peligro: true }))) return false;
   try {
     // para poder deshacer hace falta TODO lo que tiene la carpeta (no solo lo cargado): se pide página a página antes de eliminar (el servidor da hasta 600 por página)
@@ -119,6 +121,20 @@ export async function eliminar(ctx, E, id, { alCambiar = () => {} } = {}) {
     } });
     alCambiar(); dispatchEvent(new Event('ao:media-changed')); return true;
   } catch (er) { ctx.toast('No se pudo eliminar: ' + er.message); return false; }
+}
+
+/** Con las carpetas en árbol (24 dic 2026), borrar una se lleva sus subcarpetas y sus archivos a la papelera: el servidor cuenta primero y se borra con esa misma cuenta. */
+async function eliminarArbol(ctx, E, f, alCambiar) {
+  const url = `/api/media/folders/${encodeURIComponent(f.id)}`, listo = folders => { E.folders = folders || E.folders; alCambiar(); dispatchEvent(new Event('ao:media-changed')); };
+  try {
+    const p = await ctx.api(url, { method: 'DELETE' }).catch(e => { if (e.status === 409 && e.datos?.confirmar) return e.datos; throw e; });
+    if (!(await ctx.confirmar({ titulo: `¿Eliminar «${f.name}»?`, texto: textoCarpeta(p), ok: 'Eliminar', cancelar: 'Conservarla', peligro: true }))) return false;
+    const r = await ctx.api(url, { method: 'DELETE', body: { confirmar: p.confirmar, dejar: true } }); listo(r.folders);
+    ctx.toast(`Carpeta «${f.name}» eliminada.`, { accion: 'Deshacer', alAccion: async () => {
+      try { listo((await ctx.api('/api/media/folders/deshacer', { method: 'POST', body: { token: r.deshacer.token } })).folders); ctx.toast(`Carpeta «${f.name}» de vuelta.`); } catch (er) { ctx.toast('No se pudo deshacer: ' + er.message); }
+    } });
+    return true;
+  } catch (er) { ctx.toast('No se pudo eliminar: ' + (er.datos?.error === 'desfase' ? 'la carpeta cambió mientras tanto; inténtalo otra vez.' : er.message)); return false; }
 }
 
 export { carpetaDeFicha };

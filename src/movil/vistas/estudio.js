@@ -12,6 +12,7 @@ import { ic, mediaSrc, esVideo, esAudio, leerDataURL } from '../b-comun.js';
 import { usd } from '../../sub-studio.js';
 import { KINDS, FILTROS, ROLES, RATIO, ETIQ, CALIDAD, agruparPorDia, modelosDe, ajustesDe, costoDe, unidadesDe, queFalta, pedido, dineroQueda, maxCantidad, avance, desdeFicha, UMBRAL, carpetaDeFicha, alternarSeleccion, seleccionVigente } from '../estudio-puro.js';
 import * as CP from './estudio-carpetas.js';
+import { textoQuitar, vaciarTodo, soltarCopia } from '../../estudio-papelera.js';
 
 const PAGINA = 48;
 const E = { items: [], next: null, total: 0, counts: {}, folders: [], models: [], engines: [], budget: null, defaults: {}, voices: null, jobs: [], filtro: 'all', carpeta: 'all', q: '', cargado: false, error: '', cargando: false, hojaVisor: null, lotes: null, sel: new Set(), seleccionando: false, sucio: false, // sel: archivos elegidos para mover a una carpeta (26 oct 2026)
@@ -66,7 +67,7 @@ export function registrar(shell) {
         const fa = E.folders.find(f => f.id === E.carpeta);
         const cab = fa ? `<div class="mv-carp-cab"><span class="mv-carp-t">${ic('carpeta')}<b>${esc(fa.name)}</b><small>${fa.n ?? 0} ${fa.n === 1 ? 'archivo' : 'archivos'}</small></span><button type="button" class="mv-btn" data-carp-ren>Renombrar</button><button type="button" class="mv-btn peligro" data-carp-del>Eliminar</button></div>` : '';
         // «+ Carpeta» va aquí y no entre los chips: con varias carpetas el chip se salía de la pantalla y no se veía
-        const selFila = `<div class="mv-sel-fila">${E.items.length ? `<button type="button" class="mv-chip" data-sel-modo aria-pressed="${E.seleccionando}">${E.seleccionando ? 'Listo' : 'Seleccionar'}</button>` : ''}<button type="button" class="mv-chip mv-chip-nuevo" data-carp-nueva>${svg('mas1')} Carpeta</button>${E.seleccionando ? '<button type="button" class="mv-link" data-sel-todo>Elegir todas las de la pantalla</button>' : ''}</div>`;
+        const selFila = `<div class="mv-sel-fila">${E.items.length ? `<button type="button" class="mv-chip" data-sel-modo aria-pressed="${E.seleccionando}">${E.seleccionando ? 'Listo' : 'Seleccionar'}</button>` : ''}<button type="button" class="mv-chip mv-chip-nuevo" data-carp-nueva>${svg('mas1')} Carpeta</button>${E.seleccionando ? '' : `<button type="button" class="mv-chip" data-papelera>${ic('borrar')} Papelera</button>`}${E.seleccionando ? '<button type="button" class="mv-link" data-sel-todo>Elegir todas las de la pantalla</button>' : ''}</div>`;
         const tile = it => { const i = E.items.indexOf(it), src = mediaSrc(it.file, it.at), rot = String(it.prompt || it.file).slice(0, 80);
           const cuerpo = it.kind === 'video' ? `<video src="${esc(src)}#t=0.1" muted playsinline preload="metadata"></video><span class="mv-ins">${ic('play')}</span>` : it.kind === 'audio' ? `<span class="mv-aud">${ic('nota_s')}<small>${it.wanted === 'music' ? 'Música' : 'Voz'}</small></span>` : `<img src="${esc(src)}" alt="" loading="lazy" decoding="async">`;
           const on = E.seleccionando && E.sel.has(it.file);
@@ -82,6 +83,7 @@ export function registrar(shell) {
         const b = e.target.closest('button'); if (!b) return;
         if (b.dataset.f) { E.filtro = b.dataset.f; return traer(); } if (b.dataset.carp) { E.carpeta = b.dataset.carp; return traer(); }
         if (b.hasAttribute('data-carp-nueva')) return void CP.crear(ctx, E, { files: E.seleccionando ? [...E.sel] : [], alCambiar: () => { if (E.seleccionando && E.sel.size) salirDeSeleccion(); traer(); } }); // «+ Carpeta»; con imágenes elegidas, las lleva dentro
+        if (b.hasAttribute('data-papelera')) return abrirPapelera(ctx, traer);
         if (b.hasAttribute('data-carp-ren')) return void CP.renombrar(ctx, E, E.carpeta, { alCambiar: () => galeria() });
         if (b.hasAttribute('data-carp-del')) return void CP.eliminar(ctx, E, E.carpeta, { alCambiar: () => { if (!E.folders.some(f => f.id === E.carpeta)) E.carpeta = 'all'; traer(); } });
         if (b.hasAttribute('data-sel-modo')) { if (E.seleccionando) salirDeSeleccion(); else E.seleccionando = true; return galeria(); }
@@ -335,12 +337,39 @@ function abrirVisor(ctx, i0, { traer, volverACrear, pedirDimitri }) {
         return;
       }
       if (k === 'papelera') {
-        const r = await conEstado(b.querySelector('b') ? b : b, () => ctx.api('/api/media/item/' + encodeURIComponent(it.file), { method: 'DELETE' }), { ocupado: 'Moviendo…', hecho: 'En la papelera', ms: 200 });
-        if (!r.ok) return; a.cerrar(); E.items = E.items.filter(x => x !== it); ctx.toast('A la papelera.', { accion: 'Deshacer', alAccion: async () => { try { if (r.valor.undo) await ctx.api('/api/media/restore', { method: 'POST', body: r.valor.undo }); await traer(); ctx.toast('Recuperada.'); } catch (er) { ctx.toast('No se pudo: ' + er.message); } } });
+        let r = await conEstado(b, () => ctx.api('/api/media/item/' + encodeURIComponent(it.file), { method: 'DELETE' }).catch(e => { if (e.datos?.puedeQuitar) return { enPieza: e.datos }; throw e; }), { ocupado: 'Moviendo…', hecho: 'Listo', ms: 200 });
+        if (!r.ok) return; a.cerrar();
+        if (r.valor.enPieza) { // 24 dic 2026: lo usa una publicación que aún no sale: se dice cuál y la persona decide
+          await CP.esperarHoja(a);
+          if (!(await ctx.confirmar({ titulo: '¿Borrarlo igual?', texto: textoQuitar([r.valor.enPieza]), ok: 'Quitar y borrar', cancelar: 'Conservarlo', peligro: true }))) return;
+          try { r = { valor: await ctx.api('/api/media/item/' + encodeURIComponent(it.file) + '?quitar=1', { method: 'DELETE' }) }; } catch (er) { return ctx.toast('No se pudo: ' + er.message); }
+        }
+        E.items = E.items.filter(x => x !== it); ctx.toast('A la papelera.', { accion: 'Deshacer', alAccion: async () => { try { if (r.valor.undo) await ctx.api('/api/media/restore', { method: 'POST', body: r.valor.undo }); await traer(); ctx.toast('Recuperada.'); } catch (er) { ctx.toast('No se pudo: ' + er.message); } } });
         if (!E.items.length) h.cerrar(); else { i = Math.min(i, E.items.length - 1); mostrar(); } dispatchEvent(new Event('ao:media-changed')); return;
       }
       if (['ref', 'variar', 'animar'].includes(k)) { a.cerrar(); if (k === 'ref') ctx.api('/api/media/item/' + encodeURIComponent(it.file), { method: 'PATCH', body: { used: 'ref' } }).catch(() => {}); h.cerrar(); setTimeout(() => volverACrear(k, it), 300); }
     });
   }
   mostrar();
+}
+
+/** La papelera del Estudio en el teléfono (24 dic 2026): antes solo se podía recuperar o borrar para siempre desde la computadora. Vaciarla entera es de un administrador. */
+function abrirPapelera(ctx, traer) {
+  const h = ctx.hoja({ titulo: 'Papelera del Estudio', lleno: true, cuerpo: esqueleto(3) }); let l = [];
+  const pinta = () => {
+    h.cuerpo.innerHTML = l.length ? `<p class="mv-meta">Cada archivo se borra solo a los 30 días. Borrar para siempre no se puede deshacer.</p><ul class="mv-lista">${l.map((x, i) => `<li class="mv-pap">${x.kind === 'image' ? `<img class="mv-pap-i" src="/api/media/trash/file?n=${esc(encodeURIComponent(x.name))}" alt="" loading="lazy" decoding="async">` : `<span class="mv-pap-i">${ic(x.kind === 'video' ? 'play' : 'nota_s')}</span>`}<span class="mv-conv-b"><b>${esc(String(x.prompt).slice(0, 80))}</b><small>Se borra en ${x.daysLeft} ${x.daysLeft === 1 ? 'día' : 'días'}</small></span><button type="button" class="mv-btn" data-rec="${i}">Recuperar</button><button type="button" class="mv-btn peligro" data-fin="${i}">Borrar para siempre</button></li>`).join('')}</ul><div class="mv-cuerpo"><button type="button" class="mv-btn peligro" data-vaciar>Vaciar la papelera (${l.length})</button></div>` : vacio('La papelera está vacía', 'Lo que borres de la galería queda aquí 30 días.', { icono: 'borrar' });
+  };
+  const cargar = async () => { try { l = (await ctx.api('/api/media/trash')).items || []; pinta(); } catch (e) { h.cuerpo.innerHTML = falla(e.message); } };
+  const purga = body => ctx.api('/api/media/trash/purge', { method: 'POST', body });
+  h.cuerpo.addEventListener('click', async e => {
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.hasAttribute('data-reintentar')) return cargar();
+    const x = l[+(b.dataset.rec ?? b.dataset.fin)], todo = b.hasAttribute('data-vaciar');
+    if ((b.dataset.fin || todo) && b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = todo ? `¿Borrar ${l.length} para siempre? Toca otra vez` : '¿Seguro? Toca otra vez'; return; } // el segundo toque: no vuelve
+    if (todo) { const van = l; const r = await conEstado(b, () => vaciarTodo(() => purga({ all: true })), { ocupado: 'Borrando…', hecho: 'Vacía' }); if (r.ok) soltarCopia(van); return r.ok ? cargar() : undefined; }
+    if (!x) return;
+    const r = await conEstado(b, () => (b.dataset.rec ? ctx.api('/api/media/restore', { method: 'POST', body: { id: x.id, bin: x.bin } }) : purga({ bin: x.bin })), b.dataset.rec ? { ocupado: 'Recuperando…', hecho: 'Recuperada' } : { ocupado: 'Borrando…', hecho: 'Borrada' });
+    if (!r.ok) return; if (b.dataset.fin) soltarCopia([x]); else traer(); l = l.filter(y => y !== x); pinta();
+  });
+  cargar();
 }

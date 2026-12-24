@@ -20,6 +20,9 @@ import * as voces from '../lib/estudio/voces.js';
 import * as presets from '../lib/estudio/presets.js';
 import * as lotes from '../lib/estudio/lotes.js';
 import * as puente from '../../../lotes-puente.mjs';
+import { estorban, respuestaEnUso, quitarDePiezas } from '../../../contenido/uso-medios-core.mjs';
+import { crearColaD1 } from '../lib/contenido/cola.js';
+import { crearAlmacenD1, medidaDeR2 } from '../lib/contenido/piezas.js';
 import { prepararEstudio, guardarConfig, validarConfig, leerConfig, motoresEncendidos } from '../lib/estudio/entorno.js';
 
 export const nombre = 'estudio';
@@ -41,29 +44,23 @@ const minimaxOn = () => catalogo.engines().some((e) => e.id === 'minimax' && e.o
 const porDefecto = () => Object.fromEntries(catalogo.KINDS.map((k) => [k, catalogo.defaultModel(k)]));
 const NOMBRE_AGENTE = (id) => agentes().find((a) => a.id === id)?.name || '';
 
-/** Lo mismo para muchos archivos de una vez (borrar una carpeta): Map file → piezas. Falla CERRADO (lanza si no puede comprobar). */
+/** Las piezas de Contenido que impiden borrar cada archivo: Map file → [{ id, titulo, clase }] (contenido/uso-medios-core.mjs: lo ya publicado no estorba).
+ *  Se leen las piezas y se comparan AQUÍ, sin `like` en SQL: D1 rechaza un patrón de más de 50 bytes («LIKE or GLOB pattern too complex») y casi todo archivo del
+ *  Estudio lo pasa con su nombre, así que la comprobación fallaba y ninguna imagen de nombre largo se podía borrar, aunque nadie la usara (24 dic 2026).
+ *  Falla CERRADO: si no se puede comprobar, lanza y el archivo NO se borra. */
 async function usosDeVarios(db, files) {
   const mapa = new Map(files.map((f) => [f, []])); if (!files.length) return mapa;
-  const { results } = await db.prepare(`select id, json from contenido_piezas where borrada = 0 limit 5000`).all();
+  const { results } = await db.prepare('select id, json from contenido_piezas where borrada = 0').all();
+  const piezas = [], usadas = new Set();
   for (const r of results) {
-    let v = null; try { v = JSON.parse(r.json); } catch { continue; }
-    for (const f of [...(v.medios || []), ...(v.historias || [])]) if (mapa.has(f)) mapa.get(f).push({ id: r.id, titulo: v.titulo || '' });
+    let v = null; try { v = JSON.parse(r.json); } catch { v = { medios: files.filter((f) => r.json.includes(f)) }; } // una pieza ilegible que lo nombra cuenta igual
+    const suyos = [...(v.medios || []), ...(v.historias || [])].filter((f) => mapa.has(f)); if (!suyos.length) continue;
+    piezas.push({ ...v, id: r.id }); for (const f of suyos) usadas.add(f);
   }
+  if (!piezas.length) return mapa;
+  const cola = (await crearColaD1(db).leer()).entradas;
+  for (const f of usadas) mapa.set(f, estorban(piezas, f, (id) => cola[id] || null));
   return mapa;
-}
-
-/** Dónde están las piezas de Contenido que usan un archivo (la papelera no se lleva lo que una pieza usa): `contenido_piezas`, las que no están en su papelera.
- *  Antes miraba una colección `piezas` que no existe y nada estaba nunca «en uso»: una imagen programada se iba a la papelera y a los 30 días de R2.
- *  Falla CERRADO: si no se puede comprobar, la función lanza y el archivo NO se borra (nunca devuelve [] por un error). */
-async function usosEnContenido(db, file) {
-  const patron = '%' + String(file).replace(/[\\%_]/g, (c) => '\\' + c) + '%'; // el nombre tal cual: un «_» o un «%» del archivo no son comodines
-  const { results } = await db.prepare(`select id, json from contenido_piezas where borrada = 0 and json like ? escape '\\' limit 50`).bind(patron).all();
-  const usos = [];
-  for (const r of results) {
-    let v = null; try { v = JSON.parse(r.json); } catch { usos.push({ id: r.id, titulo: '' }); continue; } // una pieza ilegible cuenta igual
-    if ((v.medios || []).includes(file) || (v.historias || []).includes(file)) usos.push({ id: r.id, titulo: v.titulo || '' });
-  }
-  return usos.slice(0, 10);
 }
 
 /* ---------- servir un archivo (el módulo de rutas lo llama para /media/…; ver docs/cloudflare.md) ---------- */
@@ -271,7 +268,8 @@ export async function manejar(ctx) {
     if (ruta === '/api/media/trash/purge' && metodo === 'POST') {
       const b = (await cuerpo(req)) || {};
       if (b.all && usuario.rol !== 'admin') return prohibido('Solo un administrador vacía toda la papelera.');
-      return json({ ok: true, removed: await galeria.purge(env, db, { bin: b.bin, all: !!b.all }) });
+      const removed = await galeria.purge(env, db, { bin: b.bin, all: !!b.all });
+      return json({ ok: true, removed, ...(b.all ? { quedan: await galeria.enPapelera(db) } : {}) }); // de 100 en 100: la página sigue pidiendo mientras queden
     }
     if (ruta === '/api/media/restore' && metodo === 'POST') {
       const b = (await cuerpo(req)) || {};
@@ -296,9 +294,15 @@ export async function manejar(ctx) {
         return json(it);
       }
       if (metodo === 'DELETE') {
-        let usos; try { usos = await usosEnContenido(db, galeria.validoId(id) || id); } catch { return error('No pude comprobar si una pieza de Contenido usa este archivo: no lo borro. Inténtalo de nuevo en un momento.', 503); }
-        if (usos.length) return json({ error: `Este archivo está en ${usos.length === 1 ? 'una pieza' : usos.length + ' piezas'} de Contenido (${usos.slice(0, 3).map((u) => '«' + (u.titulo || u.id) + '»').join(', ')}): quítalo de ahí primero`, piezas: usos }, 409);
-        const t = await galeria.trash(db, id); return t ? json({ ok: true, undo: t }) : error('no such file', 404);
+        const rel = galeria.validoId(id); if (!rel || !(await galeria.existe(db, rel))) return error('no such file', 404);
+        let usos; try { usos = (await usosDeVarios(db, [rel])).get(rel); } catch (e) { return error('No pude comprobar si una pieza de Contenido usa este archivo: no lo borro. Inténtalo de nuevo en un momento.', 503, e); }
+        let quitadas = [];
+        if (usos.length) { // `?quitar=1` lo manda SOLO la pantalla, tras avisar: lo quita de las piezas que aún no salen y lo borra (ni agentes ni MCP lo usan)
+          if (sp.get('quitar') !== '1' || usos.some((u) => u.clase === 'saliendo')) return json(respuestaEnUso(usos), 409);
+          const q = await quitarDePiezas(crearAlmacenD1({ db, medida: medidaDeR2(env.MEDIA) }), rel, usos); if (q.error) return error(q.error, 409);
+          quitadas = q.quitadas;
+        }
+        const t = await galeria.trash(db, id); return t ? json({ ok: true, undo: t, ...(quitadas.length ? { quitadas } : {}) }) : error('no such file', 404);
       }
     }
 

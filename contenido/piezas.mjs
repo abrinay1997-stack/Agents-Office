@@ -55,7 +55,7 @@ export function crearAlmacen({ dir, medioExiste = () => true, medida, ahora = Da
   const todas = meses => { const out = []; for (const c of carpetas()) { if (meses && !meses.has(c)) continue; for (const f of fs.readdirSync(path.join(dir, c)).filter(x => x.endsWith('.md'))) { const p = deArchivo(path.join(dir, c, f)); if (p) out.push(p); } } return out; };
   const conEstado = p => ({ ...p, medidas: medidas(p), cambiadaTrasAprobar: p.estado === 'aprobada' && !!p.aprobada && p.aprobada.huella !== huella(p) });
   const revisar = p => revisarPublicacion(postDePieza({ ...p, medidas: p.medidas || medidas(p) }), p.redes);
-  const medios = p => { for (const m of [...p.medios, ...p.historias]) if (!medioExiste(m)) return `el Estudio no tiene «${m}»`; return null; };
+  const medios = (p, previa = null) => { for (const m of [...p.medios, ...p.historias]) if (!previa?.medios?.includes(m) && !previa?.historias?.includes(m) && !medioExiste(m)) return `el Estudio no tiene «${m}»`; return null; };
 
   return {
     dir, revisar,
@@ -88,7 +88,7 @@ export function crearAlmacen({ dir, medioExiste = () => true, medida, ahora = Da
       const f = buscar(id), previa = f && deArchivo(f); if (!previa) return { error: 'esa pieza ya no existe', nada: true };
       if ('estado' in datos && datos.estado === 'aprobada' && previa.estado !== 'aprobada') return { error: 'para aprobar una pieza usa «Aprobar»: revisa antes que pueda salir' };
       const r = normalizar(datos, previa); if (r.error) return { error: r.error };
-      const p = r.pieza; const mal = medios(p); if (mal) return { error: mal };
+      const p = r.pieza; const mal = medios(p, previa); if (mal) return { error: mal }; // un archivo que YA estaba en la pieza y se borró del Estudio no impide cambiarle el título o quitárselo (al aprobar se miran todos)
       const cm = cuentaMala(datos); if (cm) return { error: cm };
       p.id = previa.id; p.creada = previa.creada; p.actualizada = new Date(ahora()).toISOString();
       let soltada = false;

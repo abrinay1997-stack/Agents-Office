@@ -136,6 +136,7 @@ import { crearBandeja } from './contenido/bandeja.mjs';
 import { crearFuenteMeta as crearBandejaMeta } from './contenido/bandeja-meta.mjs'; // Fase B1 (9 oct 2026): los comentarios de Instagram y Facebook, de Meta
 import { informeDelMes } from './contenido/informe.mjs';
 import { crearProgramador } from './contenido/programador.mjs';
+import { estorban, respuestaEnUso, quitarDePiezas } from './contenido/uso-medios-core.mjs'; // 24 dic 2026: qué pieza impide borrar un archivo del Estudio
 import * as safety from './safety.mjs';
 import * as rel from './reliability.mjs';
 import * as telegram from './telegram.mjs';
@@ -326,6 +327,7 @@ const programador = crearProgramador({
   avisar: (t, o) => notice('contenido', t, o),
   auditar: a => { try { fs.mkdirSync(AUDIT, { recursive: true }); fs.appendFileSync(path.join(AUDIT, localDay(Date.now()) + '.jsonl'), JSON.stringify({ t: Date.now(), kind: 'contenido', ...a }) + '\n'); } catch {} },
 });
+const usosQueEstorban = f => estorban(contenido.usos(f).map(u => contenido.leer(u.id)).filter(Boolean), f, id => programador.salidaDe(id)); // contenido/uso-medios-core.mjs
 const metricas = crearMetricas({
   meta, dir: ANALITICAS_DIR, avisar: (t, o) => notice('analiticas', t, o),
   alFotografiar: ({ serie, publicaciones }) => { llevarIndicadoresMeta(serie, publicaciones); contenidoAprende(); }, // cada foto buena pone al día los indicadores del dueño (si los tiene) y enseña al Cerebro (F4)
@@ -3023,7 +3025,7 @@ const server = http.createServer(async (req, res) => {
       if (fm && req.method === 'PATCH') { const b = await body(req); try { let folder = media.folderOf(fm[1]) && media.arbolOn() && b.name === undefined ? media.folderOf(fm[1]) : media.renameFolder(fm[1], b.name); if (media.arbolOn() && b.parentId !== undefined) folder = media.moveFolder(fm[1], b.parentId || null); if (media.arbolOn() && Number.isInteger(b.orden)) { const sib = media.folders().filter(x => (x.parentId ?? null) === (folder.parentId ?? null) && x.id !== fm[1]).map(x => x.id); sib.splice(Math.max(0, Math.min(sib.length, b.orden)), 0, fm[1]); media.reorderFolders(folder.parentId ?? null, sib); } return json(res, 200, { folder: media.folders().find(x => x.id === fm[1]) || folder, folders: media.folders() }); } catch (e) { return json(res, e.codigo ? 422 : 400, { error: e.message, ...(e.codigo ? { codigo: e.codigo } : {}) }); } }
       if (fm && req.method === 'DELETE' && media.arbolOn()) { // 1.a: borra la carpeta, sus subcarpetas y sus archivos (a la papelera, 30 días); sin `confirmar` solo cuenta
         const b = await body(req).catch(() => ({})); try {
-          const r = media.removeFolderTree(fm[1], { confirmar: b?.confirmar || null, dejar: b?.dejar === true, usadas: f => contenido.usos(f) });
+          const r = media.removeFolderTree(fm[1], { confirmar: b?.confirmar || null, dejar: b?.dejar === true, usadas: f => usosQueEstorban(f) });
           if (r.pendiente) return json(res, 409, { error: 'confirmar', ...r });
           if (r.desfase) return json(res, 409, { error: 'desfase', ...r });
           if (r.enUso) return json(res, 409, { error: 'en-uso', ...r });
@@ -3247,7 +3249,7 @@ const server = http.createServer(async (req, res) => {
       if (b.used || b.fav === true) learnFromMedia(id, 1);
       return json(res, 200, it);
     }
-    if (mm && req.method === 'DELETE') { const usos = contenido.usos(decodeURIComponent(mm[1])); if (usos.length) return json(res, 409, { error: `Este archivo está en ${usos.length === 1 ? 'una pieza' : usos.length + ' piezas'} de Contenido (${usos.slice(0, 3).map(u => '«' + (u.titulo || u.id) + '»').join(', ')}): quítalo de ahí primero`, piezas: usos }); const id = decodeURIComponent(mm[1]), was = media.item(id); if (was && !media.wasUsed(was)) learnFromMedia(id, 0); /* V4.9: thrown away unused → r = 0 (read before it leaves) */ const t = media.trash(id); return t ? json(res, 200, { ok: true, undo: t }) : json(res, 404, { error: 'no such file' }); }
+    if (mm && req.method === 'DELETE') { const id = decodeURIComponent(mm[1]); if (!media.resolve(id)) return json(res, 404, { error: 'no such file' }); const usos = usosQueEstorban(id); let quitadas = []; if (usos.length) { /* 24 dic 2026: lo ya publicado no estorba; `?quitar=1` lo manda solo la pantalla, tras avisar */ if (url.searchParams.get('quitar') !== '1' || usos.some(u => u.clase === 'saliendo')) return json(res, 409, respuestaEnUso(usos)); const q = await quitarDePiezas(contenido, id, usos); if (q.error) return json(res, 409, { error: q.error }); quitadas = q.quitadas; } const was = media.item(id); if (was && !media.wasUsed(was)) learnFromMedia(id, 0); /* V4.9: thrown away unused → r = 0 (read before it leaves) */ const t = media.trash(id); return t ? json(res, 200, { ok: true, undo: t, ...(quitadas.length ? { quitadas } : {}) }) : json(res, 404, { error: 'no such file' }); }
     if (url.pathname === '/api/sub' && req.method === 'GET') return json(res, 200, { ...sub.load(DATA), name: DEPUTY });
     if (url.pathname === '/api/sub/chat' && req.method === 'POST') { // V4.8: up to 4 gallery images attached, their reduced copies for Claude's eyes (8 MB here only), and what the owner is looking at
       let b; try { b = await body(req, 8 * 1024 * 1024); } catch (e) { return json(res, e.status || 400, { error: e.status === 413 ? 'las imágenes pesan demasiado (máx. 8 MB en total)' : e.message }); }
