@@ -45,13 +45,13 @@ async function mundo({ guion = [], herramientasMcp, conector = false } = {}) {
   return { ...o, f, vistas: r.vistas, p: await pagina(o) };
 }
 
-test('puro: sin herramientas se apaga con tool_choice none y NUNCA quitando la lista; sin lista ni lo uno ni lo otro; Meta no recibe ninguna', () => {
+test('puro: sin herramientas se apaga con tool_choice none y NUNCA quitando la lista; sin lista ni lo uno ni lo otro; con Meta, igual', () => {
   const hs = [{ alias: 'a', descripcion: 'x', esquema: { type: 'object', properties: {} } }];
   const m = { id: 'claude-sonnet-5-5' }, base = { env: { ANTHROPIC_API_KEY: 'k' }, sistema: 's', mensajes: [{ role: 'user', content: 'hola' }] };
   const con = armarLlamada({ ...base, modelo: m, herramientas: hs }).cuerpo, sin = armarLlamada({ ...base, modelo: m, herramientas: hs, sinHerramientas: true }).cuerpo;
   assert.equal(con.tool_choice, undefined); assert.deepEqual(sin.tools, con.tools); assert.deepEqual(sin.tool_choice, { type: 'none' });
   const vacia = armarLlamada({ ...base, modelo: m, herramientas: [], sinHerramientas: true }).cuerpo; assert.equal(vacia.tools, undefined); assert.equal(vacia.tool_choice, undefined);
-  const meta = armarLlamada({ ...base, modelo: { id: 'muse-spark-1.3', meta: true }, herramientas: hs, sinHerramientas: true }).cuerpo; assert.equal(meta.tools, undefined); assert.equal(meta.tool_choice, undefined);
+  const meta = armarLlamada({ ...base, modelo: { id: 'muse-spark-1.3', meta: true }, herramientas: hs, sinHerramientas: true }).cuerpo; assert.equal(meta.tools.length, 1); assert.deepEqual(meta.tool_choice, { type: 'none' });
 });
 
 test('Dimitri: el bucle llega a su tope de vueltas y la última contesta sin llamar a nada SIN cambiar el prefijo (antes: 400 «bound to a different conversation»)', { skip: SALTAR }, async () => {

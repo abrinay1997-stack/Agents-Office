@@ -10,7 +10,7 @@
 import { nombreDepto } from './deptos-nombre.js';
 import { modal } from './modal.js'; // V4.1: the page outside an open window is inert
 import { views } from './views.js'; // V4.5: the Estudio, the calendar and the Brain take turns under the top bar
-import { textoFalloPapelera } from './estudio-papelera.js'; // EST-08: el motivo del 409 de la papelera
+import { textoFalloPapelera, sePuedeQuitar, textoQuitar, textoCarpeta, vaciarTodo, soltarCopia, huecoDeBorradas } from './estudio-papelera.js'; // EST-08: el motivo del 409 de la papelera
 import * as Z from './viewer-zoom.js'; // V4.9: the viewer's zoom, as tested arithmetic
 const NB = () => !!globalThis.AO_NUBE, minus = t => String(t || '').replace(/^G/, 'g'); // en la nube una key es un secreto del repositorio en GitHub (el servidor trae la frase en `how`), no un comando de Windows
 import * as SV from './studio-voz.js'; // V5.0: voice and music (MiniMax) — the words, limits, voices and sound cards, as tested functions
@@ -64,6 +64,7 @@ const EDIT_EX = ['quita el fondo', 'pon el logo abajo', 'cámbiale la ropa a roj
 const store = { get(k, d) { try { const v = localStorage.getItem('ao.st.' + k); return v == null ? d : JSON.parse(v); } catch { return d; } }, set(k, v) { try { localStorage.setItem('ao.st.' + k, JSON.stringify(v)); } catch {} } };
 
 export function initStudio(ctx) {
+  huecoDeBorradas();
   const { isLive, esc, agentName } = ctx;
   // V4.7: the Estudio and Contenido work together. A picture or a video can be sent to the content calendar (ctx.toCalendar), and the calendar can open
   // the Estudio «for a piece» (forTarget): the cards then offer «Usar en la pieza» and «Volver a la pieza» hands back what was chosen.
@@ -205,7 +206,7 @@ export function initStudio(ctx) {
   function clearFieldErr() { el.querySelectorAll('.st-need').forEach(n => n.classList.remove('st-need')); $('.st-ferr').hidden = true; const pr = $('.st-prompt'); pr.removeAttribute('aria-invalid'); pr.removeAttribute('aria-describedby'); }
   const say = (t, bad) => { $('.st-msg').textContent = t; $('.st-msg').className = 'st-msg' + (bad ? ' bad' : ''); };
   const fmtDur = ms => { const s = Math.max(0, Math.round(ms / 1000)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
-  const api = async (method, url, body) => { const r = await fetch(url, body === undefined ? { method } : { method, headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }); const j = await r.json().catch(() => ({})); if (!r.ok) { const e = new Error(j.error || r.statusText); e.status = r.status; if (j.piezas) e.piezas = j.piezas; throw e; } return j; };
+  const api = async (method, url, body) => { const r = await fetch(url, body === undefined ? { method } : { method, headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }); const j = await r.json().catch(() => ({})); if (!r.ok) { const e = new Error(j.error || r.statusText); e.status = r.status; if (j.piezas) e.piezas = j.piezas; e.puedeQuitar = !!j.puedeQuitar; e.saliendo = !!j.saliendo; e.datos = j; throw e; } return j; };
   const price = m => SV.priceText(m); // V5.0: per image, video, audio, song, second or 1000 characters
   const tags = m => [m.roles.reference && (m.kind === 'image' ? 'Edita o combina imágenes' : 'Referencias'), m.kind === 'video' && m.roles.start && 'Anima una imagen', m.kind === 'video' && m.roles.end && 'Fotograma final', m.roles.video && 'Parte de un video',
     (m.settings.sound || m.settings.generateAudio) && 'Sonido', /texto/i.test(m.note) && 'Texto legible', m.cost && m.cost < 0.012 && m.per !== 's' && 'Muy barato'].filter(Boolean);
@@ -790,14 +791,14 @@ export function initStudio(ctx) {
       if (e.target === B || e.target.closest('.st-hx')) return closeBin();
       if (e.target.closest('.st-binall')) {
         const btn = e.target.closest('.st-binall'); if (btn.dataset.sure !== '1') { btn.dataset.sure = '1'; btn.textContent = `¿Borrar los ${binItems.length} para siempre? Pulsa otra vez`; return; }
-        try { await api('POST', '/api/media/trash/purge', { all: true }); binItems = []; draw('Papelera vacía.'); B.querySelector('.st-hx').focus(); } catch (err) { draw('No se pudo: ' + err.message); }
+        try { const van = binItems; btn.disabled = true; btn.textContent = 'Borrando…'; await vaciarTodo(() => api('POST', '/api/media/trash/purge', { all: true })); soltarCopia(van); binItems = []; draw('Papelera vacía.'); B.querySelector('.st-hx').focus(); } catch (err) { try { binItems = (await api('GET', '/api/media/trash')).items || []; } catch {} draw('No se pudo: ' + err.message); }
         return;
       }
       const b = e.target.closest('[data-bin]'); if (!b) return; const it = binItems[+b.dataset.i]; if (!it) return;
       if (b.dataset.bin === 'gone' && b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = '¿Seguro? Pulsa otra vez'; return; } // a second click: this one does not come back
       try {
         if (b.dataset.bin === 'back') { await api('POST', '/api/media/restore', { id: it.id, bin: it.bin }); await load({ full: false }); }
-        else await api('POST', '/api/media/trash/purge', { bin: it.bin });
+        else { await api('POST', '/api/media/trash/purge', { bin: it.bin }); soltarCopia([it]); }
         binItems = binItems.filter(x => x !== it); draw(b.dataset.bin === 'back' ? 'Recuperada: ya está en la galería.' : 'Borrada para siempre.');
         (B.querySelector('[data-bin]') || B.querySelector('.st-hx')).focus();
       } catch (err) { draw(b.dataset.bin === 'back' ? 'No se pudo recuperar: ' + err.message : 'No se pudo borrar: ' + err.message); }
@@ -1400,14 +1401,18 @@ export function initStudio(ctx) {
     pintarVolver(); clearTimeout(toastT); toastT = setTimeout(() => { T.hidden = true; }, 9000);
   }
   async function trashMany(files) {
-    const undo = [], fallos = []; let failed = 0;
-    for (const f of files) { try { const r = await api('DELETE', '/api/media/item/' + encodeURIComponent(f)); if (r.undo) undo.push(r.undo); } catch (e) { failed++; fallos.push(e); } }
+    const undo = [], fallos = []; let failed = 0, quitadas = 0;
+    const intentar = async (l, q) => { for (const f of l) { try { const r = await api('DELETE', '/api/media/item/' + encodeURIComponent(f) + q); if (r.undo) undo.push(r.undo); quitadas += (r.quitadas || []).length; } catch (e) { e.file = f; fallos.push(e); } } };
+    await intentar(files, '');
+    const enPieza = fallos.filter(e => e.puedeQuitar); // 24 dic 2026: está en algo que aún no sale. Se pregunta una vez, con las publicaciones por su nombre
+    if (sePuedeQuitar(enPieza) && confirm(textoQuitar(enPieza) + '\n\n¿Lo borro igual?')) { for (const e of enPieza) fallos.splice(fallos.indexOf(e), 1); await intentar(enPieza.map(e => e.file), '?quitar=1'); }
+    failed = fallos.length;
     items = items.filter(x => !undo.some(u => u.id === x.file)); for (const u of undo) { sel.delete(u.id); known.delete(u.id); gone.add(u.id); } if (undo.length) { total = Math.max(0, total - undo.length); refreshCounts(); }
     for (const r of Object.keys(media)) media[r] = media[r].filter(f => !undo.some(u => u.id === f));
     renderGrid(); renderModel(); closeLight();
     if (!undo.length) return say(textoFalloPapelera(fallos, files.length), true);
     if (failed) say(textoFalloPapelera(fallos, files.length), true);
-    toast(`${undo.length} ${undo.length === 1 ? 'archivo movido' : 'archivos movidos'} a la papelera${failed ? ` · ${failed} no se pudo` : ''}: está en «Papelera», 30 días.`, async () => {
+    toast(`${undo.length} ${undo.length === 1 ? 'archivo movido' : 'archivos movidos'} a la papelera${failed ? ` · ${failed} no se pudo` : ''}${quitadas ? ` y ${quitadas === 1 ? 'quitado de 1 publicación, que vuelve a esperar tu OK' : `quitados de ${quitadas} publicaciones, que vuelven a esperar tu OK`}` : ''}: está en «Papelera», 30 días.`, async () => {
       let back = 0; for (const u of undo) { try { await api('POST', '/api/media/restore', u); back++; gone.delete(u.id); } catch {} }
       await load({ full: false }); say(back === undo.length ? 'Recuperado.' : `Recuperé ${back} de ${undo.length}.`, back !== undo.length);
     });
@@ -1458,8 +1463,24 @@ export function initStudio(ctx) {
     } catch (err) { say(err.message.charAt(0).toUpperCase() + err.message.slice(1) + '.', true); inp.focus(); inp.select(); return; }
     renderGrid();
   }
+  /** Carpetas en árbol: el servidor cuenta primero (409 «confirmar») y se borra con esa misma cuenta. Lo que use una publicación que aún no sale se queda en «Sin carpeta».
+   *  Antes la página no mandaba nunca la confirmación y ninguna carpeta se podía borrar (24 dic 2026). */
+  async function borrarArbol(f) {
+    const url = '/api/media/folders/' + f.id; let r;
+    try {
+      const p = await api('DELETE', url).catch(e => { if (e.status === 409 && e.datos.confirmar) return e.datos; throw e; });
+      if (!confirm(textoCarpeta(p))) return;
+      r = await api('DELETE', url, { confirmar: p.confirmar, dejar: true });
+    } catch (err) { return say('No se pudo eliminar: ' + (err.datos?.error === 'desfase' ? 'la carpeta cambió mientras tanto; inténtalo otra vez.' : err.message), true); }
+    const fuera = async () => { if (!r.folders.some(x => x.id === folderF)) { folderF = 'all'; store.set('folder', 'all'); } await requery(); renderFolders(); };
+    folders = r.folders; await fuera();
+    toast(`Carpeta «${f.name}» borrada${r.archivos ? ` con ${r.archivos} ${r.archivos === 1 ? 'archivo' : 'archivos'}: 30 días en «Papelera»` : ''}.`, async () => {
+      try { r = await api('POST', '/api/media/folders/deshacer', { token: r.deshacer.token }); folders = r.folders; await fuera(); say('Recuperada.'); } catch (err) { say('No se pudo deshacer: ' + err.message, true); }
+    });
+  }
   async function removeFolder(id) {
     const f = folders.find(x => x.id === id); if (!f) return;
+    if (f.nTotal !== undefined) return borrarArbol(f); // con las carpetas en árbol, borrar una se lleva sus archivos a la papelera
     const n = f.n ?? items.filter(it => it.folder === id).length; // INF-03: the server's count, past what is loaded
     if (!confirm(`¿Eliminar la carpeta «${f.name}»?\n\n${n ? `Sus ${n} ${n === 1 ? 'archivo no se borra: queda' : 'archivos no se borran: quedan'} en «Sin carpeta».` : 'Está vacía.'}`)) return;
     try { const r = await api('DELETE', '/api/media/folders/' + id); folders = r.folders || folders.filter(x => x.id !== id); for (const it of known.values()) if (it.folder === id) it.folder = null; }

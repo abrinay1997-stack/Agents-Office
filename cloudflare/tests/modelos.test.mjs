@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { SALTAR } from './d1-memoria.mjs';
-import { oficina, tarea, tareaEnDisco, crearFetch, texto, minutos, filas, pagina, todoD1 } from './agentes-ayudas.mjs';
+import { oficina, tarea, tareaEnDisco, crearFetch, texto, usar, minutos, filas, pagina, todoD1 } from './agentes-ayudas.mjs';
 import { validarAjustes, delAjuste, sirvePara, capazDe, CATALOGO, ficha, VACIO } from '../../modelos-core.mjs';
 import { elegirModelo } from '../worker/lib/agentes/llm.js';
 import { texto as textoIA } from '../worker/lib/ia.js';
@@ -11,12 +11,16 @@ const A = (extra = {}) => ({ ...VACIO(), ...extra });
 
 test('núcleo: el catálogo trae los modelos pedidos y cada uno con precio de la tabla de costos', () => {
   const ids = CATALOGO.map(m => m.id);
-  for (const id of ['claude-fable-5-1', 'claude-opus-5-5', 'claude-sonnet-5-5', 'claude-haiku-5-5', 'muse-spark-1.3']) assert.ok(ids.includes(id), id);
+  for (const id of ['claude-fable-5-1', 'claude-opus-5-5', 'claude-sonnet-5-5', 'claude-haiku-5-5', 'muse-spark-1.3', 'muse-ember-1.1']) assert.ok(ids.includes(id), id);
   for (const m of CATALOGO) { const f = ficha(m); assert.ok(f.precio && f.precio.in > 0 && f.precio.out > 0, `${m.id} sin precio`); assert.match(f.precio.fuente, /tabla de costos \(\d{4}-\d{2}-\d{2}\)/); }
-  assert.equal(CATALOGO.find(m => m.id === 'muse-spark-1.3').herramientas, false);
+  for (const [id, pin, pout] of [['muse-spark-1.3', 1.25, 4.25], ['muse-ember-1.1', 0.07, 0.35]]) {
+    const m = CATALOGO.find(x => x.id === id), f = ficha(m); assert.equal(m.herramientas && m.vision, true, id);
+    assert.deepEqual([f.precio.in, f.precio.out, f.precio.aproximado], [pin, pout, false], `${id}: su precio propio, no el del otro Muse`);
+  }
+  assert.equal(CATALOGO.some(m => /contributor/.test(m.id)), false, 'el nivel Contributor se retiró el 16 dic 2026');
 });
 
-test('núcleo: la validación es estricta (modelo fuera del catálogo, proveedor inventado, campos extra, Meta con herramientas)', () => {
+test('núcleo: la validación es estricta (modelo fuera del catálogo, proveedor inventado, campos extra)', () => {
   assert.equal(validarAjustes({ oficina: 'claude-sonnet-5-5' }).ok, true);
   assert.equal(validarAjustes({ oficina: 'gpt-9' }).ok, false);
   assert.equal(validarAjustes({ funciones: { dimitri: 'claude-opus-5-5' } }).ok, true);
@@ -29,7 +33,7 @@ test('núcleo: la validación es estricta (modelo fuera del catálogo, proveedor
   assert.equal(p({ id: 'gpt-6' }).ok, false, 'el id debe empezar por el prefijo del proveedor');
   assert.equal(p({ id: 'claude-x', url: 'https://malo.example.com' }).ok, true, 'una url suelta no entra a ninguna parte (se descarta; el endpoint es fijo)');
   assert.equal(JSON.stringify(p({ url: 'https://malo.example.com', headers: { x: 1 } }).valor).includes('malo.example.com'), false);
-  assert.equal(validarAjustes({ personalizados: [{ id: 'muse-nuevo-2', proveedor: 'meta', herramientas: true }] }).ok, false);
+  assert.equal(validarAjustes({ personalizados: [{ id: 'muse-nuevo-2', proveedor: 'meta', herramientas: true }] }).ok, true, 'la API de Meta ya acepta herramientas');
   assert.equal(validarAjustes({ personalizados: [{ id: 'claude-sonnet-5-5', proveedor: 'anthropic' }] }).ok, false, 'no se repite uno del catálogo');
   // un personalizado válido se puede asignar
   const r = validarAjustes({ personalizados: [{ id: 'claude-nuevo-6', proveedor: 'anthropic', in: 3, out: 15 }], oficina: 'claude-nuevo-6' });
@@ -44,7 +48,7 @@ test('núcleo: agente > departamento > función > oficina, y lo que no existe se
   assert.equal(delAjuste(a, { funcion: 'dimitri' }).id, 'claude-opus-5-5');
   assert.equal(delAjuste(a, { funcion: 'redactar' }).id, 'claude-haiku-5-5', 'sin función propia, la oficina');
   assert.equal(delAjuste(A(), { funcion: 'redactar' }), null);
-  assert.equal(sirvePara(CATALOGO.find(m => m.id === 'muse-spark-1.3'), { herramientas: true }).ok, false);
+  assert.equal(sirvePara(CATALOGO.find(m => m.id === 'muse-spark-1.2'), { herramientas: true }).ok, false);
   assert.equal(capazDe(A(), { tieneAnthropic: false }), null);
   assert.ok(capazDe(A()).herramientas);
 });
@@ -59,7 +63,7 @@ test('elegirModelo: tarea > rutina > roster > Ajustes → Modelos > AI_MODELO; M
   assert.equal(x.id, 'claude-opus-5-5'); assert.match(x.de, /este agente/);
   assert.equal(elegirModelo({ task: {}, agent: { id: 'otro', department: 'sales' }, env: {}, modelos: m }).id, 'claude-haiku-5-5');
   const d = elegirModelo({ env: {}, modelos: m, funcion: 'dimitri' });
-  assert.equal(d.meta, true); assert.equal(d.proveedor, 'meta'); assert.equal(d.caps.herramientas, false);
+  assert.equal(d.meta, true); assert.equal(d.proveedor, 'meta'); assert.equal(d.caps.herramientas, true);
   assert.equal(elegirModelo({ env: { AI_MODELO: 'claude-sonnet-5-5' }, funcion: 'redactar' }).id, 'claude-sonnet-5-5', 'sin ajustes, todo como antes');
   assert.equal(elegirModelo({ task: {}, agent: agente, env: {} }).id, 'claude-sonnet-5');
 });
@@ -123,10 +127,10 @@ test('probar y comparar: una pregunta corta, tiempo, tokens y costo; comparar av
   assert.equal(f.status, 502); assert.match(f.j.error, /META_API_KEY/);
 });
 
-test('un agente con Muse y conectores NO falla en silencio: cae a un modelo capaz y la entrega lo dice; sin Anthropic se rechaza con motivo', { skip: SALTAR }, async () => {
+test('un agente con un modelo sin herramientas (Muse 1.2) y conectores NO falla en silencio: cae a un modelo capaz y la entrega lo dice; sin Anthropic se rechaza con motivo', { skip: SALTAR }, async () => {
   const GRANDE = { AGENTES_MAX_CONSULTAS: '5000', AGENTES_MAX_LLAMADAS: '500' };
   const { d1, env } = await oficina({ env: GRANDE, ajustes: null });
-  d1._db.prepare("insert into docs (clave, json, version, actualizado) values ('modelos', ?, 1, 'x')").run(JSON.stringify(A({ agentes: { elead: 'muse-spark-1.3' } })));
+  d1._db.prepare("insert into docs (clave, json, version, actualizado) values ('modelos', ?, 1, 'x')").run(JSON.stringify(A({ agentes: { elead: 'muse-spark-1.2' } })));
   const t = await tarea(env);
   const MCP = () => ({ search_threads: { salida: 'Hilo con Ana.' }, create_draft: { salida: 'borrador' }, send_email: { salida: 'enviado' } });
   const f = crearFetch({ herramientasMcp: MCP(), guion: [texto('Listo.\nFuentes: nada.')] });
@@ -136,10 +140,10 @@ test('un agente con Muse y conectores NO falla en silencio: cae a un modelo capa
   assert.match(d.result, /no usa herramientas: la hizo claude-sonnet-5-5/);
   // el control: un agente CON Muse y SIN conectores no cae: redacta con Meta y lo anota
   const { d1: d3, env: e3 } = await oficina({ env: { ...GRANDE, META_API_KEY: 'meta-llave-de-prueba' }, conector: false });
-  d3._db.prepare("insert into docs (clave, json, version, actualizado) values ('modelos', ?, 1, 'x')").run(JSON.stringify(A({ agentes: { elead: 'muse-spark-1.3' } })));
+  d3._db.prepare("insert into docs (clave, json, version, actualizado) values ('modelos', ?, 1, 'x')").run(JSON.stringify(A({ agentes: { elead: 'muse-spark-1.2' } })));
   const t3 = await tarea(e3);
   const vistas = [];
-  const ff = async (url, init) => { vistas.push({ url: String(url), cuerpo: JSON.parse(init.body) }); return new Response(JSON.stringify({ content: [{ type: 'text', text: 'Hecho con Muse.\nFuentes: nada.' }], usage: { input_tokens: 5, output_tokens: 5 }, model: 'muse-spark-1.3' }), { status: 200 }); };
+  const ff = async (url, init) => { vistas.push({ url: String(url), cuerpo: JSON.parse(init.body) }); return new Response(JSON.stringify({ content: [{ type: 'text', text: 'Hecho con Muse.\nFuentes: nada.' }], usage: { input_tokens: 5, output_tokens: 5 }, model: 'muse-spark-1.2' }), { status: 200 }); };
   await minutos(e3, ff);
   const d3d = await tareaEnDisco(d3, t3.id);
   assert.equal(d3d.state, 'done'); assert.equal(vistas[0].url, 'https://api.meta.ai/v1/messages'); assert.equal(vistas[0].cuerpo.tools, undefined);
@@ -147,11 +151,31 @@ test('un agente con Muse y conectores NO falla en silencio: cae a un modelo capa
   // sin llave de Anthropic no hay a dónde caer: la tarea no corre con Muse a medias
   const { d1: d4, env: e4 } = await oficina({ env: { ...GRANDE, META_API_KEY: 'meta-llave-de-prueba' } });
   delete e4.ANTHROPIC_API_KEY;
-  d4._db.prepare("insert into docs (clave, json, version, actualizado) values ('modelos', ?, 1, 'x')").run(JSON.stringify(A({ agentes: { elead: 'muse-spark-1.3' } })));
+  d4._db.prepare("insert into docs (clave, json, version, actualizado) values ('modelos', ?, 1, 'x')").run(JSON.stringify(A({ agentes: { elead: 'muse-spark-1.2' } })));
   const t4 = await tarea(e4); const f4 = crearFetch({ herramientasMcp: MCP() }); await minutos(e4, f4.fetchFn);
   const d4d = await tareaEnDisco(d4, t4.id);
   assert.equal(d4d.error, true, 'la tarea falla con motivo, no se hace a medias'); assert.equal(f4.registro.otros.some(u => u.includes('api.meta.ai')) || f4.registro.anthropic.length > 0, false, 'Muse no recibió una tarea que necesita herramientas');
   assert.match(String(d4d.lastError || d4d.result || ''), /no usa herramientas|Ajustes → Modelos/);
+});
+
+test('un agente con Muse Spark 1.3 usa sus conectores él mismo (bucle completo contra Meta) y, con internet encendido, sabe que no puede buscar', { skip: SALTAR }, async () => {
+  const { d1, env } = await oficina({ env: { AGENTES_MAX_CONSULTAS: '5000', AGENTES_MAX_LLAMADAS: '500', META_API_KEY: 'meta-llave-de-prueba' }, ajustes: { agentes: { buscarEnInternet: true } } });
+  d1._db.prepare("insert into docs (clave, json, version, actualizado) values ('modelos', ?, 1, 'x')").run(JSON.stringify(A({ oficina: 'muse-spark-1.3' })));
+  const t = await tarea(env), f = crearFetch({ herramientasMcp: { search_threads: { salida: 'Hilo con Ana.' } } }), pedidos = [];
+  const razona = { type: 'redacted_thinking', data: 'cifrado' };
+  const guion = [{ ...usar(['mcp__gmail__search_threads', { query: 'Ana' }]) }, texto('Ana pidió una cita.\nFuentes: correo.')];
+  guion[0].content = [razona, ...guion[0].content];
+  await minutos(env, async (url, init) => {
+    if (!String(url).startsWith('https://api.meta.ai/')) return f.fetchFn(url, init);
+    pedidos.push(JSON.parse(init.body)); return new Response(JSON.stringify({ model: 'muse-spark-1.3', usage: { input_tokens: 5, output_tokens: 5 }, ...guion.shift() }), { status: 200 });
+  });
+  const d = await tareaEnDisco(d1, t.id);
+  assert.equal(d.state, 'done'); assert.match(d.result, /Ana pidió una cita/); assert.doesNotMatch(d.result, /no usa herramientas/);
+  assert.equal(f.registro.anthropic.length, 0, 'nada cayó a Claude'); assert.equal(pedidos.length, 2);
+  assert.ok(pedidos[0].tools.some(x => x.name === 'mcp__gmail__search_threads')); assert.deepEqual(pedidos[1].tools, pedidos[0].tools);
+  assert.ok(!pedidos[0].tools.some(x => /^web_/.test(x.name || '')), 'las herramientas de internet de Anthropic no van a Meta'); assert.match(pedidos[0].system, /SIN INTERNET/);
+  assert.deepEqual(pedidos[1].messages[1].content[0], razona, 'el razonamiento vuelve tal cual'); assert.match(JSON.stringify(pedidos[1].messages[2]), /Hilo con Ana/);
+  assert.ok(!JSON.stringify(pedidos).includes('cache_control'));
 });
 
 /* ---------- el medidor de la esquina en la nube ---------- */

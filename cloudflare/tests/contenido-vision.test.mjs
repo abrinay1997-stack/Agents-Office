@@ -17,7 +17,7 @@ async function mundo({ rol = 'admin', muse = false } = {}) {
     pedidos.push({ url: String(u), cuerpo: JSON.parse(init.body) });
     return new Response(JSON.stringify({ id: 'msg_1', type: 'message', role: 'assistant', model: 'x', stop_reason: 'end_turn', content: [{ type: 'text', text: RESPUESTA }], usage: { input_tokens: 10, output_tokens: 5 } }), { status: 200, headers: { 'content-type': 'application/json' } });
   };
-  if (muse) { const g = await t.api('/api/modelos'); const ajustes = g.datos.ajustes; ajustes.funciones = { ...(ajustes.funciones || {}), redactar: 'muse-spark-1.3' }; assert.equal((await t.api('/api/modelos', { metodo: 'PUT', cuerpo: { ajustes } })).status, 200); }
+  if (muse) { const g = await t.api('/api/modelos'); const ajustes = g.datos.ajustes; ajustes.funciones = { ...(ajustes.funciones || {}), redactar: 'muse-spark-1.2' }; assert.equal((await t.api('/api/modelos', { metodo: 'PUT', cuerpo: { ajustes } })).status, 200); }
   return { t, pedidos };
 }
 const PEDIDO = { pieza: { titulo: 'Examen', texto: '', redes: ['instagram'], medios: ['2026-10/mesa.jpg', '2026-10/reel.mp4'] }, red: 'instagram',
@@ -42,10 +42,10 @@ test('nube: sin imágenes la petición y la respuesta son las de siempre (el men
   assert.equal(typeof pedidos.at(-1).cuerpo.messages[0].content, 'string'); assert.deepEqual(Object.keys(r.datos).sort(), ['agente', 'porque', 'red', 'texto', 'vi'], 'el modelo puede contestar «vi»; vio y miro no aparecen si no se le enseñó nada');
 });
 
-test('nube: con un modelo que no mira imágenes (Meta Muse Spark) NO se manda ninguna, se dice por qué y se apunta qué archivos quedaron sin mirar', { skip: SALTAR }, async () => {
+test('nube: con un modelo que no mira imágenes (Muse Spark 1.2) NO se manda ninguna, se dice por qué y se apunta qué archivos quedaron sin mirar', { skip: SALTAR }, async () => {
   const { t, pedidos } = await mundo({ muse: true });
   const r = await t.api('/api/contenido/mejorar', { metodo: 'POST', cuerpo: { ...PEDIDO, pieza: { ...PEDIDO.pieza, texto: 'Ven por tu examen' } } }); assert.equal(r.status, 200, JSON.stringify(r.datos));
-  assert.equal(r.datos.vio, 0); assert.match(r.datos.sinVer, /muse-spark-1\.3.*no mira imágenes.*Ajustes → Modelos/);
+  assert.equal(r.datos.vio, 0); assert.match(r.datos.sinVer, /muse-spark-1\.2.*no mira imágenes.*Ajustes → Modelos/);
   const enviado = JSON.stringify(pedidos.at(-1).cuerpo); assert.ok(!/"type":"image"|base64/.test(enviado), 'ni un byte de imagen llega a un modelo que no la ve');
   assert.match(enviado, /NO pudiste mirar: .*«mesa\.jpg»: tu modelo no mira imágenes/);
 });
