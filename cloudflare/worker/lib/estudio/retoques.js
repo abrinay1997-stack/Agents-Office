@@ -1,21 +1,24 @@
-// Fase 4 D: los retoques de foto SIN sharp, en el Worker. La oficina local los hace con sharp (imagen-local.mjs); aquí se hacen con las MISMAS
-// funciones de píxel (imagen-local.mjs → correrPasos: luz, color, fondo blanco… son JavaScript puro sobre un raw RGBA) y el binding `IMAGES` de
-// Cloudflare solo para entrar y salir del raw (decodificar a RGBA y, si la foto era JPEG, volver a JPEG). Todo detrás del interruptor
-// `retoquesNube` del Estudio (apagado por defecto) y del binding IMAGES: sin uno de los dos, lo local sigue siendo «solo en la oficina».
+// Fase 4 D: los retoques de foto en el Worker, con los MISMOS pasos que la oficina local (imagen-local.mjs → correrPasos). Donde la local usa sharp, aquí
+// va `motor-imagen.js` (JavaScript puro) y el binding `IMAGES` de Cloudflare solo abre la foto y escribe el JPEG o el WebP. Todo detrás del interruptor
+// `retoquesNube` del Estudio y del binding: sin uno de los dos, lo local sigue siendo «solo en la oficina».
 //
-// Qué SÍ y qué NO (OPS_NUBE): luz y color (exposición, sombras, altas, contraste, saturación, balance, quitar dominante, temperatura, blanco y negro,
-// auto-niveles, grano), copiar el color de una referencia, el fondo blanco, la capa de sombra y quitar EXIF (toda salida ya va sin metadatos). NO: encuadrar,
-// extender, nitidez, ruido, enderezar el horizonte, exportar por canal y las LUT de fábrica (necesitan sharp o archivos): esos presets siguen «solo en la oficina».
-// La QA que mide (verificar.mjs) tampoco corre: nunca un ✓ inventado.
+// La foto entra como PNG y no como píxeles sueltos (`rgba`): el PNG trae su propio tamaño (con la orientación EXIF ya aplicada) y se puede probar con
+// `wrangler dev --local`, que no sabe devolver `rgba`.
 //
-// POR VERIFICAR con el binding real (no se pudo probar aquí): que `output({ format: 'rgba' })` devuelva píxeles crudos; que respete la orientación EXIF.
-// Si el binding contesta otra cosa, `decodificar` lanza un error en español y el retoque no se hace (nunca se guarda una imagen rota).
-import { correrPasos } from '../../../../imagen-local.mjs';
+// Qué NO (24 dic 2026): las LUT y «Recortar para cada red». Tampoco terminan en la oficina local: las dos LUT de fábrica no vienen con el repositorio, el
+// Estudio no recibe archivos .cube, y ni la LUT guardada ni los recortes por red se guardan en la galería. La QA que mide (verificar.mjs) no corre: nunca un ✓ inventado.
+import { correrPasos, mascara, mascaraDesde, medirSerie, usarSharp } from '../../../../imagen-local.mjs';
+import { canalDe } from '../../../../presets-api-core.mjs';
+import { cargarFabrica } from '../../../../presets/fabrica-worker.js';
+import { crearMotor, decodificarPng, codificarPng, promediar } from './motor-imagen.js';
 
+export { codificarPng };
 export const MAX_LADO = 2048; // un Worker tiene CPU y 128 MB: una foto más grande se reduce (y se dice)
-export const OPS_NUBE = new Set(['capa-sombra', 'exposicion', 'sombras', 'altas', 'contraste', 'saturacion', 'balance', 'dominante', 'temperatura', 'blanco-y-negro', 'auto-niveles', 'grano', 'transferir-color', 'fondo-blanco', 'quitar-exif']);
-const NOMBRE = { encuadrar: 'encuadrar el producto', extender: 'ampliar la escena', nitidez: 'la nitidez', ruido: 'quitar el ruido', 'rotar-horizonte': 'enderezar el horizonte', exportar: 'exportar por canal', 'exportar-varios': 'exportar varios tamaños', lut: 'las LUT', lut3d: 'las LUT', 'exportar-lut': 'guardar el color como LUT', 'igualar-serie': 'igualar una serie' };
-export const motivoOp = (op) => `${NOMBRE[op] || `«${op}»`} todavía no está en la nube: sigue en la oficina de tu computadora.`;
+export const LADO_MASCARA = 1024; // qué es producto y qué es fondo se decide en una copia de este lado; el borde se afina en la foto entera
+export const OPS_NUBE = new Set(['capa-sombra', 'exposicion', 'sombras', 'altas', 'contraste', 'saturacion', 'balance', 'dominante', 'temperatura', 'blanco-y-negro', 'auto-niveles', 'grano', 'transferir-color', 'fondo-blanco', 'quitar-exif',
+  'encuadrar', 'extender', 'nitidez', 'ruido', 'rotar-horizonte', 'igualar-serie', 'exportar']);
+const NOMBRE = { 'exportar-varios': 'recortar para cada red a la vez', lut: 'los looks con LUT', lut3d: 'aplicar un archivo .cube', 'exportar-lut': 'guardar el color como LUT' };
+export const motivoOp = (op) => `${NOMBRE[op] || `«${op}»`} todavía no está en la nube.`;
 
 /** ¿Está encendido y se puede? (flag del Estudio + binding IMAGES). */
 export const hayRetoques = (env, cfg) => cfg?.retoquesNube === true && typeof env?.['IMAGES']?.input === 'function';
@@ -33,49 +36,63 @@ export function motivoPlan(plan) {
   return '';
 }
 
-/* ---------- entrar y salir del raw ---------- */
+/* ---------- abrir la foto ---------- */
 const flujo = (bytes) => new Blob([bytes]).stream();
-const tamanoPara = (w, h) => { const k = Math.min(1, MAX_LADO / Math.max(w, h)); return { w: Math.max(1, Math.round(w * k)), h: Math.max(1, Math.round(h * k)), reducida: k < 1 }; };
 
-/** bytes de una imagen → { raw: {data,width,height}, formato, reducida } con IMAGES. */
-export async function decodificar(env, bytes) {
+/** bytes de una imagen → { raw: {data,width,height}, formato, reducida } con IMAGES, como mucho de `lado` px. */
+export async function decodificar(env, bytes, lado = MAX_LADO) {
   const IMG = env['IMAGES'];
   let info; try { info = await IMG.info(flujo(bytes)); } catch (e) { throw new Error(`no pude leer la imagen para retocarla: ${String(e?.message || e).slice(0, 120)}`); }
   if (!info?.width || !info?.height) throw new Error('no pude saber el tamaño de la imagen para retocarla');
-  const t = tamanoPara(info.width, info.height);
-  let res; try { res = await IMG.input(flujo(bytes)).transform(t.reducida ? { width: t.w, height: t.h, fit: 'scale-down' } : {}).output({ format: 'rgba' }); } catch (e) { throw new Error(`no pude abrir la imagen para retocarla: ${String(e?.message || e).slice(0, 120)}`); }
-  const data = new Uint8Array(await res.response().arrayBuffer());
-  if (data.length !== t.w * t.h * 4) throw new Error('el retoque en la nube no pudo leer los píxeles de esta imagen (el binding de imágenes devolvió otra cosa): se queda como está');
-  return { raw: { data: Buffer.from(data.buffer, data.byteOffset, data.length), width: t.w, height: t.h }, formato: String(info.format || '').replace('image/', ''), reducida: t.reducida };
+  const reducida = Math.max(info.width, info.height) > lado;
+  let png; try { png = new Uint8Array(await (await IMG.input(flujo(bytes)).transform(reducida ? { width: lado, height: lado, fit: 'scale-down' } : {}).output({ format: 'image/png' })).response().arrayBuffer()); } catch (e) { throw new Error(`no pude abrir la imagen para retocarla: ${String(e?.message || e).slice(0, 120)}`); }
+  let raw; try { raw = await decodificarPng(png); } catch (e) { throw new Error(`el retoque en la nube no pudo leer los píxeles de esta imagen (${e.message}): se queda como está`); }
+  if (Math.max(raw.width, raw.height) > lado) throw new Error('el servicio de imágenes no redujo la foto: es demasiado grande para retocarla en la nube');
+  return { raw, formato: String(info.format || '').replace('image/', ''), reducida };
 }
 
-/* PNG a mano (con CompressionStream, que en un Worker es zlib): raw RGBA → bytes PNG. Sin ICC ni metadatos. */
-const TABLA = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
-const crc32 = (b) => { let c = -1; for (let i = 0; i < b.length; i++) c = TABLA[(c ^ b[i]) & 255] ^ (c >>> 8); return (c ^ -1) >>> 0; };
-const u32 = (n) => Uint8Array.of(n >>> 24, (n >>> 16) & 255, (n >>> 8) & 255, n & 255);
-const unir = (partes) => { const o = new Uint8Array(partes.reduce((a, p) => a + p.length, 0)); let i = 0; for (const p of partes) { o.set(p, i); i += p.length; } return o; };
-async function deflate(bytes) { const s = new Blob([bytes]).stream().pipeThrough(new CompressionStream('deflate')); return new Uint8Array(await new Response(s).arrayBuffer()); }
-export async function codificarPng(raw) {
-  const { data, width: W, height: H } = raw, fila = W * 4, bruto = new Uint8Array((fila + 1) * H);
-  for (let y = 0; y < H; y++) { bruto[y * (fila + 1)] = 0; bruto.set(data.subarray(y * fila, (y + 1) * fila), y * (fila + 1) + 1); }
-  const trozo = (tipo, d) => { const td = unir([Uint8Array.from(tipo, (c) => c.charCodeAt(0)), d]); return unir([u32(d.length), td, u32(crc32(td))]); };
-  return unir([Uint8Array.of(137, 80, 78, 71, 13, 10, 26, 10), trozo('IHDR', unir([u32(W), u32(H), Uint8Array.of(8, 6, 0, 0, 0)])), trozo('IDAT', await deflate(bruto)), trozo('IEND', new Uint8Array(0))]);
+/** El producto y su sombra, con poca memoria (imagen-local.mjs → mascaraDesde). */
+function mascaraNube(r) {
+  const k = LADO_MASCARA / Math.max(r.width, r.height);
+  return k >= 1 ? mascara(r) : mascaraDesde(r, promediar(r, Math.max(1, Math.round(r.width * k)), Math.max(1, Math.round(r.height * k))));
 }
 
-/** Corre los pasos `ops` (los del plan: `{ op, … }`) sobre `bytes`. → { bytes, ext, ancho, alto, pasos, avisos }. Lanza si algún paso no está en OPS_NUBE (nada se hace a medias). */
+// Un retoque a la vez por isolate: varios juntos pasarían de los 128 MB. Es una hora de vencimiento y no una promesa compartida: en un Worker una petición no
+// puede esperar la promesa de otra, y si una petición muere a mitad su turno vence solo.
+let ocupadoHasta = 0; const TURNO_MS = 60_000;
+async function enTurno(fn) {
+  const limite = Date.now() + 2 * TURNO_MS;
+  while (ocupadoHasta > Date.now() && Date.now() < limite) await new Promise((r) => setTimeout(r, 100));
+  const mio = ocupadoHasta = Date.now() + TURNO_MS;
+  try { return await fn(); } finally { if (ocupadoHasta === mio) ocupadoHasta = 0; }
+}
+
+/** Corre los pasos `ops` (los del plan: `{ op, … }`) sobre `bytes`. `canal`: el id del canal del pedido. → { bytes, ext, ancho, alto, pasos, avisos, medido, sinHacer }.
+ *  Lanza si algún paso no está en OPS_NUBE (nada se hace a medias). */
 export async function retocar(env, bytes, ops, { leerRef = null, canal = null } = {}) {
   for (const o of ops) if (!OPS_NUBE.has(o?.op)) throw new Error(motivoOp(o?.op));
-  const { raw, formato, reducida } = await decodificar(env, bytes);
-  let ref = null;
-  const idRef = ops.find((o) => o?.op === 'transferir-color' && o.ref)?.ref; // copiar el color: la referencia es una imagen de la galería
-  if (idRef && leerRef) { const b = await leerRef(idRef); if (b) ref = (await decodificar(env, b)).raw; }
-  const E = await correrPasos(raw, ops.map(({ de, ...p }) => p), { canal, referencia: ref, formato: 'png' }, 'png');
-  const png = await codificarPng(E.r), avisos = [...E.avisos];
-  if (reducida) avisos.unshift(`La foto era más grande de ${MAX_LADO} px: en la nube se retoca a ${raw.width}×${raw.height}.`);
-  const sinHacer = E.hechos.filter((p) => p.hecho === false);
-  let out = png, ext = 'png';
-  if (formato === 'jpeg' || formato === 'jpg') { // una foto JPEG vuelve a JPEG (si IMAGES no puede, se queda en PNG: nada se pierde)
-    try { const j = await env['IMAGES'].input(flujo(png)).transform({ background: '#ffffff' }).output({ format: 'image/jpeg', quality: 92 }); out = new Uint8Array(await j.response().arrayBuffer()); ext = 'jpg'; } catch { avisos.push('No pude volver a JPEG: va como PNG.'); }
-  }
-  return { bytes: out, ext, ancho: E.r.width, alto: E.r.height, pasos: E.hechos, avisos, sinHacer: sinHacer.map((p) => p.aviso || (p.error ? `${p.op}: ${p.error}` : `${p.op}: no se hizo`)) };
+  return enTurno(async () => {
+    let ref = null;
+    const idRef = ops.find((o) => o?.op === 'transferir-color' && o.ref)?.ref; // copiar el color: la referencia es una imagen de la galería (de ella solo se miden sus colores)
+    if (idRef && leerRef) { const b = await leerRef(idRef); if (b) ref = (await decodificar(env, b, LADO_MASCARA)).raw; }
+    const idPatron = ops.find((o) => o?.op === 'igualar-serie' && o.ref)?.ref; let patron; // de la foto patrón solo se miden la luz, el tono y la línea del suelo
+    if (idPatron && leerRef) { const b = await leerRef(idPatron); if (b) patron = medirSerie((await decodificar(env, b, LADO_MASCARA)).raw); }
+    let foto = await decodificar(env, bytes); const { formato, reducida } = foto, lado = `${foto.raw.width}×${foto.raw.height}`;
+    const entregar = () => { const x = foto.raw; foto = null; return x; }; // los píxeles de entrada (hasta 17 MB) no se quedan vivos aquí mientras corren los pasos
+    const motor = crearMotor(env); usarSharp(motor);
+    const entrada = formato === 'jpeg' || formato === 'jpg' ? 'jpg' : formato === 'webp' ? 'webp' : 'png';
+    const E = await correrPasos(entregar(), ops.map(({ de, ...p }) => p), { canal: canalDe(cargarFabrica().canales, ops, canal), referencia: ref, patron, mascara: mascaraNube }, entrada);
+    const avisos = [...new Set(E.avisos)], r = E.r;
+    if (reducida) avisos.unshift(`La foto era más grande de ${MAX_LADO} px: en la nube se retoca a ${lado}.`);
+    const sinHacer = E.hechos.filter((p) => p.hecho === false);
+    let out, ext;
+    if (E.exportado?.raw === r) { out = E.exportado.buffer; ext = E.exportado.formato; } // ya salió al tamaño, formato y peso del canal
+    else {
+      ext = E.formatoSalida; const img = motor(r.data, { raw: { width: r.width, height: r.height, channels: 4 } });
+      // una foto JPEG vuelve a JPEG; si IMAGES no puede, se queda en PNG: nada se pierde
+      try { out = await (ext === 'jpg' ? img.flatten({ background: '#ffffff' }).jpeg({ quality: 92 }) : ext === 'webp' ? img.webp({ quality: 92 }) : img.png()).toBuffer(); }
+      catch (e) { if (ext === 'png') throw e; avisos.push(`No pude volver a ${ext === 'jpg' ? 'JPEG' : 'WebP'}: va como PNG.`); ext = 'png'; out = await img.png().toBuffer(); }
+    }
+    return { bytes: out, ext, ancho: r.width, alto: r.height, pasos: E.hechos, avisos, medido: E.medido, sinHacer: sinHacer.map((p) => p.aviso || (p.error ? `${p.op}: ${p.error}` : `${p.op}: no se hizo`)) };
+  });
 }

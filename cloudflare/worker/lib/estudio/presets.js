@@ -4,8 +4,8 @@
 //   · aplicar: compila otra vez y pide el trabajo con trabajos.pedir (topes del día y del mes, solo un administrador con motores de pago);
 //   · los presets del dueño son NOTAS del Cerebro (tabla `notas`, grupo «Estudio», cabecera `tipo: preset`): neuronas como cualquier otra, con su
 //     papelera de 30 días; la versión de antes de cada guardado queda en `filas` (colección `presets-versiones`, las últimas 20 por preset).
-// Lo que necesita sharp (retoques locales, la QA que mide, el blanco 255, copiar el color) NO corre en un Worker: el compilador lo dice con
-// `capacidades.local = false` y esos presets salen marcados «solo en la oficina», nunca caen a la IA en su lugar y nunca llevan un ✓ inventado.
+// Los retoques de foto corren en el Worker (retoques.js) con el interruptor `retoquesNube` encendido. Apagado, el compilador lo dice con
+// `capacidades.local = false`: esos presets salen sin poder usarse y nunca caen a la IA en su lugar. La QA que mide no corre: nunca un ✓ inventado.
 import { cargarFabrica } from '../../../../presets/fabrica-worker.js';
 import * as API from '../../../../presets-api-core.mjs';
 import * as notas from '../../../../presets-notas.mjs';
@@ -23,7 +23,7 @@ import { hayRetoques, motivoPreset, motivoPlan, retocar } from './retoques.js';
 export const GRUPO_NOTAS = 'Estudio';
 export const COLECCION_VERSIONES = 'presets-versiones';
 export const MAX_VERSIONES = 20;
-export const SIN_LOCAL = 'Los retoques de foto (luz, color, fondo blanco, recorte) todavía no corren en la nube: siguen en la oficina de tu computadora.';
+export const SIN_LOCAL = 'Los retoques de foto (luz, color, fondo blanco, recorte) están apagados en la nube: enciéndelos en Ajustes → Funciones nuevas → «Retoques de foto en la nube».';
 export const AVISO_QA = 'La revisión automática (QA) todavía no corre en la nube: mira el resultado antes de usarlo.';
 
 const orden = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
@@ -31,7 +31,7 @@ const sinMd = (n) => String(n).replace(/\.md$/i, '');
 const esPreset = (md) => notas.notaAPreset(md, {}).preset != null;
 
 /** Mensajes del compilador que dicen «esta máquina»: en la nube se dice dónde sí funciona. */
-const enNube = (t) => String(t).replace(/no está disponible en esta máquina \(falta sharp\)/g, 'todavía no está disponible en la nube (los retoques de foto siguen en la oficina de tu computadora)');
+const enNube = (t) => String(t).replace(/no está disponible en esta máquina \(falta sharp\)/g, 'no está disponible: los retoques de foto en la nube están apagados (Ajustes → Funciones nuevas)');
 
 /** Las notas de presets del dueño, en el orden de siempre (por nombre de archivo). */
 async function notasDePresets(db) {
@@ -125,9 +125,9 @@ async function aplicarLocal(env, db, { A, c, P, leer, retoques, purpose }) {
   const bytes = await leer(A.foto); if (!bytes) throw mal('tu foto ya no está en el Estudio');
   const carpeta = P.folder ? await galeria.folderOf(db, P.folder) : null, byId = A.byId;
   const prompt = c.preset.map((x) => byId.get(x.id)?.nombre || x.id).join(' + ') || 'Edición en la nube';
-  const r = await retocar(env, bytes, [...c.local.antes, ...c.local.despues], { leerRef: leer });
+  const r = await retocar(env, bytes, [...c.local.antes, ...c.local.despues], { leerRef: leer, canal: A.canal });
   const it = await galeria.store(env, db, Buffer.from(r.bytes), r.ext, { prompt, provider: 'local', model: '', modelName: 'En la nube (sin IA)', cost: 0, by: 'you', agent: null, task: null, versionOf: A.foto, preset: c.preset, receta: A.receta, ...(A.canal ? { canal: A.canal } : {}),
-    post: { pasos: r.pasos, medido: {}, avisos: r.avisos }, ...(carpeta ? { folder: carpeta.id } : {}) });
+    post: { pasos: r.pasos, medido: r.medido, avisos: r.avisos }, ...(carpeta ? { folder: carpeta.id } : {}) });
   await galeria.update(db, A.foto, { versions: [...new Set([...(Array.isArray((await galeria.item(db, A.foto))?.versions) ? (await galeria.item(db, A.foto)).versions : []), it.file])] }).catch(() => {});
   const avisos = [...r.avisos, ...(r.sinHacer.length ? [`no se hizo: ${r.sinHacer.join(' · ')}`] : [])];
   const j = await trabajos.registrarLocal(db, { prompt, item: it, source: A.foto, preset: c.preset, receta: A.receta, canal: A.canal, folder: carpeta?.id, avisos, purpose });

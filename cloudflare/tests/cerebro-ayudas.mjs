@@ -17,9 +17,10 @@ export async function mundoDelCerebro({ fetchIA = null, embedder = null } = {}) 
 export const crearNota = (m, name, text, group = 'Notas') => m.p.admin('POST', '/api/note', { name, text, group });
 export const textoEnDb = (m, name) => m.d1._db.prepare('select texto from notas where nombre = ?').get(name)?.texto;
 /** Una memoria con una sinapsis aprendida entre dos notas: `veces` trabajos buenos y `peso` hoy. */
-export const memoriaCon = (pares, notas = {}) => ({
-  v: 1, notes: Object.fromEntries(Object.entries(notas).map(([k, w]) => [k, { w, n: 2, last: Date.now() }])), applied: {},
-  edges: Object.fromEntries(pares.map(([a, b, peso, veces]) => [a < b ? a + '\u0001' + b : b + '\u0001' + a, { w: peso, n: veces, last: Date.now() }])),
+// Una sola hora para todo: con un Date.now() por pareja, si el milisegundo cambiaba a mitad, dos pesos iguales dejaban de empatar y el orden salía al azar.
+export const memoriaCon = (pares, notas = {}, ahora = Date.now()) => ({
+  v: 1, notes: Object.fromEntries(Object.entries(notas).map(([k, w]) => [k, { w, n: 2, last: ahora }])), applied: {},
+  edges: Object.fromEntries(pares.map(([a, b, peso, veces]) => [a < b ? a + '\u0001' + b : b + '\u0001' + a, { w: peso, n: veces, last: ahora }])),
 });
 
 /* ---------- el modelo de mentira: bolsa de palabras con grupos de sinónimos ---------- */

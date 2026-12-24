@@ -354,8 +354,15 @@ export function mascara(r, { original, umbralMin = 2.5 } = {}) {
     for (let i = 0; i < N; i++) prod[i] = prod[i] && guia[i] ? 1 : (mo.producto[i] && dist[i] > umbral * 0.5 ? 1 : 0);
     rellenarHuecos(prod, W, H); metodo = 'original';
   }
-  // Alfa con antialias: dentro 255, fuera 0, y en el anillo de ±1 px la fracción de mezcla = distancia ÷ la del producto vecino.
-  const alfa = new Uint8Array(N);
+  const alfa = alfaDelBorde(prod, W, H, umbral, i => dist[i]);
+  return { width: W, height: H, producto: prod, alfa, sombra, bbox: cajaDe(prod, W, H), bboxSombra: cajaDe(sombra, W, H),
+    fondo: labARgb(mf.medio[0], mf.medio[1], mf.medio[2]), umbral: +umbral.toFixed(2), liso: mf.liso, metodo,
+    nucleo: cajaN, _modelo: { fondo: mf.fondo, bgL, dist } };
+}
+
+/** Alfa con antialias: dentro 255, fuera 0, y en el anillo de ±1 px la fracción de mezcla = distancia ÷ la del producto vecino. `distDe(i)`: distancia al fondo. */
+function alfaDelBorde(prod, W, H, umbral, distDe) {
+  const N = W * H, alfa = new Uint8Array(N);
   for (let i = 0; i < N; i++) alfa[i] = prod[i] ? 255 : 0;
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
     const i = y * W + x, v = prod[i];
@@ -364,15 +371,42 @@ export function mascara(r, { original, umbralMin = 2.5 } = {}) {
     let borde = false, maxD = 0;
     for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
       const xx = x + dx, yy = y + dy; if (xx < 0 || yy < 0 || xx >= W || yy >= H) continue;
-      const j = yy * W + xx; if (prod[j] !== prod[i]) borde = true; if (prod[j] && dist[j] > maxD) maxD = dist[j];
+      const j = yy * W + xx; if (prod[j] !== prod[i]) borde = true; if (prod[j]) { const d = distDe(j); if (d > maxD) maxD = d; }
     }
     if (!borde || maxD <= 0) continue;
-    const f = clamp(dist[i] / maxD, 0, 1);
-    alfa[i] = prod[i] ? Math.round(255 * Math.max(f, 0.5)) : Math.round(255 * Math.min(f, 0.5) * (dist[i] > umbral * 0.5 ? 1 : 0));
+    const di = distDe(i), f = clamp(di / maxD, 0, 1);
+    alfa[i] = prod[i] ? Math.round(255 * Math.max(f, 0.5)) : Math.round(255 * Math.min(f, 0.5) * (di > umbral * 0.5 ? 1 : 0));
   }
-  return { width: W, height: H, producto: prod, alfa, sombra, bbox: cajaDe(prod, W, H), bboxSombra: cajaDe(sombra, W, H),
-    fondo: labARgb(mf.medio[0], mf.medio[1], mf.medio[2]), umbral: +umbral.toFixed(2), liso: mf.liso, metodo,
-    nucleo: cajaN, _modelo: { fondo: mf.fondo, bgL, dist } };
+  return alfa;
+}
+
+/**
+ * La máscara de una foto grande con poca memoria (la nube: un Worker tiene 128 MB y mascara() pide unos 60 bytes por píxel).
+ * `chica` es la misma foto reducida: ahí se decide qué es producto y qué es sombra, y el borde se vuelve a mirar píxel a píxel
+ * en la foto entera contra el mismo modelo del fondo, así que el recorte no hereda los dientes de la reducción.
+ */
+export function mascaraDesde(r, chica, opts = {}) {
+  const m = mascara(chica, opts), W = r.width, H = r.height, w = m.width, h = m.height, d = r.data;
+  if (w === W && h === H) return m;
+  const N = W * H, prod = new Uint8Array(N), sombra = new Uint8Array(N), lab = [0, 0, 0];
+  const cx = new Uint16Array(W), cy = new Uint16Array(H);
+  for (let x = 0; x < W; x++) cx[x] = Math.min(w - 1, Math.floor((x + 0.5) * w / W)); for (let y = 0; y < H; y++) cy[y] = Math.min(h - 1, Math.floor((y + 0.5) * h / H));
+  const fondo = (x, y, c) => m._modelo.fondo(cx[x], cy[y], c);
+  const distDe = i => {
+    const x = i % W, y = (i / W) | 0, p = i * 4, a = d[p + 3] / 255, k = 255 * (1 - a);
+    if (a < 1) rgbALab(c8(d[p] * a + k), c8(d[p + 1] * a + k), c8(d[p + 2] * a + k), lab); else rgbALab(d[p], d[p + 1], d[p + 2], lab);
+    let s = 0; for (let c = 0; c < 3; c++) { const e = lab[c] - fondo(x, y, c); s += e * e; } return Math.sqrt(s);
+  };
+  // la banda dudosa: donde la vecindad 3 × 3 de la máscara chica mezcla producto y fondo
+  const banda = new Uint8Array(w * h);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const v = m.producto[y * w + x];
+    for (let dy = -1; dy <= 1 && !banda[y * w + x]; dy++) for (let dx = -1; dx <= 1; dx++) { const xx = x + dx, yy = y + dy; if (xx >= 0 && yy >= 0 && xx < w && yy < h && m.producto[yy * w + xx] !== v) { banda[y * w + x] = 1; break; } } }
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const i = y * W + x, j = cy[y] * w + cx[x];
+    if (m.sombra[j]) sombra[i] = 1; else prod[i] = banda[j] ? (distDe(i) > m.umbral ? 1 : 0) : m.producto[j];
+  }
+  return { ...m, width: W, height: H, producto: prod, sombra, alfa: alfaDelBorde(prod, W, H, m.umbral, distDe), bbox: cajaDe(prod, W, H), bboxSombra: cajaDe(sombra, W, H),
+    _modelo: { fondo, chica: m, cx, cy } };
 }
 
 /** % de la franja del borde, fuera del producto, que es exactamente 255,255,255. */
@@ -426,8 +460,10 @@ export function fondoBlanco(r, { color = '#FFFFFF', sombra = 'conservar', mascar
   const out = copiaRaw(r), d = out.data, tmp = [0, 0, 0];
   // La capa de sombra cubre una franja generosa alrededor de lo detectado (3 % del lado) y resta el ruido (2 %): así la sombra
   // se desvanece sola hasta el blanco, sin el escalón donde el umbral la cortaba.
-  const rc = Math.max(3, Math.round(Math.min(W, H) * 0.03));
-  const capa = sombra === 'conservar' && m.bboxSombra ? mediaCaja(dilatarCaja(m.sombra, W, H, rc), W, H, rc >> 1) : null; // 0..1, se apaga hacia el borde de la franja
+  // Con una máscara hecha desde la foto reducida (mascaraDesde), la franja se calcula en la reducida: es una mancha suave.
+  const mc = m._modelo.chica || m, wc = mc.width, hc = mc.height, rc = Math.max(3, Math.round(Math.min(wc, hc) * 0.03));
+  const capa = sombra === 'conservar' && m.bboxSombra ? mediaCaja(dilatarCaja(mc.sombra, wc, hc, rc), wc, hc, rc >> 1) : null; // 0..1, se apaga hacia el borde de la franja
+  const { bgL, cx, cy } = m._modelo, capaEn = mc === m ? (x, y) => capa[y * W + x] : (x, y) => capa[cy[y] * wc + cx[x]];
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
     const i = y * W + x, p = i * 4, a = m.alfa[i] / 255;
     if (a >= 1) { d[p + 3] = 255; continue; }
@@ -437,7 +473,8 @@ export function fondoBlanco(r, { color = '#FFFFFF', sombra = 'conservar', mascar
       d[p + 3] = 255; continue;
     }
     let s = 0;
-    if (capa && capa[i] > 0) { const yl = luma(r.data[p], r.data[p + 1], r.data[p + 2]); const bl = fInv((m._modelo.bgL[i] + 16) / 116); s = clamp((1 - yl / Math.max(1e-4, bl) - 0.02) / 0.98, 0, 0.95) * Math.min(1, capa[i] * 2); if (s < 0.004) s = 0; }
+    const k = capa ? capaEn(x, y) : 0;
+    if (k > 0) { const yl = luma(r.data[p], r.data[p + 1], r.data[p + 2]); const bl = fInv(((bgL ? bgL[i] : m._modelo.fondo(x, y, 0)) + 16) / 116); s = clamp((1 - yl / Math.max(1e-4, bl) - 0.02) / 0.98, 0, 0.95) * Math.min(1, k * 2); if (s < 0.004) s = 0; }
     for (let c = 0; c < 3; c++) d[p + c] = s ? srgb8(nuevoLin[c] * (1 - s)) : nuevo[c];
     d[p + 3] = 255;
   }
@@ -491,11 +528,15 @@ export async function encuadrar(r, { ancho, alto, ocupacion = 0.75, alinear = 'c
   if (alinear === 'base' && aireMinPx > 0) { const arriba = top + b.y * s; if (arriba < aireMinPx) top += Math.round(aireMinPx - arriba); }
   const cubre = left <= 0 && top <= 0 && left + rw >= ancho && top + rh >= alto;
   if (!cubre && !m.liso && !fondo) avisos.push('El fondo no es liso: el relleno de alrededor se nota. Extender una escena de verdad lo hace la IA, y se pide aparte.');
-  const escalada = await deRaw(sharp, r).resize(rw, rh, { kernel: 'lanczos3' }).raw().toBuffer();
   const sx = Math.max(0, -left), sy = Math.max(0, -top), dx = Math.max(0, left), dy = Math.max(0, top);
   const w = Math.min(rw - sx, ancho - dx), h = Math.min(rh - sy, alto - dy);
+  let escalada = null; // el motor de la nube (`ventana`) escala solo lo que cae en el lienzo, y directo sobre él; sharp, la foto entera
+  if (!sharp.ventana) escalada = await deRaw(sharp, r).resize(rw, rh, { kernel: 'lanczos3' }).raw().toBuffer();
   const lienzo = nuevoRaw(ancho, alto, [...relleno, 255]);
-  if (w > 0 && h > 0) for (let y = 0; y < h; y++) escalada.copy(lienzo.data, ((dy + y) * ancho + dx) * 4, ((sy + y) * rw + sx) * 4, ((sy + y) * rw + sx + w) * 4);
+  if (w > 0 && h > 0) {
+    if (sharp.ventana) sharp.ventana(r, rw, rh, { sx, sy, w, h }, { data: lienzo.data, width: ancho, x: dx, y: dy });
+    else for (let y = 0; y < h; y++) escalada.copy(lienzo.data, ((dy + y) * ancho + dx) * 4, ((sy + y) * rw + sx) * 4, ((sy + y) * rw + sx + w) * 4);
+  }
   const caja = { x: Math.round(left + b.x * s), y: Math.round(top + b.y * s), w: Math.round(bw), h: Math.round(bh) };
   const recortado = caja.x < 0 || caja.y < 0 || caja.x + caja.w > ancho || caja.y + caja.h > alto;
   if (recortado) avisos.push('El producto no cabe entero en el lienzo con esta escala.');
@@ -782,15 +823,15 @@ export async function exportar(r, opts = {}) {
   const fondo = opts.fondo || canal.fondo || '#FFFFFF', ajuste = opts.ajuste || 'recortar';
   const pesoMaxKB = opts.pesoMaxKB ?? canal.pesoMaxKB;
   const marketplace = opts.marketplace ?? canal.grupo === 'otras';
-  let img;
-  if (r.width === W && r.height === H) img = deRaw(sharp, r);
-  else if (ajuste === 'rellenar') img = sharp(await deRaw(sharp, r).resize(W, H, { fit: 'contain', background: fondo, kernel: 'lanczos3' }).png().toBuffer());
+  let img = deRaw(sharp, r);
+  if (r.width === W && r.height === H) { /* ya está a su tamaño */ }
+  else if (ajuste === 'rellenar') img = img.resize(W, H, { fit: 'contain', background: fondo, kernel: 'lanczos3' });
   else { // recortar: escala para cubrir y ventana centrada en el producto (o en el centro)
     const s = Math.max(W / r.width, H / r.height), cw = Math.min(r.width, Math.round(W / s)), ch = Math.min(r.height, Math.round(H / s));
     const foco = opts.bbox ? { x: opts.bbox.x + opts.bbox.w / 2, y: opts.bbox.y + opts.bbox.h / 2 } : { x: r.width / 2, y: r.height / 2 };
     const left = clamp(Math.round(foco.x - cw / 2), 0, r.width - cw), top = clamp(Math.round(foco.y - ch / 2), 0, r.height - ch);
     if (opts.bbox && (opts.bbox.x < left || opts.bbox.y < top || opts.bbox.x + opts.bbox.w > left + cw || opts.bbox.y + opts.bbox.h > top + ch)) avisos.push('Para esta proporción el recorte corta el producto: mejor «rellenar» o encuadrar antes.');
-    img = sharp(await deRaw(sharp, r).extract({ left, top, width: cw, height: ch }).resize(W, H, { kernel: 'lanczos3' }).png().toBuffer());
+    img = img.extract({ left, top, width: cw, height: ch }).resize(W, H, { fit: 'fill', kernel: 'lanczos3' });
   }
   const raw = await img.ensureAlpha().raw().toBuffer({ resolveWithObject: true });
   const fin = { data: raw.data, width: raw.info.width, height: raw.info.height };
@@ -847,7 +888,7 @@ export async function correrPasos(r, pasos = [], ctx = {}, formatoEntrada = 'png
   const intensidad = ctx.intensidad || 'normal', canal = ctx.canal || null, avisos = [], hechos = [], res = {};
   const original = ctx.original ? await leer(ctx.original) : null, referencia = ctx.referencia ? await leer(ctx.referencia) : null;
   let medido = {}, sombraModo = ctx.sombra || 'conservar', exportado = null;
-  const masc = () => (m ||= mascara(r, { original: original && original.width === r.width && original.height === r.height ? original : undefined }));
+  const masc = () => (m ||= ctx.mascara ? ctx.mascara(r) : mascara(r, { original: original && original.width === r.width && original.height === r.height ? original : undefined }));
   for (const paso of pasos || []) {
     const p = typeof paso === 'string' ? { op: paso } : { ...paso }, op = p.op, t0 = Date.now(), reg = { op, hecho: true };
     const v = k => resolverIntensidad(p[k], intensidad);

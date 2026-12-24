@@ -53,8 +53,8 @@ const ACCESO = {
 const PENDIENTE = {
   ...por(['/api/contenido/config', '/api/voice'], 'Pendiente: la configuración de Contenido y la voz de marca se cambian en Ajustes; `ajustes_cambiar` aún no las incluye en su lista blanca.'),
   ...por(['/api/contenido/guardados', '/api/contenido/plantillas'], 'Pendiente: los textos guardados y las plantillas de Contenido son notas del Cerebro; por MCP se pueden leer, aún no escribir.'),
-  ...por(['/api/media/presets', '/api/media/lotes/hoja', '/api/media/zip', '/api/media/upload', '/api/media/trash/purge'],
-    'Pendiente o vetado a propósito en el Estudio: guardar presets propios, leer hojas de lote, descargar ZIP, subir archivos y purgar la papelera (los dos últimos, por irreversibles o por traer bytes de fuera).'),
+  ...por(['/api/media/presets', '/api/media/plantillas', '/api/media/lotes/hoja', '/api/media/zip', '/api/media/upload', '/api/media/trash/purge'],
+    'Pendiente o vetado a propósito en el Estudio: guardar presets y plantillas propios, leer hojas de lote, descargar ZIP, subir archivos y purgar la papelera (los dos últimos, por irreversibles o por traer bytes de fuera).'),
   '/api/brain/upload': 'Subir un documento lo hace una persona con el archivo en la mano: por MCP entraría el texto de un tercero sin que nadie lo vea.',
 };
 

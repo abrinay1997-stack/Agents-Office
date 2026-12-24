@@ -102,6 +102,19 @@ test('«Copiar el color de una foto»: local, con la referencia por ejes y la QA
   } finally { back(); }
 });
 
+test('«Igualar a la foto patrón»: mide la patrón y lleva su luz a tu foto, sin copiar todo su color', conSharp, async () => {
+  const back = sinKeys();
+  try {
+    const { P } = entorno();
+    const foto = media.upload({ name: 'producto.png', data: dataUrl(await fotoBodega()) });
+    const ref = media.upload({ name: 'patron.png', data: dataUrl(await fotoBodega()) });
+    const { jobs } = await P.aplicar({ pila: ['ref-serie-patron'], entradas: { foto: [foto.file], referencias: [ref.file] } });
+    const j = await media.wait(jobs[0].id, 20000);
+    assert.equal(j.state, 'done', j.error);
+    assert.deepEqual(media.item(j.items[0]).post.pasos.map(s => [s.op, s.hecho]), [['igualar-serie', true]]);
+  } finally { back(); }
+});
+
 test('«Fondo blanco» + «Exportar para un canal» con un Google de mentira: la IA, luego el 255 y el canal aquí, y la QA', conSharp, async () => {
   const back = sinKeys(); const { srv, seen, base } = await stand();
   Object.assign(process.env, { GEMINI_API_KEY: 'prueba-key', AO_GEMINI_BASE: base });

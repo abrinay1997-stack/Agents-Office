@@ -96,11 +96,10 @@ export const FUNCIONES = [
   {
     id: 'retoques-nube',
     titulo: 'Retoques de foto en la nube',
-    que: 'Los arreglos de luz, color y fondo blanco que hoy solo hace tu computadora, hechos en la nube.',
+    que: 'Luz, color, fondo blanco, nitidez, encuadre, enderezar y preparar para cada canal, sin IA y sin tu computadora. Tu foto original no se toca.',
     donde: 'estudio.config', ruta: 'retoquesNube',
-    lista: false,
-    porque: 'El servicio de imágenes de Cloudflare está declarado pero nunca se probó en producción. Si falla, los retoques de un pedido fallan con él. Enciéndelo cuando quieras probarlo, mejor con un pedido de prueba primero.',
-    gasta: false,
+    lista: true, gasta: false,
+    nota: 'No usan IA ni cuentan en el gasto del Estudio. Una foto de más de 2048 px se reduce a ese tamaño, y se dice. La revisión automática de calidad sigue solo en tu computadora.',
   },
   {
     id: 'series-nube-pago',
