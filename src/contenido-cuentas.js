@@ -66,8 +66,8 @@ export function listaCuentas({ cuentas = [], metaPagina = '', conductor = '' } =
 export function cuentaResuelta(p, red, { cuentas = [], porDefecto: defecto = {} } = {}) {
   const c = cuentasLimpias(p?.cuentas); if (c[red]) return c[red];
   const otra = c[red === 'facebook' ? 'instagram' : 'facebook'], x = otra && cuentas.find(y => y.id === otra);
-  if (!x || cuentas.filter(y => y.red === red).length < 2) return defecto[red] || '';
-  return cuentas.find(y => y.red === red && y.paginaId && y.paginaId === x.paginaId)?.id || '';
+  if (!otra || !cuentas.length) return defecto[red] || '';
+  return (x?.paginaId && cuentas.find(y => y.red === red && y.paginaId === x.paginaId)?.id) || '';
 }
 export const FALTA_CUENTA = red => `elige en qué cuenta de ${red === 'facebook' ? 'Facebook' : 'Instagram'} sale: la otra cuenta que elegiste no tiene una vinculada`;
 

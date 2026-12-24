@@ -35,6 +35,7 @@ export async function correr({ capturas = false } = {}) {
     const vista = id => `[data-vista="${id}"]:not([hidden])`;
 
     const medir = async nombre => {
+      await espera(280); // la pantalla entra deslizándose 240 ms: se mide ya quieta
       const r = await page.evaluate(() => {
         const vis = e => { const r = e.getBoundingClientRect(), cs = getComputedStyle(e); return r.width > 0 && r.height > 0 && cs.visibility !== 'hidden' && !e.closest('[hidden],[inert]'); };
         const raiz = document.getElementById('mvRoot'), malos = [], sinNombre = [], chicos = [];
@@ -255,7 +256,7 @@ export async function correr({ capturas = false } = {}) {
     // conectores en la nube: añadir
     await tocarN('.mv-tab[data-tab="mas"]'); await tocarN('.mv-hoja.mv-mas [data-vista="conectores"]'); await pg.waitForSelector('[data-vista="conectores"]:not([hidden]) .mv-cxt'); await espera(500);
     paso(await pg.locator('[data-vista="conectores"] [data-anadir]').count() === 1 && await pg.locator('[data-vista="conectores"] .mv-cxi img').count() >= 1, 'Conectores (nube): el administrador ve «+ Añadir conector» y los iconos de cada plantilla'); await fotoN('26-conectores-nube');
-    await tocarN('[data-vista="conectores"] [data-anadir]'); await pg.waitForSelector('.mv-hoja .mv-tile'); await fotoN('27-plantillas'); await medirEn('Añadir conector · plantillas');
+    await tocarN('[data-vista="conectores"] [data-anadir]'); await pg.waitForSelector('.mv-hoja .mv-cxt'); await fotoN('27-plantillas'); await medirEn('Añadir conector · plantillas');
     await tocarN('.mv-hoja [data-pl="n8n"]'); await pg.waitForSelector('.mv-hoja #cxUrl'); await pg.locator('#cxUrl').fill('https://mi.n8n.cloud/mcp/abc'); await pg.locator('#cxToken').fill('tok_1234567890abcdef'); await pg.locator('input[name=cxDep][value=ops]').dispatchEvent('click');
     const deps = await pg.locator('.mv-hoja input[name=cxDep] + span').allInnerTexts(); paso(deps.includes('PANACLAW') && deps.includes('CLIENTES') && deps.includes('Ventas') && !deps.includes('Marketing') && !deps.includes('Operaciones'), `Añadir conector: los departamentos salen con el nombre que puso el dueño (${deps.join(', ')})`);
     await pg.evaluate(() => document.activeElement?.blur()); await fotoN('28-formulario'); await medirEn('Añadir conector · formulario');
