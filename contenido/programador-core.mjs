@@ -18,6 +18,12 @@ const momentoDe = p => { const e = entregasDe(p); return e.length ? Math.min(...
 export const esYa = (p, ahora) => p?.aprobada?.ya === true && ahora - Date.parse(p.aprobada.cuando || 0) <= YA_VENTANA_MS;
 const aprobadaVigente = p => p && p.estado === 'aprobada' && p.aprobada && !p.cambiadaTrasAprobar && p.fecha && p.hora;
 
+/** ¿Ya salió en alguna red? Entonces esa pieza no se vuelve a mandar nunca: se duplicaría donde sí salió. */
+export const yaSalio = e => Object.values(e?.redes || {}).some(x => x?.estado === 'publicada');
+export const YA_SALIO = 'ya salió: no se puede volver a publicar la misma pieza; para repetirla, duplícala';
+const RETIRAR_MAX = 6;
+const tocaRetirar = (e, ahora) => e.sinRetirar < RETIRAR_MAX && ahora >= (e.siguienteIntento || 0);
+
 /** Qué hay que hacer ahora, sin tocar nada. */
 export function planear(piezas = [], entradas = {}, { ahora = Date.now(), horasAntes = 24 } = {}) {
   const acciones = [], vistas = new Set();
@@ -26,9 +32,10 @@ export function planear(piezas = [], entradas = {}, { ahora = Date.now(), horasA
     vistas.add(p.id);
     const e = entradas[p.id], h = p.aprobada.huella, momento = momentoDe(p);
     if (!Number.isFinite(momento)) continue;
-    if (e && ['publicada', 'parcial'].includes(e.estado)) continue; // lo que ya salió no se vuelve a publicar nunca: para repetirla, «Duplicar»
+    if (e && (['publicada', 'parcial'].includes(e.estado) || yaSalio(e))) continue; // lo que ya salió no se vuelve a publicar nunca: para repetirla, «Duplicar»
     if (e && VIVAS.includes(e.estado) && e.huella !== h) { acciones.push({ tipo: 'retirar', id: p.id, motivo: 'cambio' }); continue; } // la entregada era otra versión
     const reaprobada = e && !VIVAS.includes(e.estado) && Date.parse(p.aprobada.cuando || 0) > (e.historial?.at(-1)?.at || 0); // cancelada o fallida, y aprobada otra vez después
+    if (e?.sinRetirar) { if (reaprobada || tocaRetirar(e, ahora)) acciones.push({ tipo: 'retirar', id: p.id, motivo: 'cambio' }); continue; } // la versión anterior sigue en el conductor: hasta quitarla no se manda otra (saldrían las dos)
     if (!e || e.huella !== h || reaprobada) { acciones.push({ tipo: 'encolar', id: p.id, pieza: p }); continue; }
     if (e.estado === 'espera') {
       const ya = esYa(p, ahora); // B02: sin minuto de gracia (no se deshace) ni margen de 3 min (su hora es el minuto en curso)
@@ -39,6 +46,7 @@ export function planear(piezas = [], entradas = {}, { ahora = Date.now(), horasA
   }
   for (const [id, e] of Object.entries(entradas)) {
     if (e.estado === 'entregando' && ahora - (e.historial?.at(-1)?.at || 0) > ENTREGANDO_MAX_MS) { acciones.push({ tipo: 'atascada', id }); continue; } // M1: nunca se reintenta sola
+    if (!vistas.has(id) && e.sinRetirar && tocaRetirar(e, ahora)) { acciones.push({ tipo: 'retirar', id, motivo: 'sin-ok' }); continue; }
     if (!vistas.has(id) && VIVAS.includes(e.estado)) { acciones.push({ tipo: e.remoto && Object.keys(e.remoto).length ? 'retirar' : 'soltar', id, motivo: 'sin-ok' }); continue; }
     if (e.estado === 'en_red' && ahora >= e.momento && ahora - (e.comprobadoAt || 0) >= COMPROBAR_CADA_MS && ahora < e.momento + COMPROBAR_HASTA_MS) acciones.push({ tipo: 'comprobar', id });
   }
@@ -129,17 +137,37 @@ export function crearNucleoProgramador({ almacen, cola, conductor, porId = null,
   async function retirar(d, id, motivo) {
     const e = d.entradas[id]; if (!e) return;
     const c = conductor(), mismo = (porId && e.conductor && porId(e.conductor)) || (e.conductor === c.id ? c : null); // F3: se retira con el que la entregó, aunque hoy se publique con otro
+    const fuera = {}; // lo que resultó que ya había salido: { 'instagram': { estado: 'publicada', url } }
     try {
       if (e.remoto && Object.keys(e.remoto).length) {
         if (!mismo) throw new Error(`se entregó con ${e.conductor} y ahora el conductor es ${c.id}: quítala allí a mano`);
-        for (const r of Object.values(e.remoto)) await mismo.retirar(r);
+        for (const [clave, r] of Object.entries(e.remoto)) {
+          const nombre = red => (r.variante === 'historia' ? `${red}·historia` : red);
+          const apuntar = redes => { for (const [red, x] of Object.entries(redes || {})) if (x?.estado === 'publicada') fuera[nombre(red)] = x; };
+          if (ahora() >= (r.momento || Infinity)) { // su hora ya llegó: antes de quitar nada se mira qué salió
+            const s = await mismo.estado(r); apuntar(s?.redes);
+            if (s && Object.values(s.redes || {}).every(x => x?.estado === 'publicada')) continue;
+          }
+          try { await mismo.retirar(r); } catch (x) { if (!x?.publicadas) throw x; apuntar(x.publicadas); } // el conductor quitó lo que faltaba y dice lo que ya había salido
+          if (!Object.keys(fuera).length) delete e.remoto[clave]; // si algo más falla, lo ya quitado no se vuelve a quitar
+        }
       }
-      mover(e, 'cancelada', { remoto: {}, error: '' }); await guardar(d);
+      if (Object.keys(fuera).length) {
+        const redes = Object.fromEntries(Object.entries(e.redes || {}).map(([k, x]) => [k, fuera[k] || (x?.estado === 'publicada' ? x : { estado: 'fallo', url: '', detalle: 'se quitó antes de salir' })]));
+        e.redes = { ...redes, ...fuera }; delete e.sinRetirar;
+        mover(e, estadoGeneral(e.redes) === 'publicada' ? 'publicada' : 'parcial', { error: '', publicadaAt: ahora() }); await guardar(d);
+        avisar(`Una pieza cambió o perdió tu OK cuando ya había salido en ${Object.keys(fuera).map(k => k.replace('·historia', ' (historia)')).join(', ')}. Lo que faltaba por salir se quitó; lo publicado se cambia o se borra en la red.`, { key: 'retirar-' + id, level: 'warn' });
+        auditar({ que: 'retirada-en-parte', pieza: id, conductor: e.conductor, motivo }); return;
+      }
+      delete e.sinRetirar;
+      if (motivo === 'apagado') { delete d.entradas[id]; await guardar(d); } // al volver a encender, si su hora no pasó, se entrega otra vez
+      else { mover(e, 'cancelada', { remoto: {}, redes: {}, error: '' }); await guardar(d); }
       await almacen.marcarEntregada(id, null);
       auditar({ que: 'retirada', pieza: id, conductor: e.conductor, motivo });
     } catch (err) {
-      mover(e, 'fallo', { error: `No se pudo quitar de ${e.conductor}: ${textoError(err)}. Quítala allí a mano.` }); await guardar(d);
-      avisar(`Una pieza cambió o perdió tu OK, pero no se pudo quitar de ${e.conductor}: quítala allí a mano. (${textoError(err)})`, { key: 'retirar-' + id, level: 'error' });
+      const veces = (e.sinRetirar || 0) + 1, sigue = mismo && veces < RETIRAR_MAX;
+      mover(e, 'fallo', { error: `No se pudo quitar de ${e.conductor}: ${textoError(err)}. ${sigue ? 'Lo intento otra vez en unos minutos.' : 'Quítala allí a mano.'}`, ...(mismo ? { sinRetirar: veces, siguienteIntento: ahora() + ESPERAS[Math.min(veces, ESPERAS.length) - 1] } : {}) }); await guardar(d);
+      if (!sigue || veces === 1) avisar(`Una pieza cambió o perdió tu OK, pero no se pudo quitar de ${e.conductor}: ${sigue ? 'lo sigo intentando; si corre prisa, quítala allí a mano' : 'quítala allí a mano'}. (${textoError(err)})`, { key: 'retirar-' + id, level: 'error' });
     }
   }
 
@@ -165,12 +193,22 @@ export function crearNucleoProgramador({ almacen, cola, conductor, porId = null,
     } catch (err) { e.error = textoError(err); await guardar(d); }
   }
 
+  /** La publicación se apagó (o pasó a simulacro): lo que Facebook o Metricool ya tenían programado se retira, porque saldría solo. */
+  async function recoger(d) {
+    for (const [id, e] of Object.entries(d.entradas)) {
+      if (!puedeSeguir()) return;
+      if (!e.conductor || e.conductor === 'simulacro') continue;
+      if (e.estado === 'en_red' ? e.momento > ahora() : e.sinRetirar && tocaRetirar(e, ahora())) await retirar(d, id, 'apagado');
+    }
+  }
+
   /** Una vuelta: planea con lo que hay y hace cada acción, una tras otra. Nunca dos vueltas a la vez. */
   async function tick({ solo = '' } = {}) {
     if (enMarcha) return enMarcha; // (una vuelta en marcha ya verá la pieza: «solo» es para no tocar las demás)
     enMarcha = (async () => {
-      const m = modo(); if (m === 'apagado') { ultimo = { at: ahora(), acciones: 0, error: '' }; return ultimo; }
-      const d = await leer(); d.entradas ||= {};
+      const m = modo(), d = await leer(); d.entradas ||= {};
+      if (m !== 'real') await recoger(d); // apagado o simulacro: nada debe salir, tampoco lo que ya se dejó programado en la red
+      if (m === 'apagado') { ultimo = { at: ahora(), acciones: 0, error: '' }; return ultimo; }
       const desde = new Date(ahora() - 3 * 864e5); const ymd = `${desde.getFullYear()}-${String(desde.getMonth() + 1).padStart(2, '0')}-${String(desde.getDate()).padStart(2, '0')}`;
       const piezas = await almacen.listar({ desde: ymd });
       const conocidas = new Map(piezas.map(p => [p.id, p]));
@@ -212,12 +250,13 @@ export function crearNucleoProgramador({ almacen, cola, conductor, porId = null,
     await (enMarcha || Promise.resolve()).catch(() => {});
     const d = await leer(), e = d.entradas?.[id]; if (!e) return { ok: true };
     if (e.estado === 'entregando') return { error: 'se está entregando en este momento: espera unos segundos y vuelve a pulsar' };
-    if (['publicada', 'parcial'].includes(e.estado)) return { error: 'ya salió: no se puede volver a publicar la misma pieza; para repetirla, duplícala' };
+    if (['publicada', 'parcial'].includes(e.estado) || yaSalio(e)) return { error: YA_SALIO };
     if (e.incierto) return { error: INCIERTO };
     if (!VIVAS.includes(e.estado) && !Object.keys(e.remoto || {}).length) return { ok: true }; // cancelada o fallida y sin nada en el conductor
     await retirar(d, id, 'publicar-ya');
     const f = d.entradas[id];
     if (f?.estado === 'cancelada') return { ok: true };
+    if (yaSalio(f)) return { error: YA_SALIO };
     return { error: `quita antes la programada en ${e.conductor || 'el conductor'} (${f?.error || 'no se pudo retirar'})` };
   }
 

@@ -82,7 +82,8 @@ export async function crearServicio({ env, db, ahora = Date.now, fetchFn = (...a
    * Tiene el candado «vuelta» (dos invocaciones a la vez no entregan ni publican dos veces); lo que se leyó antes de tenerlo se vuelve a leer.
    */
   async function vuelta({ pulso = true, solo = '' } = {}) {
-    if (config.modo === 'apagado') return { ok: true, apagado: true, tick: { at: ahora(), acciones: 0, error: '' } };
+    // apagado: solo se trabaja si algo quedó programado fuera (Facebook o Metricool lo publicarían solos): se retira
+    if (config.modo === 'apagado' && !(await db.prepare(`select 1 from contenido_cola where json_extract(json,'$.conductor') <> 'simulacro' and (json_extract(json,'$.estado') = 'en_red' or json_extract(json,'$.sinRetirar') is not null) limit 1`).first())) return { ok: true, apagado: true, tick: { at: ahora(), acciones: 0, error: '' } };
     const dueno = 'vuelta:' + crypto.randomUUID();
     if (!(await tomarCandado(db, 'vuelta', dueno, 5 * 60e3, ahora))) return { ok: false, ocupada: true, tick: { at: ahora(), acciones: 0, error: 'otra vuelta está trabajando; esta espera a la próxima' } };
     try {
