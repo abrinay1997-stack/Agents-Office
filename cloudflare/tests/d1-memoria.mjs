@@ -16,6 +16,8 @@ export function crearD1() {
   for (const f of readdirSync(MIG).filter((x) => x.endsWith('.sql')).sort()) db.exec(readFileSync(join(MIG, f), 'utf8'));
   // Los dos límites de D1 que SQLite de Node no tiene (y que solo rompen en producción con «Error interno»): ≤ 100 parámetros por sentencia y ≤ 5 términos en una consulta compuesta.
   const revisar = (sql, args) => {
+    // y un patrón de LIKE o GLOB de más de 50 bytes («LIKE or GLOB pattern too complex»): por eso no se podía borrar ninguna imagen de nombre largo (24 dic 2026). Un texto que puede ser largo se busca con instr().
+    let n = 0; for (const m of sql.matchAll(/(\blike\s*\(?|\bglob\s*)?\?/gi)) { const v = args[n++]; if (m[1] && Buffer.byteLength(String(v ?? '')) > 50) throw new Error('D1_ERROR: LIKE or GLOB pattern too complex: SQLITE_ERROR'); }
     if (args.length > 100) throw new Error(`D1: too many SQL variables (${args.length} > 100)`);
     if ((sql.match(/\bunion\b/gi) || []).length + 1 > 5) throw new Error('D1: too many terms in compound SELECT');
   };

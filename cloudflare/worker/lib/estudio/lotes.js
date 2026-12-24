@@ -361,7 +361,7 @@ async function reconciliar(env, db, id, cfg) {
   for (const f of pend) {
     let j = f.job ? await trabajos.job(db, f.job) : null;
     if (!j && !f.job) { // se cayó entre marcarla y apuntar el trabajo: se busca por la marca del lote
-      const r = await db.prepare(`select id from estudio_trabajos where json like ? and at >= ? order by at desc limit 1`).bind(`%"purpose":"${proposito(f0.l, f)}"%`, (f.envio || 0) - 2000).first(); // y nacido DESPUÉS de este envío
+      const r = await db.prepare(`select id from estudio_trabajos where instr(json, ?) > 0 and at >= ? order by at desc limit 1`).bind(`"purpose":"${proposito(f0.l, f)}"`, (f.envio || 0) - 2000).first(); // y nacido DESPUÉS de este envío
       if (r) j = await trabajos.job(db, r.id);
     }
     vistos.set(f.n, j);
@@ -413,7 +413,7 @@ async function enviarFila(env, db, cargado, id, n, cfg) {
   const clave = proposito(l0, f); // con el intento: un reintento no confunde el trabajo de antes
   try { r = await presets.aplicar(env, db, pedidoDe(l0, f, cargado.banco), { usuario, cargado, purpose: clave }); } catch (e) { error = e; }
   if (error) { // aplicar pudo fallar DESPUÉS de crear el trabajo (p. ej. al registrar algo): si el trabajo existe, esa foto ya va; no se reintenta ni se da por fallada
-    try { const w = await db.prepare(`select id from estudio_trabajos where json like ? and at >= ? order by at desc limit 1`).bind(`%"purpose":"${clave}"%`, (f.envio || 0) - 2000).first(); if (w) rescatado = await trabajos.job(db, w.id); } catch { /* sin poder mirar: se trata como el error que fue */ }
+    try { const w = await db.prepare(`select id from estudio_trabajos where instr(json, ?) > 0 and at >= ? order by at desc limit 1`).bind(`"purpose":"${clave}"`, (f.envio || 0) - 2000).first(); if (w) rescatado = await trabajos.job(db, w.id); } catch { /* sin poder mirar: se trata como el error que fue */ }
     if (rescatado) { r = { jobs: [rescatado], plan: null }; error = null; }
   }
   await mutar(db, id, (l) => {

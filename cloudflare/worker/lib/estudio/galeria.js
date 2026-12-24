@@ -310,6 +310,7 @@ export async function trashFile(db, name) {
 /** Se van para siempre: estos de la papelera (su archivo y su ficha), o todo con { all: true }. → cuántos archivos se fueron (el archivo y su ficha cuentan cada uno, como en la oficina local).
  *  Como mucho PURGA_MAX por pasada (lo pendiente se va en la siguiente): un Worker no hace cientos de llamadas a la vez. */
 export const PURGA_MAX = 100;
+export const enPapelera = async (db) => (await db.prepare('select count(*) n from estudio_archivos where papelera_at is not null').first())?.n || 0;
 export async function purge(env, db, { bin, all, vencidos } = {}) {
   const { results } = await db.prepare('select file, papelera_at from estudio_archivos where papelera_at is not null order by papelera_at').all();
   const nombres = new Set((all || vencidos ? [] : Array.isArray(bin) ? bin : []).map(String));
@@ -320,10 +321,12 @@ export async function purge(env, db, { bin, all, vencidos } = {}) {
     if (van.length >= PURGA_MAX) break;
   }
   if (van.length) {
-    await env.MEDIA.delete(van.map((r) => r.file));
+    // R2 primero (si falla, lanza y todo sigue en la papelera para repetirlo): el archivo y, si vino de la computadora, su registro .json de al lado
+    await env.MEDIA.delete([...new Set(van.flatMap((r) => [r.file, r.file.replace(/\.[^.]+$/, '.json')]))]);
     for (let i = 0; i < van.length; i += 50) {
       const lote = van.slice(i, i + 50);
-      await db.batch(lote.map((r) => db.prepare('delete from estudio_archivos where file = ? and papelera_at = ?').bind(r.file, r.papelera_at)));
+      await db.batch(lote.flatMap((r) => [db.prepare('delete from estudio_archivos where file = ? and papelera_at = ?').bind(r.file, r.papelera_at),
+        db.prepare("delete from filas where coleccion = 'estudio-fichas' and id = ?").bind(r.file)])); // la ficha que dejó la migración, también
     }
   }
   return van.length * 2;

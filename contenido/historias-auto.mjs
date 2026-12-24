@@ -138,14 +138,16 @@ export function crearHistoriasAuto({ almacen, salidaDe = async () => null, inter
       let res = {}; if (interacciones && faltan) { try { res = (await interacciones(piezas.map(p => ({ ...p, salida: salidas[p.id] || null })))) || {}; } catch { res = {}; } }
       const cs = candidatas({ piezas, salidas, resultados: res, fecha }), horas = horasDelDia(a.hora, a.porDia).slice(yaHay);
       const creadas = [], errores = [];
-      for (let i = 0; i < faltan && i < cs.length; i++) {
+      let c = 0; // la siguiente candidata: si la imagen de una ya se borró del Estudio, ese hueco lo ocupa la que sigue (hasta 10 de más)
+      for (let i = 0; i < faltan && c < cs.length; i++) {
         const hora = horas[i] || horas.at(-1) || a.hora;
         if (new Date(`${fecha}T${hora}:00`).getTime() <= t) continue; // esa hora ya pasó (día forzado a media tarde)
-        const r = await almacen.crear(piezaDeHistoria(cs[i], { fecha, hora, sinOk: a.sinOk }), { por: 'dueno' });
-        if (r.error) { errores.push(r.error); continue; }
+        let r = null, de = null;
+        while (!r?.pieza && c < cs.length && c < faltan + 10) { de = cs[c++]; r = await almacen.crear(piezaDeHistoria(de, { fecha, hora, sinOk: a.sinOk }), { por: 'dueno' }); if (r.error) errores.push(r.error); }
+        if (!r?.pieza) break;
         let pieza = r.pieza, sola = false;
         if (a.sinOk) { const ok = await almacen.aprobar(pieza.id, { por: 'historias-auto' }); if (ok.pieza) { pieza = ok.pieza; sola = true; } else errores.push(`«${pieza.titulo}» quedó en revisión: ${ok.error}`); }
-        creadas.push({ id: pieza.id, titulo: pieza.titulo, hora, de: cs[i].pieza.id, sola });
+        creadas.push({ id: pieza.id, titulo: pieza.titulo, hora, de: de.pieza.id, sola });
       }
       const nota = creadas.length
         ? `${creadas.length} de ${a.porDia} ${creadas.length === 1 ? 'preparada' : 'preparadas'}${creadas.length < faltan ? ' (no había más publicaciones que pudieran volver)' : ''}`
