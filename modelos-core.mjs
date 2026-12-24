@@ -24,8 +24,8 @@ export const CATALOGO = [
   { id: 'claude-sonnet-5', proveedor: 'anthropic', nombre: 'Claude Sonnet 5', herramientas: true, vision: true, razonamiento: true, nota: 'Es el «Sonnet» de las tareas y rutinas.' },
   { id: 'claude-haiku-5-5', proveedor: 'anthropic', nombre: 'Claude Haiku 5.5', herramientas: true, vision: true, razonamiento: false, nota: 'Rápido y barato: clasificar, resumir, redactar corto.' },
   // Meta, 24 dic 2026 (dev.meta.ai/docs/protocols/messages): su Messages API acepta herramientas e imágenes. Las variantes «-contributor» se retiraron el 16 dic 2026 (contestan error).
-  { id: 'muse-spark-1.3', proveedor: 'meta', nombre: 'Meta Muse Spark 1.3', herramientas: true, vision: true, razonamiento: true, nota: 'Razonamiento profundo. No busca en internet desde la oficina.' },
-  { id: 'muse-ember-1.1', proveedor: 'meta', nombre: 'Meta Muse Ember 1.1', herramientas: true, vision: true, razonamiento: true, nota: 'Razonamiento ligero y muy barato: clasificar, conectar notas, textos cortos. No busca en internet desde la oficina.' },
+  { id: 'muse-spark-1.3', proveedor: 'meta', nombre: 'Meta Muse Spark 1.3', herramientas: true, vision: true, razonamiento: true, nota: 'Razonamiento profundo.' },
+  { id: 'muse-ember-1.1', proveedor: 'meta', nombre: 'Meta Muse Ember 1.1', herramientas: true, vision: true, razonamiento: true, nota: 'Razonamiento ligero y muy barato: clasificar, conectar notas, textos cortos.' },
   { id: 'muse-spark-1.2', proveedor: 'meta', nombre: 'Meta Muse Spark 1.2', herramientas: false, vision: false, razonamiento: true, nota: 'Versión anterior: aquí solo redacta. Usa la 1.3.' },
 ];
 

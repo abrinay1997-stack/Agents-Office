@@ -42,7 +42,7 @@ export function planear(tareas, { enVuelo = 0, max = 3, ahora = Date.now(), sinP
     if (agentes.has(t.agent)) { puestos[t.id] = { pos, why: 'agente' }; continue; }
     if (sinPresupuesto) { puestos[t.id] = { pos, why: 'presupuesto' }; continue; }
     // VAN-06: el tope de ESE agente o de ESA rutina (costs-core → frenosDePresupuesto). No frena a los demás.
-    const tope = frenados && (frenados.agentes?.[t.agent] || (t.routine && frenados.rutinas?.[t.routine]) || frenados.tarea?.(t));
+    const tope = frenados && (frenados.tareas?.[t.id] || frenados.agentes?.[t.agent] || (t.routine && frenados.rutinas?.[t.routine]));
     if (tope) { puestos[t.id] = { pos, why: 'tope', motivo: tope }; continue; }
     if (libres > 0) { libres--; agentes.add(t.agent); arrancar.push(t.id); puestos[t.id] = { pos, why: 'turno' }; continue; }
     puestos[t.id] = { pos, why: 'oficina' };

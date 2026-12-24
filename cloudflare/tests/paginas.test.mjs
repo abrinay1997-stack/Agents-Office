@@ -48,6 +48,6 @@ test('PER-04: un paquete con ?v=<versión> sale immutable; sin versión, con «d
     assert.notEqual((await cc(`/${n}.js`, ck)).cc, 'private, max-age=31536000, immutable', 'sin versión no es immutable');
     assert.notEqual((await cc(`/${n}.js?v=dev`, ck)).cc, 'private, max-age=31536000, immutable', 'la construcción sin versión (dev) no es immutable');
   }
-  for (const n of ['movil', 'movil-d', 'dictado', 'ajustes-extra']) assert.notEqual((await cc(`/${n}.js?v=abc123def`, ck)).cc, 'private, max-age=31536000, immutable', `${n} sigue sin versión`);
+  for (const n of ['dictado', 'ajustes-extra']) assert.notEqual((await cc(`/${n}.js?v=abc123def`, ck)).cc, 'private, max-age=31536000, immutable', `${n} sigue sin versión`);
   assert.equal((await cc('/estudio-extra.js?v=abc123def')).s, 401, 'sin sesión nada se sirve ni se cachea');
 });

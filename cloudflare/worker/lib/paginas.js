@@ -5,9 +5,9 @@ const PUBLICAS = new Set(['/login.html', '/login.js', '/acceso.css', '/acceso-te
 const WEB = /^\/web\/[a-z0-9.-]+\.(woff2|png|webmanifest|txt)$/i;
 const RE_INVITACION = /^\/invitacion(\/([0-9a-f]{1,64})?)?$/; // el enlace de una invitación: sin sesión, la página nativa que la acepta
 // Los paquetes que pide la página bajo demanda. Los cuatro de la primera alternativa los pide su cargador con `?v=<versión de la construcción>`
-// (PER-04); `dictado`, `movil`, `movil-d` y `ajustes-extra` van sin versión y siguen en `no-cache`.
+// (PER-04); `dictado` y `ajustes-extra` van sin versión y siguen en `no-cache`.
 const PAQUETES = /^\/(estudio-extra|tareas-vista|anuncios-vista|pieza-editor|dictado|movil|movil-d|ajustes-extra)\.js$/;
-const CON_VERSION = /^\/(estudio-extra|tareas-vista|anuncios-vista|pieza-editor)\.js$/;
+const CON_VERSION = /^\/(estudio-extra|tareas-vista|anuncios-vista|pieza-editor|movil|movil-d)\.js$/;
 const VERSION_VALIDA = /^[0-9A-Za-z._-]{4,64}$/; // «dev» (una construcción sin versión) no entra: 3 letras
 
 /** `?v=<versión>` en un paquete que la lleva: la dirección cambia con cada construcción, así que la respuesta no caduca nunca (`immutable`). `_headers` no distingue la query, por eso lo decide el Worker. Solo una respuesta 200; el ETag se conserva. */

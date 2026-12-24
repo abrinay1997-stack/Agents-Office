@@ -68,6 +68,7 @@ export async function manejar(ctx) {
   if (cuerpo === null || typeof cuerpo !== 'object' || Array.isArray(cuerpo)) cuerpo = {};
   // Quién aprueba lo pone el servidor (la sesión), no lo que diga el cuerpo.
   if (/\/(aprobar|publicar-ya)$/.test(ruta)) cuerpo = { ...cuerpo, quien: usuario.email };
+  if (metodo === 'DELETE') cuerpo = { ...cuerpo, soloBorrador: usuario.rol !== 'admin' }; // un editor borra lo que no está decidido; lo aprobado o entregado, un administrador
   if (/\/publicar-ya$/.test(ruta)) cuerpo = { ...cuerpo, por: cuerpo.por ?? 'dueno' }; // la sesión de un administrador ES el canal del dueño; quien declare otra cosa (un agente) sigue recibiendo 403
 
   return conServicio(env, async (svc, config) => {

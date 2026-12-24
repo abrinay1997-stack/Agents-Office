@@ -11,11 +11,12 @@ export const PANTALLAS = [
   { id: 'anuncios', titulo: 'Anuncios', icono: 'anuncios', grupo: 'mas', sec: 'negocio', texto: 'Tus campañas de Meta' },
   { id: 'anuncios-asistente', titulo: 'Nueva campaña', icono: 'anuncios', grupo: 'oculta' },
 ];
+/* global __AO_MOVIL_D_VERSION__ */
 let cargando = null;
 export function traerPaquete() {
   if (window.AO_MOVIL_D) return Promise.resolve(window.AO_MOVIL_D);
   return (cargando ||= new Promise((ok, mal) => {
-    const s = document.createElement('script'); s.src = 'movil-d.js';
+    const s = document.createElement('script'); s.src = 'movil-d.js?v=' + (typeof __AO_MOVIL_D_VERSION__ === 'string' ? __AO_MOVIL_D_VERSION__ : 'dev');
     s.onload = () => (window.AO_MOVIL_D ? ok(window.AO_MOVIL_D) : (cargando = null, mal(new Error('El paquete de esta pantalla no se registró.'))));
     s.onerror = () => { cargando = null; mal(new Error('No pude traer esta pantalla. Revisa tu conexión e inténtalo de nuevo.')); };
     document.head.appendChild(s);

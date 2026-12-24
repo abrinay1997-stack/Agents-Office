@@ -73,6 +73,17 @@ test('SIN SALDO en Claude: lo que corre con Meta sigue', { skip: SALTAR }, async
   assert.equal((await tareaEnDisco(d1, pide.id)).state, 'done'); assert.equal((await tareaEnDisco(d1, espera.id)).state, 'next');
 });
 
+test('SIN SALDO en Claude: la tarea que pediste con Muse sale aunque su agente sea de Claude, y la que pediste con Claude espera aunque su agente sea de Muse', { skip: SALTAR }, async () => {
+  const { d1, env } = await oficina({ env: { ...GRANDE, META_API_KEY: 'meta-de-prueba' }, conector: false });
+  const pon = (k, v) => d1._db.prepare("insert into docs (clave, json, version, actualizado) values (?, ?, 1, 'x')").run(k, JSON.stringify(v));
+  pon('agentes.saldo', { anthropic: { desde: Date.now(), proximo: Date.now() + 20 * MIN } }); pon('modelos', { agentes: { imail: 'muse-spark-1.3' } });
+  const siempre = await tarea(env), conMuse = await tarea(env, { title: 'Esta con Muse', model: 'spark' }), conClaude = await tarea(env, { agent: 'imail', title: 'Esta con Claude', model: 'sonnet' });
+  let anthropic = 0; const fetchFn = async url => { if (String(url).includes('anthropic.com')) anthropic++; return new Response(JSON.stringify(texto('Listo.\nFuentes: —')), { status: 200 }); };
+  await minutos(env, fetchFn, 2);
+  const estado = async t => (await tareaEnDisco(d1, t.id)).state;
+  assert.equal(await estado(conMuse), 'done'); assert.equal(await estado(siempre), 'next'); assert.equal(await estado(conClaude), 'next'); assert.equal(anthropic, 0);
+});
+
 test('APROBAR + saturado: el reintento conserva el OK y el correo sale una vez, sin pedirte otro', { skip: SALTAR }, async () => {
   const { d1, env } = await oficina({ env: GRANDE, ajustes: { approvals: { undoSeconds: 0 } } });
   const web = await pagina({ d1, env }), t = await esperando(env, d1);

@@ -1,6 +1,7 @@
 // Versión móvil (25 oct 2026) — lo que comparten las pantallas de TAREAS: los textos de los estados, el catálogo (proyectos y
 // etiquetas), las personas del equipo, y `hacer`: UN botón que dispara una petición con su estado visible (Un momento… → ✓ → o el
 // motivo y «Reintentar») y, si se puede deshacer, el aviso con DESHACER. Nada de esto toca el escritorio.
+import { opcionesModelo } from '../../models.js';
 import { conEstado } from '../../accion.js';
 import { esc, svg as _svg, limiteTexto as _lim } from '../ui.js';
 import { visible as _visible } from '../../../tareas/estados.mjs';
@@ -25,6 +26,16 @@ export async function gente(ctx) {
   try { const j = await ctx.api('/api/team'); ctx._gente = { people: (j.people || []).filter(p => p && p.name), yo: j.yo || null }; } catch { ctx._gente = { people: [], yo: null }; }
   return ctx._gente;
 }
+/** Los modelos que se pueden elegir «solo para esta vez» (24 dic 2026): solo en la nube y si hay más de uno. [] = no se ofrece. */
+export async function modelosNube(ctx) {
+  if (ctx._modelos) return ctx._modelos;
+  try { const h = await ctx.api('/api/health'); ctx._modelos = h.nube && h.models?.length > 1 ? h.models : []; } catch { return []; }
+  return ctx._modelos;
+}
+export const esAgente = v => v !== 'yo' && !String(v).startsWith('p:');
+/** El campo «Con qué modelo» de una hoja: aparece solo si la hace un agente. '' si no hay qué elegir. */
+export const campoModelo = (modelos, id) => (modelos.length ? `<div data-si-agente hidden><label class="mv-lab" for="${id}">Con qué modelo</label><select id="${id}" class="mv-campo">${opcionesModelo(modelos)}</select></div>` : '');
+
 /** Los nombres a quienes pasarle una tarea: todos menos yo (pasármela a mí es «Para mí»). */
 export async function personas(ctx) { return (await gente(ctx)).people.map(p => p.name).filter(n => !esNombreMio(n)); }
 /** Los <option> de «Para quién»: Para mí · las personas del equipo (con su rol si es una cuenta) · un agente de cada departamento. `valor` es el seleccionado. */

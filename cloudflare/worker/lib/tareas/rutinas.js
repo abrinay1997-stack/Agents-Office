@@ -4,7 +4,7 @@
 // las mismas que usa la oficina local.
 import * as R from '../../../../routines-core.mjs';
 import { parseWhen, describe, valid as validWhen, untilText } from '../../../../src/when.js';
-import { normModel, normEffort } from '../../../../src/models.js';
+import { normModelNube as normModel, normEffort } from '../../../../src/models.js';
 import { leerDoc, guardarDoc, mutarDoc, listarFilas, guardarFila, borrarFila } from '../almacen.js';
 
 export const COLECCION = 'rutinas';

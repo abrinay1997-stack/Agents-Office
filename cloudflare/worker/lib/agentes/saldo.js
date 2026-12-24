@@ -33,17 +33,17 @@ export async function leerFreno(db) {
   };
 }
 
-/**
- * Lo que espera por saldo, tarea por tarea: tarea → motivo, o null si no hay freno (la cola lo pregunta por `frenados.tarea`, tareas/cola.mjs).
- * Se mira el modelo de ESA tarea (el suyo, el de su rutina o el de su agente): una tarea que pide Claude corre aunque su agente use Meta y Meta esté sin saldo.
- */
-export function frenoDeTareas({ freno, agentes, env, cfgModelo, modelos, ahora }) {
-  if (!freno.hay()) return null;
-  const porId = new Map(agentes.map(a => [a.id, a]));
-  return task => {
-    const prov = proveedorDe(elegirModelo({ task, agent: porId.get(task.agent) || {}, env, cfgModelo, modelos }));
-    return freno.parado(prov, ahora) ? `La cuenta de ${NOMBRE[prov]} está sin saldo` : '';
-  };
+/** Las tareas de la cola cuyo modelo está sin saldo, con el motivo (`frenados.tareas` en tareas/cola.mjs). Por tarea y no por agente: a un agente de Claude se le puede pedir una con Muse. */
+export function tareasParadas({ freno, tareas, agentes, env, cfgModelo, modelos, ahora }) {
+  const out = {};
+  if (!freno.hay()) return out;
+  for (const t of tareas) {
+    const agent = t.state === 'next' && agentes.find(a => a.id === t.agent);
+    if (!agent) continue;
+    const prov = proveedorDe(elegirModelo({ task: t, agent, env, cfgModelo, modelos }));
+    if (freno.parado(prov, ahora)) out[t.id] = `La cuenta de ${NOMBRE[prov]} está sin saldo`;
+  }
+  return out;
 }
 
 /** El proveedor de cada corrida viva: el que ya eligió, o el que le tocaría. → Map(tarea → proveedor) */

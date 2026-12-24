@@ -8,7 +8,8 @@ import { oficina6, dimitriDice, filas } from './fase6-ayudas.mjs';
 import { conLecturaUnica } from '../worker/lib/dimitri/lectura-unica.js';
 import * as chat from '../worker/lib/dimitri/chat.js';
 import { MAX } from '../../sub-core.mjs';
-import { informeSemanal, DOC_SEMANA } from '../worker/lib/dimitri/semanal.js';
+import { mutarDoc } from '../worker/lib/almacen.js';
+import { informeSemanal, DOC_SEMANA, claveSemana } from '../worker/lib/dimitri/semanal.js';
 
 const turno = (o, texto, extra = {}) => o.admin('POST', '/api/sub/chat', { text: texto, ...extra });
 const PREF = 'Siempre usa tono cercano y nunca menciones precios en redes. Mi presupuesto es US$500';
@@ -104,4 +105,18 @@ test('la semana del informe del lunes se suelta si la IA falla (y se espera un r
   o.m.guion.push(dimitriDice('Semana tranquila.'));
   const t = await informeSemanal({ env: o.env, db: o.env.DB, ahora: new Date(lunes.getTime() + 16 * 60e3), fetchFn: real }); assert.match(t, /Semana tranquila/);
   assert.equal(await informeSemanal({ env: o.env, db: o.env.DB, ahora: new Date(lunes.getTime() + 20 * 60e3), fetchFn: real }), null, 'ya salió: no sale dos veces');
+});
+
+test('el informe del lunes sobrevive a una caída: lo apartado caduca a los 10 minutos y lo ya redactado se reparte sin volver a pagarlo', { skip: SALTAR }, async () => {
+  const o = await oficina6(), lunes = new Date('2026-10-26T09:00:00'), en = (min) => new Date(lunes.getTime() + min * 60e3), ff = o.env.__pruebas.fetch;
+  const ir = (ahora) => informeSemanal({ env: o.env, db: o.env.DB, ahora, fetchFn: ff });
+  const poner = (d) => mutarDoc(o.env.DB, DOC_SEMANA, {}, () => d);
+  const wk = claveSemana(lunes);
+  await poner({ enCurso: { week: wk, hasta: en(10).getTime(), at: lunes.getTime() } }); // el Worker murió a mitad
+  assert.equal(await ir(en(5)), null, 'otro lo está escribiendo');
+  await poner({ enCurso: { week: wk, hasta: en(10).getTime(), at: lunes.getTime() }, listo: { week: wk, text: 'Ya redactado.', aviso: 'Ya redactado.', m: { id: 'sem1', role: 'sub', text: 'Ya redactado.', at: lunes.getTime() } } });
+  const antes = o.m.registro.anthropic.length;
+  assert.equal(await ir(en(11)), 'Ya redactado.'); assert.equal(o.m.registro.anthropic.length, antes, 'no volvió a llamar al modelo');
+  assert.equal((await o.admin('GET', '/api/sub')).j.messages.filter((x) => /Ya redactado/.test(x.text)).length, 1);
+  assert.equal(await ir(en(30)), null, 'y ya no sale otra vez');
 });

@@ -24,7 +24,7 @@ const tareasV = await construirTareas({ cssCorto }); // dist/tareas-vista.js: la
 const anunciosV = await construirAnuncios({ cssCorto }); // dist/anuncios-vista.js: la página la trae al abrir Anuncios (src/anuncios-carga.js)
 const piezaE = await construirPieza({ cssCorto });
 const movilD = await construirMovilD({ cssCorto }); // dist/movil-d.js: Contenido, Analíticas y Anuncios de la versión móvil, que se traen al abrirlos (src/movil/vistas/diferidas.js)
-const movilV = await construirMovil({ cssCorto }); // dist/movil.js: la página lo trae solo en un teléfono (src/movil-carga.js) // dist/pieza-editor.js: la página lo trae al abrir Contenido (src/pieza-carga.js)
+const movilV = await construirMovil({ cssCorto, versionD: movilD.version }); // dist/movil.js: la página lo trae solo en un teléfono (src/movil-carga.js) // dist/pieza-editor.js: la página lo trae al abrir Contenido (src/pieza-carga.js)
 const res = await build({
   entryPoints: ['src/main.js'],
   bundle: true,
@@ -33,7 +33,8 @@ const res = await build({
   write: false,
   target: 'es2020',
   metafile: true,
-  define: { __AO_EXTRA_VERSION__: JSON.stringify(extra.version), __AO_TAREAS_VERSION__: JSON.stringify(tareasV.version), __AO_ANUNCIOS_VERSION__: JSON.stringify(anunciosV.version), __AO_PIEZA_VERSION__: JSON.stringify(piezaE.version) },
+  define: { __AO_MOVIL_VERSION__: JSON.stringify(movilV.version),
+    __AO_EXTRA_VERSION__: JSON.stringify(extra.version), __AO_TAREAS_VERSION__: JSON.stringify(tareasV.version), __AO_ANUNCIOS_VERSION__: JSON.stringify(anunciosV.version), __AO_PIEZA_VERSION__: JSON.stringify(piezaE.version) },
 });
 const js = res.outputFiles[0].text;
 { // lo que va aparte no vuelve a entrar en la página

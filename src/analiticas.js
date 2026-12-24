@@ -13,6 +13,7 @@ import { views } from './views.js';
 import { fmtDay } from './calendar-core.js';
 import { crearDatosAnaliticas, datosDeEjemplo } from './analiticas-datos.js';
 import { informeHTML, mesesAtras, nombreMes } from './analiticas-informe.js';
+import { alcanceTxt } from './contenido-publicadas.js';
 import { kpis, serieDiaria, deFiltro, cuentasDe, nombreCuenta, compararCuentas, porFormato, mejoresMomentos, horaSugerida, mejoresPublicaciones, enfoque, enLocal, numeroCorto, sumarDias, DIAS_SEMANA, BLOQUES_HORA, DIAS_DE_MADURACION } from './contenido-cifras.js';
 
 const store = { get(k, d) { try { const v = localStorage.getItem('ao.an.' + k); return v == null ? d : JSON.parse(v); } catch { return d; } }, set(k, v) { try { localStorage.setItem('ao.an.' + k, JSON.stringify(v)); } catch {} } };
@@ -235,7 +236,7 @@ export function initAnaliticas({ served, esc, business = () => '' }) {
       const f = p.publicadaAt ? enLocal(p.publicadaAt).fecha : '', enlace = typeof p.enlace === 'string' && p.enlace.startsWith('https://') ? `<a href="${esc(p.enlace)}" target="_blank" rel="noopener noreferrer">Abrir<span class="an-sr"> en ${esc(RED[p.red]?.nombre || 'la red')} (se abre en otra pestaña)</span></a>` : '';
       return `<li>${miniaturaHTML(p)}<div class="an-tm"><div class="an-tt">${esc(p.texto || '(sin texto)')}</div>
         <div class="an-ts">${logo(p.red, true)} ${esc(FORMATO[p.tipo] || p.tipo)}${f ? ` · ${fecha(f)}` : ''}${reciente.has(p) ? ' · <i>aún subiendo</i>' : ''}</div>
-        <div class="an-ts"><b>${numeroCorto(p.interacciones ?? 0)}</b> interacciones · ${numeroCorto(p.alcance ?? 0)} de alcance${enlace ? ' · ' + enlace : ''}</div>${p.red === 'instagram' || p.red === 'facebook' ? `<button type="button" class="an-btn an-imp" data-quiet data-imp="${i}" title="Crea una campaña en pausa con esta publicación (Anuncios, J); activarla te pedirá los dos clics">Impulsar</button>` : ''}</div></li>`;
+        <div class="an-ts"><b>${numeroCorto(p.interacciones ?? 0)}</b> interacciones · ${alcanceTxt(p)}${enlace ? ' · ' + enlace : ''}</div>${p.red === 'instagram' || p.red === 'facebook' ? `<button type="button" class="an-btn an-imp" data-quiet data-imp="${i}" title="Crea una campaña en pausa con esta publicación (Anuncios, J); activarla te pedirá los dos clics">Impulsar</button>` : ''}</div></li>`;
     }).join('')}</ol></section>`;
   }
 

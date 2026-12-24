@@ -374,3 +374,7 @@ Falta 8b y 9 (ver `docs/plan-cloudflare-completo.md`). El límite de intentos de
 ## Funciones nuevas (Ajustes, 31 oct 2026)
 
 `GET|POST /api/funciones` (solo administradores) es el panel de Ajustes para encender y apagar lo que se publicó apagado. No tiene almacén propio: usa el catálogo y `plan()` de `funciones-core.mjs` (los mismos del script «Cloudflare · encender funciones») y escribe cada interruptor en su documento de D1 (`chat.config`, `estudio.config`, y `ajustes` + `config-local`) con compare-and-set. Detalle y reglas en CLAUDE.md; guía de pruebas en `docs/guia-de-pruebas.md`.
+
+## Muse o Claude, a elegir cada vez, y Muse con internet (24 dic 2026)
+
+Al pedir una tarea o escribirle a un agente se puede escoger Muse Spark, Sonnet, Opus o Fable solo para esa vez (salen los que tienen su clave guardada); sin escoger, va el modelo que ese agente tiene en Ajustes → Modelos. Con «Internet para los agentes» encendido, Muse también busca: `cloudflare/worker/lib/agentes/internet-meta.js` hace cada búsqueda en una petición aparte a Meta (US$2.50 por 1.000, más los tokens), con el mismo tope que Claude (6 por tarea, 3 por mensaje). Muse no abre páginas enteras: para una ley o un trámite que haya que leer completo, conviene Claude.

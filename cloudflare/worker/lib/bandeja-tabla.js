@@ -22,6 +22,13 @@ const partir = (d) => { const { items = {}, ...resto } = d || {}; return { items
 /** ¿Está encendido el flag? (config-local: { "nube": { "bandejaTabla": true } }) */
 export const tablaActiva = (cfg) => Boolean(cfg?.nube && typeof cfg.nube === 'object' && cfg.nube.bandejaTabla === true);
 
+/** Los mensajes de la Bandeja para leerlos (el informe del mes): de la tabla si está encendida y, si no, del archivo del espejo. No escribe nada. */
+export async function itemsBandeja(db) {
+  const { valor: cfg } = await leerDoc(db, 'config-local', {});
+  if (tablaActiva(cfg)) return (await db.prepare('select json from bandeja_items').all()).results.map((r) => JSON.parse(r.json));
+  try { return Object.values(JSON.parse((await leerDoc(db, CLAVE_ARCHIVO, null)).valor?.t || '{}').items || {}); } catch { return []; }
+}
+
 async function importarDelArchivo(db, ahora) {
   const f = await leerDoc(db, CLAVE_ARCHIVO, null);
   let viejo = null; try { viejo = f.valor?.t ? JSON.parse(f.valor.t) : null; } catch { viejo = null; }

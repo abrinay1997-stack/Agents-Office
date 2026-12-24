@@ -104,7 +104,7 @@ export function crearRecolector({ graph, tokenDe, ahora = () => Date.now() }) {
       salida.push({
         externoId: String(m.id), tipo: reel ? 'reel' : TIPO_IG[m.media_type] ?? 'imagen', enlace: m.permalink ?? '', texto: String(m.caption ?? '').slice(0, 300),
         miniaturaMeta: m.thumbnail_url || (m.media_type === 'VIDEO' ? '' : m.media_url) || '', publicadaAt: m.timestamp ? new Date(m.timestamp).toJSON() : null,
-        meGusta, comentarios, guardados: ins.saved ?? 0, compartidos: ins.shares ?? 0, alcance: ins.reach ?? 0, vistas: ins.views ?? 0,
+        meGusta, comentarios, guardados: ins.saved ?? null, compartidos: ins.shares ?? null, alcance: ins.reach ?? null, vistas: ins.views ?? null, // null = Meta no lo dio
         interacciones: ins.total_interactions ?? meGusta + comentarios + (ins.saved ?? 0) + (ins.shares ?? 0),
       });
     }
@@ -151,7 +151,7 @@ export function crearRecolector({ graph, tokenDe, ahora = () => Date.now() }) {
       return {
         externoId: String(p.id), tipo: p.full_picture ? 'imagen' : 'texto', enlace: p.permalink_url ?? '', texto: String(p.message ?? '').slice(0, 300),
         miniaturaMeta: p.full_picture ?? '', publicadaAt: p.created_time ? new Date(p.created_time).toJSON() : null,
-        meGusta: reacciones, comentarios, guardados: 0, compartidos, alcance: 0, vistas: 0, interacciones: reacciones + comentarios + compartidos,
+        meGusta: reacciones, comentarios, guardados: null, compartidos, alcance: null, vistas: null, // Facebook no los da por publicación interacciones: reacciones + comentarios + compartidos,
       };
     });
     // Parcial: se leyeron, pero con menos campos (sin reacciones). No es lo mismo que no poder leer nada, y la pantalla lo dice distinto.

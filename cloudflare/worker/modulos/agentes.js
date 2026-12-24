@@ -19,7 +19,7 @@ import { crearPresupuesto, contarD1 } from '../lib/contenido/presupuesto.js';
 import * as costos from '../lib/agentes/costos.js';
 import { tickAprobaciones } from '../lib/agentes/aprobaciones.js';
 import { crearCorrida, crearCorridasPendientes, corridasVivas, avanzar, modoInicial } from '../lib/agentes/ejecutor.js';
-import { leerFreno, frenoDeTareas, proveedoresDeCorridas, NOMBRE as NOMBRE_PROVEEDOR } from '../lib/agentes/saldo.js';
+import { leerFreno, tareasParadas, proveedoresDeCorridas, NOMBRE as NOMBRE_PROVEEDOR } from '../lib/agentes/saldo.js';
 import { leerModelos } from '../lib/modelos.js';
 import { tomarSiguiente } from './tareas.js';
 import { explicarCola } from '../../../tareas/cola.mjs';
@@ -160,9 +160,9 @@ export async function cadaMinuto(env, opciones = {}) {
     const max = Math.max(1, Math.min(8, +aj.concurrency || 3));
     // VAN-06: los topes por agente y por rutina frenan solo a quien se pasó (el del mes, de arriba, frena todo).
     const frenados = await costos.frenos(db, aj.costs, () => cargarTareas(db), ahoraFn());
-    const porSaldo = frenoDeTareas({ freno, agentes: C.agents, env, cfgModelo: aj.model, modelos, ahora: ahoraFn() }); // sin saldo: su cola espera, la de los demás sigue
+    const parados = tareasParadas({ freno, tareas: freno.hay() ? await cargarTareas(db) : [], agentes: C.agents, env, cfgModelo: aj.model, modelos, ahora: ahoraFn() }); // sin saldo: lo suyo espera, lo demás sigue
     resumen.frenados = frenados ? { agentes: Object.keys(frenados.agentes).length, rutinas: Object.keys(frenados.rutinas).length } : null;
-    const tomadas = await tomarSiguiente(db, { max: max + enPausa, ahora: ahoraFn(), sinPresupuesto, frenados: porSaldo ? { ...frenados, tarea: porSaldo } : frenados });
+    const tomadas = await tomarSiguiente(db, { max: max + enPausa, ahora: ahoraFn(), sinPresupuesto, frenados: Object.keys(parados).length ? { agentes: {}, rutinas: {}, ...frenados, tareas: parados } : frenados });
     for (const t of tomadas) if (!t.corrida) await crearCorrida(db, t, { modo: modoInicial(t) }, ahoraFn());
     if (tomadas.some(t => t.corrida)) await crearCorridasPendientes(db, ahoraFn()); // un reintento de lo aprobado o devuelto conserva su orden
     resumen.tomadas.push(...tomadas.map(t => t.id));

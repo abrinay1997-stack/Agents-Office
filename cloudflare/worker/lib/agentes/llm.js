@@ -1,7 +1,7 @@
 // UNA llamada al modelo con herramientas (Messages API de Anthropic, o la de Meta Muse, que habla el mismo formato). El bucle (llamar, ejecutar las herramientas
 // que pide, volver a llamar) lo gobierna ejecutor.js, paso a paso, para poder cortar entre una vuelta y otra y seguir en la siguiente invocación.
 import { errorDeApi, esSinSaldo } from '../agentes.js';
-import { modelFor, modelId, normModel, FROM_TEXT } from '../../../../src/models.js';
+import { modelFor, modelId, normModelNube as normModel, MODEL_KEYS_NUBE, FROM_TEXT } from '../../../../src/models.js';
 import { delAjuste, buscar as buscarModelo } from '../../../../modelos-core.mjs';
 
 const API_ANTHROPIC = 'https://api.anthropic.com/v1/messages';
@@ -12,7 +12,7 @@ const API_META = 'https://api.meta.ai/v1/messages';
  *  `modelos`: el documento de Ajustes → Modelos (modelos-core.mjs); `funcion`: dimitri, redactar, resumen, enrutador, revision (sin ella y con agente, es «agentes»).
  *  → { id, meta, proveedor, caps, pick, de }: `de` dice de dónde salió, para decírselo al dueño. */
 export function elegirModelo({ task = {}, agent = {}, env = {}, cfgModelo = '', modelos = null, funcion = '', depto = '' } = {}) {
-  const pick = modelFor({ task: task.model, routine: task.routineModel, agent: agent.model, office: cfgModelo });
+  const pick = modelFor({ task: task.model, routine: task.routineModel, agent: agent.model, office: cfgModelo }, MODEL_KEYS_NUBE);
   const caps = id => { const m = buscarModelo(id, modelos); return m ? { herramientas: !!m.herramientas, vision: !!m.vision, razonamiento: !!m.razonamiento } : { herramientas: !/^muse-/i.test(id), vision: !/^muse-/i.test(id), razonamiento: false }; };
   const salida = (id, de, p = pick) => { const meta = /^muse-/i.test(id); return { id, meta, proveedor: meta ? 'meta' : 'anthropic', caps: caps(id), pick: p, de }; };
   if (pick.from !== 'office') return salida(modelId(pick.model), `${FROM_TEXT[pick.from]} (${pick.model})`);
@@ -72,15 +72,24 @@ export function armarLlamada({ env, modelo, sistema, mensajes, herramientas = []
   return { url: modelo.meta ? API_META : API_ANTHROPIC, cabeceras: cab, cuerpo, tieneClave: !!clave, secreto: modelo.meta ? 'META_API_KEY' : 'ANTHROPIC_API_KEY' };
 }
 
+/** Lo más que se espera una respuesta: menos que el candado de una corrida (5 min), para que una llamada colgada no la deje sin dueño y se repita a la vez. */
+export const TOPE_LLAMADA_MS = 4 * 60_000;
+const conTope = (tope, signal) => (signal ? AbortSignal.any([signal, tope]) : tope);
+
 /** → { content, stop_reason, usage, model }. Lanza Error con un mensaje en español (sin clave ni cuerpo crudo) y el estado HTTP entre corchetes, para que reliability lo clasifique. */
-export async function llamarModelo({ env, modelo, sistema, mensajes, herramientas, maxTokens, sinHerramientas = false, sinPensar = false, esfuerzo = null, fetchFn = (...a) => fetch(...a), presupuesto = null }) {
+export async function llamarModelo({ env, modelo, sistema, mensajes, herramientas, maxTokens, sinHerramientas = false, sinPensar = false, esfuerzo = null, fetchFn = (...a) => fetch(...a), presupuesto = null,
+  signal = null, topeMs = TOPE_LLAMADA_MS }) {
   const p = armarLlamada({ env, modelo, sistema, mensajes, herramientas, maxTokens, sinHerramientas, sinPensar, esfuerzo });
   if (!p.tieneClave) throw Object.assign(new Error(`Falta el secreto ${p.secreto} en Cloudflare.`), { fatal: true });
   presupuesto?.externa();
+  const tope = AbortSignal.timeout(topeMs);
+  const lento = () => new Error(`El proveedor de IA tardó más de ${Math.max(1, Math.round(topeMs / 60_000))} minutos en contestar (network).`);
   let r;
-  try { r = await fetchFn(p.url, { method: 'POST', headers: p.cabeceras, body: JSON.stringify(p.cuerpo) }); }
-  catch (e) { throw new Error(`No se pudo llamar al proveedor de IA (network): ${String(e?.message || '').replace(/sk-[\w-]+/g, '«clave»').slice(0, 120)}`); }
+  try { r = await fetchFn(p.url, { method: 'POST', headers: p.cabeceras, body: JSON.stringify(p.cuerpo), signal: conTope(tope, signal) }); }
+  catch (e) { if (tope.aborted) throw lento(); throw new Error(`No se pudo llamar al proveedor de IA (network): ${String(e?.message || '').replace(/sk-[\w-]+/g, '«clave»').slice(0, 120)}`); }
   const datos = await r.json().catch(() => null);
+  if (!datos && tope.aborted) throw lento();
+  if (!datos && r.ok) throw new Error('La respuesta del proveedor de IA llegó cortada (network).'); // antes pasaba por una respuesta vacía
   if (!r.ok) throw Object.assign(new Error(`${errorDeApi(r.status, datos)} [HTTP ${r.status}]`), esSinSaldo(r.status, datos) ? { sinSaldo: true } : {});
   if (datos?.stop_reason === 'refusal') throw new Error('Claude declined this request');
   return { content: Array.isArray(datos?.content) ? datos.content : [], stop_reason: datos?.stop_reason || 'end_turn', usage: datos?.usage || {}, model: datos?.model || modelo.id };

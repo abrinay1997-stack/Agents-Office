@@ -21,7 +21,7 @@ export async function registrar(db, s, id, accion, por, extra = {}) {
   s.alm.cambiar(id, x => { (x.approvals ||= []).push(approvals.entry(accion, por, extra)); t = x; }, { por: 'oficina' });
   const ahora = Date.now();
   s.extra.push(db.prepare('insert into auditoria_agentes (t, dia, run, tarea, agente, dept, herramienta, fase, clase, decision, codigo, motivo, destinos) values (?,?,?,?,?,?,?,?,?,?,?,?,?)')
-    .bind(ahora, diaLocal(ahora), null, id, t?.agent || null, t?.dept || null, 'approval', 'pre', 'approval', accion, null, extra.note ? String(extra.note).slice(0, 300) : null, '[]'));
+    .bind(ahora, diaLocal(ahora), null, id, t?.agent || null, t?.dept || null, 'approval', 'pre', 'approval', accion, extra.porId ? `por:${extra.porId}` : null, extra.note ? String(extra.note).slice(0, 300) : null, '[]'));
   if (['approve', 'reject', 'expire'].includes(accion)) s.extra.push(...cerrarAvisosDeTarea(db, id, ahora)); // ya está decidida: «espera tu OK» deja de avisar
 }
 
@@ -29,7 +29,7 @@ export async function registrar(db, s, id, accion, por, extra = {}) {
 export const huellaDe = t => sha256(String(t?.draft || t?.result || ''));
 
 /** Aprobar o devolver un borrador. verbo: 'approve' | 'reject'. → { status?, ok?, error?, id, state, sendAt?, undoSeconds? } (la misma respuesta que la local) */
-export async function decidirBorrador({ s, db, id, verbo, nota = '', por = 'Tú', apr, huella: vista = null, ahora = () => Date.now() }) {
+export async function decidirBorrador({ s, db, id, verbo, nota = '', por = 'Tú', firma = {}, apr, huella: vista = null, ahora = () => Date.now() }) {
   const t0 = s.alm.load().find(x => x.id === id);
   if (!t0) return { status: 404, error: 'esa tarea ya no existe' };
   if (t0.state !== 'waiting') return { status: 400, error: 'esta tarea no está esperando tu visto bueno' };
@@ -55,8 +55,8 @@ export async function decidirBorrador({ s, db, id, verbo, nota = '', por = 'Tú'
   }, { por: 'dueno' });
   if (res?.status) return res;
   const t1 = s.alm.load().find(x => x.id === id);
-  if (verbo === 'reject') await registrar(db, s, id, 'reject', por, { note: nota.slice(0, 300) });
-  else await registrar(db, s, id, 'approve', por, { risk: t1.risk, edited: !!t1.editedDraft });
+  if (verbo === 'reject') await registrar(db, s, id, 'reject', por, { ...firma, note: nota.slice(0, 300) });
+  else await registrar(db, s, id, 'approve', por, { ...firma, risk: t1.risk, edited: !!t1.editedDraft });
   return res;
 }
 
@@ -77,22 +77,22 @@ export async function cerrarAprobacion(s, id, ahora = Date.now()) {
   return true;
 }
 
-export async function deshacerAprobacion({ s, db, id, por = 'Tú' }) {
+export async function deshacerAprobacion({ s, db, id, por = 'Tú', firma = {} }) {
   const t = s.alm.load().find(x => x.id === id);
   if (!t || !t.approving) return { status: 409, error: 'ya no se puede deshacer: el envío empezó' };
   s.alm.cambiar(id, x => { delete x.approving; }, { por: 'dueno' });
-  await registrar(db, s, id, 'undo', por);
+  await registrar(db, s, id, 'undo', por, firma);
   return { ok: true, id, state: 'waiting' };
 }
 
 /** El dueño corrige el borrador a mano, sin otra ejecución. → { status, ... } */
-export async function editarBorrador({ s, db, id, draft, por = 'Tú', apr }) {
+export async function editarBorrador({ s, db, id, draft, por = 'Tú', firma = {}, apr }) {
   const t = s.alm.load().find(x => x.id === id);
   if (!t) return { status: 404, error: 'esa tarea ya no existe' };
   if (t.state !== 'waiting' || t.approving) return { status: 409, error: 'solo se edita un borrador que espera tu visto bueno' };
   const d = String(draft || '').trim(); if (!d) return { status: 400, error: 'el borrador quedó vacío' };
   let hecho; s.alm.cambiar(id, x => { x.draft = x.result = d.slice(0, 60000); x.editedDraft = true; draftFacts(x, apr); hecho = x; }, { por: 'dueno' });
-  await registrar(db, s, id, 'edit', por);
+  await registrar(db, s, id, 'edit', por, firma);
   return { status: 200, ok: true, task: s.alm.load().find(x => x.id === id) };
 }
 

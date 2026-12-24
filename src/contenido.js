@@ -38,7 +38,8 @@ const redesTxt = p => p.redes.map(r => `${RED[r]?.name || r}${p.formatos?.[r] ? 
 /** C2 (8 oct 2026): lo ya publicado — una publicación de Meta (Analíticas) que no salió de ninguna pieza, y los resultados de las que sí. */
 const TIPO_PUB = { imagen: 'post', carrusel: 'carrusel', reel: 'reel', video: 'reel', texto: 'post' };
 const OJO = '<svg class="pz-ojo" viewBox="0 0 16 16" width="11" height="11" aria-hidden="true"><path d="M1 8s2.6-5 7-5 7 5 7 5-2.6 5-7 5-7-5-7-5Z" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="8" cy="8" r="2.1" fill="currentColor"/></svg>';
-const resHTML = r => `<div class="pz-res"><span><b>${numeroCorto(r.alcance)}</b> de alcance</span><span><b>${numeroCorto(r.interacciones)}</b> ${r.interacciones === 1 ? 'interacción' : 'interacciones'}</span></div>`;
+const alcHTML = r => (r.alcance == null ? 'alcance sin dato' : `<b>${numeroCorto(r.alcance)}</b> de alcance`); // sin dato no es cero
+const resHTML = r => `<div class="pz-res"><span>${alcHTML(r)}</span><span><b>${numeroCorto(r.interacciones)}</b> ${r.interacciones === 1 ? 'interacción' : 'interacciones'}</span></div>`;
 /** La zona horaria de las horas de Contenido (las del reloj de la máquina de la oficina; en la demo, las de este navegador). */
 const zonaLocal = () => { const m = -new Date().getTimezoneOffset(); return { nombre: Intl.DateTimeFormat().resolvedOptions().timeZone || '', utc: `UTC${m < 0 ? '−' : '+'}${String(Math.floor(Math.abs(m) / 60)).padStart(2, '0')}:${String(Math.abs(m) % 60).padStart(2, '0')}` }; };
 const ciudadDe = z => (String(z?.nombre || '').includes('/') ? String(z.nombre).split('/').pop().replace(/_/g, ' ') : ''); // «America/Panama» → «Panama»; «UTC» no es un lugar
@@ -184,7 +185,7 @@ export function initContenido({ served, esc, agentName = id => id, openStudio = 
     const tag = m.enlace ? ['a', `href="${esc(m.enlace)}" target="_blank" rel="noopener noreferrer" draggable="false"`] : ['div', 'role="button" tabindex="0"'];
     const attrs = `class="cv-ev pz pz-pub${line ? ' line pz2' : ''}" data-ev="m:${esc(m.id)}" style="--chip:#13705A;--chipd:#4FD1A5" aria-label="${esc(pubAria(m))}" title="${esc(pubAria(m))}" ${tag[1]}`;
     const st = `<b class="pz-tone pz-pubst" style="--c:#13705A;--cd:#4FD1A5"><i aria-hidden="true">●</i> PUBLICADA${ej ? ' · EJEMPLO' : ''}</b>`;
-    if (line) return `<${tag[0]} ${attrs}>${mini}<span class="pz-l2"><span class="pz-l1"><b class="pz-h">${esc(m.hora)}</b>${netBadges({ redes: [m.red] })}<span class="pz-rs" aria-hidden="true">${OJO}${numeroCorto(m.alcance)}</span></span><span class="cv-ev-t">${esc(tit)}</span></span></${tag[0]}>`;
+    if (line) return `<${tag[0]} ${attrs}>${mini}<span class="pz-l2"><span class="pz-l1"><b class="pz-h">${esc(m.hora)}</b>${netBadges({ redes: [m.red] })}<span class="pz-rs" aria-hidden="true">${m.alcance == null ? '' : OJO + numeroCorto(m.alcance)}</span></span><span class="cv-ev-t">${esc(tit)}</span></span></${tag[0]}>`;
     return `<${tag[0]} ${attrs}><div class="pz-cardrow">${mini}<div class="pz-cardmain"><div class="pz-l1"><b class="pz-h">${esc(m.hora)}</b><span class="pz-f">${FICON[f] || ''}<span>${esc(FORMATO[f] || '')}</span></span>${netBadges({ redes: [m.red] })}</div><div class="cv-ev-t">${esc(tit)}</div><div class="pz-cardst">${st}</div>${resHTML(m)}</div></div></${tag[0]}>`;
   }
   const errN = p => (p.revision?.errores || []).length;
@@ -200,7 +201,7 @@ export function initContenido({ served, esc, agentName = id => id, openStudio = 
     const st = `<span class="pz-st pz-tone" style="--c:${e.color};--cd:${e.dark}" aria-hidden="true">${e.glyph}</span>${falta(p) ? '<span class="pz-warn" aria-hidden="true">!</span>' : ''}`;
     const thumb = miniatura(p, 'pz-ct'), tit = titleOf(p), snip = line ? '' : resto(p, tit);
     if (line) // el MES: dos filas — miniatura | hora · formato · redes · estado / título
-      return `<div class="${cls} line pz2" ${attrs}>${thumb}<span class="pz-l2"><span class="pz-l1"><b class="pz-h">${esc(p.hora || 'sin hora')}</b><span class="pz-f" aria-hidden="true">${FICON[p.formato] || ''}<span class="pz-fw">${esc(FORMATO[p.formato] || '')}</span></span>${netBadges(p)}${ctaHTML(p)}${st}${res ? `<span class="pz-rs" aria-hidden="true">${OJO}${numeroCorto(res.alcance)}</span>` : ''}</span><span class="cv-ev-t">${esc(titleOf(p))}</span></span></div>`;
+      return `<div class="${cls} line pz2" ${attrs}>${thumb}<span class="pz-l2"><span class="pz-l1"><b class="pz-h">${esc(p.hora || 'sin hora')}</b><span class="pz-f" aria-hidden="true">${FICON[p.formato] || ''}<span class="pz-fw">${esc(FORMATO[p.formato] || '')}</span></span>${netBadges(p)}${ctaHTML(p)}${st}${res && res.alcance != null ? `<span class="pz-rs" aria-hidden="true">${OJO}${numeroCorto(res.alcance)}</span>` : ''}</span><span class="cv-ev-t">${esc(titleOf(p))}</span></span></div>`;
     return `<div class="${cls}" ${attrs}>
       <div class="pz-cardrow">${thumb}<div class="pz-cardmain"><div class="pz-l1"><b class="pz-h">${esc(p.hora || 'sin hora')}</b><span class="pz-f">${FICON[p.formato] || ''}<span>${esc(FORMATO[p.formato])}</span></span>${netBadges(p)}${ctaHTML(p)}</div><div class="cv-ev-t">${esc(tit)}</div>${snip ? `<div class="pz-snip">${esc(snip.slice(0, 220))}</div>` : ''}<div class="pz-cardst"><b class="pz-tone" style="--c:${e.color};--cd:${e.dark}"><i aria-hidden="true">${e.glyph}</i> ${e.name}${p.cambiadaTrasAprobar ? ' · CAMBIÓ' : ''}</b>${falta(p) ? '<span class="pz-fail">le falta algo</span>' : ''}${vencida(p) && !res ? '<span class="pz-fail">la hora ya pasó</span>' : ''}</div>${res ? resHTML(res) : ''}</div></div></div>`;
   }
@@ -220,7 +221,7 @@ export function initContenido({ served, esc, agentName = id => id, openStudio = 
         <p class="ct-hov-s pz-tone" style="--c:${e.color};--cd:${e.dark}">${e.glyph} ${e.name}${sal ? ' · ' + esc(sal.etiqueta) : ''}</p>${falta ? `<p class="ct-hov-f">Le falta: ${esc(falta)}</p>` : ''}${resOf(p) ? resHovHTML(pubs.porPieza[p.id]) : ''}</div>`;
   }
   /** C2: los resultados de lo publicado, red por red. */
-  const resHovHTML = l => `<div class="ct-hov-r">${l.map(r => `<p>${netBadges({ redes: [r.red] })} <b>${numeroCorto(r.alcance)}</b> de alcance · <b>${numeroCorto(r.interacciones)}</b> ${r.interacciones === 1 ? 'interacción' : 'interacciones'}${r.comentarios ? ` · ${numeroCorto(r.comentarios)} ${r.comentarios === 1 ? 'comentario' : 'comentarios'}` : ''}</p>`).join('')}${pubs.fuente === 'ejemplo' ? '<p class="ct-hov-ej">Cifras de ejemplo</p>' : ''}</div>`;
+  const resHovHTML = l => `<div class="ct-hov-r">${l.map(r => `<p>${netBadges({ redes: [r.red] })} ${alcHTML(r)} · <b>${numeroCorto(r.interacciones)}</b> ${r.interacciones === 1 ? 'interacción' : 'interacciones'}${r.comentarios ? ` · ${numeroCorto(r.comentarios)} ${r.comentarios === 1 ? 'comentario' : 'comentarios'}` : ''}</p>`).join('')}${pubs.fuente === 'ejemplo' ? '<p class="ct-hov-ej">Cifras de ejemplo</p>' : ''}</div>`;
   function pubHovHTML(m) {
     const f = TIPO_PUB[m.tipo] || 'post', img = typeof m.miniatura === 'string' && m.miniatura.startsWith('/api/contenido/miniatura/');
     return `<div class="ct-hov-m" style="aspect-ratio:${f === 'reel' ? '9 / 16' : '4 / 5'}">${img ? `<span class="ct-hov-im"><img src="${esc(m.miniatura)}" alt=""></span>` : '<span class="ct-hov-none">Sin miniatura</span>'}</div>

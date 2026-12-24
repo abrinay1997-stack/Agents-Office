@@ -24,6 +24,7 @@ export function crearMejorar({ env, db, config, fetchFn = (...a) => fetch(...a) 
   const quien = () => agenteDeContenido(listaAgentes(), config().departamentos);
   return {
     quien: () => quien()?.name || '',
+    agente: quien,
     async mejorar({ pieza, red, pide, imagenes = [], sinLeer = [], omitidos = 0 }) {
       const a = quien(); if (!a) throw Object.assign(new Error('no hay ningún puesto de Marketing'), { status: 409 });
       const completo = agentePorId(a.id), lim = red ? LIMITES[red]?.caracteres : 0;

@@ -44,13 +44,16 @@ test('plantillas: una pieza sin día ni archivos, como nota del Cerebro; reempla
   assert.equal(t.d1._db.prepare("select 1 from notas where nombre = 'Promo del mes'").get(), undefined, 'ya no está en el Cerebro');
 });
 
-test('Llenar la semana: propone huecos con su mejor hora y lo que vuelve; crear pone las copias en revisión y avisa que Marketing no está en la nube (todavía)', { skip: SALTAR }, async () => {
+test('Llenar la semana: propone huecos con su mejor hora y lo que vuelve; crear pone las copias en revisión y le pide los borradores a tu puesto de redes', { skip: SALTAR }, async () => {
   const t = await montar({ meta: false });
   const desde = enPanama(t.reloj + DIA).fecha;
   const p = await t.api(`/api/contenido/llenar?desde=${desde}&dias=5&redes=instagram,facebook`); assert.equal(p.status, 200);
   assert.deepEqual(Object.keys(p.datos).sort(), ['agente', 'desde', 'dias', 'hora', 'huecos', 'redes', 'vuelven']); assert.equal(p.datos.huecos.length, 5); assert.equal(p.datos.agente, 'INSTAGRAM'.length ? p.datos.agente : '');
   const c = await t.api('/api/contenido/llenar', { metodo: 'POST', cuerpo: { huecos: p.datos.huecos.slice(0, 2).map(h => ({ fecha: h.fecha, hora: h.hora, que: 'marketing' })), redes: ['instagram'] } });
-  assert.equal(c.status, 200); assert.equal(c.datos.tarea, null); assert.match(c.datos.errores[0], /no hay agentes/); assert.equal(c.datos.pedidos, 2);
+  assert.equal(c.status, 200); assert.deepEqual(c.datos.errores, []); assert.ok(c.datos.tarea?.id);
+  const guardada = JSON.parse(t.d1._db.prepare("select json from filas where coleccion = 'tareas' and id = ?").get(c.datos.tarea.id).json);
+  assert.equal(guardada.state, 'next', 'queda en la cola: el reloj la arranca'); assert.equal(guardada.dept, 'marketing'); assert.match(guardada.text, /borrador/i);
+  assert.equal(c.datos.pedidos, 2);
   assert.equal((await t.api('/api/contenido/llenar', { metodo: 'POST', cuerpo: { huecos: [] } })).status, 400);
   assert.match((await t.api('/api/contenido/llenar', { metodo: 'POST', cuerpo: { huecos: [{ fecha: enPanama(t.reloj - DIA).fecha, hora: '09:00', que: 'marketing' }] } })).datos.errores[0], /ya pasó/);
 });

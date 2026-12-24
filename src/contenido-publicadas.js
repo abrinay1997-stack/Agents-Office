@@ -15,7 +15,7 @@ export const TOLERANCIA_MIN = 35;
 export const TOLERANCIA_SIN_TEXTO_MIN = 10;
 
 const pad = n => String(n).padStart(2, '0');
-const ymdLocal = t => { const d = new Date(t); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
+export const ymdLocal = t => { const d = new Date(t); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
 const horaLocal = t => { const d = new Date(t); return `${pad(d.getHours())}:${pad(d.getMinutes())}`; };
 export const momentoDe = p => (p?.fecha && p?.hora ? new Date(`${p.fecha}T${p.hora}:00`).getTime() : NaN);
 /** El enlace sin lo que cambia de una vez a otra (barra final, parámetros, www, http). */
@@ -26,8 +26,19 @@ export const huellaTexto = (t, n = 32) => String(t || '').toLowerCase().normaliz
 const textoEn = (p, red) => (p.textos?.[red] || (red === 'facebook' && p.textoFacebook) || p.texto || '');
 const redBase = r => String(r || '').split('·')[0];
 
+/** Una cifra de la red, o null si la red no la dio: «sin dato» no es cero. Facebook no da el alcance ni las vistas de cada publicación (lo guardado antes trae un 0). */
+const cifraDe = (pub, k) => {
+  const v = pub?.[k];
+  if (v == null || v === '' || !Number.isFinite(+v)) return null;
+  return +v === 0 && pub.red === 'facebook' && ['alcance', 'vistas', 'guardados'].includes(k) ? null : +v;
+};
+const CIFRAS = ['alcance', 'interacciones', 'meGusta', 'comentarios', 'guardados', 'compartidos', 'vistas'];
+/** El alcance de una publicación, dicho en palabras cuando no se sabe. */
+export const alcanceTxt = pub => { const v = cifraDe(pub, 'alcance'); return v == null ? 'alcance sin dato' : `${numeroCorto(v)} de alcance`; };
+export const alcanceDe = pub => cifraDe(pub, 'alcance');
+
 export function resultadoDe(pub) {
-  return { id: pub.id, red: pub.red, tipo: pub.tipo || '', enlace: pub.enlace || '', publicadaAt: pub.publicadaAt || null, alcance: +pub.alcance || 0, interacciones: +pub.interacciones || 0, meGusta: +pub.meGusta || 0, comentarios: +pub.comentarios || 0, guardados: +pub.guardados || 0, compartidos: +pub.compartidos || 0, vistas: +pub.vistas || 0 };
+  return { id: pub.id, red: pub.red, tipo: pub.tipo || '', enlace: pub.enlace || '', publicadaAt: pub.publicadaAt || null, ...Object.fromEntries(CIFRAS.map(k => [k, cifraDe(pub, k)])) };
 }
 
 /** ¿Casa el texto? Los dos con texto: uno empieza como el otro (lo corto manda, desde 12 letras). */
@@ -70,13 +81,14 @@ export function emparejar(piezas = [], publicaciones = [], { tolerancia = TOLERA
 }
 
 export function sumaResultados(lista = []) {
-  const s = { alcance: 0, interacciones: 0, meGusta: 0, comentarios: 0, guardados: 0, compartidos: 0, vistas: 0, redes: [] };
-  for (const r of lista) { for (const k of ['alcance', 'interacciones', 'meGusta', 'comentarios', 'guardados', 'compartidos', 'vistas']) s[k] += +r[k] || 0; if (!s.redes.includes(r.red)) s.redes.push(r.red); }
+  const s = { ...Object.fromEntries(CIFRAS.map(k => [k, null])), redes: [] }; // null = ninguna red dio esa cifra
+  for (const r of lista) { for (const k of CIFRAS) { const v = cifraDe(r, k); if (v != null) s[k] = (s[k] ?? 0) + v; } if (!s.redes.includes(r.red)) s.redes.push(r.red); }
   return s;
 }
 
 /** 1234 → «1,2 mil» · 12 500 → «12 mil» · 1 250 000 → «1,3 M». */
 export function numeroCorto(n) {
+  if (n == null) return '—';
   const v = Math.round(+n || 0), a = Math.abs(v);
   if (a < 1000) return String(v);
   if (a < 1e6) return `${(v / 1000).toFixed(a < 1e4 ? 1 : 0).replace('.', ',').replace(/,0$/, '')} mil`;
@@ -86,7 +98,7 @@ export function numeroCorto(n) {
 export function cifrasTxt(r, { corto = false } = {}) {
   if (!r) return '';
   if (corto) return `${numeroCorto(r.alcance)} · ${numeroCorto(r.interacciones)}`;
-  return `${numeroCorto(r.alcance)} de alcance · ${numeroCorto(r.interacciones)} ${r.interacciones === 1 ? 'interacción' : 'interacciones'}`;
+  return `${alcanceTxt(r)} · ${numeroCorto(r.interacciones)} ${r.interacciones === 1 ? 'interacción' : 'interacciones'}`;
 }
 
 /** Una publicación suelta, como algo que el calendario sabe pintar: su día y su hora LOCALES. */

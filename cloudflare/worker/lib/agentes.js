@@ -6,6 +6,7 @@ import { paraAnthropic } from './conectores.js';
 import { uuid, ahora } from './ids.js';
 import { limpiarSecretos } from './secretos.js';
 import { conectoresActivos } from './conectores-acceso.js';
+import { anotar as anotarCosto, sinPresupuesto } from './agentes/costos.js';
 
 export const BETA_MCP = 'mcp-client-2025-11-20';
 const API_ANTHROPIC = 'https://api.anthropic.com/v1/messages';
@@ -77,6 +78,9 @@ export async function ejecutar({ env, db, usuario, agenteId, texto, aprobada = f
   const conectores = await conectoresActivos(db, env);
   const p = armarPeticion({ agente, texto, conectores, env, aprobada });
   if (!p.tieneClave) return { estado: 503, error: `Falta el secreto ${p.esMeta ? 'META_API_KEY' : 'ANTHROPIC_API_KEY'} en Cloudflare.` };
+  const { leerCfg } = await import('./ajustes.js'); // al usarlo: estático metería todo el Estudio en el módulo de tareas
+  const costs = (await leerCfg(db)).costs;
+  if (await sinPresupuesto(db, costs)) return { estado: 409, error: 'Se llegó al presupuesto de IA del mes y no empieza nada nuevo. Súbelo en Ajustes → Costos o espera al mes que viene.' };
   const id = uuid();
   const modo = aprobada ? 'aprobada' : 'borrador';
   await db.prepare('insert into ejecuciones (id, agente, usuario_id, texto, modo, estado, modelo, created_at) values (?,?,?,?,?,?,?,?)')
@@ -86,6 +90,8 @@ export async function ejecutar({ env, db, usuario, agenteId, texto, aprobada = f
     const datos = await r.json().catch(() => null);
     if (!r.ok) throw Object.assign(new Error(errorDeApi(r.status, datos)), { publico: true });
     const salida = leerRespuesta(datos);
+    await anotarCosto(db, { agente: agente.id, dept: agente.department, modelo: datos?.model || p.cuerpo.model, proveedor: p.esMeta ? 'meta' : 'anthropic', usage: datos?.usage, cfgPrices: costs?.prices })
+      .catch((e) => console.error('[agentes] costo:', e?.message));
     // El resultado se revisa igual que en local: si trae órdenes escondidas, la ejecución queda marcada y no se aprueba sola.
     const sospecha = injectionIn(salida.texto);
     await db.prepare('update ejecuciones set estado=?, resultado=?, tokens_in=?, tokens_out=?, terminada_at=? where id=?')

@@ -52,6 +52,7 @@ test('ejecutar: guarda la ejecución, audita las herramientas y marca órdenes e
   assert.equal(enviado.mcp_servers[0].authorization_token, 't');
   assert.deepEqual(Object.keys(enviado.tools[0].configs), ['search_threads']);
   assert.equal(d1._db.prepare('select estado from ejecuciones').get().estado, 'hecha');
+  assert.equal(d1._db.prepare('select count(*) n from costos').get().n, 1, 'la llamada quedó en el libro');
   assert.equal(d1._db.prepare('select count(*) n from auditoria').get().n, 1);
   assert.ok(!JSON.stringify(d1._db.prepare('select * from ejecuciones').all()).includes('"k"'));
 });
