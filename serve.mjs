@@ -2614,6 +2614,13 @@ const server = http.createServer(async (req, res) => {
       res.writeHead(200, { 'content-type': 'text/javascript; charset=utf-8', 'cache-control': 'no-cache', 'x-content-type-options': 'nosniff' });
       return res.end(req.method === 'HEAD' ? undefined : t);
     }
+    if ((req.method === 'GET' || req.method === 'HEAD') && /^\/web\/[\w.-]+$/.test(url.pathname)) { // letra, iconos y ficha de instalación: los mismos de la nube
+      const f = path.join(ROOT, 'cloudflare', 'public', 'web', path.basename(url.pathname));
+      const tipo = { '.woff2': 'font/woff2', '.png': 'image/png', '.webmanifest': 'application/manifest+json', '.txt': 'text/plain; charset=utf-8' }[path.extname(f)];
+      if (!tipo || !fs.existsSync(f)) { res.writeHead(404); return res.end(); }
+      res.writeHead(200, { 'content-type': tipo, 'cache-control': 'public, max-age=86400' });
+      return res.end(req.method === 'HEAD' ? undefined : fs.readFileSync(f));
+    }
     if ((req.method === 'GET' || req.method === 'HEAD') && (url.pathname === '/movil.js' || url.pathname === '/movil-d.js')) { // la versión móvil (y su paquete de Contenido, Analíticas y Anuncios: dist/movil-d.js)
       const archivoM = url.pathname.slice(1); // src/movil/ → dist/movil.js (build-movil.mjs): paquetes aparte que la página pide solo en un teléfono
       let t; try { t = fs.readFileSync(path.join(ROOT, 'dist', archivoM)); } catch { await rebuildOffice(); try { t = fs.readFileSync(path.join(ROOT, 'dist', archivoM)); } catch { res.writeHead(404, { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store' }); return res.end('dist/' + archivoM + ' no está: node build.mjs'); } }

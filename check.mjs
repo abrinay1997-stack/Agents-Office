@@ -444,7 +444,7 @@ else {
     // los temporizadores y las esperas no cambian (page.clock.install falsea también los temporizadores y volvía frágiles otros pasos).
     const partida = new Date(2026, 9, 14, 12, 0, 0).getTime() - Date.now();
     await page.addInitScript(desfase => { const D = Date; window.Date = class extends D { constructor(...a) { if (a.length) super(...a); else super(D.now() + desfase); } static now() { return D.now() + desfase; } }; }, partida);
-    const errors = []; page.on('pageerror', e => errors.push(e.message)); page.on('console', m => { if (m.type() === 'error') errors.push(m.text().slice(0, 120)); });
+    const errors = []; page.on('pageerror', e => errors.push(e.message)); page.on('console', m => { if (m.type() === 'error' && !/file:\/\/\/web\//.test(m.text())) /* la letra y los iconos salen del servidor: en la demo suelta se usa la del sistema */ errors.push(m.text().slice(0, 120)); });
     await page.goto('file://' + path.join(ROOT, 'dist', 'command-centre-v2.html') + '?s=check'); await page.waitForTimeout(3000);
     await step('smoke: loads without page errors', async () => { if (errors.length) throw new Error(errors[0]); });
     await step('smoke: 35 agents at their desks', async () => { const n = await page.evaluate(() => Object.keys(window.CC.R).length); if (n !== 35) throw new Error('agents: ' + n); return n + ' agents'; });
