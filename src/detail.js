@@ -58,7 +58,7 @@ export function initDetail(ctx) {
           <label class="td-lab">Asignada a<select class="td-agent">${agentOptions(t.agent, !!t.team)}</select></label>
           <label class="td-lab">Día<input type="date" class="td-date" value="${due ? ymd(due) : ''}" min="${ymd(new Date())}"></label>
           <label class="td-lab">Hora<input type="time" class="td-time" value="${due ? hm(due) : '09:00'}"></label>
-          <label class="td-lab">Modelo<select class="td-model"><option value="">${esc(modelName(officeModel()))} (oficina)</option>${MODEL_KEYS.map(k => `<option value="${k}"${t.model === k ? ' selected' : ''}>${esc(modelName(k))}</option>`).join('')}</select></label>
+          <label class="td-lab">Modelo<select class="td-model"><option value="">${esc(modelName(officeModel()))}${officeModel() ? ' (oficina)' : ''}</option>${MODEL_KEYS.map(k => `<option value="${k}"${t.model === k ? ' selected' : ''}>${esc(modelName(k))}</option>`).join('')}</select></label>
         </div>
         <p class="td-note">${t.state === 'scheduled' ? 'Cambia el día o la hora para moverla. «Ejecutar ahora» la pasa a pendientes.' : 'Pon un día para programarla; sin día, el agente la toma en cuanto se libere.'}${live ? ' Si cambias el texto, el líder vuelve a elegir el escritorio (salvo que elijas uno tú).' : ''}</p>`
       : t.text && t.text !== t.title ? `<label class="td-lab">Qué se pidió</label><div class="td-ask">${esc(t.text)}</div>` : ''}

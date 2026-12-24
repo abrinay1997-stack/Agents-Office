@@ -158,7 +158,7 @@ test('un agente con un modelo sin herramientas (Muse 1.2) y conectores NO falla 
   assert.match(String(d4d.lastError || d4d.result || ''), /no usa herramientas|Ajustes → Modelos/);
 });
 
-test('un agente con Muse Spark 1.3 usa sus conectores él mismo (bucle completo contra Meta) y, con internet encendido, sabe que no puede buscar', { skip: SALTAR }, async () => {
+test('un agente con Muse Spark 1.3 usa sus conectores él mismo (bucle completo contra Meta) y, con internet encendido, trae el buscador de la oficina y no el de Anthropic', { skip: SALTAR }, async () => {
   const { d1, env } = await oficina({ env: { AGENTES_MAX_CONSULTAS: '5000', AGENTES_MAX_LLAMADAS: '500', META_API_KEY: 'meta-llave-de-prueba' }, ajustes: { agentes: { buscarEnInternet: true } } });
   d1._db.prepare("insert into docs (clave, json, version, actualizado) values ('modelos', ?, 1, 'x')").run(JSON.stringify(A({ oficina: 'muse-spark-1.3' })));
   const t = await tarea(env), f = crearFetch({ herramientasMcp: { search_threads: { salida: 'Hilo con Ana.' } } }), pedidos = [];
@@ -173,7 +173,7 @@ test('un agente con Muse Spark 1.3 usa sus conectores él mismo (bucle completo 
   assert.equal(d.state, 'done'); assert.match(d.result, /Ana pidió una cita/); assert.doesNotMatch(d.result, /no usa herramientas/);
   assert.equal(f.registro.anthropic.length, 0, 'nada cayó a Claude'); assert.equal(pedidos.length, 2);
   assert.ok(pedidos[0].tools.some(x => x.name === 'mcp__gmail__search_threads')); assert.deepEqual(pedidos[1].tools, pedidos[0].tools);
-  assert.ok(!pedidos[0].tools.some(x => /^web_/.test(x.name || '')), 'las herramientas de internet de Anthropic no van a Meta'); assert.match(pedidos[0].system, /SIN INTERNET/);
+  assert.ok(!pedidos[0].tools.some(x => /^web_/.test(x.name || '')), 'las herramientas de internet de Anthropic no van a Meta'); assert.ok(pedidos[0].tools.some(x => x.name === 'buscar_en_internet'));
   assert.deepEqual(pedidos[1].messages[1].content[0], razona, 'el razonamiento vuelve tal cual'); assert.match(JSON.stringify(pedidos[1].messages[2]), /Hilo con Ana/);
   assert.ok(!JSON.stringify(pedidos).includes('cache_control'));
 });

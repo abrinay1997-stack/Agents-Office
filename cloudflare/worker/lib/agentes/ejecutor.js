@@ -33,6 +33,7 @@ import { draftFacts, huellaDe, registrar as registrarAprobacion } from './aproba
 import { registrarLeccion } from './lecciones.js';
 import { sha256 } from '../ids.js';
 import { internetEncendido, herramientasInternet, SIN_INTERNET, textoConInternet, leerInternet, juntarFuentes, pieDeFuentes, revisarInternet, MAX_PAUSAS } from './internet.js';
+import { ALIAS_BUSCAR, herramientaBuscar, buscarConMeta } from './internet-meta.js';
 import { leerFreno, proveedorDe, NOMBRE as NOMBRE_PROVEEDOR } from './saldo.js';
 import { resumenImagenes, expandirImagenes, BLOQUE as BLOQUE_IMAGEN } from './imagenes.js';
 
@@ -253,13 +254,13 @@ async function trabajar(deps, { fila, token, datos, task, lista }) {
       modelo = modeloPorId(capaz.id, modelos, 'caída por falta de herramientas');
     } else if (!modelo.caps.herramientas && h.defs.length) avisoModelo = `ℹ ${modelo.id} no usa herramientas: esta tarea se redactó sin ellas.`;
     if (!modelo.caps?.vision) { h.defs = h.defs.filter(d => d.nombre !== 'mcp__estudio__ver_imagen'); h.internas.omitidas.push(OMITIDAS.ver_imagen); } // un modelo que no mira imágenes no recibe la herramienta que las muestra
-    // Internet: solo con el interruptor encendido, un modelo de Claude y una ejecución que NO puede enviar ni gastar (lo leído fuera y el derecho a enviar nunca van juntos)
-    const conInternet = internetEncendido(aj) && !writes && !gasto, internet = conInternet && !modelo.meta;
+    // Internet: solo con el interruptor encendido, un modelo que usa herramientas y una ejecución que NO puede enviar ni gastar (lo leído fuera y el derecho a enviar nunca van juntos)
+    const conInternet = internetEncendido(aj) && !writes && !gasto, internet = conInternet && (modelo.meta ? (modelo.caps.herramientas ? 'meta' : false) : true);
     const e = await armarEjecucion({ internet, db, env, C, agente, tarea: task, modo, feedback: fila.feedback, tareas: lista, tieneContenido: h.defs.some(d => d.servidor === 'contenido'), tieneEstudio: h.defs.some(d => d.servidor === 'estudio'), tieneVerImagen: h.defs.some(d => d.nombre === 'mcp__estudio__ver_imagen'), tieneHabilidades: h.defs.some(d => d.servidor === 'habilidades'), ahora: reloj() });
     Object.assign(datos, {
-      base: clonar(task), sistema: e.sistema + (conInternet && modelo.meta ? SIN_INTERNET : '') + notaDeAnuncios(h.internas, task) + notaDeVision(h.internas, task), usuario: e.usuario, leidas: e.leidas, modelo: { id: modelo.id, meta: modelo.meta, pick: modelo.pick }, avisoModelo,
+      base: clonar(task), sistema: e.sistema + (conInternet && !internet ? SIN_INTERNET : '') + notaDeAnuncios(h.internas, task) + notaDeVision(h.internas, task), usuario: e.usuario, leidas: e.leidas, modelo: { id: modelo.id, meta: modelo.meta, pick: modelo.pick }, avisoModelo,
       herramientas: modelo.caps.herramientas ? h.defs : [], fallosConectores: h.fallos, omitidas: h.internas.omitidas, mensajes: [{ role: 'user', content: e.usuario }],
-      usd: 0, vueltas: 0, usadas: [], skills: [], texto: '', ...(internet ? { internet: { fuentes: [], pausas: 0 } } : {}), ctx: { deptsEstudio, deptsContenido, deptsAnuncios, quien, writes, gasto },
+      usd: 0, vueltas: 0, usadas: [], skills: [], texto: '', ...(internet ? { internet: { fuentes: [], pausas: 0, ...(internet === 'meta' ? { meta: true, busquedas: 0 } : {}) } } : {}), ctx: { deptsEstudio, deptsContenido, deptsAnuncios, quien, writes, gasto },
     });
     await guardarAvance(db, task.id, token, datos, reloj());
   }
@@ -269,8 +270,8 @@ async function trabajar(deps, { fila, token, datos, task, lista }) {
   const conectoresPorNombre = new Map(conectores.map(c => [c.nombre, c])), clientes = new Map();
   const servers = [...new Set(datos.herramientas.map(d => d.servidor))];
   const guardian = crearGuardian({ db, estado: datos, ahora: reloj, ctx: { run: fila.run, tarea: task.id, agente: agente.id, dept: agente.department, writes: !!ctxEj.writes, runMode: modo, policy: pol, known: modo === 'approve' ? `${datos.textoDeAdmin ?? ''}\n${datos.aprobado ?? ''}` : null, safety: aj.safety || {}, amountLimit: apr.amountLimit, servers } });
-  const usados = new Set(), porAlias = new Map();
-  const herramientasApi = (datos.internet ? herramientasInternet() : []).concat(datos.herramientas.map(d => { const alias = aliasDeHerramienta(d.nombre, usados); porAlias.set(alias, d); return { alias, descripcion: d.descripcion, esquema: d.esquema }; }));
+  const buscaMeta = !!datos.internet?.meta, usados = new Set(buscaMeta ? [ALIAS_BUSCAR] : []), porAlias = new Map();
+  const herramientasApi = (buscaMeta ? [herramientaBuscar()] : datos.internet ? herramientasInternet() : []).concat(datos.herramientas.map(d => { const alias = aliasDeHerramienta(d.nombre, usados); porAlias.set(alias, d); return { alias, descripcion: d.descripcion, esquema: d.esquema }; }));
   const modelo = datos.modelo;
 
   // --- las vueltas ---
@@ -289,6 +290,13 @@ async function trabajar(deps, { fila, token, datos, task, lista }) {
           continue;
         }
         if (!presupuesto.puedeSeguir({ llamadas: 2, consultas: 6 })) { await guardarAvance(db, task.id, token, datos, reloj(), { soltar: true }); return { estado: 'pausada', motivo: 'presupuesto de la invocación' }; }
+        if (buscaMeta && uso.name === ALIAS_BUSCAR) { // Muse busca con la herramienta de la oficina; se guarda enseguida para no pagar dos veces la misma búsqueda si el paso se corta
+          const b = await buscarConMeta({ env, db, modelo, entrada: uso.input, cuenta: datos.internet, guardian, costo: { tarea: task.id, agente: agente.id, dept: agente.department, tipo: modo, cfgPrices: aj.costs?.prices }, presupuesto, fetchFn });
+          datos.usd += b.usd; if (!datos.usadas.includes('WebSearch')) datos.usadas.push('WebSearch');
+          datos.turno.hechos[uso.id] = { texto: b.texto, esError: b.esError };
+          await guardarAvance(db, task.id, token, datos, reloj());
+          continue;
+        }
         const def = porAlias.get(uso.name);
         let costosa = false;
         const antes = async kind => {
@@ -375,9 +383,9 @@ async function finalizar(deps, { fila, token, datos, task, C, agente, aj, apr, m
       } catch (e) { datos.review = null; }
       if (datos.review && !datos.review.ok && datos.review.fixes.length) { // el agente corrige lo que el jefe marcó: otra corrida de trabajo desde su texto
         const aviso = `Revisión de ${C.nombreAgente(datos.review.by)} (tu jefe) antes de mostrarlo al dueño:\n- ${datos.review.fixes.join('\n- ')}`;
-        const e = await armarEjecucion({ internet: !!datos.internet, db, env, C, agente, tarea: { ...task, result: texto }, modo, feedback: aviso, tareas: [], tieneContenido: datos.herramientas.some(d => d.servidor === 'contenido'), tieneEstudio: datos.herramientas.some(d => d.servidor === 'estudio'), tieneHabilidades: datos.herramientas.some(d => d.servidor === 'habilidades'), ahora: reloj() });
+        const e = await armarEjecucion({ internet: datos.internet ? (datos.internet.meta ? 'meta' : true) : false, db, env, C, agente, tarea: { ...task, result: texto }, modo, feedback: aviso, tareas: [], tieneContenido: datos.herramientas.some(d => d.servidor === 'contenido'), tieneEstudio: datos.herramientas.some(d => d.servidor === 'estudio'), tieneHabilidades: datos.herramientas.some(d => d.servidor === 'habilidades'), ahora: reloj() });
         Object.assign(datos, { sistema: e.sistema, usuario: e.usuario, mensajes: [{ role: 'user', content: e.usuario }], texto: '', turno: undefined, vueltas: 0 });
-        if (datos.internet) datos.internet = { fuentes: datos.internet.fuentes, pausas: 0 };
+        if (datos.internet) datos.internet = { ...datos.internet, pausas: 0, antes: undefined, ...(datos.internet.meta ? { busquedas: 0 } : {}) }; // la corrección es otra pasada, con sus propias búsquedas
         await guardarAvance(db, task.id, token, datos, reloj(), { soltar: true });
         return { estado: 'pausada', motivo: 'el jefe pidió correcciones' };
       }

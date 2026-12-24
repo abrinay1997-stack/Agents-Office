@@ -26,7 +26,7 @@ import { applyTasks, PROFILE, titleCase } from './profile.js';
 import { parseWhen, parseOnce, describe, nextRun, fromPicker, untilText } from './when.js';
 import { initCalendar } from './calendar.js';
 import { initDetail } from './detail.js'; // the task detail drawer: every action on a task, from the list, the board and the calendar // V3.2.1 (16 Sep 2026): the calendar on P
-import { MODEL_KEYS, MODELS, DEFAULT_MODEL, modelName, normModel, FROM_TEXT , EFFORT_KEYS, EFFORT_NAME, normEffort, effortName, effortFor } from './models.js';
+import { MODEL_KEYS as CLAVES_LOCAL, DEFAULT_MODEL, modelName, normModel as normClave, FROM_TEXT , EFFORT_KEYS, EFFORT_NAME, normEffort, effortName, effortFor } from './models.js';
 import { modal } from './modal.js'; // V4.1: the page outside an open window is inert
 import { cuentas as cuentasMias } from '../tareas/dueno.mjs'; // 8 oct 2026: «Lo tuyo hoy · N» in the panel (the owner's own tasks, plan D)
 import { leerRapida, limiteMio } from '../tareas/rapida.mjs'; // 8 oct 2026: «Para mí» reads «para el viernes», «!alta», «#etiqueta» like Tareas does
@@ -371,9 +371,12 @@ export function initTasks(ctx) {
   function closeBig() { if (!big.classList.contains('on')) return; big.classList.remove('on'); modal.close(big); grow(); if (P_.input.value) P_.input.focus(); }
   function mirrorHint() { B_.hint.innerHTML = P_.hint.innerHTML; B_.hint.className = P_.hint.className.replace('tp-hint', 'tp-hint tb-hint'); }
   // V3.6 (D2): the model menu — Sonnet · Opus · Fable. Shows the office default; change it and it applies to this task (or this routine, with REPEAT on)
-  let officeModel = DEFAULT_MODEL, modelTouched = false;
-  P_.model.innerHTML = MODEL_KEYS.map(k => `<option value="${k}">${MODELS[k].name.toUpperCase()}</option>`).join('');
-  P_.model.value = officeModel;
+  const MODEL_KEYS = [...CLAVES_LOCAL], normModel = s => normClave(s, MODEL_KEYS); // the same array for the calendar and the task's detail: the cloud office fills it with its own (24 dic 2026)
+  let officeModel = DEFAULT_MODEL, modelTouched = false, nubeModelos = null;
+  const paintModels = () => { P_.model.innerHTML = (nubeModelos ? [''] : []).concat(MODEL_KEYS).map(k => `<option value="${k}">${(k ? modelName(k) : 'Habitual').toUpperCase()}</option>`).join(''); P_.model.value = officeModel; };
+  paintModels();
+  // in the cloud each agent has its own model (Ajustes → Modelos): '' = «el de siempre», and Muse Spark or Claude can be picked just for this task
+  function modelosDeLaNube(keys) { nubeModelos = keys.slice(); MODEL_KEYS.splice(0, MODEL_KEYS.length, ...keys); officeModel = ''; modelTouched = false; paintModels(); }
   P_.model.addEventListener('change', () => { modelTouched = P_.model.value !== officeModel; P_.model.classList.toggle('set', modelTouched); updateHint(); });
   P_.model.addEventListener('keydown', e => e.stopPropagation());
   function setOfficeModel(k) { officeModel = normModel(k) || DEFAULT_MODEL; if (!modelTouched) P_.model.value = officeModel; }
@@ -876,7 +879,7 @@ export function initTasks(ctx) {
     try {
       const h = await (await fetch(API + '/health')).json();
       if (!h.ok) return;
-      live = true; setOfficeModel(h.model); setOfficeEffort(h.effort);
+      live = true; if (h.nube && Array.isArray(h.models)) modelosDeLaNube(h.models); else setOfficeModel(h.model); setOfficeEffort(h.effort);
       if (h.teams) { teamsCfg = { enabled: h.teams.enabled !== false, max: h.teams.max || 4 }; P_.team.hidden = !teamsCfg.enabled; }
       const mode = panel.querySelector('.tp-mode');
       if (mode) { mode.hidden = false; mode.textContent = mode.dataset.on = 'LIVE · ' + (h.backend === 'anthropic-sdk' ? 'CLAUDE API' : 'CLAUDE'); mode.classList.add('live'); mode.title = `${h.name} · ${h.backend} · ${modelName(h.model)} by default · brain: ${h.brain}`; }
@@ -1508,5 +1511,5 @@ export function initTasks(ctx) {
   return { pauseSim: on => { simPaused = !!on; }, tick, toggle, open, close, openFor, isOpen, boardWidth, onFocusChange, onStuck, onResolve, calendar, createScheduled, cancelScheduled, detail, openTask, act,
            findBySid: sid => tasks.find(t => t.live && t.sid === sid),
            handleChat, addTask, revise, rowHTML, showDept, setDept, tasks, setPanel: show => setPanelMin(!show), panelWidth: () => document.body.classList.contains('tpMin') ? 40 : panel.offsetWidth, isLive: () => live,
-           routines, addRoutine, rtAct, railFor, syncPills, refresh: poll, resolveLive, rejectLive, waitingFor, officeModel: () => officeModel, chosenModel, chosenEffort };
+           routines, addRoutine, rtAct, railFor, syncPills, refresh: poll, resolveLive, rejectLive, waitingFor, officeModel: () => officeModel, modelosNube: () => nubeModelos, chosenModel, chosenEffort };
 }

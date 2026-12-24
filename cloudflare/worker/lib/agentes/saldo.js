@@ -33,13 +33,15 @@ export async function leerFreno(db) {
   };
 }
 
-/** Los agentes cuyo modelo está sin saldo, con el motivo: la cola no los arranca (la forma de `frenados` en tareas/cola.mjs). */
-export function agentesParados({ freno, agentes, env, cfgModelo, modelos, ahora }) {
+/** Las tareas de la cola cuyo modelo está sin saldo, con el motivo (`frenados.tareas` en tareas/cola.mjs). Por tarea y no por agente: a un agente de Claude se le puede pedir una con Muse. */
+export function tareasParadas({ freno, tareas, agentes, env, cfgModelo, modelos, ahora }) {
   const out = {};
   if (!freno.hay()) return out;
-  for (const a of agentes) {
-    const prov = proveedorDe(elegirModelo({ agent: a, env, cfgModelo, modelos }));
-    if (freno.parado(prov, ahora)) out[a.id] = `La cuenta de ${NOMBRE[prov]} está sin saldo`;
+  for (const t of tareas) {
+    const agent = t.state === 'next' && agentes.find(a => a.id === t.agent);
+    if (!agent) continue;
+    const prov = proveedorDe(elegirModelo({ task: t, agent, env, cfgModelo, modelos }));
+    if (freno.parado(prov, ahora)) out[t.id] = `La cuenta de ${NOMBRE[prov]} está sin saldo`;
   }
   return out;
 }

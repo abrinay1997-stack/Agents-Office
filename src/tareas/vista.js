@@ -16,6 +16,7 @@ import { railHTML, miasHTML, presetLista, nombreLista } from './mias.js'; // pla
 import { cuentas as cuentasMias, columnaMia, movimientoMio, esDelDueno, agenteDeOrigen } from '../../tareas/dueno.mjs';
 import { miNombre, esNombreMio } from '../../tareas/identidad.mjs';
 import { leerRapida, limiteMio } from '../../tareas/rapida.mjs';
+import { opcionesModelo } from '../models.js';
 import { activo as activoCrono } from '../../tareas/cronometro.mjs';
 
 /* global __AO_TAREAS_VERSION__ */
@@ -45,6 +46,7 @@ function init(ov, ctx) {
     <form class="tv-rapida" autocomplete="off">
       <div class="tv-modo" role="group" aria-label="El campo de arriba"><button type="button" data-modo="anadir" aria-pressed="true">${svg('mas')}Añadir</button><button type="button" data-modo="buscar" aria-pressed="false">${svg('buscar')}Buscar</button></div>
       <label class="tv-sel tv-rdept"><span class="tv-sr">Quién la hace</span><select data-rdept></select></label>
+      <label class="tv-sel tv-rmod" hidden><span class="tv-sr">Con qué modelo</span><select data-rmod></select></label>
       <input class="tv-rin" data-rin placeholder="Qué hay que hacer… (#etiqueta, !alta, «para el viernes»)" aria-label="Añadir una tarea" maxlength="4000">
       <label class="tv-tog tv-ridea"><input type="checkbox" data-ridea> Como idea</label>
       <button type="submit" class="tv-btn pri" data-rok>Añadir</button>
@@ -63,7 +65,9 @@ function init(ov, ctx) {
     rdept.innerHTML = `<option value="yo">Para mí</option>${gente.length ? `<optgroup label="Personas del equipo">${gente.map(p => `<option value="p:${esc(p.name)}">${esc(p.name)}${p.usuario && p.rol === 'admin' ? ' (administrador)' : ''}</option>`).join('')}</optgroup>` : ''}<optgroup label="Un agente de…">${ctx.DEPT_KEYS.map(k => `<option value="${k}">${esc(ctx.DEPTS[k].name)}</option>`).join('')}</optgroup>`;
     if (antes && [...rdept.options].some(o => o.value === antes)) rdept.value = antes;
   }
-  const marcarMia = () => $('.tv-rapida').classList.toggle('mia', paraMi() || paraPersona());
+  const rmod = $('[data-rmod]');
+  // 24 dic 2026 (nube): con qué modelo, solo para esta tarea; sin elegir, el de siempre de ese agente
+  const marcarMia = () => { const mia = paraMi() || paraPersona(), m = ctx.modelos?.() || []; $('.tv-rapida').classList.toggle('mia', mia); $('.tv-rmod').hidden = mia || m.length < 2; if (m.length && !rmod.options.length) rmod.innerHTML = opcionesModelo(m); };
   pintarDestinos();
   function elegirDestino() { rdept.value = S.tab === 'mias' ? 'yo' : S.dept; marcarMia(); } // plan D: en Mías, lo que escribes es para ti
   elegirDestino(); $('.tv-demo').hidden = !datos.demo;
@@ -164,10 +168,10 @@ function init(ov, ctx) {
     if (paraMi() || paraPersona()) { const quien = paraPersona() ? { persona: quienPersona() } : {}; rin.value = ''; pista(); $('[data-rok]').disabled = true; const t = await anadirMia(raw, { ...extra, ...quien }); $('[data-rok]').disabled = false; if (!t) rin.value = raw; S.preset = null; return; }
     const r = leerRapida(raw); if (!r.texto) { aviso('Escribe qué hay que hacer.'); return; }
     const etiquetas = await etiquetasDe(r.etiquetas), idea = $('[data-ridea]').checked;
-    const cuerpo = { dept: rdept.value, text: r.texto, ...(r.prioridad ? { prioridad: r.prioridad } : {}), ...(r.limite ? { limite: r.limite } : {}), ...(r.at ? { at: r.at } : {}), ...(etiquetas.length ? { etiquetas } : {}), ...(idea ? { idea: true } : {}), ...extra };
+    const cuerpo = { dept: rdept.value, text: r.texto, ...(r.prioridad ? { prioridad: r.prioridad } : {}), ...(r.limite ? { limite: r.limite } : {}), ...(r.at ? { at: r.at } : {}), ...(etiquetas.length ? { etiquetas } : {}), ...(idea ? { idea: true } : {}), ...(rmod.value ? { model: rmod.value } : {}), ...extra };
     rin.value = ''; pista(); $('[data-rok]').disabled = true;
     const t = await hacer(() => datos.crear(cuerpo), x => `${idea ? 'Idea guardada' : 'Añadida'}: «${x.title}»${x.agent ? ' — la tiene ' + (c.agente(x.agent)?.name || x.agent) : ''}.`, x => datos.accion.borrar(x.id));
-    $('[data-rok]').disabled = false; if (!t) rin.value = raw;
+    $('[data-rok]').disabled = false; if (!t) rin.value = raw; else rmod.value = '';
     S.dept = rdept.value; guarda.set('dept', S.dept); S.preset = null;
   }
   ov.querySelector('.tv-rapida').addEventListener('submit', e => { e.preventDefault(); if (S.modo === 'buscar') return; anadir(S.preset || {}); });

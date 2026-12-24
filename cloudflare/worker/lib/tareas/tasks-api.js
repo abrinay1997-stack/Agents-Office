@@ -7,7 +7,7 @@ import { normalizarPasos } from '../../../../tareas/modelo.mjs';
 import { DUENO, esDelDueno } from '../../../../tareas/dueno.mjs';
 import { yoDe } from './servicios.js';
 import { guessNeedsOk } from '../../../../routines-core.mjs';
-import { normModel, normEffort } from '../../../../src/models.js';
+import { normModelNube as normModel, normEffort } from '../../../../src/models.js';
 import * as approvals from '../../../../approvals.mjs';
 import { intent as intencionDeEquipo } from '../../../../teams.mjs';
 import { mutarDoc } from '../almacen.js';

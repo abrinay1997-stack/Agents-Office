@@ -9,7 +9,8 @@ import { leerRapida, limiteMio } from '../../../tareas/rapida.mjs';
 import { gestoFila } from '../nav.js';
 import { esc, svg, vacio, esqueleto, falla, limiteTexto, ymd } from '../ui.js';
 import { aplicarFiltro, filtroVacio, contarFiltro, filtroTexto, guardarFiltro, quitarFiltro, conCronometro, reloj } from '../tareas-puro.js';
-import { ESTADO_AG, catalogo, hacerYa, hacer, recorte, pastilla, elegirPara, paraTexto, ayudaPara } from './tareas-comun.js';
+import { ESTADO_AG, catalogo, hacerYa, hacer, recorte, pastilla, elegirPara, paraTexto, ayudaPara, esAgente, modelosNube } from './tareas-comun.js';
+import { opcionesModelo } from '../../models.js';
 import { abrirDetalle } from './tareas-detalle.js';
 import { montarTablero } from './tareas-tablero.js';
 import { montarProyectos } from './tareas-proyectos.js';
@@ -36,7 +37,7 @@ export function registrar(shell) {
       el.innerHTML = `<div class="mv-scroll" id="mvTareasSc"><div class="mv-crono" role="status" hidden></div><div class="mv-seg mv-seg-vistas" role="group" aria-label="Cómo ver las tareas">${VISTAS.map(([k, t]) => `<button type="button" data-tv="${k}" aria-pressed="${k === 'lista'}">${t}</button>`).join('')}</div>
         <div class="mv-sec-lista"><nav class="mv-chips" aria-label="Listas de tareas"></nav><div class="mv-filtros"></div></div>
         <div class="mv-cuerpo mv-cuerpo-l" aria-live="polite"></div><div class="mv-cuerpo mv-cuerpo-t" hidden></div><div class="mv-cuerpo mv-cuerpo-p" hidden></div><div class="mv-cuerpo mv-cuerpo-m" hidden></div></div>
-        <form class="mv-anadir" autocomplete="off"><div class="mv-entiende" aria-live="polite"></div><div class="mv-anadir-fila"><button type="button" class="mv-para" data-para aria-haspopup="dialog" aria-label="¿Para quién es la tarea? Ahora: para mí"><span>Para mí</span><i aria-hidden="true">▾</i></button><label class="mv-sr" for="mvNueva">Añadir una tarea</label>
+        <form class="mv-anadir" autocomplete="off"><div class="mv-entiende" aria-live="polite"></div><label class="mv-con" hidden>La hace con<select class="mv-campo" data-modelo></select></label><div class="mv-anadir-fila"><button type="button" class="mv-para" data-para aria-haspopup="dialog" aria-label="¿Para quién es la tarea? Ahora: para mí"><span>Para mí</span><i aria-hidden="true">▾</i></button><label class="mv-sr" for="mvNueva">Añadir una tarea</label>
         <input id="mvNueva" type="text" enterkeyhint="send" autocapitalize="sentences" placeholder="Añadir tarea… (para el viernes #ventas !alta)"><button type="submit" class="mv-enviar" aria-label="Añadir tarea" disabled>${svg('mas1')}</button></div></form>`;
       const chips = el.querySelector('.mv-chips'), cuerpo = el.querySelector('.mv-cuerpo-l'), entrada = el.querySelector('#mvNueva'), forma = el.querySelector('.mv-anadir'), pista = el.querySelector('.mv-entiende'), sc = el.querySelector('.mv-scroll');
       const secLista = el.querySelector('.mv-sec-lista'), barraFiltros = el.querySelector('.mv-filtros'), crono = el.querySelector('.mv-crono'), segV = el.querySelector('.mv-seg-vistas');
@@ -123,6 +124,7 @@ export function registrar(shell) {
       }
 
       // ---- añadir rápido ----
+      const conModelo = forma.querySelector('[data-modelo]'); // 24 dic 2026 (nube): Muse o Claude, solo para esta tarea
       const preset = () => lista === 'hoy' ? { limite: dia(Date.now()) } : lista === 'proximos' ? { limite: dia(Date.now() + 864e5) } : {};
       function entiende() {
         const v = entrada.value.trim(); forma.querySelector('.mv-enviar').disabled = !v;
@@ -143,9 +145,10 @@ export function registrar(shell) {
         const mio = limiteMio(r); // tuya o de una persona: «mañana 3pm» es cuándo la tienes, y gana a la fecha de la lista abierta
         const cuerpoPost = { title: r.texto, ...preset(), ...(r.prioridad ? { prioridad: r.prioridad } : {}), ...(mio ? { limite: mio } : {}), ...(etiquetas.length ? { etiquetas } : {}) };
         const aPersona = para.startsWith('p:'), aAgente = para !== 'yo' && !aPersona; // 26 oct 2026: también se asigna a una cuenta del equipo o a un agente
-        const res = aAgente ? { tarea: await ctx.api('/api/tasks', { method: 'POST', body: { dept: para, text: r.texto, ...(cuerpoPost.prioridad ? { prioridad: cuerpoPost.prioridad } : {}), ...(r.limite || (!r.at && preset().limite) ? { limite: r.limite || preset().limite } : {}), ...(r.at ? { at: r.at } : {}), ...(etiquetas.length ? { etiquetas } : {}) } }) }
+        const res = aAgente ? { tarea: await ctx.api('/api/tasks', { method: 'POST', body: { dept: para, text: r.texto, ...(conModelo.value ? { model: conModelo.value } : {}), ...(cuerpoPost.prioridad ? { prioridad: cuerpoPost.prioridad } : {}), ...(r.limite || (!r.at && preset().limite) ? { limite: r.limite || preset().limite } : {}), ...(r.at ? { at: r.at } : {}), ...(etiquetas.length ? { etiquetas } : {}) } }) }
           : await ctx.api('/api/tareas/mias', { method: 'POST', body: aPersona ? { ...cuerpoPost, persona: para.slice(2) } : cuerpoPost });
         const t = res.tarea; ctx.toast(aPersona ? `Asignada a ${t.person || para.slice(2)}: «${recorte(t.title)}»` : aAgente ? `Para ${paraTexto(para)}: «${recorte(t.title)}»` : `Añadida: «${recorte(t.title)}»`, { accion: 'Deshacer', alAccion: async () => { try { await ctx.api(`/api/tasks/${t.id}`, { method: 'DELETE' }); } catch { /* ya no estaba */ } ctx.store.refrescar(); } });
+        conModelo.value = ''; // era solo para esta tarea
         await ctx.store.refrescar();
       }
       forma.addEventListener('submit', async e => {
@@ -157,7 +160,9 @@ export function registrar(shell) {
       forma.querySelector('[data-para]').addEventListener('click', async e => {
         const b = e.currentTarget, v = await elegirPara(ctx, para); if (!v) return;
         para = v; b.querySelector('span').textContent = paraTexto(v); b.setAttribute('aria-label', `¿Para quién es la tarea? Ahora: ${v === 'yo' ? 'para mí' : paraTexto(v)}`); b.classList.toggle('otro', v !== 'yo');
-        pista.textContent = v === 'yo' ? '' : ayudaPara(v); entrada.focus();
+        pista.textContent = v === 'yo' ? '' : ayudaPara(v);
+        const mods = esAgente(v) ? await modelosNube(ctx) : []; if (mods.length && !conModelo.options.length) conModelo.innerHTML = opcionesModelo(mods);
+        if (!mods.length) conModelo.value = ''; conModelo.parentElement.hidden = !mods.length; entrada.focus();
       });
 
       // ---- filtros ----
