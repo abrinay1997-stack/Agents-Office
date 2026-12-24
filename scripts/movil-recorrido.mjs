@@ -146,7 +146,8 @@ export async function correr({ capturas = false, escribirHuella = false } = {}) 
     // 24 dic 2026: sin franja sobre la barra. Lo que espera el OK se ve en la tarjeta de Inicio, en el ⚠ de la cabecera y como número en la pestaña Inicio
     paso(/Esperan tu OK/.test(await texto('[data-vista="inicio"] [aria-label="Esperan tu visto bueno"]')), 'Inicio: la tarjeta «Esperan tu OK» va arriba'); await medir('Inicio con la tarjeta de aprobaciones');
     await tocar('.mv-tab[data-tab="tareas"]'); await page.waitForSelector('[data-vista="tareas"]:not([hidden])');
-    paso(await page.locator('#mvAprob:not([hidden])').count() === 1 && (await texto('[data-tab="inicio"] .mv-punto')).trim() === '1' && await page.locator('.mv-buscar:visible').count() === 0, 'Aprobaciones: fuera de Inicio lo dicen el ⚠ de la cabecera y el número en Inicio, y la lupa no aprieta el título'); await medir('Tareas con algo por aprobar');
+    paso(await page.locator('#mvAprob:not([hidden])').count() === 1 && (await texto('[data-tab="inicio"] .mv-punto')).trim() === '1' && await page.locator('.mv-buscar:visible').count() === 0,
+      'Aprobaciones: fuera de Inicio lo dicen el ⚠ de la cabecera y el número en Inicio, y la lupa no aprieta el título'); await medir('Tareas con algo por aprobar');
     await tocar('.mv-tab[data-tab="inicio"]'); await page.waitForSelector('[data-vista="inicio"]:not([hidden])');
     toques = 0; await tocar('.mv-buscar'); await page.waitForSelector('[data-vista="buscar"]:not([hidden]) #mvQ', { timeout: 6000 }); paso(toques === 1, 'Buscar: un botón en la cabecera abre la búsqueda móvil (1 toque)'); await foto('01c-buscar'); await page.goBack(); await page.waitForSelector('[data-vista="buscar"]', { state: 'hidden' });
     await axe('Inicio');

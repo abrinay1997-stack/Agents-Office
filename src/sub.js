@@ -42,7 +42,12 @@ export function initSub(ctx) {
   const el = document.createElement('div'); el.id = 'subOv'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-labelledby', 'sbName'); el.hidden = true; // a <div>: role=dialog is not allowed on <aside>
   el.setAttribute('data-shell', ''); // V4.8: beside a view it is part of the page, like the top bar — modal.js leaves it out of the inert set
   el.innerHTML = `<div class="sb-head"><span class="sb-av" aria-hidden="true">D</span><div class="sb-hd"><div class="sb-name" id="sbName">DIMITRI</div><div class="sb-sub">Tu mano derecha. Pregúntame, pensemos juntos una decisión, dime qué hay que hacer y lo reparto entre los jefes, o pídeme creativos para el Estudio. Nada sale sin tu OK.</div></div>
-      <span class="sp"></span><button type="button" class="sb-iab" aria-label="Con qué IA corre Dimitri" aria-expanded="false"><b aria-hidden="true">i</b><i class="sb-ia-dot" hidden></i></button><button type="button" class="sb-histb" title="Historial: tus conversaciones con él (abrir o borrar)" aria-label="Historial de conversaciones" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1L3.5 8.4M3.5 3.8v4.6h4.6M12 7.5V12l3 2"/></svg></button><button type="button" class="sb-clear" title="Empezar una conversación nueva (las tareas enviadas siguen en la oficina)" aria-label="Nueva conversación">＋</button><button type="button" class="sb-x" aria-label="Cerrar" title="Cerrar (Esc o S)">✕</button></div>
+      <span class="sp"></span>
+        <button type="button" class="sb-iab" aria-label="Con qué IA corre Dimitri" aria-expanded="false"><b aria-hidden="true">i</b><i class="sb-ia-dot" hidden></i></button>
+        <button type="button" class="sb-histb" title="Historial: tus conversaciones con él (abrir o borrar)"
+          aria-label="Historial de conversaciones" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1L3.5 8.4M3.5 3.8v4.6h4.6M12 7.5V12l3 2"/></svg></button>
+        <button type="button" class="sb-clear" title="Empezar una conversación nueva (las tareas enviadas siguen en la oficina)" aria-label="Nueva conversación">＋</button>
+        <button type="button" class="sb-x" aria-label="Cerrar" title="Cerrar (Esc o S)">✕</button></div>
     <div class="sb-hist" hidden role="region" aria-label="Historial de conversaciones"></div><div class="sb-msgs" role="log" aria-live="off"></div><div class="sb-live vh" role="status" aria-live="polite"></div>
     <div class="sb-chips"></div>
     <div class="sb-ctx" hidden></div>
