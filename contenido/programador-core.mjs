@@ -65,7 +65,9 @@ const textoError = e => String(e?.message || e || 'error').slice(0, 400);
 export const moverEntrada = (e, estado, extra = {}, ahora = Date.now) => Object.assign(e, { estado, ...extra, historial: [...(e.historial || []).slice(-19), { at: ahora(), estado, ...(extra.error ? { error: extra.error } : {}) }] });
 
 /** Lo que se enseña de una entrada de la cola (sin los ids internos del conductor). */
-export const publica = e => e && ({ estado: e.estado, conductor: e.conductor || '', momento: e.momento, entregarDesde: e.entregarDesde, redes: e.redes || {}, error: e.error || '', reintentables: reintentables(e), ...(e.reintento ? { reintentando: e.reintento.redes } : {}), intentos: e.intentos || 0, siguienteIntento: e.siguienteIntento || 0, entregadaAt: e.entregadaAt || 0, historial: (e.historial || []).slice(-8) });
+export const publica = e => e && ({ estado: e.estado, conductor: e.conductor || '', momento: e.momento, entregarDesde: e.entregarDesde, redes: e.redes || {}, error: e.error || '',
+  reintentables: reintentables(e), ...(e.reintento ? { reintentando: e.reintento.redes } : {}),
+  intentos: e.intentos || 0, siguienteIntento: e.siguienteIntento || 0, entregadaAt: e.entregadaAt || 0, historial: (e.historial || []).slice(-8) });
 
 /** «Volver a intentar» lo que falló: cambia la entrada `e` (la deja en espera) o dice por qué no. → { ok } | { error } */
 export function reintentarEntrada(e, ahora) {
@@ -262,7 +264,13 @@ export function crearNucleoProgramador({ almacen, cola, conductor, porId = null,
           } else if (a.tipo === 'entregar') await entregar(d, a.pieza);
           else if (a.tipo === 'vencer') { const e = d.entradas[a.id]; mover(e, 'fallo', { error: 'No se entregó a tiempo: su hora pasó (o falta muy poco) y la oficina no pudo dejarla programada. Cámbiale el día y vuelve a aprobarla.' }); await guardar(d); avisar(`«${titulo(await almacen.leer(a.id))}» no se entregó a tiempo: cámbiale el día.`, { key: 'vencida-' + a.id, level: 'warn' }); }
           else if (a.tipo === 'dejar') { dejar(d.entradas[a.id], 'No se pudo volver a mandar a tiempo: pulsa «Reintentar» otra vez.'); await guardar(d); }
-          else if (a.tipo === 'atascada') { const e = d.entradas[a.id]; if (e.reintento) dejar(e, INCIERTO, true); else mover(e, 'fallo', { error: INCIERTO, incierto: true }); await guardar(d); avisar(`«${titulo(await almacen.leer(a.id))}» se quedó entregándose y no se sabe si el conductor la recibió: míralo allí.`, { key: 'atascada-' + a.id, level: 'error' }); auditar({ que: 'atascada', pieza: a.id }); }
+          else if (a.tipo === 'atascada') {
+            const e = d.entradas[a.id];
+            if (e.reintento) dejar(e, INCIERTO, true); else mover(e, 'fallo', { error: INCIERTO, incierto: true });
+            await guardar(d);
+            avisar(`«${titulo(await almacen.leer(a.id))}» se quedó entregándose y no se sabe si el conductor la recibió: míralo allí.`, { key: 'atascada-' + a.id, level: 'error' });
+            auditar({ que: 'atascada', pieza: a.id });
+          }
           else if (a.tipo === 'retirar') await retirar(d, a.id, a.motivo);
           else if (a.tipo === 'soltar') { delete d.entradas[a.id]; await guardar(d); }
           else if (a.tipo === 'comprobar') await comprobar(d, a.id);

@@ -276,7 +276,13 @@ export function registrar(shell) {
         if (t.dataset.dia) { seleccionarDia(t.dataset.dia); if (E.vista === 'miniaturas') abrirDia(E.diaSel); return; }
         if (t.hasAttribute('data-nueva-dia')) return ctx.navegar('crear', { fecha: t.dataset.nuevaDia || '' });
         if (t.hasAttribute('data-seleccionar')) { E.seleccionando = !E.seleccionando; E.sel.clear(); return pintar(); }
-        if (t.dataset.sal) { if (!(await seguro(t.dataset.sal, t.dataset.id))) return; const r = await con(t, () => (t.dataset.sal === 'quitar' ? ctx.confirmar({ titulo: '¿Quitarla de la cola?', texto: 'No saldrá en las redes. La pieza se queda como la dejaste.', ok: 'Quitar de la cola' }).then(si => { if (!si) throw new Error('Cancelado'); return accionSalida('quitar', t.dataset.id); }) : accionSalida(t.dataset.sal, t.dataset.id)), { hecho: 'Hecho' }); if (r.ok) await cargar({ silencioso: true }); return; }
+        if (t.dataset.sal) {
+          if (!(await seguro(t.dataset.sal, t.dataset.id))) return;
+          const r = await con(t, () => (t.dataset.sal === 'quitar' ? ctx.confirmar({ titulo: '¿Quitarla de la cola?', texto: 'No saldrá en las redes. La pieza se queda como la dejaste.', ok: 'Quitar de la cola' })
+            .then(si => { if (!si) throw new Error('Cancelado'); return accionSalida('quitar', t.dataset.id); }) : accionSalida(t.dataset.sal, t.dataset.id)), { hecho: 'Hecho' });
+          if (r.ok) await cargar({ silencioso: true });
+          return;
+        }
         if (t.dataset.aprobar) { if (t.getAttribute('aria-disabled') === 'true') { const p = porId(t.dataset.aprobar); ctx.toast((p?.revision?.errores || [])[0] || (!p?.hora ? 'Ponle una hora para poder aprobarla.' : 'Su hora está muy cerca o ya pasó.')); return; } const p = porId(t.dataset.aprobar); const r = await aprobarPieza(ctx, p); if (r.ok) { ctx.toast('Aprobada. ' + resumenSalida(r.pieza || p)); await cargar({ silencioso: true }); } else if (r.error) ctx.toast(r.error); return; }
         if (t.hasAttribute('data-aprobar-todos')) { E.sel = new Set(E.piezas.filter(p => (p.estado === 'borrador' || p.estado === 'idea') && p.fecha >= hoyYmd() && p.fecha <= sumaDias(hoyYmd(), 7) && puedeAprobar(p)).map(p => p.id)); return lote('aprobar', t); }
         const pz = t.closest('[data-pz]'); if (pz) {

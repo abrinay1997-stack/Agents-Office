@@ -56,7 +56,10 @@ export function textoSalida(p, ahora = Date.now()) {
   const fallidas = Object.entries(s.redes || {}).filter(([, x]) => x?.estado === 'fallo').map(([r, x]) => `${redTxt(r)}${x.detalle ? ` (${x.detalle})` : ''}`);
   const otraVez = (s.reintentables || []).length ? ['reintentar-red'] : []; // solo lo que falló con certeza (contenido/reintento-core.mjs)
   switch (s.estado) {
-    case 'espera': return s.reintentando?.length ? { clave: 'espera', etiqueta: 'REINTENTANDO', malo: !!s.error, enlaces, acciones: [], texto: `Se manda otra vez solo a ${s.reintentando.map(redTxt).join(' y ')}${s.error ? `: ${s.error}` : ' en un momento.'}` } : { clave: 'espera', etiqueta: 'EN COLA', malo: !!s.error, enlaces, acciones: ['entregar', 'quitar'],
+    case 'espera':
+      if (s.reintentando?.length) return { clave: 'espera', etiqueta: 'REINTENTANDO', malo: !!s.error, enlaces, acciones: [],
+        texto: `Se manda otra vez solo a ${s.reintentando.map(redTxt).join(' y ')}${s.error ? `: ${s.error}` : ' en un momento.'}` };
+      return { clave: 'espera', etiqueta: 'EN COLA', malo: !!s.error, enlaces, acciones: ['entregar', 'quitar'],
       texto: s.error ? `Esperando: ${s.error}` : s.entregarDesde > ahora ? `Se entrega${aQuien} ${cuandoTxt(s.entregarDesde, ahora)}; hasta entonces la cambias sin límites.` : `Se entrega${aQuien} en un momento.` };
     case 'entregando': return { clave: 'entregando', etiqueta: 'ENTREGANDO', malo: false, enlaces, acciones: [], texto: `Entregándola${aQuien}…` };
     case 'en_red': {

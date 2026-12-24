@@ -333,7 +333,10 @@ export function initContenido({ served, esc, agentName = id => id, openStudio = 
   const SAL_COLOR = { espera: ['#2158CC', '#8FB0FF'], entregando: ['#2158CC', '#8FB0FF'], en_red: ['#13705A', '#4FD1A5'], publicada: ['#13705A', '#4FD1A5'], parcial: ['#B3261E', '#FFB4AB'], fallo: ['#B3261E', '#FFB4AB'] };
   const SAL_GLYPH = { espera: '◷', entregando: '↗', en_red: '✓', publicada: '●', parcial: '!', fallo: '!' };
   const SAL_BTN = { entregar: ['Entregar ya', 'Entregarla al conductor ahora (desde ese momento, cambiarla depende del conductor)'], quitar: ['Quitar de la cola', 'Le quita el OK y la retira del conductor si ya estaba allí'], reintentar: ['Reintentar', 'Volver a intentar entregarla'] };
-  const salidaBox = (p, sal) => `<div class="ct-salbox${sal.malo ? ' bad' : ''}"><span class="ct-saltxt">${esc(sal.texto)}</span>${sal.enlaces.map(l => `<a href="${esc(l.url)}" target="_blank" rel="noopener noreferrer">Ver en ${esc(l.red)}</a>`).join('')}${sal.acciones.map(a => { const [l, ti] = a === 'reintentar-red' ? [reintentoTxt(p).boton, reintentoTxt(p).aviso] : SAL_BTN[a]; return `<button type="button" class="pz-lk${a === 'quitar' ? ' warn' : ''}" data-sal="${a}" data-id="${esc(p.id)}" title="${esc(ti)}">${esc(l)}</button>`; }).join('')}</div>`;
+  const salBtn = (a, p) => (a === 'reintentar-red' ? [reintentoTxt(p).boton, reintentoTxt(p).aviso] : SAL_BTN[a]);
+  const botonSalida = (a, p) => { const [l, ti] = salBtn(a, p); return `<button type="button" class="pz-lk${a === 'quitar' ? ' warn' : ''}" data-sal="${a}" data-id="${esc(p.id)}" title="${esc(ti)}">${esc(l)}</button>`; };
+  const enlaceSalida = l => `<a href="${esc(l.url)}" target="_blank" rel="noopener noreferrer">Ver en ${esc(l.red)}</a>`;
+  const salidaBox = (p, sal) => `<div class="ct-salbox${sal.malo ? ' bad' : ''}"><span class="ct-saltxt">${esc(sal.texto)}</span>${sal.enlaces.map(enlaceSalida).join('')}${sal.acciones.map(a => botonSalida(a, p)).join('')}</div>`;
   const bannerHTML = () => {
     const c = colaInfo; if (!c) return '';
     if (c.modo === 'demo') return '<div class="ct-banner" role="note"><span><b>Demo:</b> aquí no sale nada. En la oficina, lo que apruebas lo programa el simulacro o Metricool.</span></div>';
@@ -671,7 +674,10 @@ export function initContenido({ served, esc, agentName = id => id, openStudio = 
   async function accionSalida(b) {
     const que = b.dataset.sal, id = b.dataset.id;
     if (que === 'reintentar-red' && b.dataset.armed !== '1') { const x = todasConocidas().find(p => p.id === id); if (x) note(reintentoTxt(x).aviso); }
-    if (['quitar', 'reintentar-red'].includes(que) && b.dataset.armed !== '1') { b.dataset.armed = '1'; const was = b.textContent; b.textContent = que === 'quitar' ? 'Pulsa otra vez para quitarla' : 'Pulsa otra vez: sale ahora'; setTimeout(() => { if (document.contains(b)) { b.dataset.armed = ''; b.textContent = was; } }, 5000); return; }
+    if (['quitar', 'reintentar-red'].includes(que) && b.dataset.armed !== '1') {
+      b.dataset.armed = '1'; const was = b.textContent;
+      b.textContent = que === 'quitar' ? 'Pulsa otra vez para quitarla' : 'Pulsa otra vez: sale ahora';
+      setTimeout(() => { if (document.contains(b)) { b.dataset.armed = ''; b.textContent = was; } }, 5000); return; }
     b.disabled = true;
     try { const r = await datos.salida(id, que); if (r.pieza) put(r.pieza); await loadCola(); render(); loadResumen(); note(que === 'quitar' ? 'Quitada de la cola: vuelve a revisión, y si ya estaba en el conductor se retira en un momento.' : que === 'entregar' ? 'Se entrega en un momento.' : 'Se vuelve a intentar en un momento.'); }
     catch (er) { note(er.message, true); b.disabled = false; }
