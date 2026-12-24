@@ -42,7 +42,7 @@ export function resumenDeVistas(vistas = []) {
 }
 /**
  * Lo que de verdad se le enseña al modelo y lo que se le dice al dueño (local y nube lo usan igual).
- * `puedeVer`: ¿el modelo de esta oficina mira imágenes? (Meta Muse Spark no): si no, no se manda nada y se dice POR QUÉ, nunca se finge.
+ * `puedeVer`: ¿el modelo de esta oficina mira imágenes? Si no, no se manda nada y se dice POR QUÉ, nunca se finge.
  * → { enviar: [{media_type, data}], vistas (para promptMejorar | null), info: { vio, miro } | { vio: 0, miro: '', sinVer } | {} }
  */
 export function prepararVistas({ imagenes = [], sinLeer = [], omitidos = 0, puedeVer = true, motivo = 'el modelo que usa esta oficina no mira imágenes' } = {}) {

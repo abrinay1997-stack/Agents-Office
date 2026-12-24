@@ -11,11 +11,11 @@ if errorlevel 1 (
   pause
   exit /b 1
 )
-rem Cerebro de los agentes: Claude (tu login de Claude Code) o Meta Muse Spark (API compatible con Anthropic).
+rem Cerebro de los agentes: Claude (tu login de Claude Code) o Meta Muse (API compatible con Anthropic).
 rem La key de Meta NUNCA va en este archivo: se guarda una vez con  setx MODEL_API_KEY "tu-key"
 echo Con que cerebro trabajan los agentes hoy?
 echo   [1] Claude  ^(tu login de Claude Code^)
-echo   [2] Meta    ^(Muse Spark 1.3 Contributor^)
+echo   [2] Meta    ^(Muse Spark 1.3 para lo profundo, Muse Ember 1.1 para lo ligero^)
 choice /c 12 /t 10 /d 1 /n /m "Elige 1 o 2 (en 10 segundos arranca con Claude): "
 if errorlevel 2 (
   if not defined MODEL_API_KEY (
@@ -26,12 +26,12 @@ if errorlevel 2 (
   )
   set "ANTHROPIC_BASE_URL=https://api.meta.ai"
   set "ANTHROPIC_AUTH_TOKEN=%MODEL_API_KEY%"
-  set "ANTHROPIC_MODEL=muse-spark-1.3-contributor"
-  set "ANTHROPIC_DEFAULT_OPUS_MODEL=muse-spark-1.3-contributor"
-  set "ANTHROPIC_DEFAULT_SONNET_MODEL=muse-spark-1.3-contributor"
-  set "ANTHROPIC_DEFAULT_HAIKU_MODEL=muse-spark-1.3-contributor"
+  set "ANTHROPIC_MODEL=muse-spark-1.3"
+  set "ANTHROPIC_DEFAULT_OPUS_MODEL=muse-spark-1.3"
+  set "ANTHROPIC_DEFAULT_SONNET_MODEL=muse-spark-1.3"
+  set "ANTHROPIC_DEFAULT_HAIKU_MODEL=muse-ember-1.1"
   set "ANTHROPIC_API_KEY="
-  echo Cerebro: META Muse Spark 1.3 Contributor
+  echo Cerebro: META Muse Spark 1.3 y Muse Ember 1.1
 ) else (
   set "ANTHROPIC_BASE_URL="
   set "ANTHROPIC_AUTH_TOKEN="
