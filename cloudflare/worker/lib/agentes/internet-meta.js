@@ -36,6 +36,10 @@ export const cuerpoDeBusqueda = (modelo, consulta, quedan = POR_PREGUNTA) => ({
 const direccion = u => { try { const x = new URL(String(u)); return /^https?:$/.test(x.protocol) ? x.href : ''; } catch { return ''; } };
 const corto = s => String(s || '').replace(/[\s[\]()]+/g, ' ').trim().slice(0, 90);
 
+/** ¿El texto nombra esta página por su título? Uno muy corto («Inicio», «Ley 1») no cuenta: aparecería por casualidad. */
+const nombrada = (texto, titulo) => { const t = corto(titulo).toLowerCase(); return t.length >= 12 && enLinea(texto).includes(t); };
+const enLinea = s => String(s || '').replace(/[\s[\]()]+/g, ' ').toLowerCase();
+
 const textoDeSalida = j => j?.output_text || (Array.isArray(j?.output) ? j.output : []).filter(o => o?.type === 'message').flatMap(o => o.content || []).filter(c => c?.type === 'output_text').map(c => c.text || '').join('\n').trim();
 
 /** Lo que contestó Meta → { texto, busquedas, fuentes, vistas: [{ url, titulo }], crudo, usage }. `fuentes`: solo las que respaldan el texto (citadas o nombradas en él), las únicas que van al pie; `vistas`: resultados sueltos cuando no citó ninguna. `crudo`: todo lo legible de terceros, para revisarlo. */
@@ -47,7 +51,7 @@ export function leerBusqueda(j) {
   const texto = textoDeSalida(j), u = j?.usage || {}, cache = u.input_tokens_details?.cached_tokens || 0;
   return {
     texto, busquedas: llamadas.length,
-    fuentes: paginas(citas.length ? citas : resultados.filter(r => r?.url && texto.includes(r.url))), vistas: paginas(resultados).slice(0, 5),
+    fuentes: paginas(citas.length ? citas : resultados.filter(r => r?.url && (texto.includes(r.url) || nombrada(texto, r.title)))), vistas: paginas(resultados).slice(0, 5),
     crudo: [texto, ...resultados.map(r => `${r?.title || ''} ${r?.url || ''} ${r?.snippet || ''}`), ...citas.map(c => `${c.title || ''} ${c.url || ''}`)].join('\n'),
     usage: { input_tokens: Math.max(0, (u.input_tokens || 0) - cache), output_tokens: u.output_tokens || 0, cache_read_input_tokens: cache, server_tool_use: { web_search_requests: llamadas.length } },
   };

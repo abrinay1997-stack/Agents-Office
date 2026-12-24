@@ -111,6 +111,10 @@ test('puro: al pie solo va lo que respalda el texto; sin citas, los resultados s
   const j = encontrado('Hasta el 15 de marzo.'); j.output[1].content[0].annotations = [];
   assert.deepEqual(leerBusqueda(j).fuentes, []); assert.deepEqual(leerBusqueda(j).vistas, [{ url: LEY, titulo: 'Ley 1' }]);
   j.output[1].content[0].text = `Hasta el 15 de marzo (${LEY}).`; assert.deepEqual(leerBusqueda(j).fuentes, [{ url: LEY, titulo: 'Ley 1' }]);
+  // Nombrada por su título, sin escribir la dirección: también respalda. Un título muy corto no cuenta.
+  j.output[1].content[0].text = 'Según el Calendario fiscal (DGI) 2027, hasta el 15 de marzo.'; assert.deepEqual(leerBusqueda(j).fuentes, []);
+  j.output[0].results[0].title = 'Calendario Fiscal (DGI) 2027'; assert.deepEqual(leerBusqueda(j).fuentes.map(f => f.url), [LEY]);
+  j.output[0].results[0].title = 'Marzo'; assert.deepEqual(leerBusqueda(j).fuentes, []);
 });
 
 test('puro: a Meta se le dice cuántas búsquedas, y la última que cabe es una sola', () => {
