@@ -62,7 +62,7 @@ test('enciende las listas y escribe los dos documentos de ajustes', () => {
   assert.strictEqual(d['estudio.config'].valor.carpetasArbol, true);
   assert.strictEqual(d['estudio.config'].valor.lotesNube, true);
   assert.match(salida, /ENCENDIDA/);
-  assert.ok(!/retoques/i.test(salida.split('Listo:')[0]) || /no se encendió/.test(salida), 'los retoques no deben encenderse por «listas»');
+  assert.strictEqual(d['estudio.config'].valor.retoquesNube, true);
 });
 
 test('el update lleva la versión que se leyó: no pisa lo que otro guardó', () => {
@@ -102,10 +102,10 @@ test('lo que no está construido no entra por «todas», pero sí nombrándolo',
   const a = montar({ ajustes: { valor: {}, version: 1 }, 'config-local': { valor: {}, version: 1 } });
   const salida = a.correr(['--funciones=todas']);
   assert.match(salida, /no se encendió/);
-  assert.notStrictEqual(a.docs()['estudio.config']?.valor?.retoquesNube, true, '«todas» encendió algo sin probar');
-  const b = montar({ 'estudio.config': { valor: {}, version: 1 } });
-  b.correr(['--funciones=retoques-nube']);
-  assert.strictEqual(b.docs()['estudio.config'].valor.retoquesNube, true, 'nombrándola, sí se enciende');
+  assert.notStrictEqual(a.docs().ajustes.valor.dimitri?.seriesNubePago, true, '«todas» encendió algo sin construir');
+  const b = montar({ ajustes: { valor: { dimitri: { seriesNube: true } }, version: 1 }, 'config-local': { valor: { dimitri: { seriesNube: true } }, version: 1 } });
+  b.correr(['--funciones=series-nube-pago']);
+  assert.strictEqual(b.docs().ajustes.valor.dimitri.seriesNubePago, true, 'nombrándola, sí se enciende');
 });
 
 test('al encender el chat, todas las cuentas quedan en #general', () => {

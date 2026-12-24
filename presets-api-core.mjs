@@ -67,6 +67,16 @@ export function contextoDe({ fab, models, caps, cifras = [], local = true }) {
   return { models, caps, familias: fab.familias, tipos: fab.tipos, canales: fab.canales, cifras: cifrasComoObjeto(cifras), capacidades: { local }, escena3d: e3 };
 }
 
+/** El canal de un trabajo: el de un paso que lo nombre, o el del pedido (`id`); con los números del paso «exportar» encima. `canales`: los de la fábrica. */
+export function canalDe(canales, pasos = [], id = null) {
+  const op = pasos.find((p) => p && typeof p === 'object' && (p.canal || p.op === 'exportar'));
+  const cid = op?.canal || id;
+  const base = cid ? arr(canales).find((c) => c.id === cid) || null : null;
+  if (!base && !(op && op.ancho)) return null;
+  const extra = op && op.op === 'exportar' ? Object.fromEntries(['ancho', 'alto', 'proporcion', 'formato', 'pesoMaxKB', 'fondo'].filter((k) => op[k] != null).map((k) => [k, op[k]])) : {};
+  return { ...(base || { id: cid || 'propio' }), ...extra };
+}
+
 /** Por qué un preset local no se puede hacer en esta versión (o '' si sí): su LUT de fábrica aún no está en presets/luts, o
  *  pide un archivo que el Estudio no sabe recibir (un .cube). `lutExiste(nombre)`: ¿está ese LUT? (en la nube no hay carpeta: siempre true). */
 export function faltaLocal(p, lutExiste = () => true) {

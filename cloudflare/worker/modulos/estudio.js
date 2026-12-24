@@ -4,9 +4,9 @@
 // Lo que SÍ está: el catálogo y el estado de los motores (según los secretos del Worker), la galería (listar, subir, carpetas,
 // mover, favoritos y «usado», papelera de 30 días, recuperar, vaciar, zip, servir cada archivo), los trabajos (pedir, estado, esperar,
 // cancelar, reintentar, olvidar, editar una imagen), los topes del día y del mes, «mejorar el prompt» y las voces propias de MiniMax.
-// El banco de presets (Fase 4 A+B, lib/estudio/presets.js) sí está; lo que usa sharp dentro de él se dice y no corre.
-// Lo que NO está (contesta 501 en español): los lotes, las plantillas, «Mandar a un departamento» (tareas),
-// entender un video o un audio, y todo lo que dependa de `sharp` (los retoques locales y la QA): no existe en un Worker.
+// El banco de presets (Fase 4 A+B, lib/estudio/presets.js) sí está, con sus lotes, las plantillas y los retoques de foto (cada uno dice si está apagado).
+// Lo que NO está (contesta 501 en español): «Mandar a un departamento» (tareas),
+// entender un video o un audio, y la QA que mide (usa `sharp`, que no existe en un Worker).
 import { json, error, prohibido } from '../lib/respuesta.js';
 import { agentes } from '../lib/agentes.js';
 import { texto as textoIA } from '../lib/ia.js';
@@ -18,6 +18,7 @@ import { aJpegDeEnv } from '../lib/contenido/conductores.js';
 import * as trabajos from '../lib/estudio/trabajos.js';
 import * as voces from '../lib/estudio/voces.js';
 import * as presets from '../lib/estudio/presets.js';
+import * as plantillas from '../lib/estudio/plantillas.js';
 import * as lotes from '../lib/estudio/lotes.js';
 import * as puente from '../../../lotes-puente.mjs';
 import { prepararEstudio, guardarConfig, validarConfig, leerConfig, motoresEncendidos } from '../lib/estudio/entorno.js';
@@ -26,7 +27,6 @@ export const nombre = 'estudio';
 export const grupos = ['media', 'voces'];
 
 const NO_ESTA = {
-  plantillas: 'Las plantillas del Estudio todavía no están en la nube.',
   understand: 'Entender un video o un audio todavía no está en la nube.',
   'to-dept': 'Mandar una imagen a un departamento necesita las tareas, que todavía no están en la nube.',
 };
@@ -104,6 +104,17 @@ export async function manejar(ctx) {
   let m;
 
   try {
+    /* ---- las plantillas del compositor: notas del Cerebro, no gastan ---- */
+    if (ruta === '/api/media/plantillas' || ruta.startsWith('/api/media/plantillas/')) {
+      const pm = ruta.match(/^\/api\/media\/plantillas\/(pl-[a-z0-9-]{1,40})$/);
+      if (ruta === '/api/media/plantillas' && metodo === 'GET') return json(await plantillas.lista(db));
+      if (usuario.rol !== 'admin' && usuario.rol !== 'editor') return prohibido('Guardar o borrar una plantilla es de un administrador o un editor.');
+      try {
+        if (ruta === '/api/media/plantillas' && metodo === 'POST') return json(await plantillas.guardar(db, (await cuerpo(req)) || {}, { usuario }));
+        if (pm && metodo === 'DELETE') return (await plantillas.borrar(db, pm[1], { usuario })) ? json({ ok: true }) : error('esa plantilla ya no está', 404);
+      } catch (e) { if (Number.isInteger(e?.status)) return error(e.message, e.status); throw e; }
+      return error('no existe esa ruta', 404);
+    }
     /* ---- el banco de presets (Fase 4 A+B): compilar no gasta; aplicar es el clic GENERAR y pasa por los topes ---- */
     if (ruta === '/api/media/presets' || ruta.startsWith('/api/media/presets/')) {
       const pm = ruta.match(/^\/api\/media\/presets\/([a-z0-9-]{2,40})(\/versiones)?$/), puedeEscribir = usuario.rol === 'admin' || usuario.rol === 'editor';

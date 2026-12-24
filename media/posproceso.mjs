@@ -8,6 +8,7 @@ import path from 'node:path';
 import * as L from '../imagen-local.mjs';
 import { verificar } from '../verificar.mjs';
 import { cargarFabrica } from '../presets/fabrica.mjs';
+import { canalDe as canalDelTrabajo } from '../presets-api-core.mjs';
 import { dir, resolve } from './galeria.mjs';
 
 let CANALES = null;
@@ -16,15 +17,8 @@ export function canales() {
   if (!CANALES) { try { CANALES = cargarFabrica().canales || []; } catch { CANALES = []; } }
   return CANALES;
 }
-/** El canal del trabajo: el de un paso que lo nombre, o el del pedido; con los números del paso encima. */
-export function canalDe(pasos = [], id = null) {
-  const op = pasos.find(p => p && typeof p === 'object' && (p.canal || p.op === 'exportar'));
-  const cid = op?.canal || id;
-  const base = cid ? canales().find(c => c.id === cid) || null : null;
-  if (!base && !(op && op.ancho)) return null;
-  const extra = op && op.op === 'exportar' ? Object.fromEntries(['ancho', 'alto', 'proporcion', 'formato', 'pesoMaxKB', 'fondo'].filter(k => op[k] != null).map(k => [k, op[k]])) : {};
-  return { ...(base || { id: cid || 'propio' }), ...extra };
-}
+/** El canal del trabajo (la regla, compartida con la nube, está en presets-api-core.mjs). */
+export const canalDe = (pasos = [], id = null) => canalDelTrabajo(canales(), pasos, id);
 const leerArchivo = id => { const p = id ? resolve(String(id)) : null; return p ? fs.readFileSync(p) : null; };
 
 /** Los crudos del modelo, 7 días en media/.crudo (cuentan para el disco del semáforo). Nunca rompe el trabajo. */
