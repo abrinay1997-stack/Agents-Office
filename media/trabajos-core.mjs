@@ -126,3 +126,16 @@ export function editRequestOf({ file, instruction, model: want } = {}, it) {
   const m = list.find(x => x.id === want) || list[0], r = ratioOf(it), f = m.settings.aspectRatio;
   return { kind: 'image', model: m.id, prompt: text, n: 1, settings: r && f?.values?.includes(r) ? { aspectRatio: r } : {}, media: { reference: [id] }, versionOf: id, by: 'you', ...(it.folder ? { folder: it.folder } : {}) };
 }
+
+/** (24 dic 2026) Lo que el servicio pudo cobrar por piezas que nunca llegaron: cuenta en los topes del día y del mes, y se dice en el error. */
+export function marcarPosible(j) {
+  const usd = +(j.unit * Math.max(0, (j.n || 1) - j.items.length)).toFixed(3);
+  if (j.engine === 'prueba' || j.engine === 'local' || !(usd > 0)) return;
+  j.posible = usd;
+  const con = (t) => {
+    const antes = String(t || '').trim();
+    const punto = antes && !/[.!?…]$/.test(antes) ? '.' : '';
+    return `${antes}${punto} Pudo cobrarse (hasta US$${usd.toFixed(2).replace('.', ',')}): cuenta en tu tope.`.trim();
+  };
+  if (j.state === 'failed') j.error = con(j.error); else j.warning = con(j.warning);
+}

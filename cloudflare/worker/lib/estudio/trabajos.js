@@ -15,7 +15,7 @@ import * as mmx from '../../../../minimax.mjs';
 import { explicar } from '../../../../media/errores.mjs';
 import { sniffExt, MEDIA_MIME } from '../../../../media/galeria-core.mjs';
 import { crearMotores } from '../../../../media/motores-core.mjs';
-import { usageOf, spendOn, budgetOf, checkBudgetOf, armarTrabajo, pubJob, editRequestOf, weightOf, jid } from '../../../../media/trabajos-core.mjs';
+import { usageOf, spendOn, budgetOf, checkBudgetOf, armarTrabajo, pubJob, editRequestOf, weightOf, jid, marcarPosible } from '../../../../media/trabajos-core.mjs';
 import { mutarDoc, leerDoc } from '../almacen.js';
 import * as galeria from './galeria.js';
 import { entornoDe } from './entorno.js';
@@ -200,6 +200,7 @@ async function paso(env, db, id, ahora) {
     if (!j.remote?.length) {
       const motivo = 'se interrumpió mientras se enviaba al servicio: puede que ya lo haya cobrado. Revisa su panel y, si no llegó nada, reintenta.';
       if (j.items.length) { j.state = 'done'; j.warning = `llegaron ${j.items.length} de ${j.n}: ${motivo}`; } else { j.state = 'failed'; j.error = limpiarSecretos(motivo); j.errorClass = 'tiempo'; j.causa = 'interrumpido'; }
+      marcarPosible(j);
       return cerrar(env, db, j, m, ahora);
     }
   }
@@ -241,6 +242,9 @@ async function paso(env, db, id, ahora) {
     const aceptado = !!j.remote?.length || j.aceptado === true || e?.fase === 'descarga';
     if (aceptado) j.aceptado = true;
     if (j.state === 'failed') j.causa = j.cancel ? 'cancelado' : !aceptado && e?.rechazo === true ? 'previo' : ex.clase;
+    // Aceptado y sin archivo por la descarga o por el tiempo: el servicio ya generó, o pudo hacerlo.
+    // Cuenta en los topes como gasto posible; si no, cada reintento gastaría sin freno.
+    if (aceptado && !j.cancel && (e?.fase === 'descarga' || ['tiempo', 'red'].includes(ex.clase))) marcarPosible(j);
     if (!j.cancel) console.warn(`estudio: ${j.id} ${j.model}: ${String(e.message).replace(/[A-Za-z0-9_-]{24,}/g, '…')}`);
   }
   delete j.enviando;
@@ -251,6 +255,7 @@ async function cerrar(env, db, j, m, ahora) {
   j.doneAt = Date.now(); j.cost = +(j.unit * j.items.length).toFixed(3); delete j.note;
   if (j.versionOf && j.items.length) { try { const o = await galeria.item(db, j.versionOf); if (o) await galeria.update(db, j.versionOf, { versions: [...new Set([...(Array.isArray(o.versions) ? o.versions : []), ...j.items])] }); } catch (e) { console.warn('estudio versions:', e.message); } }
   if (j.engine !== 'prueba' && j.items.length) await gastar(env, db, { video: 'videos', audio: 'audios', music: 'music' }[j.kind] || 'images', j.items.length, j.cost);
+  if (j.posible > 0) { await charge(env, db, j.posible); delete j.posible; } // ninguna pieza más, pero sí el dinero; una sola vez
   if (j.remote?.length) j.aceptado = true; // el servicio ya tomó el pedido (la bomba de series lo necesita después de borrar `remote`)
   delete j.remote;
   await guardarFila(db, j);

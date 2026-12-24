@@ -1120,6 +1120,9 @@ Pedido del dueño: que se vea entero, que fluya y que se sienta una aplicación 
 - **El módulo de tareas no arrastra el Estudio:** `lib/agentes.js` importa `ajustes.js` al usarlo, no arriba.
 - **Permisos:** un editor no borra una pieza aprobada o en revisión; el historial de aprobaciones guarda QUÉ
   administrador fue (`firmaDe` en `tasks-api.js`, `codigo: 'por:<id>'` en `auditoria_agentes`).
+- **Estudio, gasto posible:** un pedido que el servicio aceptó y que falla al descargar, por tiempo o por red cuenta
+  en los topes (`marcarPosible` en `media/trabajos-core.mjs`, local y nube) y su error lo dice. Los precios de
+  Higgsfield en `media/catalogo.mjs` no van por debajo de su lista publicada (precio «desde»: pueden ser más).
 - **«Llenar la semana» en la nube** crea la tarea para el puesto de redes (antes no la creaba). Las fechas del
   informe y del conector son las de la oficina.
 

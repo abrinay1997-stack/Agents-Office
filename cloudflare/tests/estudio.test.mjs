@@ -216,6 +216,29 @@ test('un motor con cola (fal video): el id remoto se guarda antes de nada, cada 
   } finally { await f.close(); }
 });
 
+test('aceptado por el servicio y sin poder descargarlo: cuenta en el tope y el siguiente choca', { skip: SALTAR }, async () => {
+  const g = await stand((req, base) => {
+    if (req.method === 'POST') return { name: 'models/x/operations/op1' };
+    if (/roto/.test(req.url)) return { _estado: 404 };
+    return { done: true, response: { generateVideoResponse: { generatedSamples: [{ video: { uri: `${base}/roto.mp4` } }] } } };
+  });
+  try {
+    const { api, env, d1 } = await montar({ GEMINI_API_KEY: 'g-prueba-123456', AO_GEMINI_BASE: g.base });
+    const catalogo = await import('../../media/catalogo.mjs');
+    const m = catalogo.allModels().find((x) => x.engine === 'gemini' && x.kind === 'video'), precio = catalogo.estimate({ model: m.id });
+    const t = await api('/api/media/limites', { metodo: 'PUT', cuerpo: { dailyBudget: +(precio * 1.2).toFixed(2) } });
+    assert.equal(t.status, 200);
+    const cuerpo = { model: m.id, prompt: 'un perro', kind: 'video' };
+    const p = await api('/api/media/jobs', { metodo: 'POST', cuerpo });
+    let j;
+    for (let i = 0; i < 15 && !['done', 'failed'].includes(j?.state); i++) j = (await trabajos.avanzar(env, d1, p.j.job.id, { ahora: Date.now() + i * 60e3 }))?.job;
+    assert.equal(j.state, 'failed');
+    assert.match(j.error, /terminó el pedido.*Pudo cobrarse/); assert.doesNotMatch(j.error, /no aceptó/);
+    assert.equal((await api('/api/media?catalog=1')).j.budget.cost, precio);
+    assert.ok((await api('/api/media/jobs', { metodo: 'POST', cuerpo })).status >= 400, 'el segundo ya no cabe en el tope');
+  } finally { await g.close(); }
+});
+
 test('un paso que murió a mitad de ENVIAR no se repite: se dice que puede haberse cobrado', { skip: SALTAR }, async () => {
   const g = await stand(() => ({ candidates: [{ content: { parts: [{ inlineData: { mimeType: 'image/png', data: png.toString('base64') } }] } }] }));
   try {

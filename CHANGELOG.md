@@ -12,6 +12,8 @@ Pedido del dueño: auditar todo y que se sienta una aplicación nativa.
   no se queda a medias.
 - **Contenido:** lo que Meta no informa sale como «—» y no como cero; «Llenar la semana» pide los borradores.
 - **Permisos:** solo un administrador borra lo aprobado y el historial dice quién aprobó.
+- **Estudio:** lo que un servicio aceptó y no se pudo descargar cuenta en tus topes; los precios de Higgsfield
+  ya no están por debajo de los que publica; al abrirlo se ve desde arriba, y los lotes apagados se explican.
 
 ## Muse o Claude, a elegir cada vez, y Muse también busca en internet — 24 dic 2026
 

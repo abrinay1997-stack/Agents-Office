@@ -310,7 +310,7 @@ export function initLotes(host, ctx = {}) {
   const api = (m, u, b) => (live() && ctx.api ? ctx.api(m, u, b) : demo(m, u, b));
   const say = (t, bad) => ctx.say?.(t, bad);
   const img = f => (!f ? '' : /^(data:|https?:|blob:|\/)/.test(f) ? f : ctx.src ? ctx.src(f) : '/media/' + encodeURI(f));
-  let vista = { v: 'lista' }, lotes = [], lote = null, b = nuevoBorrador(), filtro = 'todas', ab = new Map(), errs = [], ocupado = false, fab = ctx.fabrica || null, presets = [], q = '', editor = null, timer = null, previa = null, hojaMsg = '';
+  let vista = { v: 'lista' }, lotes = [], lote = null, b = nuevoBorrador(), filtro = 'todas', ab = new Map(), errs = [], ocupado = false, fab = ctx.fabrica || null, presets = [], q = '', editor = null, timer = null, previa = null, hojaMsg = '', apagado = '';
 
   const el = document.createElement('section'); el.className = 'lt'; el.setAttribute('aria-labelledby', id + 'T');
   el.innerHTML = `<p class="lt-vh" aria-live="polite" data-vivo></p><div class="lt-cuerpo"></div>
@@ -323,6 +323,11 @@ export function initLotes(host, ctx = {}) {
 
   /* --- la lista --- */
   function pintarLista() {
+    if (apagado) { // sin el interruptor no se puede crear ninguno: se dice aquí, no como error en el compositor
+      cuerpo.innerHTML = `<header class="lt-hd"><h2 id="${id}T" tabindex="-1">${svg(ICO.lote, 18)} Lotes</h2></header>
+      <div class="lt-vacio"><p><b>Los lotes están apagados.</b></p><p>${esc(apagado)}</p></div>`;
+      return;
+    }
     const orden = [...lotes].sort((x, y) => (ACTIVOS.includes(y.estado) - ACTIVOS.includes(x.estado)) || num(y.creado) - num(x.creado));
     cuerpo.innerHTML = `<header class="lt-hd"><h2 id="${id}T" tabindex="-1">${svg(ICO.lote, 18)} Lotes</h2><button type="button" class="lt-pri" data-nuevo>+ Nuevo lote</button></header>
       <p class="lt-sub">Muchas fotos con la misma receta. Primero ves el plan y el costo; nada se gasta hasta que pulses PROBAR o GENERAR.</p>
@@ -332,7 +337,7 @@ export function initLotes(host, ctx = {}) {
         <small>${esc(lineaCifras(r))} · ${esc(costoTexto(r))}${l.by && l.by !== 'you' ? ` · pedido por ${esc(l.agent || l.by)}` : ''}</small></button></li>`; }).join('')}</ul>`
       : `<div class="lt-vacio"><p><b>Todavía no hay lotes.</b></p><p>Elige las fotos (una carpeta, las seleccionadas, súbelas o trae un Excel), la receta y el canal. Verás las 5 primeras y el costo antes de gastar nada.</p></div>`}`;
   }
-  async function cargarLista() { try { const r = await api('GET', '/api/media/lotes'); lotes = arr(r.lotes); avisar(); } catch (e) { say(e.message, true); } if (vista.v === 'lista') pintarLista(); }
+  async function cargarLista() { try { const r = await api('GET', '/api/media/lotes'); lotes = arr(r.lotes); apagado = ''; avisar(); } catch (e) { if (e.status === 501) apagado = e.message; else say(e.message, true); } if (vista.v === 'lista') pintarLista(); }
 
   /* --- crear --- */
   const PASOS = ['Fotos', 'Receta', 'Revisar y lanzar'];
