@@ -35,6 +35,7 @@ export function avisarD1(db, ahora = Date.now) {
 /** Una línea de la auditoría (lo que se entregó, adoptó o falló): sin tokens, sin textos de piezas. */
 export const auditarD1 = (db, ahora = Date.now) => a => db.prepare('insert into auditoria (at, tipo, quien, detalle) values (?,?,?,?)').bind(new Date(ahora()).toISOString(), 'contenido', 'sistema', JSON.stringify(a)).run().catch(() => {});
 
+const enPapelera = async (db, id) => !!(await db.prepare('select 1 x from estudio_archivos where file = ? and papelera_at is not null').bind(String(id ?? '')).first());
 export async function crearServicio({ env, db, ahora = Date.now, fetchFn = (...a) => fetch(...a), inyectados = {}, config: configDada = null, presupuesto = null, waitUntil = null } = {}) {
   const config = configDada || await leerConfig(db), cfg = () => config;
   const pres = presupuesto || crearPresupuesto(env); // llamadas externas, sentencias de D1 y operaciones de R2 de esta invocación (ver presupuesto.js)
@@ -49,8 +50,9 @@ export async function crearServicio({ env, db, ahora = Date.now, fetchFn = (...a
   const cond = crearConductoresD1({ env, db, fetchFn: contado, ahora, config: cfg, avisar: aviso, alCambiar: () => { cambioMeta = true; }, puedeSeguir, inyectados });
   await cond.cargar(); // las cuentas de Meta, su freno y la agenda de Instagram (3 lecturas)
   const cuentasMeta = () => { try { return cond.meta.estado().cuentas || []; } catch { return []; } };
+  const enR2 = medioExisteEnR2(env.MEDIA); // lo que está en la papelera del Estudio sigue 30 días en R2 pero ya no se puede usar (igual que en la oficina local)
   const almacen = crearAlmacenD1({
-    db, ahora, medioExiste: inyectados.medioExiste || medioExisteEnR2(env.MEDIA), medida: inyectados.medida || medidaDeR2(env.MEDIA),
+    db, ahora, medioExiste: inyectados.medioExiste || (async id => !(await enPapelera(db, id)) && enR2(id)), medida: inyectados.medida || medidaDeR2(env.MEDIA),
     cuentasPorDefecto: () => porDefectoCuentas(cuentasMeta(), config.metaPagina || ''),
     validarCuenta: id => { const l = cuentasMeta(); if (!l.length) return ''; return motivoNoPublica(l.find(x => x.id === id)); },
   });

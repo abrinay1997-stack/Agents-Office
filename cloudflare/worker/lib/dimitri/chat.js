@@ -67,7 +67,7 @@ export async function mensajeEnCualquierSala(db, id) {
 /** El mensaje cuya tarjeta de anuncios espera ese token de confirmación (aleatorio y de un solo uso). → { uid, m } | null */
 export async function mensajeConToken(db, token) {
   const t = String(token || ''); if (!/^[\w-]{6,80}$/.test(t)) return null;
-  const f = await db.prepare('select coleccion, json from filas where coleccion like ? and json like ? limit 1').bind(PREFIJO_SALA + '%', `%"token":"${t}"%`).first();
+  const f = await db.prepare('select coleccion, json from filas where coleccion like ? and instr(json, ?) > 0 limit 1').bind(PREFIJO_SALA + '%', `"token":"${t}"`).first();
   if (!f) return null;
   try { return { uid: String(f.coleccion).slice(PREFIJO_SALA.length), m: JSON.parse(f.json) }; } catch { return null; }
 }
