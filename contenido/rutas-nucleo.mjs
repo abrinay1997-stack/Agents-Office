@@ -236,6 +236,14 @@ export function crearControlador({ almacen, notice = () => {}, ajustes = () => (
       if (mc && metodo === 'POST') {
         const b = await body(); if (b.por === 'agente') return R(403, { error: 'los agentes no programan ni quitan piezas de la cola: es del dueño' });
         if (!programador) return R(404, { error: 'sin cola' });
+        if (mc[2] === 'reintentar' && b.redes) { // solo donde falló: sale en cuanto se manda, así que pide confirmación
+          const pz = await almacen.leer(mc[1]); if (!pz) return R(404, { error: 'esa pieza ya no existe' });
+          if (b.confirmado !== true) return R(409, { error: 'falta la confirmación: sale ahora y no se puede deshacer', confirmar: true });
+          const x = await programador.reintentarRedes(mc[1], { redes: Array.isArray(b.redes) ? b.redes : null, pieza: pz });
+          if (x.error) return R(409, { error: x.error });
+          segundoPlano(programador.tick({ solo: mc[1] }));
+          return R(202, { ok: true, redes: x.redes, pieza: await revisado(await almacen.leer(mc[1])) });
+        }
         const r = mc[2] === 'reintentar' ? await programador.reintentar(mc[1]) : mc[2] === 'entregar' ? await programador.entregarYa(mc[1]) : await programador.cancelar(mc[1]);
         if (r.error) return R(409, { error: r.error });
         segundoPlano(programador.tick());

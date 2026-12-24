@@ -157,3 +157,16 @@ test('clonar: mono, 24 kHz y un WAV de 16 bits que MiniMax acepta (5 min caben e
   assert.ok(44 + V.CLONE.maxS * V.CLONE.rate * 2 < V.CLONE.maxBytes, '5 min a 24 kHz mono caben');
   assert.equal(V.fitsAsIs({ name: 'a.mp3', size: 5e6 }, 120), true); assert.equal(V.fitsAsIs({ name: 'a.ogg', size: 1e6 }, 60), false); assert.equal(V.fitsAsIs({ name: 'a.wav', size: 3e7 }, 60), false); assert.equal(V.fitsAsIs({ name: 'a.mp3', size: 1e6 }, 400), false);
 });
+
+test('el video con precio por resolución: la página cobra lo mismo que el servidor, y la tarjeta enseña el rango', async () => {
+  const cat = await import('../media/catalogo.mjs');
+  for (const vis of cat.models().filter(m => m.costBy)) {
+    const m = cat.model(vis.id);
+    for (const [k, mapa] of Object.entries(m.costBy)) for (const v of Object.keys(mapa)) {
+      const s = cat.settingsFor(m, { [k]: v, duration: 10 });
+      assert.equal(+V.unitCost(vis, s).toFixed(3), cat.unitCost(m, s), `${vis.id} ${v}`);
+    }
+  }
+  assert.equal(V.priceText({ kind: 'video', cost: 0.08, per: 's', costBy: { resolution: { '768P': 0.08, '2K': 0.13 } } }), '~US$0.08–0.13/s');
+  assert.equal(V.tarifa({ cost: 0.1, costBy: { generateAudio: { false: 0.05 } } }, { generateAudio: false }), 0.05, 'también vale para el sonido');
+});

@@ -22,6 +22,7 @@ export const EXCLUSIONES = Object.freeze({
   presets_guardar: 'POST/DELETE /api/media/presets: guardar o borrar un preset propio (una nota) es del Cerebro y de la oficina; aquí solo se leen.',
   limites_cambiar: 'PUT /api/media/limites: los topes del Estudio son del dueño y se cambian en la oficina (nunca desde un asistente).',
   descargas: 'GET /api/media/zip, /trash/file y /lotes/<id>/zip|csv: devuelven bytes; el servidor remoto solo manda texto.',
+  a_departamento: 'POST /api/media/to-dept: pone a un agente a trabajar con un archivo; lo manda una persona desde el visor. Por MCP, tareas_cambiar.',
   anotar_usado: 'PATCH /api/media/item/<id>: marcar favorita o «usada» enseña a la memoria de la oficina; lo hace la persona.',
 });
 

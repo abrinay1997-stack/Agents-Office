@@ -73,7 +73,7 @@ export function crearDatos({ served, now = () => new Date() }) {
     resumen: async () => http('GET', '/api/contenido/resumen'),
     // plan M1 (6 oct 2026): la cola que lleva lo aprobado al conductor
     cola: async () => http('GET', '/api/contenido/cola'),
-    salida: async (id, que) => http('POST', `/api/contenido/piezas/${encodeURIComponent(id)}/${que}`, {}),
+    salida: async (id, que) => http('POST', `/api/contenido/piezas/${encodeURIComponent(id)}/${que === 'reintentar-red' ? 'reintentar' : que}`, que === 'reintentar-red' ? { redes: true, confirmado: true } : {}),
     comprobar: async () => http('POST', '/api/contenido/conductor/comprobar', {}),
     mejorHora: async (redes = ['instagram']) => http('GET', '/api/contenido/mejor-hora?redes=' + encodeURIComponent(redes.join(','))), // plan M3
     // plan M4: la bandeja

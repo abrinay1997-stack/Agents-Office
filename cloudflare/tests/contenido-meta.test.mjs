@@ -60,7 +60,24 @@ test('Facebook queda PROGRAMADO en Meta (published=false + hora) y sale solo; In
   assert.equal(posts(t, '/IG1/media_publish').length, 1, 'NUNCA dos veces'); assert.equal(posts(t, '/P1/photos').length, 2);
   const s = (await t.api('/api/contenido/piezas/' + p.id)).datos.pieza.salida; assert.equal(s.estado, 'publicada');
   // la página recibe las mismas formas que la oficina local
-  assert.deepEqual(Object.keys(s).sort(), ['conductor', 'entregadaAt', 'entregarDesde', 'error', 'estado', 'historial', 'intentos', 'momento', 'redes', 'siguienteIntento']);
+  assert.deepEqual(Object.keys(s).sort(), ['conductor', 'entregadaAt', 'entregarDesde', 'error', 'estado', 'historial', 'intentos', 'momento', 'redes', 'reintentables', 'siguienteIntento']);
+});
+
+test('Facebook rechazó y Instagram salió: «Reintentar en Facebook» publica solo en Facebook, una vez, y pide confirmación', { skip: SALTAR }, async () => {
+  let rechaza = true;
+  const t = await real({ graph: { torcer: l => (rechaza && l.ruta === '/P1/photos' && l.campos?.temporary !== 'true' ? json({ error: { message: 'Permissions error', code: 200 } }, 403) : null) } });
+  await t.api('/api/contenido/conductor/comprobar', { metodo: 'POST', cuerpo: {} });
+  const p = await aprobada(t), momento = momentoDe(p), ruta = `/api/contenido/piezas/${p.id}/reintentar`;
+  await vuelta(t); await vuelta(t, 2 * MIN); t.ir(momento - 14 * MIN); await cadaMinuto(t.env); t.ir(momento); await cadaMinuto(t.env); await vuelta(t, 11 * MIN);
+  assert.equal(cola(t, p.id).estado, 'parcial', JSON.stringify(cola(t, p.id)));
+  assert.deepEqual((await t.api('/api/contenido/piezas/' + p.id)).datos.pieza.salida.reintentables, ['facebook']);
+  assert.equal((await t.api(ruta, { metodo: 'POST', cuerpo: { redes: true } })).status, 409, 'sin confirmar no sale');
+  rechaza = false; const antes = posts(t, '/P1/photos').length, enlace = cola(t, p.id).redes.instagram.url;
+  assert.equal((await t.api(ruta, { metodo: 'POST', cuerpo: { redes: true, confirmado: true } })).status, 202);
+  for (let i = 0; i < 4; i++) await vuelta(t, 3 * MIN);
+  const e = cola(t, p.id); assert.equal(e.estado, 'publicada', JSON.stringify(e.redes)); assert.equal(e.redes.instagram.url, enlace);
+  assert.equal(posts(t, '/P1/photos').length, antes + 1, 'una sola publicación nueva en Facebook'); assert.equal(posts(t, '/IG1/media_publish').length, 1, 'Instagram no se repite');
+  assert.equal((await t.api(ruta, { metodo: 'POST', cuerpo: { redes: true, confirmado: true } })).status, 409, 'ya salió en las dos');
 });
 
 test('NUNCA dos veces: si Meta publicó pero la respuesta se perdió, se lee el contenedor y no se publica otra vez; si no contestó y no salió, el MISMO contenedor', { skip: SALTAR }, async () => {

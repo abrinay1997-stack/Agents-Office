@@ -156,7 +156,7 @@ export function crearConductorMeta({ meta = null, medios: mediosIO = null, agend
     const r = Object.fromEntries(Object.entries(otras || {}).map(([red, x]) => [red, { estado: 'fallo', url: '', detalle: x }]));
     for (const j of trabajos) {
       r[j.red] = j.estado === 'publicada' ? { estado: 'publicada', url: j.url || '', detalle: j.detalle || '', ...(j.publicadoId ? { id: j.publicadoId } : {}) } // A4: el id de Meta (para impulsarla)
-        : j.estado === 'fallo' ? { estado: 'fallo', url: '', detalle: j.error || 'falló' }
+        : j.estado === 'fallo' ? { estado: 'fallo', url: '', detalle: j.error || 'falló', ...(j.dudosa ? { dudosa: true } : {}) }
         : { estado: 'en_red', url: '', local: j.modo === 'local', detalle: j.modo === 'local' ? (j.error ? `Sale a su hora desde esta computadora (último intento: ${j.error})` : 'Sale a su hora desde esta computadora: déjala encendida con la oficina abierta.') : j.estado === 'nativa' ? 'Programada en Facebook: sale sola a su hora.' : `Se programa en Facebook en un momento${j.error ? ` (último intento: ${j.error})` : ''}.` };
     }
     return r;
@@ -215,13 +215,14 @@ export function crearConductorMeta({ meta = null, medios: mediosIO = null, agend
     return enMarcha;
   }
 
-  const falla = (j, msg) => { j.estado = 'fallo'; j.error = limpio(msg); };
+  const falla = (j, msg, dudosa = false) => { j.estado = 'fallo'; j.error = limpio(msg); if (dudosa) j.dudosa = true; }; // dudosa: quizá sí salió; nunca se ofrece reintentarla
   const reintentarLuego = (j, msg) => { j.intentos = (j.intentos || 0) + 1; j.error = limpio(msg); j.proximo = ahora() + ESPERAS[Math.min(j.intentos, ESPERAS.length) - 1]; };
 
   async function paso(j) {
     const t = ahora(); if (t < (j.proximo || 0)) return;
     // A1: un POST de Facebook que salió pero cuya respuesta no se apuntó NO se repite (saldría dos veces): «intentando» se apunta ANTES de mandar y solo se limpia con un fallo seguro.
-    if (j.intentando && !j.remoto && j.estado === 'programada' && j.red === 'facebook') return falla(j, 'Se mandó a Facebook pero no quedó apuntado si Meta la recibió: mira las publicaciones (y las programadas) de tu página antes de volver a aprobarla.');
+    if (j.intentando && !j.remoto && j.estado === 'programada' && j.red === 'facebook') return falla(j, 'Se mandó a Facebook pero no quedó apuntado si Meta la recibió: mira las publicaciones (y las programadas) de tu página antes de volver a aprobarla.', true);
+    const eraIncierta = j.estado === 'incierta'; // se mandó a publicar y Meta no contestó: si ahora tampoco se puede leer, sigue sin saberse
     try {
       if (j.estado === 'programada' && j.modo === 'nativa') {
         if (j.momento - t < NATIVA_MIN_MS) { j.modo = 'local'; j.detalle = 'No dio tiempo a programarla en Facebook: sale a su hora desde esta computadora.'; }
@@ -245,7 +246,7 @@ export function crearConductorMeta({ meta = null, medios: mediosIO = null, agend
       if (j.estado === 'publicada') { j.detalle = `Salió, pero no se pudo terminar de apuntar (${e?.message || 'error'}).`; return; } // lo que falle después de salir nunca la vuelve «fallo»
       // un fallo que Meta dice pasajero (saturación, límites) se reintenta; lo demás (permisos, formato, un archivo que falta) no
       if (e?.transitorio && t <= j.momento + TARDE_MAX_MS) reintentarLuego(j, e instanceof ErrorMeta ? textoDe(e) : e.message);
-      else { falla(j, e instanceof ErrorMeta ? textoDe(e) : e?.message || 'error'); await limpiarTemporales(j); }
+      else { falla(j, e instanceof ErrorMeta ? textoDe(e) : e?.message || 'error', eraIncierta || (j.modo === 'nativa' && !!j.remoto)); await limpiarTemporales(j); }
     }
   }
 
@@ -281,7 +282,7 @@ export function crearConductorMeta({ meta = null, medios: mediosIO = null, agend
     await apuntarIntento(j);
     try { j.remoto = await crearEnFacebook(j, true); j.estado = 'nativa'; j.error = ''; j.intentos = 0; j.proximo = 0; delete j.intentando; await apuntarRespuesta(j); }
     catch (e) {
-      if (sinRespuesta(e)) return falla(j, 'Meta no contestó al programarla en Facebook y no sé si la recibió: mira las publicaciones programadas de tu página; si no está, vuelve a aprobarla.');
+      if (sinRespuesta(e)) return falla(j, 'Meta no contestó al programarla en Facebook y no sé si la recibió: mira las publicaciones programadas de tu página; si no está, vuelve a aprobarla.', true);
       delete j.intentando; // un fallo que Meta dijo con todas sus letras: no salió nada
       if (e?.transitorio) return reintentarLuego(j, textoDe(e));
       throw e;
@@ -293,7 +294,7 @@ export function crearConductorMeta({ meta = null, medios: mediosIO = null, agend
     await apuntarIntento(j);
     try { r = await crearEnFacebook(j, false); }
     catch (e) {
-      if (sinRespuesta(e)) return falla(j, 'Meta no contestó al publicarla en Facebook y no sé si salió: mira tu página antes de volver a aprobarla.');
+      if (sinRespuesta(e)) return falla(j, 'Meta no contestó al publicarla en Facebook y no sé si salió: mira tu página antes de volver a aprobarla.', true);
       delete j.intentando;
       throw e;
     }
@@ -307,7 +308,7 @@ export function crearConductorMeta({ meta = null, medios: mediosIO = null, agend
     try { r = await meta.graph(tk, `/${j.remoto.id}`, { params: { fields: campos } }); }
     catch (e) { if (e?.codigo === 100 && !e.transitorio) return falla(j, 'Ya no está en las programadas de Facebook: ¿la borraste allí?'); throw e; }
     if (r?.is_published === true || r?.published === true) return despues(j, j.remoto.id, null, r);
-    if (ahora() > j.momento + TARDE_MAX_MS) return falla(j, 'Facebook no la publicó a su hora: mírala en las publicaciones programadas de tu página.');
+    if (ahora() > j.momento + TARDE_MAX_MS) return falla(j, 'Facebook no la publicó a su hora: mírala en las publicaciones programadas de tu página.', true);
     j.proximo = ahora() + MIRAR_CADA_MS;
   }
 
@@ -404,7 +405,7 @@ export function crearConductorMeta({ meta = null, medios: mediosIO = null, agend
     if (st === 'ERROR') return falla(j, 'Instagram no pudo procesar el archivo (un video que no le gusta, una imagen fuera de proporción): revísalo en el Estudio.');
     if (st === 'EXPIRED') { j.contenedores = {}; j.padre = ''; j.estado = 'programada'; j.error = 'el contenedor caducó: se prepara de nuevo'; return; }
     if (st === 'IN_PROGRESS' || !st) {
-      if (ahora() > j.momento + TARDE_MAX_MS) return falla(j, 'Instagram no terminó de procesar el video a tiempo.');
+      if (ahora() > j.momento + TARDE_MAX_MS) return falla(j, 'Instagram no terminó de procesar el video a tiempo.', j.estado === 'incierta');
       j.proximo = ahora() + 30e3; return;
     }
     if (ahora() > j.momento + TARDE_MAX_MS) { falla(j, 'No salió: Meta no contestó a su hora y ya pasó más de media hora. Cámbiale el día y vuelve a aprobarla.'); return limpiarTemporales(j); } // no sale horas tarde sin que nadie lo decida

@@ -38,7 +38,7 @@ export function siguienteHueco(redes = ['instagram'], otras = [], ahora = Date.n
 
 /** ¿Pasó su hora sin salir? Una aprobada o por revisar con día y hora ya pasados que el conductor no tiene (M1: lo entregado no está vencido). */
 export const vencida = (p, ahora = Date.now()) => (p.estado === 'aprobada' || p.estado === 'revision') && !!p.fecha && !!p.hora && momentoDe(p) < ahora
-  && !['entregando', 'en_red', 'publicada', 'parcial'].includes(p.salida?.estado);
+  && !['entregando', 'en_red', 'publicada', 'parcial'].includes(p.salida?.estado) && !p.salida?.reintentando;
 
 const NOMBRE_RED = { instagram: 'Instagram', facebook: 'Facebook', linkedin: 'LinkedIn', x: 'X', tiktok: 'TikTok', threads: 'Threads', bluesky: 'Bluesky', pinterest: 'Pinterest', youtube: 'YouTube' };
 const redTxt = k => { const [r, h] = String(k).split('·'); return `${NOMBRE_RED[r] || r}${h ? ' (historia)' : ''}`; };
@@ -54,8 +54,12 @@ export function textoSalida(p, ahora = Date.now()) {
   const quien = conductorTxt(s.conductor), aQuien = !s.conductor ? '' : /^el /.test(quien) ? ' al ' + quien.slice(3) : ' a ' + quien, simul = s.conductor === 'simulacro';
   const enlaces = Object.entries(s.redes || {}).filter(([, x]) => x?.url && !/simulacro\.invalid/.test(x.url)).map(([r, x]) => ({ red: redTxt(r), url: x.url }));
   const fallidas = Object.entries(s.redes || {}).filter(([, x]) => x?.estado === 'fallo').map(([r, x]) => `${redTxt(r)}${x.detalle ? ` (${x.detalle})` : ''}`);
+  const otraVez = (s.reintentables || []).length ? ['reintentar-red'] : []; // solo lo que falló con certeza (contenido/reintento-core.mjs)
   switch (s.estado) {
-    case 'espera': return { clave: 'espera', etiqueta: 'EN COLA', malo: !!s.error, enlaces, acciones: ['entregar', 'quitar'],
+    case 'espera':
+      if (s.reintentando?.length) return { clave: 'espera', etiqueta: 'REINTENTANDO', malo: !!s.error, enlaces, acciones: [],
+        texto: `Se manda otra vez solo a ${s.reintentando.map(redTxt).join(' y ')}${s.error ? `: ${s.error}` : ' en un momento.'}` };
+      return { clave: 'espera', etiqueta: 'EN COLA', malo: !!s.error, enlaces, acciones: ['entregar', 'quitar'],
       texto: s.error ? `Esperando: ${s.error}` : s.entregarDesde > ahora ? `Se entrega${aQuien} ${cuandoTxt(s.entregarDesde, ahora)}; hasta entonces la cambias sin límites.` : `Se entrega${aQuien} en un momento.` };
     case 'entregando': return { clave: 'entregando', etiqueta: 'ENTREGANDO', malo: false, enlaces, acciones: [], texto: `Entregándola${aQuien}…` };
     case 'en_red': {
@@ -68,10 +72,16 @@ export function textoSalida(p, ahora = Date.now()) {
       return { clave: 'en_red', etiqueta: simul ? 'EN SIMULACRO' : locales.length && !enMeta.length ? 'SALE A SU HORA' : 'PROGRAMADA', malo: false, enlaces, acciones: ['quitar'], texto };
     }
     case 'publicada': return { clave: 'publicada', etiqueta: 'PUBLICADA', malo: false, enlaces, acciones: [], texto: simul ? 'Publicada en el simulacro (no salió de verdad).' : 'Publicada.' };
-    case 'parcial': return { clave: 'parcial', etiqueta: 'EN PARTE', malo: true, enlaces, acciones: [], texto: `Salió, pero no en ${fallidas.join(', ')}.` };
-    case 'fallo': return { clave: 'fallo', etiqueta: 'FALLÓ', malo: true, enlaces, acciones: fallidas.length ? ['quitar'] : ['reintentar', 'quitar'], texto: fallidas.length ? `No se pudo publicar en ${fallidas.join(', ')}.` : `No salió: ${s.error || 'error del conductor'}` };
+    case 'parcial': return { clave: 'parcial', etiqueta: 'EN PARTE', malo: true, enlaces, acciones: otraVez, texto: `Salió, pero no en ${fallidas.join(', ')}.` };
+    case 'fallo': return { clave: 'fallo', etiqueta: 'FALLÓ', malo: true, enlaces, acciones: fallidas.length ? [...otraVez, 'quitar'] : ['reintentar', 'quitar'], texto: fallidas.length ? `No se pudo publicar en ${fallidas.join(', ')}.` : `No salió: ${s.error || 'error del conductor'}` };
     default: return null;
   }
+}
+
+/** «Reintentar en Facebook»: el rótulo del botón y lo que se confirma antes (sale ahora de verdad). */
+export function reintentoTxt(p) {
+  const s = p?.salida || {}, redes = (s.reintentables || []).map(redTxt).join(' y ');
+  return { boton: `Reintentar en ${redes}`, confirmar: `Sí, publicar ahora en ${redes}`, aviso: `${s.conductor === 'simulacro' ? 'En el simulacro, «sale»' : 'Sale'} ahora, solo en ${redes}. Donde ya salió no se repite. No se puede deshacer.` };
 }
 
 /**

@@ -2,6 +2,7 @@
 // Lo único que cambia entre los dos es DÓNDE se guarda la cola (`cola.leer()` / `cola.guardar(d)`) y de dónde salen las piezas (`almacen`): ambos pueden ser
 // síncronos o promesas (aquí se esperan los dos). Los candados, las esperas y lo de «nunca dos veces» son los mismos, porque es el mismo código.
 import { entregasDe, estadoGeneral } from './entrega.mjs';
+import { reintentables, pedirReintento, entregasDeReintento, duenoDeRed, REINTENTO_VENTANA_MS } from './reintento-core.mjs';
 
 export const GRACIA_MS = 60e3;            // tras aprobar, un minuto para deshacer antes de entregar
 export const MARGEN_MS = 3 * 60e3;        // a menos de 3 minutos de su hora, ya no se entrega (no daría tiempo)
@@ -32,6 +33,11 @@ export function planear(piezas = [], entradas = {}, { ahora = Date.now(), horasA
     vistas.add(p.id);
     const e = entradas[p.id], h = p.aprobada.huella, momento = momentoDe(p);
     if (!Number.isFinite(momento)) continue;
+    if (e?.reintento && e.estado === 'espera') { // el dueño pidió repetir SOLO las redes que fallaron: ni gracia ni «vencida» (su hora ya pasó)
+      if (e.huella !== h || ahora - e.reintento.desde > REINTENTO_VENTANA_MS) acciones.push({ tipo: 'dejar', id: p.id });
+      else if (ahora >= (e.siguienteIntento || 0)) acciones.push({ tipo: 'entregar', id: p.id, pieza: p });
+      continue;
+    }
     if (e && (['publicada', 'parcial'].includes(e.estado) || yaSalio(e))) continue; // lo que ya salió no se vuelve a publicar nunca: para repetirla, «Duplicar»
     if (e && VIVAS.includes(e.estado) && e.huella !== h) { acciones.push({ tipo: 'retirar', id: p.id, motivo: 'cambio' }); continue; } // la entregada era otra versión
     const reaprobada = e && !VIVAS.includes(e.estado) && Date.parse(p.aprobada.cuando || 0) > (e.historial?.at(-1)?.at || 0); // cancelada o fallida, y aprobada otra vez después
@@ -54,11 +60,14 @@ export function planear(piezas = [], entradas = {}, { ahora = Date.now(), horasA
 }
 
 export const ESTADOS_COLA = ['espera', 'entregando', 'en_red', 'publicada', 'parcial', 'fallo', 'cancelada'];
+const nombreCola = k => { const [r, h] = String(k).split('·'); return (r === 'x' ? 'X' : r[0].toUpperCase() + r.slice(1)) + (h ? ' (historia)' : ''); };
 const textoError = e => String(e?.message || e || 'error').slice(0, 400);
 export const moverEntrada = (e, estado, extra = {}, ahora = Date.now) => Object.assign(e, { estado, ...extra, historial: [...(e.historial || []).slice(-19), { at: ahora(), estado, ...(extra.error ? { error: extra.error } : {}) }] });
 
 /** Lo que se enseña de una entrada de la cola (sin los ids internos del conductor). */
-export const publica = e => e && ({ estado: e.estado, conductor: e.conductor || '', momento: e.momento, entregarDesde: e.entregarDesde, redes: e.redes || {}, error: e.error || '', intentos: e.intentos || 0, siguienteIntento: e.siguienteIntento || 0, entregadaAt: e.entregadaAt || 0, historial: (e.historial || []).slice(-8) });
+export const publica = e => e && ({ estado: e.estado, conductor: e.conductor || '', momento: e.momento, entregarDesde: e.entregarDesde, redes: e.redes || {}, error: e.error || '',
+  reintentables: reintentables(e), ...(e.reintento ? { reintentando: e.reintento.redes } : {}),
+  intentos: e.intentos || 0, siguienteIntento: e.siguienteIntento || 0, entregadaAt: e.entregadaAt || 0, historial: (e.historial || []).slice(-8) });
 
 /** «Volver a intentar» lo que falló: cambia la entrada `e` (la deja en espera) o dice por qué no. → { ok } | { error } */
 export function reintentarEntrada(e, ahora) {
@@ -69,6 +78,12 @@ export function reintentarEntrada(e, ahora) {
   if (e.momento - ahora < MARGEN_MS) return { error: 'su hora ya pasó: cámbiale el día y vuelve a aprobarla' };
   if (Object.values(e.redes || {}).some(x => x.estado === 'fallo')) return { error: 'el conductor la recibió y falló al publicar: cámbiale el día (o lo que falló) y vuelve a aprobarla' };
   moverEntrada(e, 'espera', { error: '', intentos: 0, siguienteIntento: 0 }, () => ahora); return { ok: true }; // lo ya entregado en un intento anterior (otra variante) no se repite
+}
+/** «Reintentar en Facebook»: solo las redes que fallaron (contenido/reintento-core.mjs). → { ok, redes } | { error } */
+export function reintentarRedesEntrada(e, opts) {
+  const r = pedirReintento(e, opts);
+  if (r.ok) moverEntrada(e, 'espera', { error: '' }, () => opts.ahora);
+  return r;
 }
 /** «Entregar ya»: sin esperar a `entregarHorasAntes`. → { ok } | { error } */
 export function entregarYaEntrada(e) { if (!e) return { error: 'esa pieza no está en la cola: apruébala primero' }; if (e.estado !== 'espera') return { error: 'ya no está esperando' }; e.entregarDesde = 0; return { ok: true }; }
@@ -87,16 +102,26 @@ export function crearNucleoProgramador({ almacen, cola, conductor, porId = null,
   const titulo = p => p?.titulo || String(p?.texto || '').split('\n')[0].slice(0, 60) || 'sin título';
   const mover = (e, estado, extra = {}) => moverEntrada(e, estado, extra, ahora);
 
+  /** Un reintento que no se pudo mandar: la entrada vuelve a decir la verdad de cada red (lo que salió, salió), con el porqué en la que falta. */
+  function dejar(e, motivo = '', incierta = false) {
+    const mandadas = new Set(Object.entries(e.remoto || {}).filter(([k]) => k.startsWith(`r${e.reintento?.n}:`)).flatMap(([, r]) => r.redes.map(x => (r.variante === 'historia' ? `${x}·historia` : x))));
+    if (motivo) for (const red of e.reintento?.redes || []) if (!mandadas.has(red)) e.redes[red] = { estado: 'fallo', url: '', detalle: motivo, ...(incierta ? { dudosa: true } : {}) };
+    delete e.reintento; e.intentando = {};
+    mover(e, estadoGeneral(e.redes), { error: '', siguienteIntento: 0 });
+  }
+
   async function entregar(d, p) {
     const e = d.entradas[p.id], c = conductor();
     const listo = c.listo(); if (!listo.ok) { if (e.error !== listo.motivo) { e.error = listo.motivo; avisar(`No puedo entregar «${titulo(p)}»: ${listo.motivo}`, { key: 'conductor-no-listo', level: 'warn' }); } return; }
     // doble testigo: si la nota ya dice que esta versión está en este conductor, se adopta (no se entrega otra vez)
-    if (p.entregada && p.entregada.huella === e.huella && p.entregada.conductor === c.id && p.entregada.remoto) {
+    const re = e.reintento || null;
+    if (re && c.id !== e.conductor) { dejar(e, `se entregó con ${e.conductor} y ahora se publica con ${c.nombre}`); await guardar(d); return; }
+    if (!re && p.entregada && p.entregada.huella === e.huella && p.entregada.conductor === c.id && p.entregada.remoto) {
       mover(e, 'en_red', { conductor: c.id, remoto: p.entregada.remoto, error: '' }); auditar({ que: 'adoptada', pieza: p.id, conductor: c.id }); return;
     }
     mover(e, 'entregando', { conductor: c.id, incierto: false }); await guardar(d);
     try {
-      for (const en of entregasDe(p)) {
+      for (const en of re ? entregasDeReintento(p, re) : entregasDe(p)) {
         if (e.remoto?.[en.clave]) continue; // ya entregada en un intento anterior: no se repite
         // A1: apuntar (y ESPERAR) que se va a mandar, ANTES de mandar. Si el intento quedó apuntado y no su respuesta, esa entrega NO se repite.
         if (e.intentando?.[en.clave]) throw Object.assign(new Error(INCIERTO), { incierto: true });
@@ -109,17 +134,19 @@ export function crearNucleoProgramador({ almacen, cola, conductor, porId = null,
         let apuntado = false; for (let i = 0; i < 3 && !apuntado; i++) { try { await guardar(d); apuntado = true; } catch { /* otro intento */ } } // cada entrega se apunta en cuanto existe
         if (!apuntado) { e.intentando[en.clave] = ahora(); throw Object.assign(new Error('La recibió el conductor pero no pude apuntarlo.'), { incierto: true }); }
       }
+      if (re) { e.momento = re.momento; delete e.reintento; }
       mover(e, 'en_red', { error: '', intentos: 0, entregadaAt: ahora() }); await guardar(d);
       await almacen.marcarEntregada(p.id, { conductor: c.id, huella: e.huella, remoto: e.remoto, cuando: new Date(ahora()).toJSON() });
-      auditar({ que: 'entregada', pieza: p.id, conductor: c.id, redes: p.redes, momento: e.momento });
+      auditar({ que: 'entregada', pieza: p.id, conductor: c.id, redes: re ? re.redes : p.redes, momento: e.momento, ...(re ? { reintento: re.n } : {}) });
       const locales = Object.entries(e.redes || {}).filter(([, x]) => x?.local && x.estado === 'en_red').map(([r]) => r.split('·')[0]); // F3: Instagram con Meta directo
-      if (c.id !== 'simulacro') avisar(locales.length
+      if (re) avisar(`«${titulo(p)}» se manda otra vez, solo a ${re.redes.map(nombreCola).join(' y ')}.`, { key: `reintento-${p.id}-${re.n}` });
+      else if (c.id !== 'simulacro') avisar(locales.length
         ? `«${titulo(p)}» está lista para el ${new Date(e.momento).toLocaleString('es')}: ${[...new Set(locales)].map(r => r[0].toUpperCase() + r.slice(1)).join(' y ')} sale desde esta computadora a esa hora (déjala encendida con la oficina abierta)${Object.values(e.redes).some(x => x?.estado === 'en_red' && !x.local) ? '; lo demás quedó programado en ' + c.nombre : ''}.`
         : `«${titulo(p)}» quedó programada en ${c.nombre} para ${new Date(e.momento).toLocaleString('es')}.`, { key: 'entregada-' + p.id });
     } catch (err) {
       e.intentos = (e.intentos || 0) + 1;
       if (err?.incierto) { // no se sabe si el conductor la recibió: nunca se repite sola
-        mover(e, 'fallo', { error: INCIERTO, incierto: true });
+        if (re) dejar(e, INCIERTO, true); else mover(e, 'fallo', { error: INCIERTO, incierto: true });
         avisar(`«${titulo(p)}»: no se sabe si ${c.nombre} la recibió. Míralo allí antes de volver a aprobarla.`, { key: 'fallo-' + p.id, level: 'error' });
         auditar({ que: 'fallo-entrega', pieza: p.id, conductor: c.id, error: 'incierto' });
         try { await guardar(d); } catch { /* el testigo ya quedó apuntado antes */ }
@@ -128,7 +155,7 @@ export function crearNucleoProgramador({ almacen, cola, conductor, porId = null,
       e.intentando = {}; // fallo seguro (se dijo con todas sus letras): no quedó nada mandado
       const pasajero = err?.transitorio !== false && (err?.transitorio || err?.estado === 0 || err?.estado === 429 || err?.estado >= 500);
       if (pasajero && e.intentos <= ESPERAS.length) mover(e, 'espera', { error: textoError(err), siguienteIntento: ahora() + ESPERAS[e.intentos - 1] });
-      else { mover(e, 'fallo', { error: textoError(err) }); avisar(`No se pudo programar «${titulo(p)}» en ${c.nombre}: ${textoError(err)}`, { key: 'fallo-' + p.id, level: 'error' }); }
+      else { if (re) dejar(e, textoError(err)); else mover(e, 'fallo', { error: textoError(err) }); avisar(`No se pudo programar «${titulo(p)}» en ${c.nombre}: ${textoError(err)}`, { key: 'fallo-' + p.id, level: 'error' }); }
       auditar({ que: 'fallo-entrega', pieza: p.id, conductor: c.id, error: textoError(err) });
       await guardar(d);
     }
@@ -136,6 +163,7 @@ export function crearNucleoProgramador({ almacen, cola, conductor, porId = null,
 
   async function retirar(d, id, motivo) {
     const e = d.entradas[id]; if (!e) return;
+    delete e.reintento; // perdió el OK o cambió mientras esperaba el reintento: ya no se repite nada
     const c = conductor(), mismo = (porId && e.conductor && porId(e.conductor)) || (e.conductor === c.id ? c : null); // F3: se retira con el que la entregó, aunque hoy se publique con otro
     const fuera = {}; // lo que resultó que ya había salido: { 'instagram': { estado: 'publicada', url } }
     try {
@@ -178,9 +206,13 @@ export function crearNucleoProgramador({ almacen, cola, conductor, porId = null,
     e.comprobadoAt = ahora();
     if (e.conductor !== c.id) { await guardar(d); return; }
     try {
-      for (const r of Object.values(e.remoto || {})) {
+      const dueno = duenoDeRed(e.remoto); // una red reintentada la cuenta su última entrega, no la que falló
+      for (const [clave, r] of Object.entries(e.remoto || {})) {
         const s = await c.estado(r); if (!s) continue;
-        for (const [red, x] of Object.entries(s.redes || {})) e.redes[r.variante === 'historia' ? `${red}·historia` : red] = x;
+        for (const [red, x] of Object.entries(s.redes || {})) {
+          const k = r.variante === 'historia' ? `${red}·historia` : red;
+          if (!dueno.has(k) || dueno.get(k) === clave) e.redes[k] = x;
+        }
       }
       const g = estadoGeneral(e.redes), antes = e.estado;
       if (g !== 'en_red') mover(e, g, { publicadaAt: ahora() });
@@ -231,7 +263,14 @@ export function crearNucleoProgramador({ almacen, cola, conductor, porId = null,
             if (esYa(p, ahora())) await entregar(d, p); // «Publicar ahora»: en la misma vuelta, sin esperar a la siguiente
           } else if (a.tipo === 'entregar') await entregar(d, a.pieza);
           else if (a.tipo === 'vencer') { const e = d.entradas[a.id]; mover(e, 'fallo', { error: 'No se entregó a tiempo: su hora pasó (o falta muy poco) y la oficina no pudo dejarla programada. Cámbiale el día y vuelve a aprobarla.' }); await guardar(d); avisar(`«${titulo(await almacen.leer(a.id))}» no se entregó a tiempo: cámbiale el día.`, { key: 'vencida-' + a.id, level: 'warn' }); }
-          else if (a.tipo === 'atascada') { const e = d.entradas[a.id]; mover(e, 'fallo', { error: INCIERTO, incierto: true }); await guardar(d); avisar(`«${titulo(await almacen.leer(a.id))}» se quedó entregándose y no se sabe si el conductor la recibió: míralo allí.`, { key: 'atascada-' + a.id, level: 'error' }); auditar({ que: 'atascada', pieza: a.id }); }
+          else if (a.tipo === 'dejar') { dejar(d.entradas[a.id], 'No se pudo volver a mandar a tiempo: pulsa «Reintentar» otra vez.'); await guardar(d); }
+          else if (a.tipo === 'atascada') {
+            const e = d.entradas[a.id];
+            if (e.reintento) dejar(e, INCIERTO, true); else mover(e, 'fallo', { error: INCIERTO, incierto: true });
+            await guardar(d);
+            avisar(`«${titulo(await almacen.leer(a.id))}» se quedó entregándose y no se sabe si el conductor la recibió: míralo allí.`, { key: 'atascada-' + a.id, level: 'error' });
+            auditar({ que: 'atascada', pieza: a.id });
+          }
           else if (a.tipo === 'retirar') await retirar(d, a.id, a.motivo);
           else if (a.tipo === 'soltar') { delete d.entradas[a.id]; await guardar(d); }
           else if (a.tipo === 'comprobar') await comprobar(d, a.id);

@@ -1132,3 +1132,17 @@ Pedido del dueño: que se vea entero, que fluya y que se sienta una aplicación 
 - **Internet con Muse:** la búsqueda de Meta no acepta tope por petición, así que es una herramienta de la oficina, `buscar_en_internet` (`worker/lib/agentes/internet-meta.js`): cada uso es una petición aparte a la Responses API, con los `TOPES` de `internet.js`, contada en `datos.internet.busquedas`, guardada enseguida y revisada con `injectionIn` ANTES de enseñarla. Mismo interruptor y misma regla: nunca en una ejecución que envía o gasta. El precio va en la fila del modelo (`busqueda` en `costs-core.mjs`).
 - **Primera prueba real (24 dic 2026):** 2 preguntas fueron unas 13 búsquedas de Meta (US$0.16 la tarea). Por eso se le dice cuántas puede hacer (`POR_PREGUNTA`; lo sigue decidiendo Meta) y al pie van solo las páginas que respaldan el texto. `nadaQueEnviar` no cuenta ese pie: aprobar un informe con fuentes no llama al modelo.
 - Pruebas: `cloudflare/tests/agentes-internet-meta.test.mjs`. La forma de la respuesta de Meta sale de su documentación.
+
+## Lo que quedó de la auditoría (24 dic 2026, tercera parte)
+
+- **Reintentar solo la red que falló** (`contenido/reintento-core.mjs`, puro, local y nube): la cola en `parcial` (o en `fallo`
+  tras entregarse) trae `salida.reintentables`. `POST /api/contenido/piezas/<id>/reintentar { redes: true | [red], confirmado: true }`;
+  sin `confirmado`, 409 `confirmar`; un agente, 403. Cada reintento es una entrega nueva con clave `r<n>:…`, vale 30 min y
+  nunca toca la red que ya salió. **Un fallo del que no se sabe si salió lleva `dudosa: true` y nunca se ofrece**: un conductor que
+  añada un fallo así tiene que marcarlo (`falla(j, msg, true)` en `meta-publicar-core.mjs`).
+- **«Mandar a un departamento» en la nube:** `POST /api/media/to-dept` → `pedirTareaDb` (`modulos/tareas.js`), que es lo mismo
+  que escribir en la barra. Otro módulo que cree una tarea usa esa función. En el teléfono, `vistas/estudio-depto.js`.
+- **El precio de un video es uno:** `tarifa()` de `src/studio-voz.js`, `unitCost` de `media/catalogo.mjs` y el compilador de
+  presets aplican `costBy` igual (los tests los comparan). `capsOf().costo` ya trae la duración: para calcular se usa `tarifa`.
+  Un servicio que no publica precio por resolución o por sonido no lo lleva: no se inventa.
+- Pruebas: `tests/contenido-reintento.test.mjs`, y casos en `contenido-meta`, `estudio`, `studio-voz` y `presets-video`.

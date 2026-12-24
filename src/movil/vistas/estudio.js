@@ -12,10 +12,13 @@ import { ic, mediaSrc, esVideo, esAudio, leerDataURL } from '../b-comun.js';
 import { usd } from '../../sub-studio.js';
 import { KINDS, FILTROS, ROLES, RATIO, ETIQ, CALIDAD, agruparPorDia, modelosDe, ajustesDe, costoDe, unidadesDe, queFalta, pedido, dineroQueda, maxCantidad, avance, desdeFicha, UMBRAL, carpetaDeFicha, alternarSeleccion, seleccionVigente } from '../estudio-puro.js';
 import * as CP from './estudio-carpetas.js';
+import { mandarADepto } from './estudio-depto.js';
 import { textoQuitar, vaciarTodo, soltarCopia } from '../../estudio-papelera.js';
 
 const PAGINA = 48;
-const E = { items: [], next: null, total: 0, counts: {}, folders: [], models: [], engines: [], budget: null, defaults: {}, voices: null, jobs: [], filtro: 'all', carpeta: 'all', q: '', cargado: false, error: '', cargando: false, hojaVisor: null, lotes: null, sel: new Set(), seleccionando: false, sucio: false, // sel: archivos elegidos para mover a una carpeta (26 oct 2026)
+const E = {
+  depts: [], items: [], next: null, total: 0, counts: {}, folders: [], models: [], engines: [], budget: null, defaults: {}, voices: null,
+  jobs: [], filtro: 'all', carpeta: 'all', q: '', cargado: false, error: '', cargando: false, hojaVisor: null, lotes: null, sel: new Set(), seleccionando: false, sucio: false, // sel: archivos elegidos para mover a una carpeta (26 oct 2026)
   c: { kind: 'image', modelo: {}, texto: '', qty: 1, set: {}, material: { start: [], end: [], reference: [], video: [] }, armado: null, sugerido: null, aviso: '', error: '' } };
 const nombreMod = id => E.models.find(m => m.id === id)?.name || id;
 const unaFicha = f => E.items.find(i => i.file === f);
@@ -39,7 +42,7 @@ export function registrar(shell) {
         try {
           const j = await ctx.api('/api/media?' + p); if (mi !== rev) return;
           E.items = mas ? E.items.concat(j.items || []) : j.items || []; E.next = j.next || null; E.total = j.total || 0; E.counts = j.counts || E.counts; E.folders = j.folders || E.folders;
-          if (j.models) { E.models = j.models; E.engines = j.engines || []; E.defaults = j.default || {}; E.voices = j.voices || null; E.jobs = j.jobs || E.jobs; }
+          if (j.models) { E.models = j.models; E.engines = j.engines || []; E.defaults = j.default || {}; E.depts = j.departments || []; E.voices = j.voices || null; E.jobs = j.jobs || E.jobs; }
           if (j.budget) E.budget = j.budget; E.cargado = true; E.error = ''; E.sel = seleccionVigente(E.sel, E.items);
         } catch (e) { if (mi === rev) E.error = e.message; }
         E.cargando = false; if (tab === 'galeria') galeria(); if (tab === 'crear') crear();
@@ -325,11 +328,18 @@ function abrirVisor(ctx, i0, { traer, volverACrear, pedirDimitri }) {
   h.cuerpo.addEventListener('keydown', e => { if (e.key === 'ArrowLeft') ir(-1); else if (e.key === 'ArrowRight') ir(1); });
   function acciones(it) {
     const img0 = it.kind === 'image', fila = (k, ico, t, sub, cls = '') => `<li><button type="button" class="mv-lista-b ${cls}" data-a="${k}">${ic(ico, 'mv-lista-i')}<span><b>${t}</b>${sub ? `<small>${sub}</small>` : ''}</span></button></li>`;
-    const a = ctx.hoja({ titulo: 'Qué hacer con esto', cuerpo: `<ul class="mv-lista">${img0 ? fila('ref', 'varias', 'Usar de referencia', 'La lleva al compositor') + fila('variar', 'varita', 'Variar', 'Mismo pedido, otra versión') + fila('animar', 'anim', 'Animar', 'La convierte en video') + fila('dimitri', 'dimitri', 'Pedírselo a Dimitri', 'Se la enseñas en su chat') : it.kind === 'video' ? fila('variar', 'varita', 'Repetir el pedido', 'Lo deja listo para generar') : ''}${fila('carpeta', 'carpeta', 'Mover a una carpeta…', carpetaDeFicha(it, E.folders) ? 'Ahora en «' + (E.folders.find(f => f.id === it.folder) || {}).name + '»' : 'Ahora sin carpeta')}${fila('descargar', 'bajar', 'Descargar', 'Se guarda en tu teléfono')}${fila('papelera', 'borrar', 'A la papelera', 'La puedes recuperar 30 días', 'rojo')}</ul>` });
+    const a = ctx.hoja({ titulo: 'Qué hacer con esto', cuerpo: `<ul class="mv-lista">${img0
+      ? fila('ref', 'varias', 'Usar de referencia', 'La lleva al compositor') + fila('variar', 'varita', 'Variar', 'Mismo pedido, otra versión')
+        + fila('animar', 'anim', 'Animar', 'La convierte en video') + fila('dimitri', 'dimitri', 'Pedírselo a Dimitri', 'Se la enseñas en su chat')
+      : it.kind === 'video' ? fila('variar', 'varita', 'Repetir el pedido', 'Lo deja listo para generar') : ''}${
+      E.depts.length ? fila('depto', 'enviar', 'Mandar a un departamento…', 'Un agente trabaja con este archivo') : ''}${
+      fila('carpeta', 'carpeta', 'Mover a una carpeta…', carpetaDeFicha(it, E.folders) ? 'Ahora en «' + (E.folders.find(f => f.id === it.folder) || {}).name + '»' : 'Ahora sin carpeta')}${
+      fila('descargar', 'bajar', 'Descargar', 'Se guarda en tu teléfono')}${fila('papelera', 'borrar', 'A la papelera', 'La puedes recuperar 30 días', 'rojo')}</ul>` });
     a.cuerpo.addEventListener('click', async e => {
       const b = e.target.closest('[data-a]'); if (!b) return; const k = b.dataset.a;
       if (k === 'descargar') { const l = document.createElement('a'); l.href = mediaSrc(it.file, it.at); l.download = it.file.split('/').pop(); document.body.append(l); l.click(); l.remove(); return a.cerrar(); }
       if (k === 'dimitri') { a.cerrar(); h.cerrar(); return setTimeout(() => pedirDimitri(it.file), 300); }
+      if (k === 'depto') { a.cerrar(); await CP.esperarHoja(a); return mandarADepto(ctx, it, E.depts); }
       if (k === 'carpeta') {
         a.cerrar(); await CP.esperarHoja(a); // una hoja a la vez: la de acciones se cierra y luego se abre la de carpetas
         const d = await CP.elegirCarpeta(ctx, E, { titulo: 'Mover a una carpeta', actual: carpetaDeFicha(it, E.folders) }); if (!d) return;

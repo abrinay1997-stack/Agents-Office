@@ -11,7 +11,7 @@ import { json, error, prohibido } from '../lib/respuesta.js';
 import { conSesion, cargarTareas } from '../lib/tareas/sesion.js';
 import { leerContexto } from '../lib/tareas/contexto.js';
 import { armarServicios, correrRuta, yoDe } from '../lib/tareas/servicios.js';
-import { manejarTasks, sinMarca } from '../lib/tareas/tasks-api.js';
+import { manejarTasks, nuevaTarea, sinMarca } from '../lib/tareas/tasks-api.js';
 import { crearEnrutador } from '../lib/tareas/enrutar.js';
 import { guardarAgente, cargarRoster, agentesSalida, DEPTS, nombresDeptos, guardarDepto } from '../lib/tareas/roster.js';
 import * as RT from '../lib/tareas/rutinas.js';
@@ -377,6 +377,12 @@ export async function guardarEjecucion(db, base, mio, { por = null } = {}) {
 export async function altaTareaDb(env, campos, opciones = {}) {
   const C = await leerContexto(env.DB);
   return conSesion(env.DB, async s => armarServicios(s, { env, contexto: C, fetchFn: env.__pruebas?.fetchIA }, {}).altaTarea(campos, opciones));
+}
+
+/** Lo mismo que escribir en la barra, desde otro módulo (Estudio → «Mandar a un departamento»): el enrutador elige el agente. → la tarea */
+export async function pedirTareaDb(env, { dept, text, extra = {} }, { usuario = null } = {}) {
+  const C = await leerContexto(env.DB);
+  return conSesion(env.DB, async s => nuevaTarea(armarServicios(s, { env, contexto: C, fetchFn: env.__pruebas?.fetchIA, usuario }, {}), { dept, text, extra, por: 'dueno' }));
 }
 
 export { cargarTareas as leerTareas } from '../lib/tareas/sesion.js';

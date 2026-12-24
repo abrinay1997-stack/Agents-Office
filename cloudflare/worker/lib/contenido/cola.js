@@ -5,7 +5,7 @@
 //  · `tomarCandado` / `soltarCandado` — «una vuelta a la vez». Un Worker no recuerda nada y dos invocaciones pueden coincidir (el cron y un clic en «Entregar»):
 //    quien entrega, publica o toca la agenda de Meta tiene el candado (con caducidad, por si muere), y quien no lo consigue no hace nada.
 //  · `crearProgramadorD1` — el programador de la oficina local (contenido/programador-core.mjs, el MISMO código) con esta cola y estas piezas.
-import { crearNucleoProgramador, publica, reintentarEntrada, entregarYaEntrada, estadoDeCola } from '../../../../contenido/programador-core.mjs';
+import { crearNucleoProgramador, publica, reintentarEntrada, reintentarRedesEntrada, entregarYaEntrada, estadoDeCola } from '../../../../contenido/programador-core.mjs';
 
 export function crearColaD1(db) {
   let vistas = new Map(); // pieza → el JSON como se leyó
@@ -64,6 +64,12 @@ export function crearProgramadorD1({ db, almacen, conductor, porId = null, modo 
     salidaDe: async id => publica((await lectura()).entradas?.[id]) || null,
     estado: async () => estadoDeCola({ d: await lectura(), c: conductor(), modo: modo(), horasAntes: horasAntes(), ultimo: nucleo.ultimo() }),
     reintentar: id => conCandado(async () => { const d = await cola.leer(), r = reintentarEntrada(d.entradas?.[id], ahora()); if (r.ok) await cola.guardar(d); olvidar(); return r; }),
+    reintentarRedes: (id, { redes = null, pieza = null } = {}) => conCandado(async () => {
+      const d = await cola.leer();
+      const r = reintentarRedesEntrada(d.entradas?.[id], { redes, pieza, conductor: conductor(), modo: modo(), ahora: ahora() });
+      if (r.ok) await cola.guardar(d);
+      olvidar(); return r;
+    }),
     entregarYa: id => conCandado(async () => { const d = await cola.leer(), r = entregarYaEntrada(d.entradas?.[id]); if (r.ok) await cola.guardar(d); olvidar(); return r; }),
     /** Quitar una pieza de la cola: se le quita el OK (vuelve a revisión) y la próxima vuelta la retira del conductor. */
     async cancelar(id) { const r = await almacen.devolver(id, 'revision'); return r.error ? r : { ok: true, pieza: r.pieza }; },

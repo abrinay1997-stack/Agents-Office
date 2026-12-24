@@ -276,11 +276,28 @@ test('cancelar: uno en cola se cancela sin gastar; olvidar solo lo terminado', {
 
 test('lo que depende de sharp o de otras fases contesta 501 en español; la página no se rompe', { skip: SALTAR }, async () => {
   const { api } = await montar();
-  for (const r of ['/api/media/understand', '/api/media/to-dept']) {
+  for (const r of ['/api/media/understand']) {
     const x = await api(r); assert.equal(x.status, 501, r); assert.equal(x.j.pendiente, true); assert.match(x.j.error, /nube|equipo|tareas/);
   }
   const loc = await api('/api/media/jobs', { metodo: 'POST', cuerpo: { local: true, prompt: 'x', source: 'a/b.png' } });
   assert.equal(loc.status, 501); assert.match(loc.j.error, /todavía no están en la nube/);
+});
+
+test('«Mandar a un departamento»: crea la tarea con el archivo de referencia; lo que no vale no crea nada', { skip: SALTAR }, async () => {
+  const { api, env } = await montar();
+  const up = await api('/api/media/upload', { metodo: 'POST', cuerpo: { name: 'Sofá', data: dataUrl(png, 'image/png') } });
+  const file = (up.j.item || up.j).file; assert.ok(file, up.t);
+  const mandar = cuerpo => api('/api/media/to-dept', { metodo: 'POST', cuerpo });
+  const r = await mandar({ file, dept: 'marketing', text: 'Úsala en el post del viernes' });
+  assert.equal(r.status, 200, r.t); assert.equal(r.j.task.dept, 'marketing'); assert.ok(r.j.task.agent, 'un agente la tiene');
+  const t = JSON.parse((await env.DB.prepare("select json from filas where coleccion = 'tareas' and id = ?").bind(r.j.task.id).first()).json);
+  assert.deepEqual(t.refs, [file]); assert.equal(t.text, 'Úsala en el post del viernes'); assert.equal(t.state, 'next');
+  assert.equal((await mandar({ file: '2026-01/no-existe.png', dept: 'marketing', text: 'x' })).status, 404);
+  assert.equal((await mandar({ file: '../../secreto', dept: 'marketing', text: 'x' })).status, 404);
+  assert.equal((await mandar({ file, dept: 'fin', text: 'x' })).status, 400, 'Finanzas no usa el Estudio');
+  assert.equal((await mandar({ file, dept: 'marketing', text: 'x'.repeat(4001) })).status, 400);
+  assert.equal((await env.DB.prepare("select count(*) n from filas where coleccion = 'tareas'").first()).n, 1, 'solo la buena creó una tarea');
+  const L = await montar({}, 'lectura'); assert.equal((await L.api('/api/media/to-dept', { metodo: 'POST', cuerpo: { file, dept: 'marketing' } })).status, 403);
 });
 
 test('mejorar el prompt usa el modelo de texto sin llaves a la vista; sin llave, un aviso en español', { skip: SALTAR }, async () => {
