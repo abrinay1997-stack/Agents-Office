@@ -757,7 +757,10 @@ else {
         await ph.keyboard.press('Escape'); await ph.waitForFunction(() => document.getElementById('setOv').hidden, null, { timeout: 3000 });
         if (await ph.evaluate(() => document.activeElement && document.activeElement.id) !== 'topMore') throw new Error('focus did not come back to «⋯»');
         await ph.click('#topContenido'); await ph.waitForFunction(() => document.body.classList.contains('ctOpen'), null, { timeout: 4000 });
-        await ph.locator('#ctGrid .cv-ev.pz').first().click(); await ph.waitForFunction(() => !document.querySelector('.ct-panel').hidden, null, { timeout: 4000 });
+        await ph.locator('#ctGrid .cv-ev.pz').first().click();
+        // el editor llega en su propio paquete y entra con una animación: se mide cuando ya es el diálogo y está quieto
+        await ph.waitForFunction(() => { const p = document.querySelector('.ct-panel'); return !p.hidden && p.getAttribute('role') === 'dialog' && !p.getAnimations().some(x => x.playState === 'running'); }, null, { timeout: 15000 })
+          .catch(() => {}); // si no llega, lo dice la medida de abajo
         const r = await ph.evaluate(() => { const p = document.querySelector('.ct-panel').getBoundingClientRect(); return { w: p.width, top: p.top, role: document.querySelector('.ct-panel').getAttribute('role'), side: document.documentElement.scrollWidth > innerWidth }; });
         if (r.w < 380 || r.role !== 'dialog') throw new Error(`the piece is not a full sheet on a phone: ${JSON.stringify(r)}`);
         if (r.side) throw new Error('the page scrolls sideways on a phone');
