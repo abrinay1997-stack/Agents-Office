@@ -5,6 +5,7 @@
 //  · Solo se reúnen los agentes que la recepción refirió (de 2 a 3). La página no puede meter a otro.
 //  · Una llamada, no una por agente: así no se paga varias veces por leer lo mismo.
 //  · No crea nada. Lo acordado queda como piezas de un plan, y nacen cuando el dueño lo envía.
+import { leccionesLine } from './agente-core.mjs';
 import { priceFor, usdOf } from './costs-core.mjs';
 import { parsePlan, pickJSON, repairJSON } from './sub-core.mjs';
 
@@ -13,8 +14,8 @@ export const MAX_ACUERDOS = 4;
 export const MAX_TEXTOS = 4;
 export const MAX_SALIDA = 8000; // tope de la respuesta, CON lo que piense: con 3.500, la primera reunión de verdad se cortó y no se pudo leer
 export const ESFUERZO = 'low'; // cuánto piensa antes de contestar: el espacio y el dinero, para lo que se lee
-export const TOPES = { instrucciones: 2600, notas: 3500, pendientes: 1500, anuncios: 1500, pregunta: 2000 };
-const TIPICO = { input_tokens: 6000, output_tokens: 2500 }; // lo que se espera de una reunión de 3 con los topes de arriba
+export const TOPES = { instrucciones: 4500, brief: 2000, lecciones: 1000, notas: 3500, pendientes: 1500, anuncios: 1500, pregunta: 2000 };
+const TIPICO = { input_tokens: 7500, output_tokens: 2500 }; // lo que se espera de una reunión de 3 con los topes de arriba
 
 const plano = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
 const corto = (s, n) => { const t = String(s ?? '').replace(/\s+/g, ' ').trim(); return t.length > n ? t.slice(0, n - 1) + '…' : t; };
@@ -33,7 +34,29 @@ export function pideReunion({ texto, boton = false, mensajes = [] }) {
   return { ids: ult.derivar.map((x) => x.id), pregunta };
 }
 
-/** La ficha de un agente en la reunión. `instrucciones`: su brief, sus lecciones y sus skills, en ese orden (lo que no cabe se corta por el final). */
+/** Lo que un agente lee en la reunión: su brief y sus lecciones SIEMPRE; con el espacio que quede, sus skills.
+ *  Con el orden de una tarea (agentBrief: las lecciones al final) el tope las borraba, y lo que el dueño corregía no se notaba aquí.
+ *  Las skills van de la más suya a la de todos, y entre iguales primero la que habla del asunto. Sin archivos adjuntos: son para el trabajo largo. */
+export function instruccionesReunion(a, { skills = [], rules = [], pregunta = '' } = {}) {
+  const brief = [].concat(a.brief || []).join('\n').slice(0, TOPES.brief);
+  // si no caben todas, se quedan las lecciones más nuevas
+  let n = Math.min(rules.length, 15), lecciones = leccionesLine(rules, n);
+  while (n > 1 && lecciones.length > TOPES.lecciones) lecciones = leccionesLine(rules, --n);
+  const partes = [brief && `INSTRUCCIONES DEL DUEÑO\n${brief}`, lecciones.slice(0, TOPES.lecciones)].filter(Boolean);
+  const raices = (t) => new Set((plano(t).match(/[a-z0-9]{4,}/g) || []).map((x) => x.slice(0, 5)));
+  const delAsunto = raices(pregunta), toca = (s) => [...raices(`${s.name} ${s.description || ''}`)].filter((x) => delAsunto.has(x)).length;
+  const nivel = (s) => ((s.agents || []).includes(a.id) ? 0 : s.everyone ? 2 : 1);
+  const orden = skills.map((s) => ({ s, nivel: nivel(s), toca: toca(s) })).sort((x, y) => x.nivel - y.nivel || y.toca - x.toca);
+  let libre = TOPES.instrucciones - partes.join('\n\n').length;
+  for (const { s } of orden) {
+    const t = `CÓMO TRABAJA · ${s.name}\n${s.text}`;
+    if (libre < 300) break; // un pedacito de una skill no enseña nada
+    partes.push(t.length > libre - 2 ? t.slice(0, libre - 3) + '…' : t); libre -= t.length + 2;
+  }
+  return partes.join('\n\n');
+}
+
+/** La ficha de un agente en la reunión. `instrucciones`: lo que arma instruccionesReunion. */
 const ficha = (a, depts) => `### ${a.id} | ${a.name} | ${a.role || ''} (${depts[a.department]?.name || a.department})
 Qué hace: ${corto(a.does, 300)}
 ${String(a.instrucciones || '').slice(0, TOPES.instrucciones)}`;
@@ -46,7 +69,7 @@ ${agentes.map((a) => ficha(a, depts)).join('\n\n')}
 
 PERSONAS: ${personas.join(', ') || 'los dueños'}.${cifras}
 
-Cada agente opina desde lo suyo y con sus instrucciones: qué ve, qué le preocupa, qué propone. Si no están de acuerdo, que se note. Tú cierras con UN acuerdo claro.
+Cada agente opina desde lo suyo y con sus instrucciones; sus LESSONS se cumplen siempre, también en "textos": qué ve, qué le preocupa, qué propone. Si no están de acuerdo, que se note. Tú cierras con UN acuerdo claro.
 Reglas:
 - Usa solo los datos que te doy. Si falta una cifra o una fecha, dilo; nunca la inventes.
 - Nadie envía, publica, paga ni contacta a nadie: se propone, y el dueño decide.

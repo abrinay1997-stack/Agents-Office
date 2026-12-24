@@ -33,9 +33,25 @@ test('el costo sale del precio del modelo y se dice antes', () => {
 
 test('el pedido lleva las instrucciones de cada uno, con tope, y ningún otro agente', () => {
   const s = rn.sistemaReunion({ nombre: 'D', negocio: 'N', agentes: mesa.map((a) => ({ ...a, instrucciones: `REGLA-${a.id} ` + 'z'.repeat(9000) })), depts, personas, hoy: 'miércoles' });
-  assert.match(s, /REGLA-a1/); assert.match(s, /REGLA-a2/); assert.doesNotMatch(s, /TRES/); assert.ok(s.length < 8000, String(s.length));
+  assert.match(s, /REGLA-a1/); assert.match(s, /REGLA-a2/); assert.doesNotMatch(s, /TRES/); assert.ok(s.length < 11500, String(s.length));
   assert.ok(rn.pedidoReunion({ pregunta: 'q'.repeat(9000), notas: 'n'.repeat(9000), pendientes: 'p'.repeat(9000), anuncios: 'a'.repeat(9000) }).length < 9000);
   assert.equal(rn.pedidoReunion({ pregunta: '¿Y?' }), 'ASUNTO DEL DUEÑO: ¿Y?');
+});
+
+test('cada agente lleva su brief y sus lecciones siempre, y sus skills con lo que quede', () => {
+  const a = { ...agents[0], brief: 'BRIEF ' + 'b'.repeat(1900) }, larga = (name, extra) => ({ name, description: '', text: `${name}-texto ` + 'x'.repeat(6000), ...extra });
+  const skills = [larga('para-todos', { everyone: true }), larga('del-depto', { departments: ['fin'] }), larga('suya', { agents: ['a1'], files: [{ name: 'f.md', text: 'ADJUNTO' }] })];
+  const t = rn.instruccionesReunion(a, { skills, rules: ['2026-12-24 · Termina con una pregunta ← "corrige"'] });
+  assert.ok(t.length <= rn.TOPES.instrucciones, String(t.length)); assert.match(t, /BRIEF/); assert.match(t, /- Termina con una pregunta$/m);
+  assert.match(t, /suya-texto/); assert.doesNotMatch(t, /para-todos|del-depto|ADJUNTO/);
+  assert.match(rn.sistemaReunion({ nombre: 'D', negocio: 'N', agentes: [{ ...a, instrucciones: t }], depts, hoy: 'hoy' }), /Termina con una pregunta/);
+  // muchas lecciones: se quedan las más nuevas, enteras
+  const l = rn.instruccionesReunion(a, { rules: Array.from({ length: 30 }, (_, i) => `Regla número ${i} ${'y'.repeat(150)}.`) });
+  assert.match(l, /Regla número 29 y+\.$/m); assert.doesNotMatch(l, /Regla número 1[0-9]? /); assert.ok(l.length <= rn.TOPES.brief + rn.TOPES.lecciones + 40);
+  // entre las suyas, primero la que habla del asunto; si caben, van todas
+  const dos = [{ name: 'cobros', text: 'C1', agents: ['a1'] }, { name: 'blog', description: 'Artículos', text: 'B1', agents: ['a1'] }];
+  assert.match(rn.instruccionesReunion(agents[0], { skills: dos, pregunta: '¿Qué artículo sigue?' }), /B1[\s\S]*C1/);
+  assert.equal(rn.instruccionesReunion({ id: 'z' }), '');
 });
 
 test('el acuerdo: voces de la mesa, piezas propuestas con su agente y una sola pregunta', () => {
