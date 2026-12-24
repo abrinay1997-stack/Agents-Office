@@ -4,7 +4,15 @@
 <meta charset="utf-8">
 <title>Agents Office v3 (Beta)</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" type="image/png" href="/web/icono-192.png">
+<link rel="apple-touch-icon" href="/web/icono-180.png">
+<link rel="manifest" href="/web/manifest.webmanifest">
+<link rel="preload" href="/web/inter-5.3.2.woff2" as="font" type="font/woff2" crossorigin>
+<meta name="theme-color" content="#FDFFF8">
+<meta name="apple-mobile-web-app-title" content="Oficina">
 <style>
+@font-face { font-family: Inter; src: url(/web/inter-5.3.2.woff2) format("woff2"); font-weight: 100 900; font-style: normal; font-display: swap; }
+@font-face { font-family: "Instrument Serif"; src: url(/web/instrument-serif-5.3.1.woff2) format("woff2"); font-weight: 400; font-style: normal; font-display: swap; }
   :root {
     --cream: #FDFFF8; --ink: #151414; --grey: #5A5A5A; --focus: #2B6BEB;
     --hairline: rgba(21,20,20,.12);
@@ -2115,7 +2123,7 @@
   body.dark .tp-chip.e { color: #FF8A80; }
   body.dark .td-st.sched { color: #B9A6F2; border-color: rgba(185,166,242,.45); }
   body.dark .td-st.doing { color: #8FB0FF; } body.dark .td-st.waiting { color: #F2C46B; }
-  body.dark .st-mg-h .ok, body.dark .ok { color: #5FD3A8; }
+  body.dark #studioOv .ok, body.dark .st-mg-h .ok { color: #5FD3A8; }
   /* A23: the counts on the Estudio's tabs (Todo 12 · Favoritas 3) were at 70% opacity: 3.3:1 */
   .st-tabs button b, .st-ptabs b { opacity: 1; color: inherit; font-weight: 600; }
   /* A24–A27: targets of at least 24px, or 24px apart (2.5.8) */

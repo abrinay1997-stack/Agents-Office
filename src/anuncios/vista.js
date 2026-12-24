@@ -6,7 +6,7 @@
 // Fase A2 (9 oct 2026): CONTROLAR. El interruptor de cada fila y tarjeta y el menú «⋯» (src/anuncios/acciones.js). LA REGLA DEL DINERO
 // (§3): pausar, bajar un presupuesto y archivar son de UN clic (con DESHACER 30 s cuando el servidor lo da); activar, reanudar, subir un
 // presupuesto, alargar y relanzar piden DOS: el primero trae del servidor { confirmar } y una ventana (role="dialog", modal.open) dice la
-// cifra, las cifras del día, la semana, el mes y la campaña, y el aviso (aprendizaje) ANTES del «Sí, activar — hasta 15,00 US$ al día»;
+// cifra, las cifras del día, la semana, el mes y la campaña, y el aviso (aprendizaje) ANTES del «Sí, activar — hasta US$15,00 al día»;
 // la confirmación vence a los 2 min. Un tope que no cabe o un rechazo de Meta se dicen con su cifra, y no hay atajo.
 import { crearDatos } from './datos.js';
 import { esc, svg, haceCuanto, opcionesCuenta } from './comun.js';

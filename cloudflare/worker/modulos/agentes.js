@@ -111,7 +111,7 @@ export async function estado(env, db) {
   else add('claude', 'Proveedor de IA', 'ok', ultima ? `Última tarea terminada ${ago(now - ultima.doneAt)}.` : 'Todavía no terminó ninguna tarea.');
   const { results: cons } = await db.prepare('select nombre, secreto, activo from conectores').all();
   const sinToken = cons.filter(c => c.activo && c.secreto && (!secretoPermitido(c.secreto) || !env[c.secreto]));
-  add('conectores', 'Conectores', sinToken.length ? 'warn' : 'info', cons.length ? `${cons.length} registrados${sinToken.length ? `; sin su secreto: ${sinToken.map(c => c.nombre).join(', ')}` : ''}.` : 'No hay conectores MCP registrados.', sinToken.length ? 'Guarda el token de cada uno como secreto en GitHub (MCP_<NOMBRE>_TOKEN) y vuelve a desplegar.' : '');
+  add('conectores', 'Conectores', sinToken.length ? 'warn' : 'info', cons.length ? `${cons.length} ${cons.length === 1 ? 'registrado' : 'registrados'}${sinToken.length ? `; sin su secreto: ${sinToken.map(c => c.nombre).join(', ')}` : ''}.` : 'No hay conectores MCP registrados.', sinToken.length ? 'Guarda el token de cada uno como secreto en GitHub (MCP_<NOMBRE>_TOKEN) y vuelve a desplegar.' : '');
   const rs = (await RT.rutinasConEstado(db, C.agents)).list, falladas = rs.filter(r => { const t = lista.find(x => x.id === r.lastTaskId); return t && t.error; });
   add('rutinas', 'Rutinas', falladas.length ? 'warn' : 'ok', rs.length ? (falladas.length ? `La última ejecución falló en: ${falladas.map(r => '«' + r.title + '»').join(', ')}.` : `${rs.length} en el horario; ninguna falló la última vez.`) : 'No hay rutinas.');
   const vivas = (await corridasVivas(db)).length, ajC = C.ajustes;

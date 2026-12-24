@@ -40,9 +40,9 @@ const GUARDADO = {
 };
 const fila = (ad, s, c, fecha, spend, x = {}) => ({ ad_id: ad, adset_id: s, campaign_id: c, date_start: fecha, date_stop: fecha, spend: String(spend), impressions: String(x.imp ?? 1000), clicks: String(x.clics ?? 20), inline_link_clicks: String(x.enlace ?? 10), actions: x.actions ?? [] });
 const SEP = [
-  fila('A1', 'S1', 'C1', '2026-09-03', 10, { actions: conv(10) }), fila('A1', 'S1', 'C1', '2026-09-04', 10, { actions: conv(10) }), // 20 US$ → 20 conversaciones: 1,00 cada una
-  fila('A2', 'S1', 'C1', '2026-09-03', 15, { actions: conv(5) }), // 15 US$ → 5: 3,00 cada una
-  fila('A3', 'S1', 'C1', '2026-09-05', 8, { actions: [] }), // 8 US$ sin resultados
+  fila('A1', 'S1', 'C1', '2026-09-03', 10, { actions: conv(10) }), fila('A1', 'S1', 'C1', '2026-09-04', 10, { actions: conv(10) }), // US$20 → 20 conversaciones: 1,00 cada una
+  fila('A2', 'S1', 'C1', '2026-09-03', 15, { actions: conv(5) }), // US$15 → 5: 3,00 cada una
+  fila('A3', 'S1', 'C1', '2026-09-05', 8, { actions: [] }), // US$8 sin resultados
   fila('A4', 'S2', 'C2', '2026-09-10', 6, { enlace: 30 }), // tráfico: 30 clics al enlace, 0,20 cada uno
 ];
 
@@ -61,7 +61,7 @@ test('resumirMes: suma por campaña y por anuncio desde las filas diarias, cada 
 test('mejoresCreativos: por costo por resultado del tipo con más gasto; sin resultados, por CTR (con 300 impresiones o más)', () => {
   const v = armarVista({ guardado: GUARDADO, filas: [], rango: '30d', hoy: '2026-09-30', hayCifras: true });
   const m = mejoresCreativos(resumirMes({ campanas: v.campanas, filas: SEP }).anuncios);
-  assert.equal(m.por, 'costo'); assert.equal(m.resultadoTexto, 'conversaciones iniciadas', 'el tráfico (6 US$) no se mezcla con las conversaciones (43 US$)');
+  assert.equal(m.por, 'costo'); assert.equal(m.resultadoTexto, 'conversaciones iniciadas', 'el tráfico (US$6) no se mezcla con las conversaciones (US$43)');
   assert.deepEqual(m.lista.map(a => a.id), ['A1', 'A2']);
   const sinRes = [{ id: 'x', cifras: { gasto: 3, resultados: 0, ctr: 1.2, impresiones: 900 } }, { id: 'y', cifras: { gasto: 3, resultados: 0, ctr: 4, impresiones: 100 } }, { id: 'z', cifras: { gasto: 2, resultados: null, ctr: 2.5, impresiones: 500 } }];
   assert.deepEqual(mejoresCreativos(sinRes).lista.map(a => a.id), ['z', 'x'], 'por CTR; con pocas impresiones no cuenta');
@@ -71,7 +71,7 @@ test('mejoresCreativos: por costo por resultado del tipo con más gasto; sin res
 test('informeAnuncios: un mes cerrado con sus totales, por campaña, los mejores, lo aplicado y qué pasó, lo pausado y activado', () => {
   const v = armarVista({ guardado: GUARDADO, filas: [], rango: '30d', hoy: '2026-10-09', hayCifras: true });
   const sugerencias = [
-    { id: 's1~a', regla: 'cortar', objeto: { id: 'A3', nivel: 'anuncio', nombre: 'Solo texto' }, cambio: { tipo: 'pausar' }, estado: 'aplicada', aplicadaAt: '2026-09-12T15:00:00Z', aplicadaPor: 'dueno', resultado: { texto: 'Gastó 0,00 US$ en los 7 días siguientes (antes, 8,00 US$).', mejoro: true } },
+    { id: 's1~a', regla: 'cortar', objeto: { id: 'A3', nivel: 'anuncio', nombre: 'Solo texto' }, cambio: { tipo: 'pausar' }, estado: 'aplicada', aplicadaAt: '2026-09-12T15:00:00Z', aplicadaPor: 'dueno', resultado: { texto: 'Gastó US$0,00 en los 7 días siguientes (antes, US$8,00).', mejoro: true } },
     { id: 's2~b', regla: 'escalar', objeto: { id: 'S1', nivel: 'conjunto', nombre: 'PA' }, cambio: { tipo: 'subir_presupuesto', valor: 12 }, estado: 'aplicada', aplicadaAt: '2026-09-28T15:00:00Z', aplicadaPor: 'dueno' },
     { id: 's3~c', regla: 'fatiga', objeto: { id: 'A2', nivel: 'anuncio', nombre: 'Video combo' }, cambio: { tipo: 'creativos' }, estado: 'aplicada', aplicadaAt: '2026-08-20T15:00:00Z', resultado: { texto: 'x', mejoro: false } }, // de otro mes: no entra
     { id: 's4', regla: 'limitado', objeto: { id: 'S2', nombre: 'Ciudad' }, estado: 'descartada', descartadaAt: '2026-09-15T10:00:00Z' },
@@ -86,25 +86,25 @@ test('informeAnuncios: un mes cerrado con sus totales, por campaña, los mejores
   const r = informeAnuncios({ mes: '2026-09', hoy: '2026-10-09', zona: 'America/Panama', moneda: 'USD', resumen: resumirMes({ campanas: v.campanas, filas: SEP }), cobertura: { leidos: 30, total: 30 }, historial, sugerencias, topes: { mensual: 300 } });
   assert.equal(r.titulo, 'Informe de anuncios — septiembre de 2026');
   const t = r.texto;
-  assert.match(t, /## El gasto\n- Gastado en el mes: \*\*49,00\sUS\$\*\*\./); assert.doesNotMatch(t, /tope mensual/, 'el tope es el de ahora: solo se cita en el mes en curso');
+  assert.match(t, /## El gasto\n- Gastado en el mes: \*\*US\$49,00\*\*\./); assert.doesNotMatch(t, /tope mensual/, 'el tope es el de ahora: solo se cita en el mes en curso');
   assert.ok(t.indexOf('**Mensajes**') < t.indexOf('**Web**'), 'las campañas, la que más gastó primero');
-  assert.match(t, /\*\*Mensajes\*\* \(Interacción\): gastó 43,00\sUS\$ · 25 conversaciones iniciadas a 1,72\sUS\$ cada uno · CTR/);
-  assert.match(t, /\*\*Web\*\* \(Tráfico\): gastó 6,00\sUS\$ · 30 clics al enlace a 0,20\sUS\$ cada uno/);
-  assert.match(t, /## Los mejores creativos\n_Por costo por resultado \(conversaciones iniciadas\)[^\n]*\n- \*\*Foto vitrina\*\* \(campaña «Mensajes»\): 20 conversaciones iniciadas a 1,00\sUS\$ cada uno · gastó 20,00\sUS\$ · «Combo desde 59»\.\n- \*\*Video combo\*\*/);
-  assert.match(t, /2026-09-12 · «gasta sin resultados» sobre «Solo texto» \(pausar\), aplicada por ti — después: Gastó 0,00\sUS\$ en los 7 días siguientes \(antes, 8,00\sUS\$\) \(mejoró\)\./);
+  assert.match(t, /\*\*Mensajes\*\* \(Interacción\): gastó US\$43,00 · 25 conversaciones iniciadas a US\$1,72 cada uno · CTR/);
+  assert.match(t, /\*\*Web\*\* \(Tráfico\): gastó US\$6,00 · 30 clics al enlace a US\$0,20 cada uno/);
+  assert.match(t, /## Los mejores creativos\n_Por costo por resultado \(conversaciones iniciadas\)[^\n]*\n- \*\*Foto vitrina\*\* \(campaña «Mensajes»\): 20 conversaciones iniciadas a US\$1,00 cada uno · gastó US\$20,00 · «Combo desde 59»\.\n- \*\*Video combo\*\*/);
+  assert.match(t, /2026-09-12 · «gasta sin resultados» sobre «Solo texto» \(pausar\), aplicada por ti — después: Gastó US\$0,00 en los 7 días siguientes \(antes, US\$8,00\) \(mejoró\)\./);
   assert.match(t, /2026-09-28 · «va bien: escalar» sobre «PA» \(subir presupuesto\), aplicada por ti — todavía no se sabe qué pasó: se mide 7 días después de aplicarla\./);
   assert.doesNotMatch(t, /Video combo» \(creativos\)/, 'lo aplicado en agosto no es de septiembre');
   assert.match(t, /1 sugerencia descartada este mes/);
   assert.match(t, /- En total: 2 pausas, 1 subida de presupuesto\./);
-  assert.match(t, /2026-09-28 · Subida de presupuesto del conjunto «PA» \(10,00\sUS\$ al día → 12,00\sUS\$ al día\), por ti\./);
+  assert.match(t, /2026-09-28 · Subida de presupuesto del conjunto «PA» \(US\$10,00 al día → US\$12,00 al día\), por ti\./);
   assert.match(t, /2026-09-29 · Pausa del anuncio «Otro» \(activa → en pausa\), por el piloto automático\./);
   assert.match(t, /2026-09-29 · Deshecha la pausa del anuncio «Otro» \(en pausa → activa\), por ti\./);
   assert.doesNotMatch(t, /2026-10-02/, 'lo de octubre no entra');
-  assert.match(t, /## Qué repetir y qué cambiar\n- Repite lo de «Foto vitrina»[^\n]*\n- «Solo texto» gastó 8,00\sUS\$ sin ningún resultado/);
+  assert.match(t, /## Qué repetir y qué cambiar\n- Repite lo de «Foto vitrina»[^\n]*\n- «Solo texto» gastó US\$8,00 sin ningún resultado/);
   assert.deepEqual({ gasto: r.cifras.gasto, campanas: r.cifras.campanas, aplicadas: r.cifras.aplicadas, mejoraron: r.cifras.aplicadasMejoraron, cambios: r.cifras.cambios, mejor: r.cifras.mejor.nombre }, { gasto: 49, campanas: 2, aplicadas: 2, mejoraron: 1, cambios: 4, mejor: 'Foto vitrina' });
   // la línea del lunes y vuelta
   const l = lineaInforme(r.cifras);
-  assert.match(l, /^Anuncios de septiembre de 2026: gastado 49,00\sUS\$ en 2 campañas; mejor creativo «Foto vitrina» \(1,00\sUS\$ por resultado\); 2 sugerencias aplicadas \(1 mejoraron\); 4 cambios desde la oficina\.$/);
+  assert.match(l, /^Anuncios de septiembre de 2026: gastado US\$49,00 en 2 campañas; mejor creativo «Foto vitrina» \(US\$1,00 por resultado\); 2 sugerencias aplicadas \(1 mejoraron\); 4 cambios desde la oficina\.$/);
   assert.equal(leerLinea(`---\ntipo: informe\nlinea: ${JSON.stringify(l)}\n---\n# x`), l);
   assert.equal(leerLinea('# sin cabecera'), null);
 });
@@ -115,24 +115,24 @@ test('informeAnuncios: «sin datos» cuando no se sabe, el mes en curso aparte (
   assert.match(nada.texto, /## Por campaña\n- Sin datos\./); assert.match(nada.texto, /## Los mejores creativos\n- Sin datos\./);
   assert.match(nada.texto, /Ninguna sugerencia aplicada este mes/); assert.match(nada.texto, /Ningún cambio hecho desde la oficina este mes/);
   assert.match(nada.texto, /Todavía no hay datos suficientes para recomendar algo/);
-  assert.doesNotMatch(nada.texto, /0,00\sUS\$/, 'sin datos nunca es un cero inventado');
+  assert.doesNotMatch(nada.texto, /US\$0,00/, 'sin datos nunca es un cero inventado');
   assert.equal(nada.cifras.gasto, null); assert.equal(lineaInforme(nada.cifras), 'Anuncios de julio de 2026: sin cifras de Meta.');
   assert.match(informeAnuncios({ mes: '2026-07', hoy: '2026-10-09', conectado: false }).texto, /Meta no está conectada para anuncios/);
   // leído y sin gastar no es «sin datos»
   const cero = informeAnuncios({ mes: '2026-09', hoy: '2026-10-09', resumen: { gasto: 0, campanas: [], anuncios: [], dias: 0 }, cobertura: { leidos: 30, total: 30 } });
-  assert.match(cero.texto, /Gastado en el mes: \*\*0,00\sUS\$\*\*\.\n- Los anuncios no gastaron nada este mes\./);
+  assert.match(cero.texto, /Gastado en el mes: \*\*US\$0,00\*\*\.\n- Los anuncios no gastaron nada este mes\./);
   // el mes en curso: «lo que va», hasta hoy, con el tope de ahora; y la cobertura que falta
   const v = armarVista({ guardado: GUARDADO, filas: [], rango: '30d', hoy: '2026-10-09', hayCifras: true });
   const oct = informeAnuncios({ mes: '2026-10', hoy: '2026-10-09', resumen: resumirMes({ campanas: v.campanas, filas: [fila('A1', 'S1', 'C1', '2026-10-02', 30, { actions: conv(6) })] }), cobertura: { leidos: 4, total: 31 }, topes: { mensual: 300 } });
   assert.equal(oct.titulo, 'Informe de anuncios — octubre de 2026 (en curso)'); assert.equal(oct.cifras.enCurso, true);
   assert.match(oct.texto, /_El mes no ha terminado: las cifras van del 1 al 9 de octubre/);
-  assert.match(oct.texto, /## Lo que va del mes\n- Gastado en lo que va del mes: \*\*30,00\sUS\$\*\* de un tope mensual de 300,00\sUS\$ \(10 %\)\.\n- Cifras de 4 de los 9 días que van/);
+  assert.match(oct.texto, /## Lo que va del mes\n- Gastado en lo que va del mes: \*\*US\$30,00\*\* de un tope mensual de US\$300,00 \(10 %\)\.\n- Cifras de 4 de los 9 días que van/);
   assert.throws(() => informeAnuncios({ mes: '2026-11', hoy: '2026-10-09' }), e => e.status === 400 && /todavía no empieza/.test(e.message));
   assert.throws(() => informeAnuncios({ mes: 'octubre', hoy: '2026-10-09' }), e => e.status === 400);
   // la demo: la vista del mes ya trae las cifras
   const rv = resumenDeVista({ gasto: { mes: 12 }, campanas: [{ id: 'C', nombre: 'Demo', objetivoTexto: 'x', cifras: { gasto: 12, resultados: 3, resultadoTexto: 'conversaciones', costoPorResultado: 4 }, conjuntos: [{ anuncios: [{ id: 'a', nombre: 'Ad', cifras: { gasto: 12, resultados: 3, resultadoTexto: 'conversaciones', costoPorResultado: 4 } }] }] }] });
   assert.equal(rv.gasto, 12); assert.equal(rv.anuncios[0].campana, 'Demo');
-  assert.equal(cambioTexto('9,00 US$ al día', '7,00 US$ al día'), '9,00 US$ al día → 7,00 US$ al día', 'el historial de la demo trae textos');
+  assert.equal(cambioTexto('US$9,00 al día', 'US$7,00 al día'), 'US$9,00 al día → US$7,00 al día', 'el historial de la demo trae textos');
 });
 
 // ------------------------------------------------------------------ lo puro: los indicadores
@@ -193,7 +193,7 @@ test('A6: «Crear indicadores» los crea una vez (el ROAS no, sin píxel, y dice
   await esperar(() => m.despues() > 0 && (m.kp().values[IDS.gasto] || []).length, 'los indicadores tras la lectura');
   let k = m.kp();
   assert.deepEqual(k.values[IDS.gasto].map(x => x.v), [m.ayer.slice(0, 7) === m.hoy.slice(0, 7) ? 20 : 10], 'el gasto del mes (ayer + hoy, si ayer es de este mes)');
-  assert.deepEqual(k.values[IDS.costo].map(x => x.v), [6.67], '20 US$ entre 3 compras (el resultado de una campaña de ventas)');
+  assert.deepEqual(k.values[IDS.costo].map(x => x.v), [6.67], 'US$20 entre 3 compras (el resultado de una campaña de ventas)');
   assert.equal(k.values[IDS.costo][0].from, 'Meta anuncios');
   assert.equal(k.values[IDS.roas], undefined);
   // otra vez: no duplica nada
@@ -207,7 +207,7 @@ test('A6: «Crear indicadores» los crea una vez (el ROAS no, sin píxel, y dice
   await esperar(() => m.despues() > n0 && m.kp().values[IDS.costo][0].v !== 6.67, 'la corrección');
   k = m.kp();
   assert.equal(k.values[IDS.gasto].length, 1, 'un punto por día'); assert.equal(k.values[IDS.gasto][0].v, m.ayer.slice(0, 7) === m.hoy.slice(0, 7) ? 26 : 16);
-  assert.equal(k.values[IDS.costo][0].v, 6.5, '26 US$ entre 4 compras');
+  assert.equal(k.values[IDS.costo][0].v, 6.5, 'US$26 entre 4 compras');
   // un indicador que el dueño borró no vuelve solo, y la lectura siguiente tampoco le pone valores
   const sinCosto = { defs: k.defs.filter(d => d.id !== IDS.costo), values: { [IDS.gasto]: k.values[IDS.gasto] } };
   m.poner(sinCosto);
@@ -259,8 +259,8 @@ test('A7: la ruta del informe lo arma con lo leído de Meta, lo guarda como nota
   const mes = m.hoy.slice(0, 7), gastoMes = m.ayer.slice(0, 7) === mes ? '20,00' : '10,00';
   const g = await api('GET', '/api/anuncios/informe');
   assert.equal(g.status, 200); assert.match(g.titulo, /\(en curso\)$/); assert.equal(g.cifras.mes, mes);
-  assert.match(g.texto, new RegExp(`Gastado en lo que va del mes: \\*\\*${gastoMes}\\sUS\\$\\*\\* de un tope mensual de 300,00\\sUS\\$`));
-  assert.match(g.texto, /\*\*Ventas web\*\* \(Ventas\): gastó [\d,]+\sUS\$ · \d+ compras a [\d,]+\sUS\$ cada uno/);
+  assert.match(g.texto, new RegExp(`Gastado en lo que va del mes: \\*\\*US\\$${gastoMes}\\*\\* de un tope mensual de US\\$300,00`));
+  assert.match(g.texto, /\*\*Ventas web\*\* \(Ventas\): gastó US\$[\d,]+ · \d+ compras a US\$[\d,]+ cada uno/);
   assert.match(g.texto, /## Lo que se pausó o activó\n- En total: 1 pausa\.\n- \d{4}-\d{2}-\d{2} · Pausa del anuncio «Combo» \(activa → en pausa\), por ti\./);
   assert.equal((await api('GET', '/api/anuncios/informe?mes=octubre')).status, 400);
   assert.equal((await api('GET', '/api/anuncios/informe?mes=2999-01')).status, 400, 'un mes que no empezó');

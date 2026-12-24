@@ -86,6 +86,7 @@ body.mv-esc .mv-main { display: none; }
 .mv-seg { display: flex; margin: 10px 16px; padding: 3px; border-radius: 14px; background: var(--mv-surf2); }
 .mv-seg button { flex: 1; min-height: 44px; border: 0; border-radius: 11px; background: none; font-weight: 700; font-size: 15px; color: var(--mv-grey); }
 .mv-seg button[aria-pressed="true"] { background: var(--mv-surf); color: var(--mv-ink); box-shadow: 0 1px 3px rgba(0,0,0,.14); }
+body.dark #mvRoot .mv-seg button[aria-pressed="true"] { background: #3C3E47; }
 .mv-gh { display: flex; justify-content: space-between; align-items: baseline; margin: 18px 0 6px; font-size: 13px; letter-spacing: .06em; text-transform: uppercase; color: var(--mv-grey); font-weight: 800; }
 .mv-gh span { font-variant-numeric: tabular-nums; } .mv-gh.rojo { color: var(--mv-rojo); }
 .rojo { color: var(--mv-rojo); } .alta { color: var(--mv-rojo); font-weight: 700; }
@@ -140,6 +141,8 @@ body.mv-esc .mv-main { display: none; }
 .mv-ev.pausada { border-style: dashed; border-left-style: solid; }
 .mv-ev-h { flex: none; width: 62px; font-size: 14px; font-weight: 800; font-variant-numeric: tabular-nums; } .mv-ev-c { flex: 1; min-width: 0; display: flex; flex-direction: column; } .mv-ev-c b { font-size: 16px; overflow-wrap: anywhere; } .mv-ev-c small { font-size: 13px; color: var(--mv-grey); }
 .mv-fab { position: absolute; right: max(16px, env(safe-area-inset-right)); bottom: 16px; z-index: 4; width: 58px; height: 58px; border-radius: 50%; border: 0; background: var(--mv-ink); color: var(--mv-bg); display: grid; place-items: center; box-shadow: 0 6px 18px rgba(0,0,0,.28); padding: 0; }
+.mv-fab { transition: transform .22s ease, opacity .22s ease; } .mv-fab.fuera { transform: translateY(90px); opacity: 0; pointer-events: none; } .mv-fab.fuera:focus-visible { transform: none; opacity: 1; }
+@media (prefers-reduced-motion: reduce) { .mv-fab { transition: none; } }
 .mv-fab .mv-i { width: 28px; height: 28px; }
 .mv-mes-cab { display: flex; align-items: center; justify-content: space-between; margin: 4px 0; } .mv-mes-cab h3 { margin: 0; font-size: 19px; }
 .mv-mes-sem, .mv-mes-fila { display: grid; grid-template-columns: repeat(7, 1fr); } .mv-mes-sem span { text-align: center; font-size: 12px; font-weight: 800; color: var(--mv-grey); padding: 6px 0; }

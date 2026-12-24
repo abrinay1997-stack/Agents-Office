@@ -21,7 +21,7 @@ const suma = (hijos, resultadoTexto) => {
   const s = k => hijos.reduce((a, h) => a + (h.cifras[k] || 0), 0), gasto = +s('gasto').toFixed(2), impresiones = s('impresiones'), alcance = s('alcance'), clics = s('clics'), r = hijos.some(h => h.cifras.resultados != null) ? s('resultados') : null;
   return { gasto, impresiones, alcance, frecuencia: alcance ? +(impresiones / alcance).toFixed(2) : null, clics, clicsEnlace: s('clicsEnlace'), ctr: impresiones ? +(clics / impresiones * 100).toFixed(2) : null, cpc: clics ? +(gasto / clics).toFixed(2) : null, cpm: impresiones ? +(gasto / impresiones * 1000).toFixed(2) : null, resultados: r, resultadoTexto, costoPorResultado: r ? +(gasto / r).toFixed(2) : null };
 };
-/** Los topes de la demo (Ajustes → Anuncios): sumados, los presupuestos diarios activos del ejemplo dan 15 US$ al día. */
+/** Los topes de la demo (Ajustes → Anuncios): sumados, los presupuestos diarios activos del ejemplo dan US$15 al día. */
 export const TOPES_DEMO = { diario: 30, mensual: 1200, campana: 400 };
 const ymd = t => { const d = new Date(t); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 
@@ -109,7 +109,7 @@ const r2 = v => Math.round(v * 100) / 100;
 /** El historial de ejemplo con el que arranca la demo: algo de Dimitri y algo tuyo, para ver el filtro. */
 export function historialDeEjemplo(ahora = Date.now()) {
   return { items: [
-    { at: new Date(ahora - 2 * DIA).toISOString(), quien: 'dimitri', que: 'bajó el presupuesto del conjunto', objeto: { id: 'ej-as-2', nivel: 'conjunto', nombre: 'Ciudad de Panamá · 15 km · 22–60' }, antes: '9,00 US$ al día', despues: '7,00 US$ al día' },
+    { at: new Date(ahora - 2 * DIA).toISOString(), quien: 'dimitri', que: 'bajó el presupuesto del conjunto', objeto: { id: 'ej-as-2', nivel: 'conjunto', nombre: 'Ciudad de Panamá · 15 km · 22–60' }, antes: 'US$9,00 al día', despues: 'US$7,00 al día' },
     { at: new Date(ahora - 5 * DIA).toISOString(), quien: 'dueno', que: 'creó en pausa la campaña', objeto: { id: 'ej-c-4', nivel: 'campana', nombre: 'Reseñas — Promo octubre' }, antes: null, despues: 'En pausa' },
   ] };
 }

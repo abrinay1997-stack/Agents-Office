@@ -75,7 +75,7 @@ async function a2(page, tag, w, pasaAxe) {
   // 2 · activar: el primer clic NO activa; la ventana dice la cifra; «Sí» activa
   await page.click('#anuOv .anu-int[data-acc="activar"][data-id="ej-c-4"]'); await page.waitForSelector('#anuOv .anu-fondo:not([hidden]) [data-dlg="si"]', { timeout: 5000 });
   const si = (await txt(page, '#anuOv [data-dlg="si"]')).trim(), dt = await txt(page, '#anuOv .anu-dlg');
-  step(/^Sí, activar — hasta 10,00 US\$ al día$/.test(si) && /70,00 US\$ esta semana/.test(dt) && /Esta semana/.test(dt) && /Hasta fin de mes/.test(dt), `${tag}: A2 · «Activar» abre la confirmación con la cifra («${si}»), y las cifras del día, la semana, el mes y la campaña`);
+  step(/^Sí, activar — hasta US\$10,00 al día$/.test(si) && /US\$70,00 esta semana/.test(dt) && /Esta semana/.test(dt) && /Hasta fin de mes/.test(dt), `${tag}: A2 · «Activar» abre la confirmación con la cifra («${si}»), y las cifras del día, la semana, el mes y la campaña`);
   step(/En pausa/.test(await txt(page, '#anuOv [data-fila="ej-c-4"]')), `${tag}: A2 · el primer clic no activó nada`);
   step(await page.$eval('#anuOv .anu-dlg', d => d.getAttribute('role') === 'dialog' && d.getAttribute('aria-modal') === 'true' && !!document.getElementById(d.getAttribute('aria-labelledby'))) && await page.evaluate(() => document.querySelector('#anuOv .anu-main').closest('[inert]') !== null || document.querySelector('#anuOv .anu').inert), `${tag}: A2 · la confirmación es una ventana (role="dialog") y lo de detrás queda inerte`);
   ok24(await medir(page), tag, 'A2 · la confirmación');
@@ -96,24 +96,24 @@ async function a2(page, tag, w, pasaAxe) {
   step(!await visible(page, '#anuOv .anu-menu-caja') && await page.evaluate(() => document.activeElement?.dataset?.menu) === 'ej-c-1' && await page.$eval('#anuOv', o => o.classList.contains('on')), `${tag}: A2 · Esc cierra el menú, el foco vuelve al «⋯» y Anuncios sigue abierta`);
   // 4 · subir el presupuesto de la que aprende: el aviso, ANTES del «Sí»
   await page.click('#anuOv [data-menu="ej-c-1"]'); await page.click('#anuOv .anu-menu [data-acc="subir_presupuesto"]'); await page.waitForSelector('#anuOv .anu-dlg [data-campo="valor"]', { timeout: 3000 });
-  step(/8,00 US\$ al día/.test(await txt(page, '#anuOv .anu-dlg')) && /USD/.test(await txt(page, '#anuOv .anu-dlg')), `${tag}: A2 · el formulario dice el presupuesto de ahora y la moneda de la cuenta`);
+  step(/US\$8,00 al día/.test(await txt(page, '#anuOv .anu-dlg')) && /USD/.test(await txt(page, '#anuOv .anu-dlg')), `${tag}: A2 · el formulario dice el presupuesto de ahora y la moneda de la cuenta`);
   await page.fill('#anuOv [data-campo="valor"]', '12'); await page.click('#anuOv .anu-dform [type="submit"]'); await page.waitForSelector('#anuOv [data-dlg="si"]', { timeout: 5000 });
   const da = await txt(page, '#anuOv .anu-dlg'), iAviso = da.indexOf('reinicia el aprendizaje'), iSi = da.indexOf('Sí, subir');
-  step(iAviso > 0 && iSi > iAviso && /hasta 12,00 US\$ al día/.test(da), `${tag}: A2 · subir más de un 20 % lo que aprende: sale el aviso antes del «Sí, subir — hasta 12,00 US$ al día» (no lo bloquea)`);
+  step(iAviso > 0 && iSi > iAviso && /hasta US\$12,00 al día/.test(da), `${tag}: A2 · subir más de un 20 % lo que aprende: sale el aviso antes del «Sí, subir — hasta US$12,00 al día» (no lo bloquea)`);
   await page.screenshot({ path: path.join(OUT, `${tag}-a2-aviso.png`) });
   await pasaAxe('A2 · el aviso de aprendizaje');
   await page.click('#anuOv [data-dlg="cancelar"]'); await page.waitForTimeout(250);
-  step(/8,00 US\$ al día/.test(await txt(page, '#anuOv [data-fila="ej-c-1"]')) && await page.evaluate(() => document.activeElement?.closest?.('[data-fila="ej-c-1"]') != null), `${tag}: A2 · «Cancelar» no cambia nada y el foco vuelve a su fila`);
+  step(/US\$8,00 al día/.test(await txt(page, '#anuOv [data-fila="ej-c-1"]')) && await page.evaluate(() => document.activeElement?.closest?.('[data-fila="ej-c-1"]') != null), `${tag}: A2 · «Cancelar» no cambia nada y el foco vuelve a su fila`);
   // 5 · pasar el tope: el motivo con la cifra, y no cambia
   await page.click('#anuOv [data-menu="ej-c-1"]'); await page.click('#anuOv .anu-menu [data-acc="subir_presupuesto"]'); await page.waitForSelector('#anuOv .anu-dlg [data-campo="valor"]');
   await page.fill('#anuOv [data-campo="valor"]', '30'); await page.click('#anuOv .anu-dform [type="submit"]'); await page.waitForSelector('#anuOv .anu-dlg .anu-derr', { timeout: 5000 });
   const dtope = await txt(page, '#anuOv .anu-dlg');
-  step(/No cabe en tus topes/.test(dtope) && /tope diario es 30,00 US\$/.test(dtope) && /Quedaría en/.test(dtope) && !await page.$('#anuOv [data-dlg="si"]'), `${tag}: A2 · pasar el tope: el motivo con su cifra, sin «Sí» ni atajo`);
+  step(/No cabe en tus topes/.test(dtope) && /tope diario es US\$30,00/.test(dtope) && /Quedaría en/.test(dtope) && !await page.$('#anuOv [data-dlg="si"]'), `${tag}: A2 · pasar el tope: el motivo con su cifra, sin «Sí» ni atajo`);
   ok24(await medir(page), tag, 'A2 · el tope');
   await page.screenshot({ path: path.join(OUT, `${tag}-a2-tope.png`) });
   await pasaAxe('A2 · el tope');
   await page.keyboard.press('Escape'); await page.waitForTimeout(250);
-  step(!await visible(page, '#anuOv .anu-fondo') && /8,00 US\$ al día/.test(await txt(page, '#anuOv [data-fila="ej-c-1"]')) && await page.$eval('#anuOv', o => o.classList.contains('on')), `${tag}: A2 · Esc cierra la ventana; el presupuesto sigue en 8,00 US$ y Anuncios abierta`);
+  step(!await visible(page, '#anuOv .anu-fondo') && /US\$8,00 al día/.test(await txt(page, '#anuOv [data-fila="ej-c-1"]')) && await page.$eval('#anuOv', o => o.classList.contains('on')), `${tag}: A2 · Esc cierra la ventana; el presupuesto sigue en US$8,00 y Anuncios abierta`);
   // 6 · el historial lo cuenta
   await page.click('#anuOv [data-tab="historial"]'); await page.waitForTimeout(300);
   const hi = await txt(page, '#anuOv .anu-hist');
@@ -293,7 +293,7 @@ async function a5(page, tag, w, pasaAxe) {
   // 2 · aplicar la de escalar: la ventana del segundo clic con la cifra; «Sí» la aplica
   await page.click('#anuOv [data-sapl="ej-s-4"]'); await page.waitForSelector('#anuOv .anu-fondo:not([hidden]) [data-dlg="si"]', { timeout: 5000 });
   const si = (await txt(page, '#anuOv [data-dlg="si"]')).trim(), dl = await txt(page, '#anuOv .anu-dlg');
-  step(/^Sí, subir — hasta 8,40 US\$ al día$/.test(si) && /de 7,00 US\$ al día a 8,40 US\$ al día/.test(dl) && !!await page.$('#anuOv [data-sug="ej-s-4"]'), `${tag}: A5 · «Aplicar» la de escalar abre la ventana de la A2 con la cifra («${si}») y todavía no cambió nada`);
+  step(/^Sí, subir — hasta US\$8,40 al día$/.test(si) && /de US\$7,00 al día a US\$8,40 al día/.test(dl) && !!await page.$('#anuOv [data-sug="ej-s-4"]'), `${tag}: A5 · «Aplicar» la de escalar abre la ventana de la A2 con la cifra («${si}») y todavía no cambió nada`);
   ok24(await medir(page), tag, 'A5 · la cifra de escalar');
   await page.screenshot({ path: path.join(OUT, `${tag}-a5-escalar.png`) });
   await pasaAxe('A5 · la cifra de escalar');
@@ -308,7 +308,7 @@ async function a5(page, tag, w, pasaAxe) {
   // 4 · los filtros: Aplicadas con su resultado, Descartadas escrito
   await page.click('#anuOv [data-sfiltro="aplicada"]'); await page.waitForTimeout(150);
   const apl = await txt(page, '#anuOv .anu-main');
-  step(/Qué pasó después/.test(apl) && /11,90 US\$ menos/.test(apl) && /Todavía no se sabe/.test(apl) && !await page.$('#anuOv [data-sapl]'), `${tag}: A5 · «Aplicadas»: lo que pasó después (o que todavía no se sabe), sin «Aplicar»`);
+  step(/Qué pasó después/.test(apl) && /US\$11,90 menos/.test(apl) && /Todavía no se sabe/.test(apl) && !await page.$('#anuOv [data-sapl]'), `${tag}: A5 · «Aplicadas»: lo que pasó después (o que todavía no se sabe), sin «Aplicar»`);
   ok24(await medir(page), tag, 'A5 · Aplicadas');
   await page.screenshot({ path: path.join(OUT, `${tag}-a5-aplicadas.png`) });
   await pasaAxe('A5 · Aplicadas');

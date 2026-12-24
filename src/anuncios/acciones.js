@@ -1,7 +1,7 @@
 // Lo que se puede HACER con una campaña, un conjunto o un anuncio (Fase A2, 9 oct 2026; plan §3 y §5 A2). Puro: lo usan la vista, la
 // demo y tests/anuncios-vista.test.mjs. LA REGLA DEL DINERO: lo que baja el gasto (pausar, bajar un presupuesto, archivar) es de un
 // clic; lo que gasta (activar, reanudar, subir un presupuesto, alargar el fin, relanzar) pide DOS clics y el segundo dice la cifra
-// («Sí, activar — hasta 15,00 US$ al día»). Quien decide de verdad es el servidor (topes, Meta); aquí solo se ofrece lo que tiene sentido.
+// («Sí, activar — hasta US$15,00 al día»). Quien decide de verdad es el servidor (topes, Meta); aquí solo se ofrece lo que tiene sentido.
 import { esc, dinero, fechaCorta, presupuesto } from './comun.js';
 
 export const GASTO = new Set(['activar', 'reanudar', 'subir_presupuesto', 'alargar', 'relanzar']);
@@ -89,7 +89,7 @@ export function errorImporte(tipo, valor, actual) {
 }
 export const importe = v => Math.round(Number(String(v ?? '').replace(',', '.')) * 100) / 100;
 
-/** El texto del SEGUNDO botón, con la cifra: «Sí, activar — hasta 15,00 US$ al día». */
+/** El texto del SEGUNDO botón, con la cifra: «Sí, activar — hasta US$15,00 al día». */
 export function botonSi(tipo, confirmar, moneda = 'USD') {
   const c = confirmar?.cifras || {}, n = k => Number(c[k]) > 0;
   const cifra = n('dia') ? `hasta ${dinero(c.dia, moneda)} al día` : n('campana') ? `hasta ${dinero(c.campana, moneda)} en la campaña` : n('semana') ? `hasta ${dinero(c.semana, moneda)} esta semana` : tipo === 'relanzar' ? 'nace en pausa' : '';

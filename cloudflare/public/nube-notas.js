@@ -13,13 +13,14 @@
   const hace = (t) => { const m = Math.max(0, Math.round((Date.now() - t) / 60000)); return m < 1 ? 'ahora' : m < 60 ? `hace ${m} min` : m < 1440 ? `hace ${Math.round(m / 60)} h` : `hace ${Math.round(m / 1440)} d`; };
 
   /** DÓNDE VIVE LA CAMPANITA. En el teléfono NO flota (1 nov 2026, el dueño: «se superpone al contenido»): vive en la cabecera de la versión móvil,
-   *  junto al chat y la lupa, con su contador. En escritorio sigue siendo la de siempre, abajo a la derecha. La versión móvil crea y destruye su armazón
+   *  junto al chat y la lupa, con su contador. En escritorio, en el dock de arriba, al lado del chat (24 dic 2026: flotando tapaba los botones de las vistas). La versión móvil crea y destruye su armazón
    *  al cruzar los 820 px (y `body.movil` cambia con ella), así que se vuelve a mirar al cambiar esa clase. */
   function colocar() {
     if (!campana) return;
-    const cab = document.body.classList.contains('movil') ? document.querySelector('#mvRoot .mv-bar-der') : null;
-    if (!cab) { if (campana.parentNode !== document.body) document.body.appendChild(campana); campana.classList.remove('nt-en-cab', 'mv-ic'); return; }
-    campana.classList.add('nt-en-cab', 'mv-ic');
+    const movil = document.body.classList.contains('movil');
+    const cab = movil ? document.querySelector('#mvRoot .mv-bar-der') : document.querySelector('#topdock');
+    if (!cab) { if (campana.parentNode !== document.body) document.body.appendChild(campana); campana.classList.remove('nt-en-cab', 'nt-en-dock', 'mv-ic', 'tb-ic'); return; }
+    for (const [clase, va] of [['nt-en-cab', movil], ['mv-ic', movil], ['nt-en-dock', !movil], ['tb-ic', !movil]]) campana.classList.toggle(clase, va);
     const antes = cab.querySelector('#nbChatBtn') || cab.querySelector('.mv-buscar'); // junto al chat, y los dos antes de la lupa
     if (campana.parentNode === cab && (!antes || campana.nextElementSibling === antes)) return;
     if (antes) cab.insertBefore(campana, antes); else cab.appendChild(campana);

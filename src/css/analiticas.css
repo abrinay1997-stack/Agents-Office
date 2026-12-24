@@ -192,7 +192,7 @@ body.dark #anOv .an-hint { border-left-color: #5CD1AE; }
 #anOv .an-comp tr.on { background: var(--cv-soft); }
 #anOv .an-crow[aria-pressed="true"] > span:last-child > b::after { content: " · viendo"; font-weight: 400; color: var(--grey); }
 #anOv { container: anview / inline-size; } /* con Dimitri al lado la vista es más estrecha que la ventana: se mira la vista */
-#anOv .cv-band { flex-wrap: wrap; height: auto; min-height: 64px; row-gap: 8px; padding-block: 8px; } /* a 1024 con Dimitri, INSTAGRAM y FACEBOOK quedaban fuera */
+#anOv .cv-band { position: relative; flex-wrap: wrap; height: auto; min-height: 60px; gap: 8px 12px; padding: 8px 62px 8px 18px; } /* a 1024 con Dimitri, INSTAGRAM y FACEBOOK quedaban fuera */
 @container anview (max-width: 720px) {
   #anOv .an-ctas { display: none; }
   #anOv .an-csel-l { display: flex; }
@@ -203,3 +203,6 @@ body.dark #anOv .an-hint { border-left-color: #5CD1AE; }
   #anOv .an-comp td { border: 0; padding: 0; text-align: left; }
   #anOv .an-comp td::before { content: attr(data-l); display: block; font-size: 10.5px; letter-spacing: .08em; text-transform: uppercase; color: var(--grey); }
 }
+
+/* 24 dic 2026: la ✕ siempre en su esquina, aunque la banda ocupe dos filas */
+#anOv #anClose { position: absolute; right: 16px; top: 13px; width: 34px; height: 34px; }

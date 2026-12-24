@@ -81,3 +81,17 @@ test('ninguna pantalla pinta texto sin escapar: toda interpolación de datos pas
   }
   assert.deepEqual(sospechosos, []);
 });
+
+test('en la nube, Mi perfil y Series aparecen aunque el paquete del teléfono llegue antes que nube.js', async () => {
+  const antes = { window: globalThis.window, addEventListener: globalThis.addEventListener }, oyentes = {};
+  globalThis.window = {}; globalThis.addEventListener = (n, f) => { oyentes[n] = [...(oyentes[n] || []), f]; };
+  try {
+    for (const f of ['equipo', 'series']) {
+      const { registrar } = await import(`../src/movil/vistas/${f}.js`), vistas = []; oyentes['ao:yo'] = [];
+      delete globalThis.window.AO_NUBE;
+      registrar({ registrarVista: v => vistas.push(v.id) }); assert.equal(vistas.length, 0, `${f}: en la oficina local no hay cuentas`);
+      globalThis.window.AO_NUBE = {}; oyentes['ao:yo'].forEach(g => g());
+      assert.ok(vistas.length > 0, `${f}: se registra al llegar nube.js`);
+    }
+  } finally { Object.assign(globalThis, antes); }
+});

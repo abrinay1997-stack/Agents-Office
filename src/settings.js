@@ -26,7 +26,19 @@ export function initSettings({ served, esc, keys = [], runKey, theme, health = n
   const ESTADO = health ? [['estado', 'Estado']] : [];
   const ajeno = () => (Array.isArray(window.AO_AJUSTES_EXTRA) ? window.AO_AJUSTES_EXTRA : []); // pestañas que añade quien aloja la oficina (en la nube: Mi perfil y Equipo, cloudflare/public/nube.js); local: ninguna
   const propias = primera => ajeno().filter(t => !!t.primera === primera).map(t => [t.key, t.label]); // «Mi perfil» va la primera
-  const tabList = () => (served && data ? [...propias(true), ...ESTADO, data.groups[0], ['apariencia', 'Apariencia'], ...data.groups.slice(1), ...EXTRA, ...propias(false), ['atajos', 'Atajos de teclado']] : [...propias(true), ...ESTADO, ['apariencia', 'Apariencia'], ...propias(false), ['atajos', 'Atajos de teclado']]);
+  // La lista tenía veintitantas secciones seguidas: se leen en cinco grupos. Una sección nueva sin grupo cae en «La oficina».
+  const GRUPOS = [
+    ['', ['nube-perfil', 'estado', 'apariencia', 'atajos']],
+    ['La oficina', ['general', 'cifras', 'voz', 'empresa', 'revisar-web']],
+    ['Agentes y control', ['seguridad', 'aprobaciones', 'calidad', 'costos', 'nube-modelos', 'nube-funciones']],
+    ['Contenido', ['estudio', 'nube-series', 'contenido', 'anuncios']],
+    ['Conexiones', ['conectores', 'nube-conectores', 'nube-conectar-claude', 'avisos']],
+    ['Personas y cuentas', ['equipo', 'nube-equipo', 'restablecer']],
+  ];
+  const grupoDe = k => { const i = GRUPOS.findIndex(g => g[1].includes(k)); return i < 0 ? 1 : i; };
+  const lugar = k => { const i = GRUPOS[grupoDe(k)][1].indexOf(k); return grupoDe(k) * 100 + (i < 0 ? 99 : i); };
+  const tabList = () => secciones().sort((a, b) => lugar(a[0]) - lugar(b[0]));
+  const secciones = () => (served && data ? [...propias(true), ...ESTADO, data.groups[0], ['apariencia', 'Apariencia'], ...data.groups.slice(1), ...EXTRA, ...propias(false), ['atajos', 'Atajos de teclado']] : [...propias(true), ...ESTADO, ['apariencia', 'Apariencia'], ...propias(false), ['atajos', 'Atajos de teclado']]);
   const THEME_NAME = { light: 'Claro', dark: 'Oscuro', auto: 'Automático' };
   function themeHTML() {
     const cur = theme ? theme.get() : 'light', sys = theme && theme.systemDark() ? 'oscuro' : 'claro';
@@ -64,9 +76,10 @@ export function initSettings({ served, esc, keys = [], runKey, theme, health = n
   function render() {
     const tabs = el.querySelector('.sg-tabs'), pane = el.querySelector('.sg-pane');
     const all = tabList();
-    if ((!served || data || sinAjustes) && !all.some(([k]) => k === tab)) tab = all[0][0]; // sinAjustes: el servidor no tiene /api/settings (la nube hasta la fase 6): no se queda esperando para siempre
+    if ((!served || data || sinAjustes) && !all.some(([k]) => k === tab)) tab = served && all.some(([k]) => k === 'general') ? 'general' : all[0][0]; // sinAjustes: el servidor no tiene /api/settings (la nube hasta la fase 6): no se queda esperando para siempre
     const arriba = tabs.scrollTop;
-    tabs.innerHTML = all.map(([k, t]) => `<button type="button" role="tab" id="sgt-${k}" aria-selected="${tab === k}" aria-controls="sgp" data-tab="${k}" tabindex="${tab === k ? 0 : -1}">${esc(t)}</button>`).join('');
+    const titulo = (k, i) => { const g = GRUPOS[grupoDe(k)][0]; return g && (!i || grupoDe(all[i - 1][0]) !== grupoDe(k)) ? `<span class="sg-gr" role="presentation">${g}</span>` : ''; };
+    tabs.innerHTML = all.map(([k, t], i) => `${titulo(k, i)}<button type="button" role="tab" id="sgt-${k}" aria-selected="${tab === k}" aria-controls="sgp" data-tab="${k}" tabindex="${tab === k ? 0 : -1}">${esc(t)}</button>`).join('');
     tabs.scrollTop = arriba; // repintar no mueve la lista; al cambiar de sección, la elegida queda a la vista
     if (tabVista !== tab) { tabVista = tab; tabs.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }
     pane.id = 'sgp'; pane.setAttribute('aria-labelledby', 'sgt-' + tab); delete pane.dataset.nube;
@@ -84,7 +97,7 @@ export function initSettings({ served, esc, keys = [], runKey, theme, health = n
       <div class="sg-f"><label for="sgAbout">Lo que la web no dice (opcional)</label><textarea id="sgAbout" rows="4" placeholder="A quién le vendes, qué te diferencia, qué nunca prometes…"></textarea></div>
       <button type="button" class="sg-btn pri" data-a="bootstrap">Leer mi web y preparar la oficina</button>`; return; }
     const fs = data.fields.filter(f => f.group === tab);
-    const extra = tab === 'anuncios' ? `<p class="sg-lead">Nada que gaste dinero ocurre sin tus dos clics ni por encima de estos topes, y todo se crea en pausa. Los agentes y tu asistente por MCP nunca gastan. El token y el secreto de Meta van solo en ${globalThis.AO_NUBE ? 'secretos del repositorio en GitHub' : 'variables de Windows'} (<code>META_ACCESS_TOKEN</code>, <code>META_APP_SECRET</code>), nunca aquí.</p>` : tab === 'avisos' ? `<p class="sg-lead">Telegram: ${data.telegram.on ? `encendido (${data.telegram.owners} dueño${data.telegram.owners === 1 ? '' : 's'})` : 'apagado — se enciende con dos variables de entorno; mira docs/telegram.md'}. Webhooks: ${data.hookToken ? 'con clave' : 'sin clave AO_HOOK_TOKEN'}.</p>` : tab === 'general' ? `<p class="sg-lead">${globalThis.AO_NUBE ? `Estos ajustes se guardan en la nube (<code>${esc(data.localFile)}</code>) y los ve toda la oficina.` : `Estos ajustes se guardan en <code>${esc(data.localFile)}</code>: son de esta máquina y ganan sobre los del equipo.`} ${data.embeddings ? 'Búsqueda por significado: ' + esc(data.embeddings) + '.' : 'Búsqueda por significado: apagada (se enciende sola si hay GEMINI_API_KEY, OPENAI_API_KEY o VOYAGE_API_KEY).'}</p>` : '';
+    const extra = tab === 'anuncios' ? `<p class="sg-lead">Nada que gaste dinero ocurre sin tus dos clics ni por encima de estos topes, y todo se crea en pausa. Los agentes y tu asistente por MCP nunca gastan. El token y el secreto de Meta van solo en ${globalThis.AO_NUBE ? 'secretos del repositorio en GitHub' : 'variables de Windows'} (<code>META_ACCESS_TOKEN</code>, <code>META_APP_SECRET</code>), nunca aquí.</p>` : tab === 'avisos' ? `<p class="sg-lead">Telegram: ${data.telegram.on ? `encendido (${data.telegram.owners} dueño${data.telegram.owners === 1 ? '' : 's'})` : 'apagado — se enciende con dos variables de entorno; mira docs/telegram.md'}. Webhooks: ${data.hookToken ? 'con clave' : 'sin clave AO_HOOK_TOKEN'}.</p>` : tab === 'general' ? `<p class="sg-lead">${globalThis.AO_NUBE ? 'Estos ajustes valen para toda la oficina.' : `Estos ajustes se guardan en <code>${esc(data.localFile)}</code>: son de esta máquina y ganan sobre los del equipo.`} ${data.embeddings ? 'Búsqueda por significado: ' + esc(data.embeddings) + '.' : globalThis.AO_NUBE ? '' : 'Búsqueda por significado: apagada (se enciende sola si hay GEMINI_API_KEY, OPENAI_API_KEY o VOYAGE_API_KEY).'}</p>` : '';
     pane.innerHTML = extra + fs.map(field).join('');
   }
   async function load() {

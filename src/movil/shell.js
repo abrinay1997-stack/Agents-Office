@@ -265,11 +265,24 @@ export function crearShell() {
     return ind;
   }
 
+  // ---- el botón «+» se aparta al bajar por una lista (tapaba la última fila) y vuelve al subir ----
+  function apartarMas() {
+    let de = null, y = 0;
+    raiz.addEventListener('scroll', e => {
+      const sc = e.target; if (!(sc instanceof Element) || !sc.matches('.mv-scroll')) return;
+      const fab = (sc.closest('.mv-vista') || sc.parentElement)?.querySelector('.mv-fab'); if (!fab) return;
+      if (sc !== de) { de = sc; y = sc.scrollTop; return; }
+      const d = sc.scrollTop - y; if (Math.abs(d) < 8) return;
+      y = sc.scrollTop; fab.classList.toggle('fuera', d > 0 && y > 60);
+    }, { capture: true, passive: true });
+  }
+
   // ---- la ventana visible: el teclado del teléfono no tapa los campos ----
   function vistaVisual() {
     const vv = window.visualViewport; if (!vv) return;
     const ajusta = () => {
       raiz.style.setProperty('--mv-vh', vv.height + 'px'); raiz.style.setProperty('--mv-vt', vv.offsetTop + 'px');
+      document.body.style.setProperty('--vv-alto', vv.height + 'px'); document.body.style.setProperty('--vv-arriba', vv.offsetTop + 'px'); // lo que vive fuera del armazón (el chat del equipo)
       const tecla = window.innerHeight - vv.height > 140;
       document.body.classList.toggle('mv-teclado', tecla);
       if (tecla && document.activeElement && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) setTimeout(() => document.activeElement?.scrollIntoView?.({ block: 'center', behavior: 'smooth' }), 60);
@@ -298,7 +311,7 @@ export function crearShell() {
     addEventListener('popstate', alPopState);
     try { history.replaceState({ mv: 0 }, '', location.href); } catch {}
     const h = leerHash(location.hash); tab = TABS.some(t => t.id === h.vista) ? h.vista : RAIZ; params = h.params;
-    vistaVisual(); gestoBorde(); store.iniciar(); pintar();
+    vistaVisual(); apartarMas(); gestoBorde(); store.iniciar(); pintar();
     addEventListener('online', () => conexion(true)); addEventListener('offline', () => conexion(false));
   }
   function apagar() {

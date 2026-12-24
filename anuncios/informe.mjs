@@ -22,10 +22,11 @@ const num = v => (v === null || v === undefined || v === '' || !Number.isFinite(
 const r2 = v => (v === null ? null : Math.round(v * 100) / 100);
 const plural = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`;
 const corto = (s, n = 80) => { const t = String(s ?? '').replace(/\s+/g, ' ').trim(); return t.length > n ? t.slice(0, n - 1) + '…' : t; };
-/** 12.4 → «12,40 US$» (la moneda de la cuenta, siempre junto a la cifra; como el panel). null → «sin datos». */
+/** 12.4 → «US$12,40» (la moneda de la cuenta, siempre junto a la cifra; como el panel). null → «sin datos». */
 export function dinero(v, moneda = 'USD') {
   const n = num(v); if (n === null) return 'sin datos';
   const cur = String(moneda || 'USD').toUpperCase(), d = Math.abs(n) >= 1000 ? 0 : 2;
+  if (cur === 'USD') return `${n < 0 ? '-' : ''}US$${Math.abs(n).toLocaleString('es', { minimumFractionDigits: d, maximumFractionDigits: d })}`; // como en el resto de la oficina
   try { return new Intl.NumberFormat('es', { style: 'currency', currency: cur, minimumFractionDigits: d, maximumFractionDigits: d }).format(n); }
   catch { return `${n.toFixed(d)} ${cur}`; }
 }

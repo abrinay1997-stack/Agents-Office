@@ -5,7 +5,8 @@ import { conEstado } from '../../accion.js';
 import { esc } from '../ui.js';
 
 export function registrar(shell) {
-  if (!window.AO_NUBE) return; // en la oficina de tu computadora no hay series en la nube
+  // Con el paquete en la memoria del teléfono, este archivo puede llegar ANTES que nube.js: se espera su aviso (en la oficina local nunca llega)
+  if (!window.AO_NUBE) { globalThis.addEventListener?.('ao:yo', () => registrar(shell), { once: true }); return; }
   shell.registrarVista({
     id: 'series', titulo: 'Series de imágenes', icono: 'estudio', grupo: 'mas', sec: 'trabajo', texto: 'Generar con la cifra a la vista, pausar, lo gastado',
     montar(el) {

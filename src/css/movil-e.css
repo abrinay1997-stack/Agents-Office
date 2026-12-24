@@ -124,8 +124,8 @@
 /* ---- el formulario de una rutina ---- */
 .mv-rform { padding-bottom: 24px; }
 .mv-dias { display: grid; grid-template-columns: repeat(7, 1fr); margin: 4px calc(-1 * max(18px, env(safe-area-inset-left))) 6px; }
-.mv-dia-b { min-height: 52px; border: 0; background: none; display: grid; place-items: center; padding: 0; }
-.mv-dia-b span { width: 40px; height: 40px; border-radius: 50%; border: 2px solid var(--mv-line); display: grid; place-items: center; font-weight: 800; font-size: 16px; background: var(--mv-surf); }
+.mv-dia-b { min-width: 0; min-height: 52px; border: 0; background: none; display: grid; place-items: center; padding: 0; }
+.mv-dia-b span { box-sizing: border-box; width: min(40px, 100%); aspect-ratio: 1; height: auto; border-radius: 50%; border: 2px solid var(--mv-line); display: grid; place-items: center; font-weight: 800; font-size: 16px; background: var(--mv-surf); }
 .mv-dia-b[aria-pressed="true"] span { background: var(--mv-ink); color: var(--mv-bg); border-color: var(--mv-ink); }
 .mv-resumen { margin: 14px 0 4px; padding: 10px 12px; border-radius: 12px; background: var(--mv-acc-bg); color: var(--mv-ink); font-size: 15px; } .mv-resumen b { color: var(--mv-acc); }
 .mv-mas-opc { margin-top: 10px; } .mv-mas-opc summary { min-height: 44px; display: flex; align-items: center; font-weight: 700; color: var(--mv-azul); cursor: pointer; }
