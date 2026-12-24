@@ -33,6 +33,7 @@ import { draftFacts, huellaDe, registrar as registrarAprobacion } from './aproba
 import { registrarLeccion } from './lecciones.js';
 import { sha256 } from '../ids.js';
 import { internetEncendido, herramientasInternet, SIN_INTERNET, textoConInternet, leerInternet, juntarFuentes, pieDeFuentes, revisarInternet, MAX_PAUSAS } from './internet.js';
+import { leerFreno, proveedorDe, NOMBRE as NOMBRE_PROVEEDOR } from './saldo.js';
 import { resumenImagenes, expandirImagenes, BLOQUE as BLOQUE_IMAGEN } from './imagenes.js';
 
 export const TTL_CANDADO = 5 * 60_000;       // un paso que muere a medias libera su candado a los 5 minutos
@@ -46,6 +47,7 @@ const RESERVA = { llamadas: 3, consultas: 14 };
 
 const clonar = x => JSON.parse(JSON.stringify(x));
 class PerdiElCandado extends Error { constructor() { super('perdí el candado de la corrida'); this.perdido = true; } }
+class SinSaldo extends Error { constructor() { super('sin saldo'); this.sinSaldo = true; } }
 class FalloFatal extends Error { constructor(m) { super(m); this.fatal = true; } }
 
 /** Las imágenes que esta tarea ya miró (las de turnos anteriores, guardadas como referencia, y las de este turno): cuántas y cuánto pesan. */
@@ -202,6 +204,10 @@ export async function avanzar(deps, tareaId) {
     return { tarea: tareaId, ...r };
   } catch (e) {
     if (e?.perdido) return { tarea: tareaId, estado: 'perdida' }; // alguien (detener, borrar) se llevó la corrida mientras trabajaba: no se toca la tarea
+    if (e?.sinSaldo && task) {
+      try { return { tarea: tareaId, ...(await pausarSinSaldo(deps, { token, datos, task })) }; }
+      catch (e3) { if (e3?.perdido) return { tarea: tareaId, estado: 'perdida' }; throw e3; }
+    }
     try { return { tarea: tareaId, ...(await fallar(deps, { fila, token, datos, task, error: e })) }; }
     catch (e2) { if (e2?.perdido) return { tarea: tareaId, estado: 'perdida' }; throw e2; }
   }
@@ -306,7 +312,10 @@ async function trabajar(deps, { fila, token, datos, task, lista }) {
     if (datos.vueltas >= VUELTAS_MAX) { datos.texto = datos.texto || 'Se llegó al máximo de vueltas sin una entrega final.'; break; }
     const t1 = reloj();
     const limite = datos.maxTokens || TOKENS_TURNO;
+    const freno = deps.freno ||= await leerFreno(db), prov = proveedorDe(modelo);
+    if (freno.parado(prov, t1)) throw new SinSaldo(); // ya se sabe que no hay saldo: ni se llama
     const resp = await llamarModelo({ env, modelo, sistema: datos.sistema, mensajes: await expandirImagenes(datos.mensajes, { env }), herramientas: herramientasApi, maxTokens: limite, fetchFn, presupuesto }); // las referencias a imágenes de la galería se cambian por sus bytes aquí, no en lo guardado
+    if (await freno.quitar(prov)) await emitirAviso(db, { kind: 'saldo-ok', text: `Ya hay saldo en ${NOMBRE_PROVEEDOR[prov]}: las tareas en pausa siguen solas.` }, { ahora: reloj() });
     await verificarCandado(db, task.id, token); // A1: si la detuvieron mientras el modelo pensaba, no se sigue
     datos.vueltas++; vueltas++;
     datos.usd += await anotarCosto(db, { tarea: task.id, agente: agente.id, dept: agente.department, tipo: modo, modelo: resp.model, proveedor: modelo.meta ? 'meta' : 'anthropic', usage: resp.usage, cfgPrices: aj.costs?.prices, ms: reloj() - t1 });
@@ -446,6 +455,15 @@ async function anularAprobacion(deps, { task, datos, fila }) {
   return { estado: 'anulada', motivo: 'el borrador cambió después del OK' };
 }
 
+/** Sin saldo no es un fallo de la tarea: la corrida se queda en pausa con todo lo que lleva (y con su OK o su corrección), y sigue sola cuando haya saldo. */
+async function pausarSinSaldo(deps, { token, datos, task }) {
+  const { db, ahora: reloj = () => Date.now() } = deps;
+  await guardarAvance(db, task.id, token, datos, reloj(), { soltar: true });
+  const freno = deps.freno ||= await leerFreno(db), prov = proveedorDe(datos.modelo);
+  if (!freno.parado(prov, reloj()) && await freno.poner(prov, reloj())) await emitirAviso(db, { kind: 'saldo', level: 'error', key: 'saldo-' + prov, text: `Tu cuenta de ${NOMBRE_PROVEEDOR[prov]} se quedó sin saldo. Los agentes están en pausa: no se perdió ninguna tarea y siguen solos cuando recargues (lo comprobamos cada 30 minutos).` }, { ahora: reloj() });
+  return { estado: 'sin-saldo', proveedor: prov };
+}
+
 /* ---------- cuando algo falla: reintento o fallo definitivo (runServerTask → catch) ---------- */
 async function fallar(deps, { fila, token, datos, task, error }) {
   const { db, ahora: reloj = () => Date.now() } = deps;
@@ -456,6 +474,7 @@ async function fallar(deps, { fila, token, datos, task, error }) {
   const paso = error?.fatal ? { retry: false, kind: 'fatal' } : reliability.nextStep({ ...task }, msg, aj.retries, ahora);
   const base = datos.base || task, m = clonar(task);
   const envios = Array.isArray(datos.envios) ? datos.envios : [];
+  const esOrden = fila.modo === 'approve' || !!fila.feedback; // la mandó el dueño: su OK o su corrección no se pierden por un fallo
   let estado;
   await conSesion(db, {}, async s => {
     delete m.tomadaPor; delete m.corrida; delete m.approving;
@@ -473,10 +492,17 @@ async function fallar(deps, { fila, token, datos, task, error }) {
     }
     if (paso.retry) {
       Object.assign(m, { state: 'next', attempts: paso.attempt, retryAt: paso.at, lastError: msg, lastErrorKind: paso.kind, timeoutMul: paso.timeoutMul, partial: parcial || m.partial });
+      if (esOrden) m.corrida = { modo: fila.modo, feedback: fila.feedback || null, origen: datos.origen || null, huella: datos.huella || null }; // el reintento lleva el mismo OK (atado a su borrador) o la misma corrección
       if (paso.kind === 'limit') s.avisar('limit', `El proveedor de IA llegó a su límite de uso. «${m.title}» se reintenta sola a las ${new Date(paso.at).toLocaleTimeString('es-PA', { hour: '2-digit', minute: '2-digit' })}.`, { level: 'warn', task: m.id, key: 'limit' });
       estado = 'reintento';
     } else {
-      const porque = paso.kind === 'login' ? 'El proveedor de IA rechazó la clave. Revisa el secreto en Cloudflare y pulsa Reintentar.' : paso.kind === 'limit' ? 'Se alcanzó el límite de uso del proveedor de IA y ya no quedan reintentos. Pulsa Reintentar cuando se renueve.' : 'Could not complete this task: ' + msg;
+      const porque = paso.kind === 'login' ? 'El proveedor de IA rechazó la clave. Revisa el secreto en Cloudflare y pulsa Reintentar.' : paso.kind === 'limit' ? 'Se alcanzó el límite de uso del proveedor de IA y ya no quedan reintentos. Pulsa Reintentar cuando se renueve.' : 'No se pudo terminar esta tarea: ' + msg;
+      if (esOrden && (m.draft || m.result) && !m.error) { // falló el envío o la corrección, no el trabajo: lo que ya estaba escrito se queda tal cual
+        const volver = m.needsOk && !m.approved ? { state: 'waiting', waitingAt: ahora } : { state: 'done', doneAt: m.doneAt || ahora };
+        Object.assign(m, volver, { lastError: porque, lastErrorKind: paso.kind, retryAt: undefined });
+        s.avisar(paso.kind === 'login' ? 'login' : 'failed', fila.modo === 'approve' ? `«${m.title}»: diste tu visto bueno, pero no se pudo hacer: ${msg.slice(0, 160)}. No salió nada y el borrador sigue ahí para que lo apruebes otra vez.` : `«${m.title}»: no se pudo hacer la corrección: ${msg.slice(0, 160)}. Sigue como estaba.`, { level: 'error', task: m.id, ...(paso.kind === 'login' ? { key: 'login' } : {}) });
+        estado = 'fallo'; s.alm.guardarEjecucion(base, m, { por: 'agente:' + task.agent }); return;
+      }
       Object.assign(m, { state: 'done', doneAt: ahora, result: parcial ? `${parcial}\n\n---\n⚠ INCOMPLETA — ${porque}` : porque, error: true, errorKind: paso.kind, retryAt: undefined });
       if (paso.kind === 'login') s.avisar('login', 'El proveedor de IA rechazó la clave: ninguna tarea puede correr. Revisa ANTHROPIC_API_KEY en Cloudflare.', { level: 'error', key: 'login' });
       else s.avisar('failed', `«${m.title}» falló${m.attempts ? ` después de ${m.attempts + 1} intentos` : ''}: ${msg.slice(0, 160)}`, { level: 'error', task: m.id });

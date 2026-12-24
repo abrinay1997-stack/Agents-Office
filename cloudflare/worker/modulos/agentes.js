@@ -19,6 +19,8 @@ import { crearPresupuesto, contarD1 } from '../lib/contenido/presupuesto.js';
 import * as costos from '../lib/agentes/costos.js';
 import { tickAprobaciones } from '../lib/agentes/aprobaciones.js';
 import { crearCorrida, crearCorridasPendientes, corridasVivas, avanzar, modoInicial } from '../lib/agentes/ejecutor.js';
+import { leerFreno, agentesParados, proveedoresDeCorridas, NOMBRE as NOMBRE_PROVEEDOR } from '../lib/agentes/saldo.js';
+import { leerModelos } from '../lib/modelos.js';
 import { tomarSiguiente } from './tareas.js';
 import { explicarCola } from '../../../tareas/cola.mjs';
 import { secretoPermitido } from '../lib/conectores.js';
@@ -102,7 +104,9 @@ export async function estado(env, db) {
   const lista = await cargarTareas(db), C = await leerContexto(db);
   const ago = ms => { const m = Math.round(ms / 60000); return m < 1 ? 'hace un momento' : m < 60 ? `hace ${m} min` : m < 1440 ? `hace ${Math.round(m / 60)} h` : `hace ${Math.round(m / 1440)} d`; };
   const ultima = lista.filter(t => t.state === 'done' && !t.error && t.doneAt).sort((a, b) => b.doneAt - a.doneAt)[0];
+  const freno = await leerFreno(db), sinSaldo = Object.keys(freno.ver());
   if (!hayLlave(env)) add('claude', 'Proveedor de IA', 'bad', 'Falta el secreto de la llave (ANTHROPIC_API_KEY o META_API_KEY): ninguna tarea puede correr.', 'Guárdala como secreto del repositorio en GitHub y vuelve a desplegar.');
+  else if (sinSaldo.length) add('claude', 'Proveedor de IA', 'bad', `Sin saldo en ${sinSaldo.map(p => NOMBRE_PROVEEDOR[p]).join(' y ')} desde ${ago(now - Math.min(...sinSaldo.map(p => freno.ver()[p].desde)))}. Los agentes están en pausa; no se perdió ninguna tarea.`, 'Recarga la cuenta del proveedor. En menos de 30 minutos siguen solos.');
   else add('claude', 'Proveedor de IA', 'ok', ultima ? `Última tarea terminada ${ago(now - ultima.doneAt)}.` : 'Todavía no terminó ninguna tarea.');
   const { results: cons } = await db.prepare('select nombre, secreto, activo from conectores').all();
   const sinToken = cons.filter(c => c.activo && c.secreto && (!secretoPermitido(c.secreto) || !env[c.secreto]));
@@ -144,21 +148,30 @@ export async function cadaMinuto(env, opciones = {}) {
   const sinPresupuesto = await costos.sinPresupuesto(db, aj.costs, ahoraFn()); // B8: con el tope del mes cruzado y «detener al llegar», NADA nuevo arranca (ni la cola, ni lo aprobado, ni una corrida que aún no empezó)
   resumen.sinPresupuesto = sinPresupuesto;
   resumen.pendientes = await crearCorridasPendientes(db, ahoraFn(), { sinPresupuesto });
+  const freno = await leerFreno(db), modelos = await leerModelos(db);
+  const provDe = freno.hay() ? await proveedoresDeCorridas(db, { tareas: await cargarTareas(db), agentes: C.agents, env, cfgModelo: aj.model, modelos }) : new Map();
+  const enPausa = [...provDe.values()].filter(p => freno.parado(p, ahoraFn())).length; // no ocupan sitio: con Claude sin saldo, lo que corre con Meta sigue
   // 3) la cola: lo que toca arrancar ahora (si hay con qué pensar y el presupuesto del mes lo permite)
   if (hayLlave(env)) {
     const max = Math.max(1, Math.min(8, +aj.concurrency || 3));
     // VAN-06: los topes por agente y por rutina frenan solo a quien se pasó (el del mes, de arriba, frena todo).
     const frenados = await costos.frenos(db, aj.costs, await cargarTareas(db), ahoraFn());
+    const parados = agentesParados({ freno, agentes: C.agents, env, cfgModelo: aj.model, modelos, ahora: ahoraFn() }); // sin saldo: su cola espera, la de los demás sigue
     resumen.frenados = frenados ? { agentes: Object.keys(frenados.agentes).length, rutinas: Object.keys(frenados.rutinas).length } : null;
-    const tomadas = await tomarSiguiente(db, { max, ahora: ahoraFn(), sinPresupuesto, frenados });
-    for (const t of tomadas) { await crearCorrida(db, t, { modo: modoInicial(t) }, ahoraFn()); resumen.tomadas.push(t.id); }
+    const tomadas = await tomarSiguiente(db, { max: max + enPausa, ahora: ahoraFn(), sinPresupuesto, frenados: Object.keys(parados).length ? { rutinas: {}, ...frenados, agentes: { ...frenados?.agentes, ...parados } } : frenados });
+    for (const t of tomadas) if (!t.corrida) await crearCorrida(db, t, { modo: modoInicial(t) }, ahoraFn());
+    if (tomadas.some(t => t.corrida)) await crearCorridasPendientes(db, ahoraFn()); // un reintento de lo aprobado o devuelto conserva su orden
+    resumen.tomadas.push(...tomadas.map(t => t.id));
   }
   // 4) las corridas avanzan un paso (las que nadie tiene en este momento), hasta que se acabe el presupuesto de la invocación
-  const deps = { env, db, presupuesto: pres, modulos: MODULOS_HERRAMIENTAS, fetchFn, ahora: ahoraFn };
-  const vivas = (await corridasVivas(db)).filter(c => c.candado_hasta < ahoraFn() && !(sinPresupuesto && c.paso === 0)); // las que ya empezaron terminan; las nuevas esperan
+  const deps = { env, db, presupuesto: pres, modulos: MODULOS_HERRAMIENTAS, fetchFn, ahora: ahoraFn, freno };
+  const vivas = (await corridasVivas(db)).filter(c => c.candado_hasta < ahoraFn() && !(sinPresupuesto && c.paso === 0) && !freno.parado(provDe.get(c.tarea), ahoraFn())); // las que ya empezaron terminan; las nuevas esperan
   for (const c of vivas.slice(0, TOPE_CORRIDAS_POR_MINUTO)) {
     if (!pres.puedeSeguir({ llamadas: 3, consultas: 14 })) break;
-    resumen.avanzadas.push(await avanzar(deps, c.tarea));
+    if (freno.parado(provDe.get(c.tarea), ahoraFn())) continue; // la de antes ya dijo que no hay saldo: esta ni lo intenta
+    const r = await avanzar(deps, c.tarea);
+    resumen.avanzadas.push(r);
+    if (r.estado === 'sin-saldo' && !provDe.size) for (const [k, v] of await proveedoresDeCorridas(db, { tareas: await cargarTareas(db), agentes: C.agents, env, cfgModelo: aj.model, modelos })) provDe.set(k, v);
   }
   // 5) lo que el Estudio terminó mientras tanto se pega en la tarea que lo pidió (en lugar de su línea ⏳)
   if (pres.puedeSeguir({ llamadas: 1, consultas: 10 })) resumen.adjuntos = await adjuntarTerminados(db);
