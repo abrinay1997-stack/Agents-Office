@@ -1104,6 +1104,25 @@ Tras fusionar los siete carriles de la P5 (#157) el conector tiene **48 herramie
 - **CÓMO SE ENCIENDE (nada se enciende solo: el conector nace APAGADO y todas sus rutas dan 404 hasta entonces).** Interruptor: documento `mcp.config` → `activo: true` (`funciones-core.mjs`, id `mcp`, `soloAMano`: NO entra por «listas»). Quién: **solo un administrador**, dos caminos equivalentes (misma `plan()`, una fila en `auditoria` tipo `funciones`): (1) en la oficina de la nube, **Ajustes → «Funciones nuevas» → «Conectar Claude (MCP)» → Encender** (`POST /api/funciones { id: 'mcp', activo: true }`; apagar siempre se puede); (2) el botón de GitHub Actions **«Cloudflare · encender funciones»** (`cloudflare-encender.yml`, solo desde `main` y con la aprobación del entorno `produccion`) con `funciones: mcp` (con `probar` solo dice qué haría; `apagar` lo deshace; `listas` y `todas` NO lo incluyen). Encenderlo no despliega, no migra ni gasta. El dominio `oficina.panaclaw.com` ya está en `wrangler.jsonc` (`routes` con `custom_domain`, `workers_dev` sigue en `true`); **si no responde, el DNS/la ruta no se creó en el despliegue** (el panel Ajustes → Conectar Claude avisa «el dominio aún no está conectado» cuando la petición no llega por ese host): se mira con `https://oficina.panaclaw.com/` (debe abrir el acceso de la oficina) y, con el conector encendido, `https://oficina.panaclaw.com/.well-known/oauth-authorization-server` (200 con JSON; apagado, 404).
 - **Lo que se pega en claude.ai** (cuenta del dueño; el administrador que conecta debe tener sesión abierta en la oficina): Claude → **Configuración → Conectores → Añadir conector personalizado**, nombre «Agents Office» y la URL **`https://oficina.panaclaw.com/mcp`** (sin cabeceras ni claves: el acceso es OAuth 2.1 con PKCE). Claude abre la pantalla de permiso de la oficina: si no hay sesión dice «entra primero» (entra en `https://oficina.panaclaw.com` y repite «Conectar» en Claude: limitación conocida); elige el alcance (**lectura** por defecto · **oficina** · **gasto**, estos dos piden marcar «Confirmo…») y aprueba SOLO si acabas de pulsar Conectar. Las conexiones se ven y se cortan en Ajustes → Conectar Claude. **No probado con claude.ai real ni con workerd real**; si claude.ai se comporta distinto, compara con `worker/rutas/mcp.js` de CALENDARIOS-MARKETING-APP.
 
+## Auditoría de diseño, velocidad y servidor (24 dic 2026, segunda parte)
+
+Pedido del dueño: que se vea entero, que fluya y que se sienta una aplicación nativa.
+- **Se instala como aplicación** (`cloudflare/public/web/`): manifiesto, iconos y pantalla de inicio. Solo en la nube.
+- **La campana de notas va en la barra**, no flotando: en escritorio en el dock, en el teléfono en la cabecera.
+- **Ajustes va en grupos.** Una sección nueva se añade a su grupo; un test exige que toda sección tenga uno.
+- **`movil.js` y `movil-d.js` llevan `?v=`** (donde este archivo diga «sin versión», manda esto): se guardan en el
+  navegador y solo se bajan otra vez cuando cambian. Un paquete nuevo que pida la página lleva su versión igual.
+- **El corte del teléfono incluye el teléfono acostado:** `(max-width: 820px), (pointer: coarse) and (max-height: 500px)`.
+- **«Sin dato» no es cero** (`src/contenido-publicadas.js`): una cifra que Meta no dio es `null`, se pinta «—»
+  y no entra en sumas ni promedios.
+- **Llamadas a la IA con tope de tiempo** (`TOPE_LLAMADA_MS` en `llm.js`). Una corrección sin presupuesto se
+  queda esperando y sale sola; el informe del lunes que se corta a mitad se termina en la siguiente vuelta.
+- **El módulo de tareas no arrastra el Estudio:** `lib/agentes.js` importa `ajustes.js` al usarlo, no arriba.
+- **Permisos:** un editor no borra una pieza aprobada o en revisión; el historial de aprobaciones guarda QUÉ
+  administrador fue (`firmaDe` en `tasks-api.js`, `codigo: 'por:<id>'` en `auditoria_agentes`).
+- **«Llenar la semana» en la nube** crea la tarea para el puesto de redes (antes no la creaba). Las fechas del
+  informe y del conector son las de la oficina.
+
 ## Muse o Claude, a elegir cada vez, y Muse con internet (24 dic 2026, solo la nube)
 
 - **Elegir para una vez:** `src/models.js` gana la clave `spark` (Muse Spark) solo en `MODEL_KEYS_NUBE`/`normModelNube`; `MODEL_KEYS` (la oficina local, que corre la CLI de Claude) sigue siendo sonnet/opus/fable. `/api/health` devuelve en `models` solo los que tienen su clave (`salud.js → modelosElegibles`) y de ahí salen los selectores: panel T, detalle, calendario, vista Tareas, chat con un agente (`#mModelo`, `model` en `POST /api/chat`) y teléfono (`tareas-comun.js → modelosNube`, `campoModelo`). Sin elegir = «el de siempre»: no se manda nada y decide Ajustes → Modelos.

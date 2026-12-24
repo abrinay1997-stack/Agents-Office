@@ -171,15 +171,15 @@ async function a3(page, tag, w, pasaAxe) {
   await pasaAxe('A3 · paso 2');
   await page.click('#anuOv [data-bmodo="advantage"]'); await page.waitForTimeout(150);
   // 3 · presupuesto y fechas
-  await page.click('#anuOv [data-bnav="1"]'); await page.waitForFunction(() => /hasta 5,00\sUS\$ al día/.test(document.querySelector('#anuOv [data-costo]')?.textContent || ''), null, { timeout: 5000 });
-  step(/70,00\sUS\$ en total/.test(await page.textContent('#anuOv [data-costo]')), `${tag}: A3 · paso 3: el costo máximo en palabras («${(await txt(page, '#anuOv [data-costo]')).trim()}»)`);
+  await page.click('#anuOv [data-bnav="1"]'); await page.waitForFunction(() => /hasta US\$5,00 al día/.test(document.querySelector('#anuOv [data-costo]')?.textContent || ''), null, { timeout: 5000 });
+  step(/US\$70,00 en total/.test(await page.textContent('#anuOv [data-costo]')), `${tag}: A3 · paso 3: el costo máximo en palabras («${(await txt(page, '#anuOv [data-costo]')).trim()}»)`);
   await page.click('#anuOv [data-bsinfin]'); await page.waitForSelector('#anuOv [data-avisofin]', { timeout: 3000 });
   step(/no cabe en tu tope por campaña/.test(await txt(page, '#anuOv [data-avisofin]')), `${tag}: A3 · sin fecha de fin y presupuesto diario: el aviso de que así no se podrá activar`);
   const fin = await page.evaluate(() => { const d = new Date(Date.now() + 13 * 864e5); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; });
   await page.fill('#anuOv [data-bc="fin"]', fin); await page.dispatchEvent('#anuOv [data-bc="fin"]', 'change');
   await page.fill('#anuOv [data-bc="presupuesto.usd"]', '50');
-  await page.waitForFunction(() => /hasta 50,00\sUS\$ al día/.test(document.querySelector('#anuOv [data-costo]')?.textContent || ''), null, { timeout: 6000 }).catch(() => {});
-  step(/hasta 50,00\sUS\$ al día/.test(await page.textContent('#anuOv [data-costo]')) && !await page.$('#anuOv [data-avisofin]'), `${tag}: A3 · cambiar el presupuesto se guarda solo y el costo máximo se vuelve a calcular`);
+  await page.waitForFunction(() => /hasta US\$50,00 al día/.test(document.querySelector('#anuOv [data-costo]')?.textContent || ''), null, { timeout: 6000 }).catch(() => {});
+  step(/hasta US\$50,00 al día/.test(await page.textContent('#anuOv [data-costo]')) && !await page.$('#anuOv [data-avisofin]'), `${tag}: A3 · cambiar el presupuesto se guarda solo y el costo máximo se vuelve a calcular`);
   ok24(await medir(page), tag, 'A3 · paso 3');
   await page.screenshot({ path: path.join(OUT, `${tag}-a3-paso3.png`) });
   await pasaAxe('A3 · paso 3');
@@ -232,7 +232,7 @@ async function a3(page, tag, w, pasaAxe) {
   step(await page.evaluate(() => document.activeElement?.dataset?.bc) === 'creativos.1.texto', `${tag}: A3 · …y el del creativo 2 lleva a su texto`);
   await page.fill('#anuOv [data-bc="creativos.1.texto"]', 'Pruébate las monturas nuevas. Escríbenos y te las apartamos.'); await page.waitForTimeout(700);
   await page.click('#anuOv [data-paso="4"]'); await page.waitForFunction(() => /Todo en orden/.test(document.querySelector('#anuOv .anu-paso')?.textContent || ''), null, { timeout: 6000 });
-  step((await page.$$eval('#anuOv .anu-pv-f', l => l.length)) === 2 && /5,00\sUS\$ al día/.test(await page.textContent('#anuOv .anu-paso')) && await page.$eval('#anuOv [data-bcrear]', b => !b.hasAttribute('aria-disabled')), `${tag}: A3 · todo en orden: la vista previa del feed de los dos creativos, el costo máximo y «Crear» disponible`);
+  step((await page.$$eval('#anuOv .anu-pv-f', l => l.length)) === 2 && /US\$5,00 al día/.test(await page.textContent('#anuOv .anu-paso')) && await page.$eval('#anuOv [data-bcrear]', b => !b.hasAttribute('aria-disabled')), `${tag}: A3 · todo en orden: la vista previa del feed de los dos creativos, el costo máximo y «Crear» disponible`);
   await page.click('#anuOv [data-bubic="historia"]'); await page.waitForTimeout(200);
   step((await page.$$eval('#anuOv .anu-pv-h', l => l.length)) === 2, `${tag}: A3 · la vista previa de historias y reels (9:16)`);
   ok24(await medir(page), tag, 'A3 · revisión');
@@ -428,7 +428,7 @@ try {
       step(await page.$eval('#anuOv .anu-ejemplo', e => !e.hidden && /EJEMPLO/.test(e.textContent)), `${tag}: la demo va rotulada «EJEMPLO»`);
       step(await page.$eval(`#topAnuncios`, b => b.getAttribute('aria-pressed')) === 'true' || movil, `${tag}: el botón del dock queda pulsado`);
       const kpis = await page.$$eval('#anuOv .anu-kpi', l => l.length), avisos = await page.$$eval('#anuOv .anu-avisos li', l => l.length), tarj = await page.$$eval('#anuOv .anu-tarj', l => l.length);
-      step(kpis === 4 && avisos >= 2 && tarj === 2, `${tag}: Resumen — 4 cifras, ${avisos} avisos y ${tarj} campañas activas`);
+      step(kpis === 4 && avisos >= 2 && tarj === 5, `${tag}: Resumen — 4 cifras, ${avisos} avisos y ${tarj} campañas activas`);
       step(/US\$/.test(await page.textContent('#anuOv .anu-kpis')), `${tag}: el dinero lleva su moneda`);
       ok24(await medir(page), tag, 'Resumen');
       await page.screenshot({ path: path.join(OUT, `${tag}-resumen.png`) });

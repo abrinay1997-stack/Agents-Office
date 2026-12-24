@@ -250,5 +250,5 @@ body.dark .sr-err { color: #FCA5A5; }
 .sr-plano { display: flex; gap: 10px; align-items: flex-start; border: 1px solid var(--hairline); border-radius: 12px; padding: 8px; min-width: 0; } .sr-plano > div { min-width: 0; flex: 1; } .sr-plano p { margin: 2px 0 0; }
 .sr-img { width: 72px; height: 72px; flex: none; border-radius: 8px; object-fit: cover; background: rgba(127,127,127,.15); } .sr-sin { display: inline-flex; align-items: center; justify-content: center; font-weight: 700; }
 .sr-libro li { font-size: 13.5px; line-height: 1.5; overflow-wrap: anywhere; } .sr-libro .sr-b { min-height: 44px; margin-left: 6px; }
-@media (max-width: 820px) { .sr-b { width: 100%; justify-content: center; } .sr-fila { flex-direction: column; align-items: stretch; } .sr-libro .sr-b { margin: 6px 0 0; } }
+@media (max-width: 820px), (pointer: coarse) and (max-height: 500px) { .sr-b { width: 100%; justify-content: center; } .sr-fila { flex-direction: column; align-items: stretch; } .sr-libro .sr-b { margin: 6px 0 0; } }
 @media (prefers-reduced-motion: reduce) { .sr-raiz * { transition: none !important; animation: none !important; } }
