@@ -8,6 +8,14 @@
 - **Precios de video:** la pantalla cobra lo mismo que el servidor según la resolución elegida, y un preset de video ya no
   cuenta la duración dos veces.
 
+## Muse busca menos y cita mejor — 24 dic 2026
+
+Tras la primera búsqueda real con Muse:
+
+- **Gasto:** a Muse se le dice cuántas búsquedas puede hacer por pregunta; en la prueba hizo unas 13 para dos preguntas.
+- **Fuentes:** al pie de la entrega van solo las páginas que respaldan la respuesta, no cualquier resultado.
+- **Aprobar** un informe con fuentes que no tiene nada que enviar lo cierra sin llamar a la IA.
+
 ## La oficina, más rápida y con el diseño revisado — 24 dic 2026
 
 Pedido del dueño: auditar todo y que se sienta una aplicación nativa.
