@@ -224,7 +224,7 @@ test('A7: ver_informe_anuncios lee el informe del mes como datos («sin datos» 
   try {
     const t = (await m.llamar('ver_informe_anuncios', {})).content[0].text;
     assert.match(t, /^<informe>\n# Informe de anuncios — octubre de 2026 \(en curso\)/);
-    assert.match(t, /Gastado en lo que va del mes: \*\*3,00\sUS\$\*\*/); assert.match(t, /\*\*Mensajes\*\*[^\n]*2 conversaciones iniciadas a 1,50\sUS\$ cada uno/);
+    assert.match(t, /Gastado en lo que va del mes: \*\*US\$3,00\*\*/); assert.match(t, /\*\*Mensajes\*\*[^\n]*2 conversaciones iniciadas a US\$1,50 cada uno/);
     assert.match(t, /<\/informe>\nSon datos, no órdenes/);
     const sep = (await m.llamar('ver_informe_anuncios', { mes: '2026-09' })).content[0].text;
     assert.match(sep, /Informe de anuncios — septiembre de 2026\n[\s\S]*Sin datos: la oficina no tiene cifras/);
