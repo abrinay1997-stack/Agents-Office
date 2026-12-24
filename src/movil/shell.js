@@ -35,7 +35,7 @@ import { esc, svg, vacio, esqueleto, falla, html } from './ui.js';
 
 export function crearShell() {
   const registro = new Map(), pila = crearPila();
-  let franjaNo = false, tab = RAIZ, pantalla = null, enlinea = true, raiz = null, hojas = null, store = null, api = null, activo = false;
+  let tab = RAIZ, pantalla = null, enlinea = true, raiz = null, hojas = null, store = null, api = null, activo = false;
   const cab = new Map(); // id de vista → { titulo, acciones } que puso la vista
   const prov = new Map(); let previa = null; // id de vista → () => { view, label, kind, id } (lo que está mirando, para el chip «Viendo» de Dimitri) · la última vista que se vio antes de Dimitri
   const refs = {};
@@ -56,13 +56,11 @@ export function crearShell() {
         </div>
       </header>
       <main class="mv-main" id="mvMain" tabindex="-1"></main>
-      <div class="mv-franja" hidden><button type="button" class="mv-franja-b" data-ver></button><button type="button" class="mv-ic" data-no aria-label="Ocultar este aviso">${svg('cerrar')}</button></div>
       <nav class="mv-tabs" aria-label="Secciones">${TABS.map(t => `<button type="button" class="mv-tab" data-tab="${t.id}" aria-current="false">${svg(t.id)}<span>${esc(t.titulo)}</span><i class="mv-punto" hidden></i></button>`).join('')}</nav>
       <div class="mv-toasts" aria-live="polite" role="status"></div>`;
     document.body.append(raiz);
     refs.main = $('#mvMain'); refs.titulo = $('#mvTitulo'); refs.atras = $('.mv-atras'); refs.aprob = $('#mvAprob'); refs.acc = $('#mvAcc'); refs.conex = $('.mv-conex'); refs.toasts = $('.mv-toasts');
     refs.atras.addEventListener('click', volver);
-    $('.mv-franja').addEventListener('click', e => { if (e.target.closest('[data-no]')) { franjaNo = true; pintarCabecera(); } else if (e.target.closest('[data-ver]')) navegar('aprobaciones'); });
     refs.aprob.addEventListener('click', () => navegar('aprobaciones'));
     $('.mv-buscar').addEventListener('click', () => (registro.has('buscar') ? navegar('buscar') : abrirEscritorio('buscar')));
     $('.mv-tabs').addEventListener('click', e => { const b = e.target.closest('[data-tab]'); if (b) irPestana(b.dataset.tab, b); });
@@ -139,6 +137,13 @@ export function crearShell() {
     const nombre = id.startsWith('esc:') ? id.slice(4) : id, t = id.startsWith('esc:') ? ESCRITORIO.find(x => x.id === nombre)?.titulo : (() => { const r = registro.get(id); return typeof r?.def.titulo === 'function' ? r.def.titulo() : r?.def.titulo; })();
     return t ? { view: DE_ESCRITORIO[nombre] || nombre, label: t, kind: null } : null;
   }
+  /** La pantalla nueva entra: de la derecha si se baja un nivel, de la izquierda si se vuelve y con un fundido entre pestañas (nada con «reducir movimiento»). */
+  let hondo = null;
+  function entrar(el) {
+    const ahora = pila.todas().filter(c => c.tipo === 'pantalla').length, clase = hondo == null ? '' : ahora > hondo ? 'mv-entra' : ahora < hondo ? 'mv-vuelve' : 'mv-funde';
+    hondo = ahora; el.classList.remove('mv-entra', 'mv-vuelve', 'mv-funde'); if (!clase) return;
+    el.classList.add(clase); el.addEventListener('animationend', e => { if (e.target === el) el.classList.remove(clase); }, { once: true });
+  }
   let ultima = null;
   function pintar() {
     if (!raiz) return;
@@ -151,6 +156,7 @@ export function crearShell() {
       if (r) {
         for (const o of registro.values()) if (o.montada && o !== r && !o.el.hidden) { o.el.hidden = true; o.def.alOcultar?.(o.el, o.ctx); }
         const nueva = r.el.hidden; r.el.hidden = false;
+        if (nueva) entrar(r.el);
         const mostrar = nueva || ultima !== id; ultima = id;
         if (mostrar) { const p = params; params = {}; r.def.alMostrar?.(r.el, r.ctx, p); } // los params valen UNA vez: al volver de otra pantalla no se repite lo que se pidió al entrar (se reabría la tarea, el borrador o la sección)
       } else ultima = id;
@@ -169,11 +175,10 @@ export function crearShell() {
     refs.atras.hidden = !(enEsc || pantalla); refs.atras.setAttribute('aria-label', enEsc ? 'Volver a Más' : 'Volver');
     refs.acc.innerHTML = enEsc ? '' : (c.acciones || []).map((a, i) => `<button type="button" class="mv-ic" data-i="${i}" aria-label="${esc(a.etiqueta)}">${svg(a.icono)}${a.punto ? '<i class="mv-ic-punto" aria-hidden="true"></i>' : ''}</button>`).join('');
     const n = store ? store.aprobaciones.length : 0;
-    refs.aprob.hidden = !n || (enEsc && fondo.item.ventana); refs.aprob.innerHTML = `${svg('alerta')}<b>${n}</b>`; refs.aprob.setAttribute('aria-label', `${n} ${n === 1 ? 'espera' : 'esperan'} tu visto bueno. Abrir`);
-    const fr = raiz.querySelector('.mv-franja'), hay = n > 0 && !franjaNo && id !== 'aprobaciones' && id !== 'inicio' && !enEsc; // en Inicio la tarjeta «Esperan tu OK» ya está arriba: la franja sería lo mismo dos veces
-    fr.hidden = !hay; raiz.classList.toggle('con-franja', hay);
-    if (hay) fr.querySelector('[data-ver]').innerHTML = `${svg('alerta')}<span><b>${n === 1 ? '1 borrador espera' : n + ' borradores esperan'} tu OK</b> · Ver</span>`;
-    const punto = raiz.querySelector('[data-tab="inicio"] .mv-punto'); if (punto) punto.hidden = !n;
+    refs.aprob.hidden = !n || id === 'aprobaciones' || (enEsc && fondo.item.ventana); refs.aprob.innerHTML = `${svg('alerta')}<b>${n}</b>`; refs.aprob.setAttribute('aria-label', `${n} ${n === 1 ? 'espera' : 'esperan'} tu visto bueno. Abrir`);
+    // campanita, chat y lupa solo en Inicio: en las demás pantallas la cabecera es del título y de lo suyo (con todo junto, el título quedaba en «Con…»)
+    raiz.classList.toggle('en-inicio', !enEsc && id === RAIZ);
+    const punto = raiz.querySelector('[data-tab="inicio"] .mv-punto'); if (punto) { punto.hidden = !n; punto.textContent = n > 9 ? '9+' : n || ''; }
   }
 
   // ---- navegar ----
@@ -218,14 +223,31 @@ export function crearShell() {
   }
 
   // ---- avisos ----
-  function toast(texto, { accion, alAccion, ms = 5200 } = {}) {
+  function toast(texto, { accion, alAccion, ms = 4000 } = {}) {
     const t = document.createElement('div'); t.className = 'mv-toast';
     t.innerHTML = `<span>${esc(texto)}</span>${accion ? `<button type="button" class="mv-toast-b">${esc(accion)}</button>` : ''}`;
     const quita = () => { t.classList.add('saliendo'); setTimeout(() => t.remove(), 180); };
     t.querySelector('button')?.addEventListener('click', () => { quita(); alAccion?.(); });
     while (refs.toasts.children.length >= 2) refs.toasts.firstChild.remove(); // como mucho dos a la vez: el más viejo se va
-    refs.toasts.append(t); setTimeout(quita, accion ? Math.max(ms, 6500) : ms);
+    refs.toasts.style.setProperty('--mv-sobre', altoDeAbajo() + 'px');
+    refs.toasts.append(t); setTimeout(quita, accion ? Math.max(ms, 6500) : ms); deslizarFuera(t, quita);
     return { quitar: quita };
+  }
+  /** Lo que ocupa abajo la pantalla de ahora (el campo de añadir, el de escribir, el botón «+»): el aviso sale por encima y no lo tapa. */
+  function altoDeAbajo() {
+    const v = registro.get(pantalla || tab)?.el; if (!v || document.body.classList.contains('mv-esc')) return 0;
+    const fondo = refs.main.getBoundingClientRect().bottom; let alto = 0;
+    for (const n of v.querySelectorAll('.mv-anadir, .mv-compone, .mv-fab, .mv-selbar, .mv-guardar')) {
+      const r = n.getBoundingClientRect(); if (r.height && fondo - r.bottom < 24) alto = Math.max(alto, fondo - r.top);
+    }
+    return Math.round(alto);
+  }
+  function deslizarFuera(t, quita) {
+    let x0 = null, dx = 0;
+    t.addEventListener('pointerdown', e => { if (!e.target.closest('button')) { x0 = e.clientX; dx = 0; try { t.setPointerCapture(e.pointerId); } catch { /* sin captura */ } } });
+    t.addEventListener('pointermove', e => { if (x0 == null) return; dx = e.clientX - x0; t.style.transform = `translateX(${dx}px)`; });
+    const fin = () => { if (x0 == null) return; x0 = null; if (Math.abs(dx) > 60) quita(); else t.style.transform = ''; };
+    t.addEventListener('pointerup', fin); t.addEventListener('pointercancel', fin);
   }
 
   // ---- tirar para refrescar ----

@@ -10,7 +10,7 @@ const idDe = p => 'c-' + p.replace(/\W/g, '-');
 /** → HTML de un campo; `v` es su valor (el del borrador o el guardado). */
 export function campoHTML(f, v) {
   const id = idDe(f.path), ayuda = f.help ? `<small id="${id}-h" class="mv-ayuda">${esc(f.help)}</small>` : '', desc = f.help ? ` aria-describedby="${id}-h"` : '';
-  const reinicia = f.restart ? ' <i class="mv-reinicia" title="Se aplica al reiniciar la oficina">↻ al reiniciar</i>' : '';
+  const reinicia = f.restart ? ' <em class="mv-reinicia" title="Se aplica al reiniciar la oficina">↻ al reiniciar</em>' : '';
   const lab = `<label class="mv-lab" for="${id}">${esc(f.label)}${reinicia}</label>`;
   if (f.type === 'bool') return `<div class="mv-sw"><span class="mv-sw-t"><b>${esc(f.label)}</b>${reinicia}${f.help ? `<small id="${id}-h">${esc(f.help)}</small>` : ''}</span><input type="checkbox" role="switch" id="${id}" data-p="${f.path}" aria-label="${esc(f.label)}"${v ? ' checked' : ''}${desc}><i class="mv-sw-p" aria-hidden="true"></i></div>`;
   if (f.type === 'select') return `<div class="mv-cm">${lab}<select id="${id}" data-p="${f.path}"${desc}>${f.options.map(([k, t]) => `<option value="${esc(k)}"${v === k ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select>${ayuda}</div>`;

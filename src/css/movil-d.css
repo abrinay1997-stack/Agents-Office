@@ -3,9 +3,9 @@
    :hover, ningún texto bajo 11 px, colores de las variables --mv-* (claro y oscuro con contraste AA), sin animación con «reducir movimiento». */
 
 /* ---- el asistente a pantalla completa: la barra de pestañas se va y el pie del asistente ocupa su sitio ---- */
-body.mv-inmersivo #mvRoot .mv-tabs, body.mv-inmersivo #mvRoot .mv-franja { display: none; }
+body.mv-inmersivo #mvRoot .mv-tabs { display: none; }
 body.mv-inmersivo #mvRoot .mv-main, body.mv-inmersivo #mvRoot.con-franja .mv-main { bottom: 0; }
-body.mv-inmersivo #mvRoot .mv-toasts, body.mv-inmersivo #mvRoot.con-franja .mv-toasts { bottom: calc(86px + env(safe-area-inset-bottom)); }
+body.mv-inmersivo #mvRoot .mv-toasts { bottom: calc(86px + env(safe-area-inset-bottom)); }
 
 /* ---- piezas comunes ---- */
 .md-lista { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }

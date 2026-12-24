@@ -76,7 +76,7 @@ export function registrar(shell) {
       function pintarLista() {
         const [d, h] = rango(), evs = eventosDe(d, h);
         const g = agrupar(evs, { desde: d, hasta: h, rellenar: modo === 'tres' });
-        cuerpo.innerHTML = g.map(x => `<section class="mv-dia${x.esHoy ? ' hoy' : ''}" data-dia="${x.dia}"><h3>${esc(x.titulo)}<small>${esc(new Date(x.dia + 'T12:00').toLocaleDateString('es', { day: 'numeric', month: 'short' }))}</small></h3>${x.items.length ? `<ul class="mv-evs">${x.items.map(item).join('')}</ul>` : '<p class="mv-nada">Nada programado.</p>'}</section>`).join('') + (evs.length ? '' : vacio(modo === 'tres' ? 'Nada en estos 3 días' : 'Nada en 30 días', 'Toca + para poner algo en tu calendario.', { icono: 'calendario' }));
+        cuerpo.innerHTML = g.map(x => `<section class="mv-dia${x.esHoy ? ' hoy' : ''}" data-dia="${x.dia}"><h3>${esc(x.titulo[0].toUpperCase() + x.titulo.slice(1))}<small>${esc(new Date(x.dia + 'T12:00').toLocaleDateString('es', { day: 'numeric', month: 'short' }))}</small></h3>${x.items.length ? `<ul class="mv-evs">${x.items.map(item).join('')}</ul>` : '<p class="mv-nada">Nada programado.</p>'}</section>`).join('') + (evs.length ? '' : vacio(modo === 'tres' ? 'Nada en estos 3 días' : 'Nada en 30 días', 'Toca + para poner algo en tu calendario.', { icono: 'calendario' }));
       }
       function pintarDia() {
         const d = iniDia(diaSel), evs = eventosDe(d, d + DIA);

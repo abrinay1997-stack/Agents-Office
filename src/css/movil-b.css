@@ -26,7 +26,7 @@
 .mv-etq:focus-within, .mv-sr:focus + .mv-etq { outline: 3px solid var(--mv-foco); outline-offset: 2px; }
 
 /* ---- Cerebro ---- */
-.mv-herr { position: static; padding-top: 4px; padding-bottom: 4px; }
+[data-vista="cerebro"] .mv-chips { position: static; padding-top: 4px; padding-bottom: 4px; } [data-vista="cerebro"] .mv-scroll { padding-bottom: 92px; }
 .mv-chip .mv-i { width: 18px; height: 18px; }
 [data-vista="cerebro"] .mv-chips, [data-vista="estudio"] .mv-chips { position: static; }
 [data-vista="estudio"] .mv-scroll > .mv-chips { position: sticky; }
