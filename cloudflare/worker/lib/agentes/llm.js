@@ -1,6 +1,6 @@
 // UNA llamada al modelo con herramientas (Messages API de Anthropic, o la de Meta Muse, que habla el mismo formato). El bucle (llamar, ejecutar las herramientas
 // que pide, volver a llamar) lo gobierna ejecutor.js, paso a paso, para poder cortar entre una vuelta y otra y seguir en la siguiente invocación.
-import { errorDeApi } from '../agentes.js';
+import { errorDeApi, esSinSaldo } from '../agentes.js';
 import { modelFor, modelId, normModel, FROM_TEXT } from '../../../../src/models.js';
 import { delAjuste, buscar as buscarModelo } from '../../../../modelos-core.mjs';
 
@@ -81,7 +81,7 @@ export async function llamarModelo({ env, modelo, sistema, mensajes, herramienta
   try { r = await fetchFn(p.url, { method: 'POST', headers: p.cabeceras, body: JSON.stringify(p.cuerpo) }); }
   catch (e) { throw new Error(`No se pudo llamar al proveedor de IA (network): ${String(e?.message || '').replace(/sk-[\w-]+/g, '«clave»').slice(0, 120)}`); }
   const datos = await r.json().catch(() => null);
-  if (!r.ok) throw new Error(`${errorDeApi(r.status, datos)} [HTTP ${r.status}]`);
+  if (!r.ok) throw Object.assign(new Error(`${errorDeApi(r.status, datos)} [HTTP ${r.status}]`), esSinSaldo(r.status, datos) ? { sinSaldo: true } : {});
   if (datos?.stop_reason === 'refusal') throw new Error('Claude declined this request');
   return { content: Array.isArray(datos?.content) ? datos.content : [], stop_reason: datos?.stop_reason || 'end_turn', usage: datos?.usage || {}, model: datos?.model || modelo.id };
 }

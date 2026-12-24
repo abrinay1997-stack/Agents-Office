@@ -17,7 +17,7 @@ const AJENAS = [
   ['red', /network|timed? ?out|tard[oó] demasiado|took longer|fetch failed|\b(500|502|503|504)\b/i, 'falló la conexión con el proveedor de IA (no es culpa del agente)'],
 ];
 
-const limpio = (t) => String(t?.result || '').replace(/^Could not complete this (task|piece):\s*/i, '').replace(/\s+/g, ' ').trim();
+const limpio = (t) => String(t?.result || '').replace(/^(Could not complete this (task|piece)|No se pudo terminar esta tarea):\s*/i, '').replace(/\s+/g, ' ').trim();
 
 /** La causa de una tarea fallida: { id, texto, ajena }. `ajena` = no depende de cómo trabajó el agente. */
 export function causaDe(t) {

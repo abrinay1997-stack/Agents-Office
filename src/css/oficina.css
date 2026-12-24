@@ -39,4 +39,4 @@ body.dark #licence { color: #B4B1A9; background: rgba(21,22,26,.86); }
 body:is(.studioOpen, .calOpen, .ctOpen, .anOpen, .brainOpen) :is(#hud, #hud *) { animation-play-state: paused !important; }
 
 /* A11-20: una vista (role=region) que recibe el foco al abrirse lo enseña con el teclado, como todo lo demás */
-html body [data-view]:focus-visible { outline: 2px solid var(--focus) !important; outline-offset: -3px; }
+html body [data-view]:focus-visible { outline: 0 !important; } /* el foco al abrir solo mueve al lector de pantalla: un aro alrededor de toda la vista parecía un error */

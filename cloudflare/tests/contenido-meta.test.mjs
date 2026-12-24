@@ -156,3 +156,53 @@ test('las cuentas elegidas en la pieza: sale en esa página y en ese Instagram; 
   const mala = await t.api('/api/contenido/piezas', { metodo: 'POST', cuerpo: { titulo: 'x', redes: ['facebook'], cuentas: { facebook: 'facebook:P99' } } });
   assert.equal(mala.status, 400); assert.match(mala.datos.error, /ya no la ve el token/);
 });
+
+// --- Auditoría del 24 dic 2026: lo que ya salió no sale dos veces, y quitar el OK o apagar la publicación quita lo que falta ---
+const DOS_MARCAS = { graph: { paginas: [
+  { id: 'P1', name: 'PanaClaw', access_token: TOKEN_PAGINA, instagram_business_account: { id: 'IG1', username: 'panaclaw' } },
+  { id: 'P2', name: 'Buko', access_token: TOKEN_PAGINA, instagram_business_account: { id: 'IG2', username: 'buko' } },
+  { id: 'P3', name: 'Sin Instagram', access_token: TOKEN_PAGINA },
+] } };
+const comprobada = async (o = {}) => { const t = await real(o); await t.api('/api/contenido/conductor/comprobar', { metodo: 'POST', cuerpo: {} }); return t; };
+
+test('quitarle el OK a una pieza que ya salió en Instagram: su historia pendiente se quita, y volver a aprobarla NO la publica otra vez', { skip: SALTAR }, async () => {
+  const t = await comprobada();
+  const p = await aprobada(t, { redes: ['instagram'], extra: { historiaTambien: true, historias: ['2026-10/foto.jpg'] } }), momento = momentoDe(p);
+  await vuelta(t); await vuelta(t, 2 * MIN); t.ir(momento - 14 * MIN); await cadaMinuto(t.env); t.ir(momento); await cadaMinuto(t.env);
+  assert.equal(posts(t, '/IG1/media_publish').length, 1, 'el post salió; la historia va 15 minutos después');
+  assert.equal((await t.api(`/api/contenido/piezas/${p.id}/quitar`, { metodo: 'POST', cuerpo: {} })).status, 200);
+  await vuelta(t, MIN);
+  const e = cola(t, p.id); assert.equal(e.estado, 'parcial', JSON.stringify(e)); assert.equal(e.redes.instagram.estado, 'publicada');
+  const otra = await t.api(`/api/contenido/piezas/${p.id}/aprobar`, { metodo: 'POST', cuerpo: {} });
+  assert.equal(otra.status, 409); assert.match(otra.datos.error, /ya salió.*duplícala/);
+  for (let i = 0; i < 25; i++) await vuelta(t, MIN);
+  assert.equal(posts(t, '/IG1/media_publish').length, 1, 'ni la historia ni el post otra vez');
+});
+
+test('apagar la publicación retira de Facebook lo que ya estaba programado; al volver a encenderla se programa de nuevo', { skip: SALTAR }, async () => {
+  const t = await comprobada(), p = await aprobada(t, { redes: ['facebook'] });
+  await vuelta(t); await vuelta(t, 2 * MIN); assert.equal(cola(t, p.id).estado, 'en_red');
+  await t.api('/api/contenido/config', { metodo: 'PUT', cuerpo: { modo: 'apagado' } }); await vuelta(t, MIN);
+  assert.equal(t.stand.st.borrados.length, 1, 'Facebook lo habría publicado solo'); assert.equal(cola(t, p.id), null);
+  await t.api('/api/contenido/config', { metodo: 'PUT', cuerpo: { modo: 'real' } }); await vuelta(t, MIN); await vuelta(t, 2 * MIN);
+  assert.equal(cola(t, p.id).estado, 'en_red'); assert.equal(posts(t, '/P1/photos').length, 2);
+});
+
+test('con varias marcas: elegir solo el Instagram de una lleva Facebook a SU página, nunca a la de otra; sin hermana, no se aprueba', { skip: SALTAR }, async () => {
+  const t = await comprobada(DOS_MARCAS);
+  const p = await aprobada(t, { extra: { cuentas: { instagram: 'instagram:IG2' } } });
+  await vuelta(t); await vuelta(t, 2 * MIN);
+  assert.equal(posts(t, '/P2/photos').length, 1); assert.equal(posts(t, '/P1/photos').length, 0);
+  const q = (await t.api('/api/contenido/piezas', { metodo: 'POST', cuerpo: { titulo: 'X', ...enPanama(t.reloj + 20 * H), texto: 'Hola', redes: ['instagram', 'facebook'], medios: ['2026-10/foto.jpg'], cuentas: { facebook: 'facebook:P3' } } })).datos.pieza;
+  const r = await t.api(`/api/contenido/piezas/${q.id}/aprobar`, { metodo: 'POST', cuerpo: {} });
+  assert.equal(r.status, 409); assert.match(r.datos.error, /elige en qué cuenta de Instagram/);
+});
+
+test('si nadie pudo publicarla a su hora, media hora después la pieza falla: no sale horas tarde', { skip: SALTAR }, async () => {
+
+  const t = await comprobada();
+  const p = await aprobada(t, { redes: ['instagram'] }), momento = momentoDe(p);
+  await vuelta(t); await vuelta(t, 2 * MIN); t.ir(momento - 14 * MIN); await cadaMinuto(t.env);
+  t.ir(momento + 3 * H); await cadaMinuto(t.env); await vuelta(t, MIN);
+  assert.equal(posts(t, '/IG1/media_publish').length, 0); assert.equal(cola(t, p.id).redes.instagram.estado, 'fallo');
+});

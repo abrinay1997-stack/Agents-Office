@@ -59,13 +59,25 @@ export function listaCuentas({ cuentas = [], metaPagina = '', conductor = '' } =
   return { cuentas: lista, porDefecto: defecto, conectada: lista.length > 0, conductor };
 }
 
+/**
+ * El id con que sale una red de la pieza cuando se conocen las cuentas. La elegida manda. Si solo se eligió la de la OTRA red, sale en su hermana (la página de ese
+ * Instagram, o el Instagram de esa página): nunca en la de Ajustes, que podría ser de otra marca. '' = la elegida no tiene hermana y hay que elegir. Sin nada elegido, la de Ajustes.
+ */
+export function cuentaResuelta(p, red, { cuentas = [], porDefecto: defecto = {} } = {}) {
+  const c = cuentasLimpias(p?.cuentas); if (c[red]) return c[red];
+  const otra = c[red === 'facebook' ? 'instagram' : 'facebook'], x = otra && cuentas.find(y => y.id === otra);
+  if (!x || cuentas.filter(y => y.red === red).length < 2) return defecto[red] || '';
+  return cuentas.find(y => y.red === red && y.paginaId && y.paginaId === x.paginaId)?.id || '';
+}
+export const FALTA_CUENTA = red => `elige en qué cuenta de ${red === 'facebook' ? 'Facebook' : 'Instagram'} sale: la otra cuenta que elegiste no tiene una vinculada`;
+
 /** El id con que sale una red de la pieza: la elegida, o la de Ajustes. */
 export const cuentaEfectiva = (p, red, defecto = {}) => cuentasLimpias(p?.cuentas)[red] || defecto[red] || '';
 /** Cómo se nombra corta una cuenta: @usuario, o el nombre de la página. */
 export const nombreCorto = c => (c ? (c.usuario ? '@' + c.usuario : c.nombre || '') : '');
 /** La cuenta (de la lista de GET /api/contenido/cuentas) con que sale esa red de la pieza, o null. */
-export const cuentaDe = (p, red, info) => { const id = cuentaEfectiva(p, red, info?.porDefecto); return (info?.cuentas || []).find(c => c.id === id) || (id ? { id, red, nombre: id.split(':')[1], usuario: '', foto: '', puedePublicar: false, motivo: 'esa cuenta ya no la ve el token de Meta' } : null); };
+export const cuentaDe = (p, red, info) => { const id = cuentaResuelta(p, red, info || {}); return (info?.cuentas || []).find(c => c.id === id) || (id ? { id, red, nombre: id.split(':')[1], usuario: '', foto: '', puedePublicar: false, motivo: 'esa cuenta ya no la ve el token de Meta' } : null); };
 /** Corto, para una tarjeta: la de Instagram si sale allí; si no, la de Facebook ('' sin Meta). */
 export const cuentaCorta = (p, info) => { if (!info?.cuentas?.length) return ''; for (const r of REDES_CUENTA.slice().reverse()) if ((p?.redes || []).includes(r)) { const c = cuentaDe(p, r, info); if (c) return nombreCorto(c); } return ''; };
 /** ¿Sale esa pieza en esa cuenta? (el filtro del calendario) */
-export const saleEn = (p, id, info) => { const r = String(id).split(':')[0]; return (p?.redes || []).includes(r) && cuentaEfectiva(p, r, info?.porDefecto) === id; };
+export const saleEn = (p, id, info) => { const r = String(id).split(':')[0]; return (p?.redes || []).includes(r) && cuentaResuelta(p, r, info || {}) === id; };

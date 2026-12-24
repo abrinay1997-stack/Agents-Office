@@ -12,6 +12,7 @@ import { diasRapidos } from '../../contenido-cola.js';
 import { HORAS_RAPIDAS } from '../../pieza-base.js';
 import { esc, svg, esqueleto } from '../ui.js';
 import { iconoRed, miniatura, con, mediaUrl, subirArchivo, aprobarPieza, hoyYmd, sumaDias, diaTexto, diaLargo, resumenSalida, motivo, NOMBRE_RED } from './d-comun.js';
+import { cuentaResuelta } from '../../contenido-cuentas.js';
 
 const PASOS = [['dónde', 'Dónde'], ['qué', 'Qué'], ['medios', 'Medios'], ['cuándo', 'Cuándo']];
 const PRINCIPALES = ['instagram', 'facebook'];
@@ -80,7 +81,7 @@ export function registrar(shell) {
       const vacioTotal = () => !S.p.texto.trim() && !S.p.titulo.trim() && !S.p.medios.length;
 
       // ------------------------------------------------------------ pasos
-      const cuentaDe = red => { const id = S.p.cuentas?.[red] || S.porDefecto?.[red] || ''; return S.cuentas.find(c => c.id === id) || null; };
+      const cuentaDe = red => { const id = cuentaResuelta(S.p, red, { cuentas: S.cuentas, porDefecto: S.porDefecto }); return S.cuentas.find(c => c.id === id) || null; };
       const nombreCuenta = c => (c ? (c.usuario ? '@' + c.usuario : c.nombre) : '');
       function pasoDonde() {
         const visibles = S.masRedes ? TODAS : [...new Set([...PRINCIPALES, ...S.p.redes])];

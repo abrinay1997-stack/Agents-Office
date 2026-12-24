@@ -240,7 +240,8 @@ export function csv(lines, tasks, agents, month) {
   const rows = [['fecha', 'hora', 'tarea', 'título', 'agente', 'departamento', 'tipo', 'modelo', 'proveedor', 'tokens entrada', 'tokens salida', 'caché leída', 'caché escrita', 'US$', 'origen del costo'].join(',')];
   for (const l of lines.filter(x => monthOf(x.t) === month).sort((a, b) => a.t - b.t)) {
     const d = new Date(l.t), t = byTask.get(l.task);
-    rows.push([d.toISOString().slice(0, 10), d.toTimeString().slice(0, 5), l.task || '', t?.title || (l.kind === 'task' ? '' : l.kind), name(l.agent), l.dept || '', l.kind, l.model, l.provider, l.in, l.out, l.cacheRead, l.cacheWrite, l.usd.toFixed(6), l.source === 'claude' ? 'Claude Code' : l.source === 'tabla' ? 'tabla de precios ' + PRICES_AS_OF : l.source === 'estimado' ? 'estimado del Estudio: compáralo con la factura del proveedor' : 'sin precio'].map(q).join(','));
+    rows.push([`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`, d.toTimeString().slice(0, 5), l.task || '', t?.title || (l.kind === 'task' ? '' : l.kind), name(l.agent), l.dept || '', l.kind, l.model, l.provider, l.in, l.out,
+      l.cacheRead, l.cacheWrite, l.usd.toFixed(6), l.source === 'claude' ? 'Claude Code' : l.source === 'tabla' ? 'tabla de precios ' + PRICES_AS_OF : l.source === 'estimado' ? 'estimado del Estudio: compáralo con la factura del proveedor' : 'sin precio'].map(q).join(','));
   }
   return '﻿' + rows.join('\r\n') + '\r\n'; // BOM + CRLF: Excel opens the accents right
 }

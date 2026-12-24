@@ -29,11 +29,16 @@
   :is(#calOv, #ctOv).railOpen .cv-rail { display: flex; position: absolute; left: 0; top: 0; bottom: 0; z-index: 44; width: min(320px, 86%); background: var(--cream); box-shadow: 20px 0 50px rgba(0,0,0,.2); }
   .cv-body { position: relative; }
 }
-@container cvview (max-width: 1000px) { /* Contenido's band carries one switch more (CALENDARIO · PROGRAMACIÓN): it folds a little sooner */
+#ctOv :is(#ctPrev, #ctNext, #ctToday, #ctKeys, #ctClose) { flex: none; } /* las flechas medían 9 px y la ✕ se salía */
+@container cvview (max-width: 1620px) { /* portátil: todo en una fila, más apretado, con la ✕ en su esquina */
+  #ctOv .cv-brand small, #ctOv #ctTitle small { display: none; }
+  #ctOv .cv-band { gap: 10px; padding: 0 16px; } #ctOv .cv-seg { margin-left: 0; } #ctOv .cv-seg button { padding: 7px 10px; letter-spacing: .08em; } #ctOv .cv-nav { margin-left: 0; gap: 6px; } #ctOv .cv-nav #ctTitle { min-width: 110px; font-size: 20px; }
+}
+@container cvview (max-width: 1240px) { /* Contenido's band carries one switch more (CALENDARIO · PROGRAMACIÓN): it folds a little sooner */
   #ctOv .cv-band { height: auto; flex-wrap: wrap; padding: 10px 12px; gap: 8px 10px; }
   /* row 1: CONTENIDO · CALENDARIO|PROGRAMACIÓN · ? ✕ — row 2: DÍA SEMANA MES · ‹ month › HOY */
   #ctOv .cv-brand { order: 1; } #ctOv .ct-mode { order: 2; margin-left: auto; } #ctOv #ctKeys { order: 3; margin-left: 0; } #ctOv #ctClose { order: 4; margin-left: 0; }
-  #ctOv .cv-sp { display: none; } #ctOv .ct-views { order: 5; margin-left: 0; } #ctOv .cv-nav { order: 6; margin-left: 0; flex: 1 1 auto; justify-content: flex-end; }
+  #ctOv .cv-sp { display: none; } #ctOv .ct-views { order: 5; margin-left: 0; } #ctOv .cv-nav { order: 6; margin-left: 0; flex: 1 1 auto; justify-content: flex-end; } #ctOv .cv-nav #ctTitle { min-width: 110px; }
 }
 @container cvview (max-width: 760px) {
   .cv-ev.line .cv-ev-h { display: none; } .cv-ev.line { padding: 1px 3px; } .cv-grid.month .cv-num { margin: 0 0 2px; }

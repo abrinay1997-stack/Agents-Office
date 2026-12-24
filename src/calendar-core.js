@@ -135,8 +135,8 @@ export function fitMonth(grid) {
     if (!items.length || evs.scrollHeight <= evs.clientHeight + 1) continue;
     const room = evs.clientHeight - 20; let k = 0;
     for (const it of items) { if (it.offsetTop + it.offsetHeight <= room) k++; else break; }
-    k = Math.max(1, k); items.slice(k).forEach(n => { n.hidden = true; });
-    evs.insertAdjacentHTML('beforeend', `<button type="button" class="cv-more" data-day="${cell.dataset.day}">+${items.length - k} más</button>`);
+    items.slice(k).forEach(n => { n.hidden = true; });
+    evs.insertAdjacentHTML('beforeend', `<button type="button" class="cv-more" data-day="${cell.dataset.day}">+${items.length - k}${k ? ' más' : ''}</button>`);
   }
 }
 

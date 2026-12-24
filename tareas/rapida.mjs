@@ -43,3 +43,15 @@ export function leerRapida(texto, ahora = new Date()) {
   if (!out.etiquetas.length) delete out.etiquetas;
   return out;
 }
+
+/**
+ * La fecha de una tarea TUYA (o de una persona). Tuya no «arranca»: «mañana a las 3» es cuándo la tienes. Se calcula aquí, en el reloj de quien
+ * escribe, y va por encima de la fecha que ponga la lista abierta (en «Hoy», «mañana 3pm» se guardaba para hoy y sin hora).
+ * Una hora supuesta no se inventa: queda solo el día. → 'AAAA-MM-DD' | 'AAAA-MM-DDTHH:MM' | null
+ */
+export function limiteMio(r) {
+  const dos = n => String(n).padStart(2, '0');
+  if (!r?.at) return r?.limite || null;
+  const d = new Date(r.at), dia = r.limite ? String(r.limite).slice(0, 10) : ymd(d);
+  return r.horaSupuesta ? dia : `${dia}T${dos(d.getHours())}:${dos(d.getMinutes())}`;
+}

@@ -271,12 +271,14 @@ export function initCalendar(ctx) {
   }
 
   /* ---------- the popovers: a day (create), an event (details), "n more" (the whole day) ---------- */
+  let anclaPop = null;
+  new ResizeObserver(() => { if (!E.pop.hidden && anclaPop?.isConnected) place(E.pop, anclaPop); }).observe(E.pop); // REPETIR y «Más opciones» la hacen crecer: se recoloca para no salirse por abajo
   function place(el, anchorEl) { // beside the cell, kept on screen
     const r = anchorEl.getBoundingClientRect(), W = el.offsetWidth || 360, H = el.offsetHeight || 300;
-    let x = r.right + 12, y = r.top, side = 'l'; if (x + W > innerWidth - 12) { x = r.left - W - 12; side = 'r'; } if (x < 12) { x = Math.max(12, Math.min(innerWidth - W - 12, r.left)); side = ''; }
+    let x = r.right + 12, y = r.top; if (x + W > innerWidth - 12) x = r.left - W - 12; if (x < 12) x = Math.max(12, Math.min(innerWidth - W - 12, r.left));
     if (y + H > innerHeight - 12) y = Math.max(12, innerHeight - H - 12);
     el.style.left = x + 'px'; el.style.top = y + 'px';
-    el.dataset.side = side; el.style.setProperty('--ay', Math.max(14, Math.min(H - 20, r.top + Math.min(r.height, 60) / 2 - y)) + 'px'); // V4.2 (audit B25): a small arrow points at the day it belongs to
+    anclaPop = anchorEl;
   }
   let railQ = ''; const railFold = new Set();
   let createDraft = ''; // V4.1 (audit 26): what was typed in «Programar para» survives a click outside and comes back on the next day clicked

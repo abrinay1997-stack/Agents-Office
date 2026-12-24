@@ -63,7 +63,7 @@ export function initAnaliticas({ served, esc, business = () => '' }) {
   /* ---------- las cuentas del periodo ---------- */
   function calcular(d) {
     const hoy = d.hoy, desde = sumarDias(hoy, -dias), hasta = hoy;
-    const serie = d.serie.filter(f => f.fecha >= sumarDias(desde, -dias)); // el periodo y el anterior, para la flecha
+    const serie = d.serie.filter(f => f.fecha >= sumarDias(desde, -dias - 1)); // el periodo y el anterior, para la flecha
     // Lo apuntado empieza el día de la primera foto (las publicaciones, 45 días antes): comparar contra un periodo que ya no se leyó sería inventar la flecha.
     const primera = d.serie.filter(f => !f.error).reduce((m, f) => (!m || f.fecha < m ? f.fecha : m), null);
     const f = filtro(d), o = { desde, hasta, cobertura: 0.7, publicacionesDesde: primera ? sumarDias(primera, -45) : null };

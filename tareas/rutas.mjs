@@ -93,7 +93,7 @@ export function crearRutasTareas({ alm, cat, json, body, yo = () => null, webhoo
       /* ---- proyectos y etiquetas (solo el dueño y Dimitri los crean; un agente los ve) ---- */
       if (p === '/api/tareas/proyectos' && req.method === 'POST') { const b = await body(req); const q = quien(req, b); if (q.rol === 'agente') return json(res, 403, { error: 'un agente no crea proyectos' }), true; const r = cat.crearProyecto(b); return json(res, r.error ? 400 : 200, r), true; }
       if (p === '/api/tareas/proyectos/restaurar' && req.method === 'POST') { // DESHACER de borrar: el proyecto y sus tareas
-        const b = await body(req); const r = cat.restaurarProyecto(b.proyecto); if (r.error) return json(res, 409, r), true;
+        const b = await body(req); if (quien(req, b).rol === 'agente') return json(res, 403, { error: 'un agente no cambia proyectos' }), true; const r = cat.restaurarProyecto(b.proyecto); if (r.error) return json(res, 409, r), true;
         const ids = new Set(Array.isArray(b.tareas) ? b.tareas : []); if (ids.size) { const l = alm.load(); for (const t of l) if (ids.has(t.id)) t.proyecto = r.proyecto.id; alm.save(l, { por: 'dueno', motivo: 'deshacer' }); }
         return json(res, 200, r), true;
       }
@@ -144,7 +144,11 @@ export function crearRutasTareas({ alm, cat, json, body, yo = () => null, webhoo
       }
       if (p === '/api/tareas/lote/deshacer' && req.method === 'POST') {
         const b = await body(req); const fotos = new Map((Array.isArray(b.antes) ? b.antes : []).map(f => [String(f.id), f])); const l = alm.load(); let n = 0;
-        for (const t of l) { const f = fotos.get(t.id); if (!f) continue; for (const k of ['prioridad', 'etiquetas', 'proyecto', 'limite', 'archived', 'archivedAt']) { if (f[k] === undefined || f[k] === null) delete t[k]; else t[k] = f[k]; } if (f.state === 'idea' && t.state === 'next') t.state = 'idea'; n++; }
+        if (quien(req, b).rol !== 'dueno') return json(res, 403, { error: 'solo el dueño deshace un cambio de varias' }), true;
+        const etqs = new Set(cat.etiquetas().map(e => e.id)), limpio = { // la foto vuelve de la página: se comprueba como cualquier otro cambio
+          prioridad: v => (PRIORIDADES.includes(v) ? v : undefined), etiquetas: v => (Array.isArray(v) ? v.filter(x => etqs.has(x)).slice(0, 8) : undefined), proyecto: v => (cat.proyecto(v) ? v : undefined),
+          limite: v => limiteValido(v) || undefined, archived: v => (v === true ? true : undefined), archivedAt: v => (Number.isFinite(v) ? v : undefined) };
+        for (const t of l) { const f = fotos.get(t.id); if (!f) continue; for (const k of Object.keys(limpio)) { const v = f[k] == null ? undefined : limpio[k](f[k]); if (v === undefined || (Array.isArray(v) && !v.length)) delete t[k]; else t[k] = v; } if (f.state === 'idea' && t.state === 'next') t.state = 'idea'; n++; }
         if (n) alm.save(l, { por: 'dueno', motivo: 'deshacer' }); return json(res, 200, { ok: true, n }), true;
       }
       /* ---- lo que un AGENTE propone o registra (nace idea o hecha; nunca en cola) ---- */

@@ -104,7 +104,7 @@ export const RUTAS_MIGRABLES = new Set(['data/anuncios/borradores.json', 'data/a
  * NO se pisa: lo de la nube es más nuevo que lo que se exportó. Devuelve las rutas que pasó.
  */
 export async function aplicarMigracion(db) {
-  const { results } = await db.prepare("select clave from docs where clave like 'anuncios.migracion.%'").all();
+  const { results } = await db.prepare("select clave from docs where clave >= 'anuncios.migracion.' and clave < 'anuncios.migracion/'").all();
   const hechas = [];
   for (const { clave } of results) {
     const { valor } = await leerDoc(db, clave, null);

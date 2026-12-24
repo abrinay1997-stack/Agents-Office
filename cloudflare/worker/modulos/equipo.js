@@ -126,6 +126,7 @@ export async function manejar(ctx) {
       const c = await eq.cambiarRol(db, r[1], b?.rol);
       if (c.error) return error(c.error, c.estado);
       await db.prepare('insert into auditoria (at, tipo, quien, detalle) values (?,?,?,?)').bind(ctx.ahora(), 'rol', usuario.email, JSON.stringify({ id: r[1], rol: b.rol })).run();
+      await cerrarDe(env, r[1], 'cambió su rol'); // sus pestañas reconectan ya con el permiso nuevo
       return json({ ok: true });
     }
     if (m === 'DELETE') {

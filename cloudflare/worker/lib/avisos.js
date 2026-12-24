@@ -81,10 +81,23 @@ export async function leerAvisosDoc(db) {
   return Array.isArray(b) ? b : [];
 }
 
+/** Cuántos avisos hay sin leer, contados de verdad (no solo entre los últimos que se enseñan). */
+export async function contarSinLeer(db) {
+  const f = await db.prepare("select count(*) n from filas where coleccion = 'avisos' and coalesce(json_extract(json,'$.read'), 0) = 0").first();
+  return (f?.n || 0) + (await leerAvisosDoc(db)).filter((n) => n && n.id && !n.read).length;
+}
+
 /** «Marcar todo como leído» en filas('avisos'). */
 export async function marcarAvisosLeidos(db) {
-  const { results } = await db.prepare("select id, json from filas where coleccion = 'avisos'").all();
-  for (const r of results) { const j = JSON.parse(r.json); if (j.read) continue; j.read = true; await db.prepare("update filas set json = ? where coleccion = 'avisos' and id = ?").bind(JSON.stringify(j), r.id).run(); }
+  await db.prepare("update filas set json = json_set(json, '$.read', json('true')) where coleccion = 'avisos' and coalesce(json_extract(json,'$.read'), 0) = 0").run();
+}
+/** Los avisos «espera tu OK» y sus recordatorios de UNA tarea ya decidida: dejan de contar como pendientes, aquí y en la campanita de cada persona. → sentencias para el mismo lote. */
+export function cerrarAvisosDeTarea(db, tarea, ahora = Date.now()) {
+  const suyos = "from filas where coleccion = 'avisos' and json_extract(json,'$.task') = ? and json_extract(json,'$.kind') in ('espera-ok', 'remind')";
+  return [
+    db.prepare(`update notificaciones set leida_at = ? where leida_at is null and aviso_id in (select id ${suyos})`).bind(ahora, tarea),
+    db.prepare(`update filas set json = json_set(json, '$.read', json('true')) where coleccion = 'avisos' and id in (select id ${suyos})`).bind(tarea),
+  ];
 }
 /** «Marcar todo como leído» en el doc `notices`. */
 export async function marcarAvisosDocLeidos(db) {

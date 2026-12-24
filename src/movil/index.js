@@ -24,7 +24,9 @@ import { registrar as diferidas } from './vistas/diferidas.js'; // Contenido, An
 
 export const MAX_ANCHO = 820;
 const preferencia = () => { try { const v = localStorage.getItem('ao.movil'); return v === 'movil' || v === 'escritorio' ? v : 'auto'; } catch { return 'auto'; } };
-export const quiere = (ancho = innerWidth) => { const p = preferencia(); return p === 'movil' || (p === 'auto' && ancho <= MAX_ANCHO); };
+// un teléfono acostado pasa de 820 px de ancho, pero sigue siendo un teléfono: dedo y menos de 500 px de alto (la misma consulta que src/movil-carga.js)
+export const CONSULTA = `(max-width:${MAX_ANCHO}px),(pointer:coarse) and (max-height:500px)`;
+export const quiere = () => { const p = preferencia(); return p === 'movil' || (p === 'auto' && matchMedia(CONSULTA).matches); };
 
 const shell = crearShell();
 for (const r of [inicio, tareas, calendario, dimitri, aprobaciones, mas, cerebro, estudio, buscar, diferidas, ajustes, conectores, costos, estado, negocio, equipo, agente, series]) r(shell);
@@ -34,6 +36,6 @@ function sync() {
   if (quiere()) shell.iniciar(); else shell.apagar();
 }
 window.AO_MOVIL = { sync, shell, quiere };
-const mq = matchMedia(`(max-width: ${MAX_ANCHO}px)`);
+const mq = matchMedia(CONSULTA);
 mq.addEventListener('change', sync); addEventListener('ao:movil', sync);
 sync();

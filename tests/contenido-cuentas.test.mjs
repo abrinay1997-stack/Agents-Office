@@ -190,8 +190,8 @@ test('Meta directo: una cuenta que no puede publicar falla con su motivo; sin el
   const t = await montarMeta({ extra: [CUENTAS[5]] });
   await assert.rejects(t.c.programar(entrega(t, { redes: ['instagram'], cuentas: { instagram: 'instagram:IG9' } })), /Instagram: @livesyncpro no tiene página de Facebook vinculada/);
   await assert.rejects(t.c.programar(entrega(t, { redes: ['facebook'], cuentas: { facebook: 'facebook:P7' } })), /Facebook: la cuenta elegida \(P7\) ya no la ve el token/);
-  const mixta = await t.c.programar(entrega(t, { cuentas: { instagram: 'instagram:IG9' } }));
-  assert.equal(mixta.redes.instagram.estado, 'fallo'); assert.match(mixta.redes.instagram.detalle, /vincúlala/); assert.equal(mixta.redes.facebook.estado, 'en_red', 'Facebook sale igual (en la de siempre)');
+  // 24 dic 2026: con el Instagram de una marca elegido y sin su página, Facebook ya no cae en la de Ajustes (podía ser de otra marca)
+  await assert.rejects(t.c.programar(entrega(t, { cuentas: { instagram: 'instagram:IG9' } })), /elige en qué cuenta de Facebook sale/); assert.equal(posts(t.g, '/P1/photos').length, 0);
   const u = await montarMeta();
   const e = entrega(u, { redes: ['facebook'] });
   const a = await u.c.programar(e); await u.c.pulso();

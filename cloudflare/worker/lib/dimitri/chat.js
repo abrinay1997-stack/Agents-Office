@@ -50,7 +50,7 @@ export async function uidDe(db, usuario) {
 
 /** Los ids de las cuentas que hoy tienen una sala (con `enviados`, solo las que esperan que un trabajo del Estudio termine): para lo que el reloj hace por todas. */
 export async function uidsConSala(db, { enviados = false } = {}) {
-  const { results } = await db.prepare(`select distinct coleccion from filas where coleccion like ? ${enviados ? "and json like '%\"state\":\"sent\"%'" : ''}`).bind(PREFIJO_SALA + '%').all();
+  const { results } = await db.prepare(`select distinct coleccion from filas where coleccion >= ? and coleccion < ? ${enviados ? "and json like '%\"state\":\"sent\"%'" : ''}`).bind(PREFIJO_SALA, PREFIJO_SALA.slice(0, -1) + ';').all();
   return results.map((r) => String(r.coleccion).slice(PREFIJO_SALA.length)).filter(Boolean);
 }
 /** Los administradores de ahora (a cada uno le llega su copia del resumen del lunes). */

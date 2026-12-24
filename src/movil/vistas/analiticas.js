@@ -37,7 +37,7 @@ export function registrar(shell) {
       const filtro = d => (unaDe(d) ? S.cuenta : 'todas');
 
       function calcular(d) {
-        const hoy = d.hoy || hoyYmd(), desde = sumarDias(hoy, -S.dias), serie = (d.serie || []).filter(f => f.fecha >= sumarDias(desde, -S.dias));
+        const hoy = d.hoy || hoyYmd(), desde = sumarDias(hoy, -S.dias), serie = (d.serie || []).filter(f => f.fecha >= sumarDias(desde, -S.dias - 1));
         const primera = (d.serie || []).filter(f => !f.error).reduce((m, f) => (!m || f.fecha < m ? f.fecha : m), null);
         const f = filtro(d), o = { desde, hasta: hoy, cobertura: 0.7, publicacionesDesde: primera ? sumarDias(primera, -45) : null };
         const k = kpis({ serie, publicaciones: d.publicaciones || [] }, { ...o, red: f });

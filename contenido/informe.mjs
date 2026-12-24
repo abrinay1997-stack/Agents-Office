@@ -5,7 +5,7 @@
 //   informeDelMes({ mes, piezas, salidaDe, analiticas, bandeja, hora, ahora, cuentas, cuenta }) → { titulo, cuenta, texto, cifras }   (puro, con test)
 // (9 oct 2026) Con `cuenta` (el id de una de `cuentas`), las cifras son solo de esa cuenta y Contenido solo lo de su red; sin ella, el total
 // por red y, si hay varias cuentas, una línea por cuenta.
-import { kpis, porFormato, mejoresPublicaciones, numeroCorto, deFiltro, nombreCuenta, compararCuentas, DIAS_SEMANA } from '../src/contenido-cifras.js';
+import { kpis, porFormato, mejoresPublicaciones, numeroCorto, deFiltro, nombreCuenta, compararCuentas, publicacionesLeidasDesde, DIAS_SEMANA } from '../src/contenido-cifras.js';
 import { mejoresDelDia } from '../src/contenido-hora.js';
 
 const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
@@ -52,11 +52,11 @@ export function informeDelMes({ mes, piezas = [], salidaDe = () => null, analiti
   const cifras = {};
   if (!redesA.length) L.push('Sin datos de Analíticas: conecta Meta (Analíticas, R) para tener seguidores, alcance e interacciones.');
   for (const red of redesA) {
-    const k = kpis({ serie, publicaciones }, { desde, hasta, red, cobertura: 0.7 }); cifras[red] = k;
+    const k = kpis({ serie, publicaciones }, { desde, hasta, red, cobertura: 0.7, publicacionesDesde: publicacionesLeidasDesde(serie) }); cifras[red] = k;
     const enRed = una ? 1 : cuentas.filter(c => c.red === red).length;
     L.push(`- **${NOMBRE[red] || red}${enRed > 1 ? ` (${enRed} cuentas)` : ''}:** ${k.seguidores.valor != null ? `${numeroCorto(k.seguidores.valor)} seguidores${k.seguidores.ganados != null ? ` (${k.seguidores.ganados >= 0 ? '+' : ''}${k.seguidores.ganados} en el mes)` : ''}` : 'seguidores sin datos'} · alcance ${numeroCorto(k.alcance.valor)}${cambio(k.alcance)} · ${numeroCorto(k.interacciones.valor)} interacciones${cambio(k.interacciones)} · ${plural(k.publicaciones.valor, 'publicación', 'publicaciones')}.`);
   }
-  const porCuenta = una ? [] : compararCuentas({ serie, publicaciones }, cuentas, { desde, hasta, cobertura: 0.7 });
+  const porCuenta = una ? [] : compararCuentas({ serie, publicaciones }, cuentas, { desde, hasta, cobertura: 0.7, publicacionesDesde: publicacionesLeidasDesde(serie) });
   if (porCuenta.length > 1) for (const { cuenta: c, k } of porCuenta) L.push(`- ${nombreCuenta(c)} (${NOMBRE[c.red] || c.red}): ${k.seguidores.valor != null ? `${numeroCorto(k.seguidores.valor)} seguidores${k.seguidores.ganados != null ? ` (${k.seguidores.ganados >= 0 ? '+' : ''}${k.seguidores.ganados})` : ''}` : 'seguidores sin datos'} · alcance ${numeroCorto(k.alcance.valor)} · ${numeroCorto(k.interacciones.valor)} interacciones · ${plural(k.publicaciones.valor, 'publicación', 'publicaciones')}.`);
   L.push('');
 

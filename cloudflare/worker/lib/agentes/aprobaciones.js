@@ -7,6 +7,7 @@
 import * as approvals from '../../../../approvals.mjs';
 import { askLine } from '../../../../routines-core.mjs';
 import { sha256 } from '../ids.js';
+import { cerrarAvisosDeTarea } from '../avisos.js';
 
 const diaLocal = (t = Date.now()) => { const d = new Date(t); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 
@@ -21,6 +22,7 @@ export async function registrar(db, s, id, accion, por, extra = {}) {
   const ahora = Date.now();
   s.extra.push(db.prepare('insert into auditoria_agentes (t, dia, run, tarea, agente, dept, herramienta, fase, clase, decision, codigo, motivo, destinos) values (?,?,?,?,?,?,?,?,?,?,?,?,?)')
     .bind(ahora, diaLocal(ahora), null, id, t?.agent || null, t?.dept || null, 'approval', 'pre', 'approval', accion, null, extra.note ? String(extra.note).slice(0, 300) : null, '[]'));
+  if (['approve', 'reject', 'expire'].includes(accion)) s.extra.push(...cerrarAvisosDeTarea(db, id, ahora)); // ya está decidida: «espera tu OK» deja de avisar
 }
 
 /** La huella de lo que el dueño ve y aprueba: el borrador. El OK vale SOLO para esta huella; si el borrador cambia (otra versión, una edición), el OK se descarta. */

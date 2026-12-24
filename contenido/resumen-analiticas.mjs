@@ -3,7 +3,7 @@
 // publicaciones crudas, necesita cuatro conclusiones con sus cifras. Puro: recibe lo que da `metricas.leer()` y la mejor hora.
 //   resumenAnaliticas({ serie, publicaciones, ultimaFoto }, { dias, hoy, hora, cuentas, cuenta }) → { texto, datos }
 // (9 oct 2026) Con `cuenta` (id, @usuario o nombre, de `cuentas`), solo esa cuenta; sin ella, el total por red y una línea por cuenta.
-import { kpis, porFormato, mejoresPublicaciones, enfoque, numeroCorto, sumarDias, deFiltro, buscarCuenta, nombreCuenta, compararCuentas, DIAS_SEMANA } from '../src/contenido-cifras.js';
+import { kpis, porFormato, mejoresPublicaciones, enfoque, numeroCorto, sumarDias, deFiltro, buscarCuenta, nombreCuenta, compararCuentas, publicacionesLeidasDesde, DIAS_SEMANA } from '../src/contenido-cifras.js';
 import { mejoresDelDia } from '../src/contenido-hora.js';
 
 const NOMBRE = { instagram: 'Instagram', facebook: 'Facebook' };
@@ -25,12 +25,12 @@ export function resumenAnaliticas({ serie = [], publicaciones = [], ultimaFoto =
   const f = s => flecha(s).replace('{d}', dias);
   const cifras = k => `${k.seguidores.valor != null ? `${numeroCorto(k.seguidores.valor)} seguidores${k.seguidores.ganados != null ? ` (${k.seguidores.ganados >= 0 ? '+' : ''}${k.seguidores.ganados})` : ''}` : 'seguidores sin dato'} · alcance ${numeroCorto(k.alcance.valor)}${f(k.alcance)} · ${k.publicaciones.valor} publicaciones · ${numeroCorto(k.interacciones.valor)} interacciones${f(k.interacciones)}${k.tasaInteraccion.valor != null ? ` · tasa de interacción ${k.tasaInteraccion.valor.toFixed(2)} %` : ''}`;
   for (const red of redes) {
-    const k = kpis({ serie, publicaciones }, { desde, hasta, red, cobertura: 0.7 }), n = NOMBRE[red] || red;
+    const k = kpis({ serie, publicaciones }, { desde, hasta, red, cobertura: 0.7, publicacionesDesde: publicacionesLeidasDesde(serie) }), n = NOMBRE[red] || red;
     datos[red] = k;
     const enRed = una ? 1 : cuentas.filter(c => c.red === red).length;
     lineas.push(`\n${n}${enRed > 1 ? ` (suma de ${enRed} cuentas)` : ''}: ${cifras(k)}.`);
   }
-  const filas = una ? [] : compararCuentas({ serie, publicaciones }, cuentas, { desde, hasta, cobertura: 0.7 });
+  const filas = una ? [] : compararCuentas({ serie, publicaciones }, cuentas, { desde, hasta, cobertura: 0.7, publicacionesDesde: publicacionesLeidasDesde(serie) });
   if (filas.length > 1) {
     datos.cuentas = Object.fromEntries(filas.map(x => [x.cuenta.id, x.k]));
     lineas.push(`\nPor cuenta (pide una con «cuenta» para verla sola):\n${filas.map(({ cuenta: c, k }) => `- ${quien(c)}: ${cifras(k)}.`).join('\n')}`);

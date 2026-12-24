@@ -15,7 +15,7 @@ import { detalleHTML, ORDEN_CAMPOS, agentesDelegar } from './detalle.js';
 import { railHTML, miasHTML, presetLista, nombreLista } from './mias.js'; // plan D (7 oct 2026): las tareas del dueño
 import { cuentas as cuentasMias, columnaMia, movimientoMio, esDelDueno, agenteDeOrigen } from '../../tareas/dueno.mjs';
 import { miNombre, esNombreMio } from '../../tareas/identidad.mjs';
-import { leerRapida } from '../../tareas/rapida.mjs';
+import { leerRapida, limiteMio } from '../../tareas/rapida.mjs';
 import { activo as activoCrono } from '../../tareas/cronometro.mjs';
 
 /* global __AO_TAREAS_VERSION__ */
@@ -146,7 +146,8 @@ function init(ov, ctx) {
   function pista() {
     if (S.modo === 'buscar') { hint.textContent = ''; return; }
     const r = leerRapida(rin.value); const bits = [];
-    if (r.prioridad) bits.push(`prioridad ${r.prioridad}`); if (r.limite) bits.push(`fecha límite ${r.limite}`); if (r.at) bits.push(`arranca ${new Date(r.at).toLocaleString('es', { weekday: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}`); if (r.etiquetas) bits.push(r.etiquetas.map(e => '#' + e).join(' '));
+    if (r.prioridad) bits.push(`prioridad ${r.prioridad}`); if (r.limite) bits.push(`para el ${new Date(String(r.limite).slice(0, 10) + 'T12:00').toLocaleDateString('es', { weekday: 'long', day: 'numeric', month: 'short' })}`);
+      if (r.at) bits.push(`${paraMi() || paraPersona() ? 'para' : 'arranca'} ${new Date(r.at).toLocaleString('es', { weekday: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}`); if (r.etiquetas) bits.push(r.etiquetas.map(e => '#' + e).join(' '));
     hint.textContent = rin.value.trim() && bits.length ? 'Entendí: ' + bits.join(' · ') : '';
   }
   async function etiquetasDe(nombres = []) { const ids = []; for (const n of nombres) { const ya = S.cat.etiquetas.find(e => e.nombre.toLowerCase() === n); if (ya) ids.push(ya.id); else { try { ids.push((await datos.etiqueta.crear({ nombre: n })).etiqueta.id); } catch {} } } return ids; }
@@ -154,7 +155,8 @@ function init(ov, ctx) {
   async function anadirMia(raw, extra = {}) {
     const r = leerRapida(raw); if (!r.texto) { aviso('Escribe qué tienes que hacer.'); return null; }
     const etiquetas = await etiquetasDe(r.etiquetas);
-    const cuerpo = { title: r.texto, ...(S.tab === 'mias' ? presetLista(S.mlista) : {}), ...(r.prioridad ? { prioridad: r.prioridad } : {}), ...(r.limite ? { limite: r.limite } : {}), ...(r.at ? { at: r.at } : {}), ...(etiquetas.length ? { etiquetas } : {}), ...extra };
+    const mio = limiteMio(r); // «mañana 3pm» es cuándo la tienes, y gana a la fecha de la lista abierta
+    const cuerpo = { title: r.texto, ...(S.tab === 'mias' ? presetLista(S.mlista) : {}), ...(r.prioridad ? { prioridad: r.prioridad } : {}), ...(mio ? { limite: mio } : {}), ...(etiquetas.length ? { etiquetas } : {}), ...extra };
     return hacer(() => datos.mias.crear(cuerpo), x => (extra.persona ? `Asignada a ${x.person || extra.persona}: «${x.title}». La sigues en Mías → Delegadas.` : `Para ti: «${x.title}»${S.tab === 'mias' ? '' : ' — está en Mías'}.`), x => datos.accion.borrar(x.id));
   }
   async function anadir(extra = {}) {

@@ -14,6 +14,8 @@ import { hashtagsUsados } from './guardados-core.mjs';
 import { emparejar, comoEvento } from '../src/contenido-publicadas.js';
 import { huecos as huecosDe, queVuelven, repartir, encargo, origenVuelve, raizDe } from '../src/contenido-llenar.js';
 import { NOMBRE_RED, REDES } from './piezas-core.mjs';
+import { yaSalio, YA_SALIO } from './programador-core.mjs';
+import { cuentasDeRedes, cuentaResuelta, FALTA_CUENTA, REDES_CUENTA } from '../src/contenido-cuentas.js';
 import { avisosDeFormato } from '../media/formatos-imagen.mjs';
 import { validateVision, MAX_IMAGES, MAX_B64 } from '../vision.mjs';
 
@@ -253,6 +255,12 @@ export function crearControlador({ almacen, notice = () => {}, ajustes = () => (
         if (accion && metodo === 'POST') {
           const b = await body();
           if (b.por === 'agente') return R(403, { error: 'los agentes no aprueban ni devuelven piezas: es del dueño' });
+          if (accion === 'aprobar') {
+            const s = programador ? await programador.salidaDe(id) : null;
+            if (s && (['publicada', 'parcial'].includes(s.estado) || yaSalio(s))) return R(409, { error: YA_SALIO }); // aprobarla otra vez no la haría salir (o saldría dos veces)
+            const pz = await almacen.leer(id), info = pz && cuentas ? await cuentas() : null;
+            if (Object.keys(cuentasDeRedes(pz)).length) for (const red of REDES_CUENTA) if (pz.redes.includes(red) && info?.cuentas?.some(c => c.red === red) && !cuentaResuelta(pz, red, info)) return R(409, { error: FALTA_CUENTA(red) });
+          }
           const r = accion === 'aprobar' ? await almacen.aprobar(id, { por: String(b.quien || 'dueno').slice(0, 40), pronto: b.pronto === true }) : await almacen.devolver(id, b.estado);
           if (r.error) return R(r.nada ? 404 : 409, { error: r.error, errores: r.errores });
           const fmt = accion === 'aprobar' && ((await ajustes()) || {}).modo === 'real' ? avisosDeFormato(r.pieza.medios, { redes: r.pieza.redes, puedeConvertir: await puedeConvertir() }) : []; // CON-13: qué pasará con cada imagen que no es JPEG

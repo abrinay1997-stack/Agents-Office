@@ -13,7 +13,7 @@ const COLECCIONES = ['contenido-piezas', 'contenido-cola', 'contenido-dias', 'co
 const DOCS_PERMITIDOS = new Set(['contenido.meta.agenda', 'contenido.simulacro', 'contenido.mejores-horas', 'contenido.meta.cuentas', 'config.contenido']);
 const LOTE = 25;
 
-export async function hayQueAdoptar(db) { return !!(await db.prepare("select 1 x from filas where coleccion like 'contenido-%' limit 1").first()); }
+export async function hayQueAdoptar(db) { return !!(await db.prepare("select 1 x from filas where coleccion >= 'contenido-' and coleccion < 'contenido.' limit 1").first()); }
 
 /** → { adoptadas, descartadas, quedan }. `max` filas por llamada. */
 export async function adoptar(db, { max = 120, ahora = Date.now } = {}) {

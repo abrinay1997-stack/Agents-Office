@@ -14,11 +14,13 @@ import { conSesion, cargarTareas } from '../lib/tareas/sesion.js';
 import { guardarAgente } from '../lib/tareas/roster.js';
 import * as RT from '../lib/tareas/rutinas.js';
 import { leerDoc } from '../lib/almacen.js';
-import { leerAvisos, marcarAvisosLeidos } from '../lib/avisos.js';
+import { leerAvisos, contarSinLeer, marcarAvisosLeidos } from '../lib/avisos.js';
 import { crearPresupuesto, contarD1 } from '../lib/contenido/presupuesto.js';
 import * as costos from '../lib/agentes/costos.js';
 import { tickAprobaciones } from '../lib/agentes/aprobaciones.js';
 import { crearCorrida, crearCorridasPendientes, corridasVivas, avanzar, modoInicial } from '../lib/agentes/ejecutor.js';
+import { leerFreno, agentesParados, proveedoresDeCorridas, NOMBRE as NOMBRE_PROVEEDOR } from '../lib/agentes/saldo.js';
+import { leerModelos } from '../lib/modelos.js';
 import { tomarSiguiente } from './tareas.js';
 import { explicarCola } from '../../../tareas/cola.mjs';
 import { secretoPermitido } from '../lib/conectores.js';
@@ -63,7 +65,7 @@ export async function manejar(ctx) {
       subscription: false, provider: PROVEEDOR(env).name, config: costsCore.config(C.ajustes.costs), prices: costsCore.PRICES.map(({ match, ...p }) => p), priceSources: costsCore.PRICE_SOURCES });
   }
   if (ruta === '/api/costs.csv' && metodo === 'GET') {
-    const C = await leerContexto(db), mes = /^\d{4}-\d{2}$/.test(url.searchParams.get('month') || '') ? url.searchParams.get('month') : new Date().toISOString().slice(0, 7);
+    const C = await leerContexto(db), mes = /^\d{4}-\d{2}$/.test(url.searchParams.get('month') || '') ? url.searchParams.get('month') : ((d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`)(new Date()); // el mes de Panamá, no el de Londres
     const texto = costsCore.csv(await costos.leer(db, Date.parse(mes + '-01T00:00:00Z') - 864e5), await cargarTareas(db), C.agents, mes);
     return new Response(texto, { status: 200, headers: { 'content-type': 'text/csv; charset=utf-8', 'content-disposition': `attachment; filename="costos-${String(C.nombre).replace(/[^\w-]+/g, '-')}-${mes}.csv"`, 'x-content-type-options': 'nosniff', 'cache-control': 'no-store' } });
   }
@@ -102,7 +104,10 @@ export async function estado(env, db) {
   const lista = await cargarTareas(db), C = await leerContexto(db);
   const ago = ms => { const m = Math.round(ms / 60000); return m < 1 ? 'hace un momento' : m < 60 ? `hace ${m} min` : m < 1440 ? `hace ${Math.round(m / 60)} h` : `hace ${Math.round(m / 1440)} d`; };
   const ultima = lista.filter(t => t.state === 'done' && !t.error && t.doneAt).sort((a, b) => b.doneAt - a.doneAt)[0];
+  const freno = await leerFreno(db), sinSaldo = Object.keys(freno.ver());
   if (!hayLlave(env)) add('claude', 'Proveedor de IA', 'bad', 'Falta el secreto de la llave (ANTHROPIC_API_KEY o META_API_KEY): ninguna tarea puede correr.', 'Guárdala como secreto del repositorio en GitHub y vuelve a desplegar.');
+  else if (sinSaldo.length) add('claude', 'Proveedor de IA', 'bad', `Sin saldo en ${sinSaldo.map(p => NOMBRE_PROVEEDOR[p]).join(' y ')} desde ${ago(now - Math.min(...sinSaldo.map(p => freno.ver()[p].desde)))}. Los agentes están en pausa; no se perdió ninguna tarea.`,
+    'Recarga la cuenta del proveedor. En menos de 30 minutos siguen solos.');
   else add('claude', 'Proveedor de IA', 'ok', ultima ? `Última tarea terminada ${ago(now - ultima.doneAt)}.` : 'Todavía no terminó ninguna tarea.');
   const { results: cons } = await db.prepare('select nombre, secreto, activo from conectores').all();
   const sinToken = cons.filter(c => c.activo && c.secreto && (!secretoPermitido(c.secreto) || !env[c.secreto]));
@@ -123,7 +128,7 @@ export async function estado(env, db) {
   if (mes.level !== 'none') add('presupuesto', 'Presupuesto del mes', mes.level === 'over' ? 'bad' : mes.level === 'alert' ? 'warn' : 'ok', `US$${mes.spent.toFixed(2)} de US$${mes.budget.toFixed(2)}.`);
   const overall = checks.some(c => c.state === 'bad') ? 'bad' : checks.some(c => c.state === 'warn') ? 'warn' : 'ok';
   const notices = await leerAvisos(db, 30);
-  return { overall, checks, notices, unread: notices.filter(n => !n.read).length, at: now };
+  return { overall, checks, notices, unread: await contarSinLeer(db), at: now };
 }
 
 /* ---------- el reloj ---------- */
@@ -138,27 +143,39 @@ export async function cadaMinuto(env, opciones = {}) {
   const resumen = { aprobaciones: null, tomadas: [], avanzadas: [] };
   const C = await leerContexto(db), aj = C.ajustes, apr = approvals.config(aj.approvals);
   // 1) lo aprobado cuya ventana de «deshacer» pasó sale; recordatorios y caducidad
-  resumen.aprobaciones = await conSesion(db, {}, async s => tickAprobaciones({ s, db, apr, ahora: ahoraFn() }));
+  const esperan = (await db.prepare("select json from filas where coleccion = 'tareas' and (json_extract(json,'$.state') = 'waiting' or json_extract(json,'$.approving') is not null)").all()).results.map(r => JSON.parse(r.json));
+  const venc = approvals.due(esperan, apr, ahoraFn()); // la sesión entera solo se abre si hay algo que mover
+  if (!esperan.some(t => t.approving && t.approving.sendAt <= ahoraFn()) && !venc.remind.length && !venc.expire.length) resumen.aprobaciones = { salieron: 0, recordados: 0, caducados: 0 };
+  else resumen.aprobaciones = await conSesion(db, {}, async s => tickAprobaciones({ s, db, apr, ahora: ahoraFn() }));
   // 2) las órdenes de correr (aprobada, devuelta) y las que se quedaron sin corrida → corridas
   resumen.antes = pres.consultas;
   const sinPresupuesto = await costos.sinPresupuesto(db, aj.costs, ahoraFn()); // B8: con el tope del mes cruzado y «detener al llegar», NADA nuevo arranca (ni la cola, ni lo aprobado, ni una corrida que aún no empezó)
   resumen.sinPresupuesto = sinPresupuesto;
   resumen.pendientes = await crearCorridasPendientes(db, ahoraFn(), { sinPresupuesto });
+  const freno = await leerFreno(db), modelos = await leerModelos(db);
+  const provDe = freno.hay() ? await proveedoresDeCorridas(db, { tareas: await cargarTareas(db), agentes: C.agents, env, cfgModelo: aj.model, modelos }) : new Map();
+  const enPausa = [...provDe.values()].filter(p => freno.parado(p, ahoraFn())).length; // no ocupan sitio: con Claude sin saldo, lo que corre con Meta sigue
   // 3) la cola: lo que toca arrancar ahora (si hay con qué pensar y el presupuesto del mes lo permite)
   if (hayLlave(env)) {
     const max = Math.max(1, Math.min(8, +aj.concurrency || 3));
     // VAN-06: los topes por agente y por rutina frenan solo a quien se pasó (el del mes, de arriba, frena todo).
-    const frenados = await costos.frenos(db, aj.costs, await cargarTareas(db), ahoraFn());
+    const frenados = await costos.frenos(db, aj.costs, () => cargarTareas(db), ahoraFn());
+    const parados = agentesParados({ freno, agentes: C.agents, env, cfgModelo: aj.model, modelos, ahora: ahoraFn() }); // sin saldo: su cola espera, la de los demás sigue
     resumen.frenados = frenados ? { agentes: Object.keys(frenados.agentes).length, rutinas: Object.keys(frenados.rutinas).length } : null;
-    const tomadas = await tomarSiguiente(db, { max, ahora: ahoraFn(), sinPresupuesto, frenados });
-    for (const t of tomadas) { await crearCorrida(db, t, { modo: modoInicial(t) }, ahoraFn()); resumen.tomadas.push(t.id); }
+    const tomadas = await tomarSiguiente(db, { max: max + enPausa, ahora: ahoraFn(), sinPresupuesto, frenados: Object.keys(parados).length ? { rutinas: {}, ...frenados, agentes: { ...frenados?.agentes, ...parados } } : frenados });
+    for (const t of tomadas) if (!t.corrida) await crearCorrida(db, t, { modo: modoInicial(t) }, ahoraFn());
+    if (tomadas.some(t => t.corrida)) await crearCorridasPendientes(db, ahoraFn()); // un reintento de lo aprobado o devuelto conserva su orden
+    resumen.tomadas.push(...tomadas.map(t => t.id));
   }
   // 4) las corridas avanzan un paso (las que nadie tiene en este momento), hasta que se acabe el presupuesto de la invocación
-  const deps = { env, db, presupuesto: pres, modulos: MODULOS_HERRAMIENTAS, fetchFn, ahora: ahoraFn };
-  const vivas = (await corridasVivas(db)).filter(c => c.candado_hasta < ahoraFn() && !(sinPresupuesto && c.paso === 0)); // las que ya empezaron terminan; las nuevas esperan
+  const deps = { env, db, presupuesto: pres, modulos: MODULOS_HERRAMIENTAS, fetchFn, ahora: ahoraFn, freno };
+  const vivas = (await corridasVivas(db)).filter(c => c.candado_hasta < ahoraFn() && !(sinPresupuesto && c.paso === 0) && !freno.parado(provDe.get(c.tarea), ahoraFn())); // las que ya empezaron terminan; las nuevas esperan
   for (const c of vivas.slice(0, TOPE_CORRIDAS_POR_MINUTO)) {
     if (!pres.puedeSeguir({ llamadas: 3, consultas: 14 })) break;
-    resumen.avanzadas.push(await avanzar(deps, c.tarea));
+    if (freno.parado(provDe.get(c.tarea), ahoraFn())) continue; // la de antes ya dijo que no hay saldo: esta ni lo intenta
+    const r = await avanzar(deps, c.tarea);
+    resumen.avanzadas.push(r);
+    if (r.estado === 'sin-saldo' && !provDe.size) for (const [k, v] of await proveedoresDeCorridas(db, { tareas: await cargarTareas(db), agentes: C.agents, env, cfgModelo: aj.model, modelos })) provDe.set(k, v);
   }
   // 5) lo que el Estudio terminó mientras tanto se pega en la tarea que lo pidió (en lugar de su línea ⏳)
   if (pres.puedeSeguir({ llamadas: 1, consultas: 10 })) resumen.adjuntos = await adjuntarTerminados(db);
