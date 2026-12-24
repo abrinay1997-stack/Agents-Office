@@ -1,6 +1,6 @@
 // Versión móvil (25 oct 2026): lo mínimo en la página. En un teléfono (≤ 820 px) o si ao.movil lo pide, trae dist/movil.js (src/movil/); si no, nada.
 export function initMovil() {
-  const mq = matchMedia('(max-width:820px)'), de = document.documentElement;
+  const mq = matchMedia('(max-width:820px),(pointer:coarse) and (max-height:500px)'), de = document.documentElement;
   const go = () => {
     if (window.AO_MOVIL) return AO_MOVIL.sync();
     let p; try { p = localStorage.getItem('ao.movil'); } catch {}

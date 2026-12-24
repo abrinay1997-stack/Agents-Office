@@ -4,6 +4,8 @@
 // (⚠ N) en cualquier pantalla. Las reglas de seguridad son las del servidor: aquí solo se decide y se ve.
 import { esc, svg, vacio, esqueleto, falla, hace } from '../ui.js';
 import { esperanOk } from '../datos.js';
+import { hacer } from './tareas-comun.js';
+import { puedeTomar } from '../../../tareas/dueno.mjs';
 
 const RIESGO = { alto: ['Riesgo alto', 'alto'], medio: ['Riesgo medio', 'medio'], bajo: ['Riesgo bajo', 'bajo'] };
 const dato = (k, v) => (v ? `<div class="mv-dato"><dt>${k}</dt><dd>${v}</dd></div>` : '');
@@ -25,7 +27,8 @@ export function registrar(shell) {
             ${dato('Canal', esc(p.channel || ''))}${dato('Para', esc([...(p.to || []), ...(p.phones || [])].join(', ')))}${dato('Asunto', esc(p.subject || ''))}${dato('Importes', esc(montos))}${dato('Adjuntos', esc((p.attachments || []).join(', ')))}
             ${!p.channel && !(p.to || []).length && !p.subject ? '<div class="mv-dato"><dd>Nada sale a otras personas: es un resultado para ti.</dd></div>' : ''}</dl></section>
           ${borrador ? `<details class="mv-borrador"><summary>Leer el borrador</summary><pre>${esc(borrador.slice(0, 6000))}</pre></details>` : ''}
-          <footer><button type="button" class="mv-btn" data-devolver>Devolver</button><button type="button" class="mv-btn primario" data-aprobar>Aprobar</button></footer></article>`;
+          <footer><button type="button" class="mv-btn" data-devolver>Devolver</button><button type="button" class="mv-btn primario" data-aprobar>Aprobar</button></footer>
+          <div class="mv-aprob-mas">${puedeTomar(t).ok ? '<button type="button" class="mv-link" data-tomar>Lo termino yo</button>' : ''}<button type="button" class="mv-link" data-completa>Ver la tarea completa</button></div></article>`;
       }
       function pintar() {
         if (!st.cargado) { cuerpo.innerHTML = st.error ? falla(st.error) : esqueleto(3); return; }
@@ -37,7 +40,7 @@ export function registrar(shell) {
         const t = st.tareas.find(x => x.id === id); if (!t) return;
         try {
           await ctx.api(`/api/tasks/${id}/${que}`, { method: 'POST', body: que === 'reject' ? { feedback } : {} });
-          if (que === 'approve') ctx.toast('Aprobada. Sale en unos segundos.', { accion: 'Deshacer', alAccion: async () => { try { await ctx.api(`/api/tasks/${id}/undo`, { method: 'POST', body: {} }); ctx.toast('Deshecho: no sale.'); } catch (e) { ctx.toast('Ya no se puede deshacer: ' + e.message); } ctx.store.refrescar(); }, ms: 9000 });
+          if (que === 'approve') ctx.toast(t.preview?.channel || t.preview?.to?.length ? 'Aprobada. Sale en unos segundos.' : 'Aprobada.', { accion: 'Deshacer', alAccion: async () => { try { await ctx.api(`/api/tasks/${id}/undo`, { method: 'POST', body: {} }); ctx.toast('Deshecho: no sale.'); } catch (e) { ctx.toast('Ya no se puede deshacer: ' + e.message); } ctx.store.refrescar(); }, ms: 9000 });
           else ctx.toast('Devuelta con tus comentarios.');
         } catch (e) { ctx.toast('No se pudo: ' + e.message); }
         await ctx.store.refrescar();
@@ -47,9 +50,12 @@ export function registrar(shell) {
         if (e.target.closest('[data-inicio]')) return ctx.navegar('inicio');
         if (e.target.closest('[data-reintentar]')) return ctx.store.refrescar();
         const a = e.target.closest('.mv-aprob'); if (!a) return; const id = a.dataset.id, t = st.tareas.find(x => x.id === id); if (!t) return;
+        if (e.target.closest('[data-completa]')) return ctx.navegar('tareas', { t: id });
+        const bt = e.target.closest('[data-tomar]');
+        if (bt) return hacer(ctx, bt, () => ctx.api(`/api/tareas/${id}/tomar`, { method: 'POST', body: {} }), { aviso: 'Es tuya, con el borrador del agente. Está en Tareas → Mías.', ocupado: 'Tomándola…', despues: () => ctx.store.refrescar() });
         if (e.target.closest('[data-aprobar]')) {
           const r = RIESGO[t.risk] || RIESGO.bajo, p = t.preview || {}, a2 = [...(p.to || []), ...(p.phones || [])];
-          const ok = await ctx.confirmar({ titulo: '¿Aprobar y enviar?', texto: `${t.title}${a2.length ? `\nPara: ${a2.slice(0, 4).join(', ')}${a2.length > 4 ? ` y ${a2.length - 4} más` : ''}` : ''}${(p.amounts || []).length ? `\nImportes: ${p.amounts.map(n => '$' + n).join(', ')}` : ''}\n${r[0]}.`, ok: 'Aprobar', peligro: t.risk === 'alto' });
+          const ok = await ctx.confirmar({ titulo: a2.length || p.channel ? '¿Aprobar y enviar?' : '¿Aprobar?', texto: `${t.title}${a2.length ? `\nPara: ${a2.slice(0, 4).join(', ')}${a2.length > 4 ? ` y ${a2.length - 4} más` : ''}` : ''}${(p.amounts || []).length ? `\nImportes: ${p.amounts.map(n => '$' + n).join(', ')}` : ''}\n${r[0]}.`, ok: 'Aprobar', peligro: t.risk === 'alto' });
           if (ok) decidir(id, 'approve');
         } else if (e.target.closest('[data-devolver]')) {
           const h = ctx.hoja({ titulo: 'Devolver con comentarios', cuerpo: '<label class="mv-lab" for="mvFb">¿Qué debe cambiar?</label><textarea id="mvFb" class="mv-campo" rows="4" placeholder="Más corto, sin el descuento…" autofocus></textarea>', acciones: [{ texto: 'Cancelar', alTocar: x => x.cerrar() }, { texto: 'Devolver', tipo: 'primario', alTocar: x => { const v = x.cuerpo.querySelector('#mvFb').value.trim(); if (!v) { x.cuerpo.querySelector('#mvFb').focus(); return; } x.cerrar(); decidir(id, 'reject', v); } }] });

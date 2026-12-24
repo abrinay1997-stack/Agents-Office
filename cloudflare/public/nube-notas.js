@@ -7,7 +7,7 @@
   const { api, esc } = N;
   const COLORES = [['amarillo', 'Amarillo'], ['rosa', 'Rosa'], ['verde', 'Verde'], ['azul', 'Azul'], ['lila', 'Lila'], ['naranja', 'Naranja']];
   const TOPE = 500, CADA_MS = 60_000, SI_APAGADO_MS = 300_000;
-  let campana = null, hoja = null, datos = null, activo = false, pref = null, tg = null, codigoTg = null, tgT = 0, transparencia = '', esAdmin = false, aviso = [], avisoT = 0, timer = 0, personas = null, abierta = false, mensaje = '';
+  let campana = null, hoja = null, datos = null, activo = false, pref = null, tg = null, codigoTg = null, tgT = 0, transparencia = '', esAdmin = false, aviso = [], avisoT = 0, timer = 0, personas = null, abierta = false, mensaje = '', capa = null;
 
   const cuenta = () => (datos ? (datos.notas?.length || 0) + (datos.notificaciones?.noLeidas || 0) : 0);
   const hace = (t) => { const m = Math.max(0, Math.round((Date.now() - t) / 60000)); return m < 1 ? 'ahora' : m < 60 ? `hace ${m} min` : m < 1440 ? `hace ${Math.round(m / 60)} h` : `hace ${Math.round(m / 1440)} d`; };
@@ -49,7 +49,15 @@
   const tarjetaNota = (n) => `<li class="nt-nota c-${esc(n.color)}" data-id="${esc(n.id)}"><p class="nt-de"><b>${esc(n.de)}</b> <small>${esc(hace(n.t))}${n.grupal ? ' · para varios' : ''}</small></p>
       <p class="nt-cuerpo">${esc(n.cuerpo)}</p>
       <div class="nt-acc">${/^tarea:/.test(n.enlace || '') ? `<button type="button" class="sg-btn" data-a="abrir" data-e="${esc(n.enlace)}">Abrir la tarea</button>` : ''}<button type="button" class="sg-btn" data-a="cerrar">Cerrar</button><button type="button" class="nt-rep" data-a="reportar" title="Avisar a un administrador de que esta nota no debería haberse enviado">Reportar</button></div></li>`;
-  const filaAviso = (a) => `<li class="nt-aviso ${esc(a.nivel)}"><span>${esc(a.titulo)}</span> <small>${esc(hace(a.t))}</small></li>`;
+  const filaAviso = (a) => { // un aviso de una tarea se abre: es lo que uno espera al tocarlo
+    const dentro = `<span>${esc(a.titulo)}</span> <small>${esc(hace(a.t))}</small>`;
+    return `<li class="nt-aviso ${esc(a.nivel)}">${/^tarea:/.test(a.enlace || '') ? `<button type="button" class="nt-aviso-b" data-a="abrir" data-e="${esc(a.enlace)}" data-aid="${esc(a.id)}">${dentro}<i aria-hidden="true">›</i></button>` : dentro}</li>`;
+  };
+  function abrirTarea(id) {
+    const sh = window.AO_MOVIL?.shell;
+    if (sh?.activo) setTimeout(() => sh.navegar('tareas', { t: id }), 320); // cuando el panel ya dejó su sitio en el historial
+    else window.dispatchEvent(new CustomEvent('ao:abrir-tarea', { detail: { id } }));
+  }
 
   function formulario() {
     const rol = N.yo()?.rol;
@@ -109,7 +117,7 @@
   function contar() { const t = hoja?.querySelector('#nt-texto'), c = hoja?.querySelector('#nt-cont'); if (t && c) { const l = t.value.trim().length; c.textContent = l > TOPE ? `Te sobran ${l - TOPE}` : `${l} / ${TOPE}`; c.classList.toggle('mal', l > TOPE); } }
 
   async function abrir() {
-    abierta = true; mensaje = '';
+    abierta = true; mensaje = ''; const sh = window.AO_MOVIL?.shell; capa = sh?.activo ? sh.capaExterna(() => { capa = null; cerrar(); }) : null;
     hoja = document.createElement('section'); hoja.id = 'nbNotas'; hoja.className = 'nt-hoja'; hoja.setAttribute('role', 'dialog'); hoja.setAttribute('aria-modal', 'false'); /* no modal: no bloquea la oficina */ hoja.setAttribute('aria-labelledby', 'nt-t'); hoja.tabIndex = -1;
     document.body.appendChild(hoja); pintarHoja(); pintarCampana(); hoja.focus();
     hoja.addEventListener('click', alClic); hoja.addEventListener('input', (e) => { if (e.target.id === 'nt-texto') contar(); }); hoja.addEventListener('submit', alEnviar); hoja.addEventListener('change', (e) => { const p = e.target.dataset?.p; if (p) guardarPref(p, e.target.checked); });
@@ -118,14 +126,14 @@
     if (!personas) { try { personas = (await api('/api/notas-personales/personas')).personas; } catch { personas = []; } if (abierta) pintarHoja(); }
   }
   function alTecla(e) { if (e.key === 'Escape' && abierta) { e.stopPropagation(); cerrar(); } }
-  function cerrar() { document.removeEventListener('keydown', alTecla); abierta = false; hoja?.remove(); hoja = null; pintarCampana(); campana?.focus(); }
+  function cerrar() { const c = capa; capa = null; c?.soltar(); document.removeEventListener('keydown', alTecla); abierta = false; hoja?.remove(); hoja = null; pintarCampana(); campana?.focus(); }
 
   async function alClic(e) {
     const b = e.target.closest('[data-a]'); if (!b) return;
     const a = b.dataset.a, li = b.closest('[data-id]');
     if (a === 'x') return cerrar();
     if (a.startsWith('tg-')) return accionTg(a);
-    if (a === 'abrir') { const id = b.dataset.e.slice(6); cerrar(); location.hash = `#tareas=lista&t=${encodeURIComponent(id)}`; return; }
+    if (a === 'abrir') { const id = b.dataset.e.slice(6); if (b.dataset.aid) api('/api/notificaciones/leer', { metodo: 'POST', cuerpo: { ids: [b.dataset.aid] } }).then(cargar).catch(() => {}); cerrar(); abrirTarea(id); return; }
     try {
       if (a === 'leidas') await api('/api/notificaciones/leer', { metodo: 'POST', cuerpo: { todas: true } });
       else if (li && (a === 'cerrar' || a === 'reportar')) { await api(`/api/notas-personales/${li.dataset.id}/${a}`, { metodo: 'POST' }); if (a === 'reportar') N.aviso('Cerré la nota. Un administrador podrá leerla porque la reportaste.'); if (a === 'reportar') await api(`/api/notas-personales/${li.dataset.id}/cerrar`, { metodo: 'POST' }); }

@@ -154,7 +154,7 @@ body.mv-esc .mv-main { display: none; }
 .mv-hace { font-size: 12px; color: var(--mv-grey); }
 .mv-datos { margin: 0; } .mv-dato { display: flex; gap: 10px; padding: 4px 0; font-size: 14px; } .mv-dato dt { flex: none; width: 74px; color: var(--mv-grey); } .mv-dato dd { margin: 0; overflow-wrap: anywhere; font-weight: 600; }
 .mv-borrador { margin-top: 10px; } .mv-borrador summary { min-height: 44px; display: flex; align-items: center; font-weight: 700; color: var(--mv-azul); } .mv-borrador pre { margin: 0; padding: 10px; background: var(--mv-surf2); border-radius: 10px; white-space: pre-wrap; overflow-wrap: anywhere; font: 14px/1.45 var(--ui); max-height: 320px; overflow-y: auto; }
-.mv-aprob footer { display: flex; gap: 10px; margin-top: 12px; } .mv-aprob footer .mv-btn { flex: 1; }
+.mv-aprob footer { display: flex; gap: 10px; margin-top: 12px; } .mv-aprob footer .mv-btn { flex: 1; } .mv-aprob-mas { display: flex; flex-wrap: wrap; justify-content: center; margin-top: 4px; font-size: 15px; }
 
 /* ---- Dimitri ---- */
 .mv-chat { padding-bottom: 86px; scroll-padding-bottom: 96px; } .mv-hilo { padding: 12px 14px 20px; display: flex; flex-direction: column; gap: 14px; }

@@ -70,20 +70,39 @@ export function crearShell() {
   }
 
   // ---- el historial: cada capa abierta (hoja, pantalla, contenedor de escritorio) es una entrada; «atrás» cierra la de arriba ----
-  function empujar(capa) { pila.push(capa); try { history.pushState({ mv: pila.largo }, '', location.href); } catch {} pintar(); }
-  function soltar(capa) {
-    if (capa !== pila.cima()) { if (pila.quitar(capa)) { capa.destruir(); pintar(); } return; }
-    let hecho = false; const t = setTimeout(() => { if (!hecho && pila.quitar(capa)) { capa.destruir(); pintar(); } }, 350);
-    capa._esperando = () => { hecho = true; clearTimeout(t); };
-    try { history.back(); } catch { clearTimeout(t); if (pila.quitar(capa)) { capa.destruir(); pintar(); } }
-  }
-  function alPopState(e) {
-    const n = (e.state && e.state.mv) || 0;
-    while (pila.largo > n) { const c = pila.pop(); c._esperando?.(); c.destruir(); }
+  // `history.back()` y `history.go()` llegan TARDE (en otro turno). Mientras se viaja, una capa nueva se abre en pantalla pero su entrada se apunta al
+  // llegar: antes, abrir algo justo al cerrar otra cosa lo cerraba solo («Ver la tarea completa» dejaba en la lista, sin la tarea).
+  let viaje = null;
+  const quitarCapa = capa => { if (pila.quitar(capa)) capa.destruir(); };
+  const apuntar = n => { try { history.pushState({ mv: n }, '', location.href); } catch { /* sin historial */ } };
+  function viajar(pasos, capa, repaso = false) { viaje = { capa, repaso, reloj: setTimeout(llegar, 350) }; try { history.go(-pasos); } catch { llegar(); } }
+  function llegar() {
+    if (!viaje) return; const { capa, reloj, repaso } = viaje; clearTimeout(reloj); viaje = null;
+    if (capa) quitarCapa(capa);
+    const sobran = (Number(history.state?.mv) || 0) - pila.todas().filter(c => !c.enCola).length; // algo más se cerró durante el viaje: su entrada también se va (una vez)
+    if (sobran > 0 && !repaso) { viajar(sobran, null, true); pintar(); return; }
+    pila.todas().forEach((c, i) => { if (c.enCola) { c.enCola = false; apuntar(i + 1); } });
     pintar();
   }
-  function cerrarTodas() { const n = pila.largo; while (pila.largo) { const c = pila.pop(); c.destruir(); } if (n) { try { history.go(-n); } catch {} } }
+  function empujar(capa) { pila.push(capa); if (viaje) capa.enCola = true; else apuntar(pila.largo); pintar(); }
+  function soltar(capa) {
+    if (viaje || capa !== pila.cima()) { quitarCapa(capa); pintar(); return; }
+    viajar(1, capa);
+  }
+  function alPopState(e) {
+    if (viaje) return llegar();
+    const n = (e.state && e.state.mv) || 0;
+    while (pila.largo > n) pila.pop().destruir();
+    pintar();
+  }
+  function cerrarTodas() { const n = pila.todas().filter(c => !c.enCola).length; while (pila.largo) pila.pop().destruir(); if (n && !viaje) viajar(n); }
 
+  /** Un panel que no es del armazón (la campanita y el chat del equipo, en la nube) como una capa más: el «atrás» del teléfono lo cierra a él y no la app.
+   *  `alCerrar` corre si se va por «atrás»; `soltar()` se llama cuando el panel ya se cerró solo (su ✕) y solo ajusta el historial. */
+  function capaExterna(alCerrar) {
+    let fuera = false; const capa = { tipo: 'externa', destruir() { if (!fuera) { fuera = true; alCerrar(); } } };
+    empujar(capa); return { soltar() { if (!fuera) { fuera = true; soltar(capa); } } };
+  }
 
   // ---- las vistas ----
   function registrarVista(def) { if (!def || !def.id) throw new Error('registrarVista: falta el id'); registro.set(def.id, { def, el: null, ctx: null, montada: false }); }
@@ -123,18 +142,18 @@ export function crearShell() {
   let ultima = null;
   function pintar() {
     if (!raiz) return;
-    const id = pantalla || tab, enEsc = pila.cima()?.tipo === 'escritorio';
+    const id = pantalla || tab, fondo = pila.fondo(), enEsc = fondo?.tipo === 'escritorio';
     document.body.classList.toggle('mv-esc', enEsc);
-    if (enEsc) previa = 'esc:' + pila.cima().item.id; else if (id !== 'dimitri') previa = id;
-    document.body.classList.toggle('mv-ventana', enEsc && !!pila.cima().item.ventana);
+    if (enEsc) previa = 'esc:' + fondo.item.id; else if (id !== 'dimitri') previa = id;
+    document.body.classList.toggle('mv-ventana', enEsc && !!fondo.item.ventana);
     if (!enEsc) {
       const r = montar(id);
       if (r) {
         for (const o of registro.values()) if (o.montada && o !== r && !o.el.hidden) { o.el.hidden = true; o.def.alOcultar?.(o.el, o.ctx); }
         const nueva = r.el.hidden; r.el.hidden = false;
-        if (nueva || ultima !== id) { r.def.alMostrar?.(r.el, r.ctx, params); }
-      }
-      ultima = id;
+        const mostrar = nueva || ultima !== id; ultima = id;
+        if (mostrar) { const p = params; params = {}; r.def.alMostrar?.(r.el, r.ctx, p); } // los params valen UNA vez: al volver de otra pantalla no se repite lo que se pidió al entrar (se reabría la tarea, el borrador o la sección)
+      } else ultima = id;
     } else {
       for (const o of registro.values()) if (o.montada && !o.el.hidden) { o.el.hidden = true; o.def.alOcultar?.(o.el, o.ctx); }
       ultima = null;
@@ -144,14 +163,13 @@ export function crearShell() {
   }
   let params = {};
   function pintarCabecera() {
-    const enEsc = pila.cima()?.tipo === 'escritorio', id = pantalla || tab, r = registro.get(id), c = cab.get(id) || {};
-    const t = enEsc ? pila.cima().item.titulo : c.titulo || (typeof r?.def.titulo === 'function' ? r.def.titulo() : r?.def.titulo) || 'Agents Office';
+    const fondo = pila.fondo(), enEsc = fondo?.tipo === 'escritorio', id = pantalla || tab, r = registro.get(id), c = cab.get(id) || {};
+    const t = enEsc ? fondo.item.titulo : c.titulo || (typeof r?.def.titulo === 'function' ? r.def.titulo() : r?.def.titulo) || 'Agents Office';
     refs.titulo.textContent = t;
-    const hojaAbierta = pila.cima()?.tipo === 'hoja';
     refs.atras.hidden = !(enEsc || pantalla); refs.atras.setAttribute('aria-label', enEsc ? 'Volver a Más' : 'Volver');
-    refs.acc.innerHTML = enEsc || hojaAbierta && false ? '' : (c.acciones || []).map((a, i) => `<button type="button" class="mv-ic" data-i="${i}" aria-label="${esc(a.etiqueta)}">${svg(a.icono)}${a.punto ? '<i class="mv-ic-punto" aria-hidden="true"></i>' : ''}</button>`).join('');
+    refs.acc.innerHTML = enEsc ? '' : (c.acciones || []).map((a, i) => `<button type="button" class="mv-ic" data-i="${i}" aria-label="${esc(a.etiqueta)}">${svg(a.icono)}${a.punto ? '<i class="mv-ic-punto" aria-hidden="true"></i>' : ''}</button>`).join('');
     const n = store ? store.aprobaciones.length : 0;
-    refs.aprob.hidden = !n || (enEsc && pila.cima().item.ventana); refs.aprob.innerHTML = `${svg('alerta')}<b>${n}</b>`; refs.aprob.setAttribute('aria-label', `${n} ${n === 1 ? 'espera' : 'esperan'} tu visto bueno. Abrir`);
+    refs.aprob.hidden = !n || (enEsc && fondo.item.ventana); refs.aprob.innerHTML = `${svg('alerta')}<b>${n}</b>`; refs.aprob.setAttribute('aria-label', `${n} ${n === 1 ? 'espera' : 'esperan'} tu visto bueno. Abrir`);
     const fr = raiz.querySelector('.mv-franja'), hay = n > 0 && !franjaNo && id !== 'aprobaciones' && id !== 'inicio' && !enEsc; // en Inicio la tarjeta «Esperan tu OK» ya está arriba: la franja sería lo mismo dos veces
     fr.hidden = !hay; raiz.classList.toggle('con-franja', hay);
     if (hay) fr.querySelector('[data-ver]').innerHTML = `${svg('alerta')}<span><b>${n === 1 ? '1 borrador espera' : n + ' borradores esperan'} tu OK</b> · Ver</span>`;
@@ -163,7 +181,7 @@ export function crearShell() {
     if (id === 'mas') { const d = registro.get('mas'); if (d?.def.abrir) { d.def.abrir(ctxDe('mas'), boton); return; } }
     if (pila.largo) cerrarTodas();
     pantalla = null; params = {};
-    if (id === tab) { const r = registro.get(id); r?.def.alMostrar?.(r.el, r.ctx, params); const sc = r?.el; sc?.querySelector('.mv-scroll')?.scrollTo?.({ top: 0, behavior: 'smooth' }); }
+    if (id === tab) registro.get(id)?.el?.querySelector('.mv-scroll')?.scrollTo?.({ top: 0, behavior: 'smooth' });
     tab = id; ultima = null; sinHash(); pintar();
   }
   function navegar(id, p = {}) {
@@ -268,7 +286,7 @@ export function crearShell() {
     raiz?.remove(); raiz = null; hojas = null; document.body.classList.remove('movil', 'mv-esc', 'mv-ventana', 'mv-teclado'); pantalla = null; tab = RAIZ; ultima = null;
   }
   return {
-    registrarVista, iniciar, apagar, navegar, volver, abrirEscritorio, toast, entradasEscritorio, GRUPOS,
+    registrarVista, iniciar, apagar, capaExterna, navegar, volver, abrirEscritorio, toast, entradasEscritorio, GRUPOS,
     get activo() { return activo; }, get raiz() { return raiz; }, get ctx() { return { api, store, hoja: o => hojas.abrir(o) }; },
     vistas: () => [...registro.values()].map(r => r.def), actual: () => pantalla || tab, pila,
     refrescarCabecera: pintarCabecera, viendo,

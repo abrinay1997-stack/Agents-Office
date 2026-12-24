@@ -37,7 +37,7 @@ export function registrar(shell) {
         if (b.dataset.vista) { h.cerrar(); setTimeout(() => ctx.navegar(b.dataset.vista), 120); return; }
         if (b.dataset.salir) { h.cerrar(); setTimeout(async () => { if (!(await ctx.confirmar({ titulo: '¿Salir de la oficina?', texto: 'Tendrás que volver a entrar con tu correo y contraseña.', ok: 'Salir' }))) return; try { await fetch('/api/salir', { method: 'POST', headers: { 'X-Pestana': window.AO_NUBE?.pestana || '' } }); } catch {} location.replace('/'); }, 240); return; }
         if (b.dataset.esc) { h.cerrar(); setTimeout(() => ctx.escritorio(b.dataset.esc), 220); return; }
-        if (b.hasAttribute('data-escritorio')) { try { localStorage.setItem('ao.movil', 'escritorio'); } catch {} h.cerrar(); dispatchEvent(new Event('ao:movil')); }
+        if (b.hasAttribute('data-escritorio')) { try { localStorage.setItem('ao.movil', 'escritorio'); } catch {} h.cerrar(); setTimeout(() => dispatchEvent(new Event('ao:movil')), 320); } // primero se va la hoja (y su entrada del historial): apagar el armazón a la vez sacaba de la app
       });
     },
   });

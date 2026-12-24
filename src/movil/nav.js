@@ -33,7 +33,9 @@ export function crearPila() {
     push(capa) { capas.push(capa); return capas.length; },
     pop() { return capas.pop() || null; },
     cima: () => capas[capas.length - 1] || null,
+    fondo: () => { for (let i = capas.length - 1; i >= 0; i--) if (capas[i].tipo !== 'hoja' && capas[i].tipo !== 'externa') return capas[i]; return null; }, // la pantalla sobre la que están las hojas y los paneles
     quitar(capa) { const i = capas.indexOf(capa); if (i >= 0) capas.splice(i, 1); return i >= 0; },
+    todas: () => [...capas],
     get largo() { return capas.length; },
   };
 }
