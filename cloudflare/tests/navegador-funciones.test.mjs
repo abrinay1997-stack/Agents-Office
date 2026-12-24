@@ -59,7 +59,7 @@ for (const ancho of [320, 360, 390, 430, 1280]) {
     assert.equal(await p.locator('.fn-card').count() >= 10, true);
     assert.match(await p.textContent('#pane'), /Chat interno del equipo/);
     assert.match(await p.textContent('#pane'), /No se puede encender todavía/, 'lo no construido dice por qué');
-    assert.equal(await p.locator('button[data-fn="retoques-nube"]').isDisabled(), true);
+    assert.equal(await p.locator('button[data-fn="series-nube-pago"]').isDisabled(), true);
     if (ancho < 500) for (const m of await medidas(p)) assert.ok(m.h >= 36, `${m.n}: ${m.h}px`);
     // encender el chat (no gasta): un toque
     await p.click('button[data-fn="chat"]');

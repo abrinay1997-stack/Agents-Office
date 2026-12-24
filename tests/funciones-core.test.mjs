@@ -88,7 +88,7 @@ test('solo «=== true» cuenta como encendida', () => {
 
 test('«listas» deja fuera lo que no está construido, y «todas» lo incluye para que se decida a mano', () => {
   const listas = idsDe('listas');
-  assert.ok(!listas.includes('retoques-nube'), 'los retoques no están probados en producción: no entran por «listas»');
+  assert.ok(listas.includes('retoques-nube'), 'los retoques de foto ya están listos');
   assert.ok(!listas.includes('series-nube-pago'), 'la parte que genera en la nube no existe todavía');
   assert.ok(!listas.includes('dominios-conector'), 'ya tiene su interruptor en la pantalla');
   assert.ok(listas.includes('chat') && listas.includes('lotes-nube'));

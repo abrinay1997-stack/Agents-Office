@@ -29,7 +29,7 @@ export function pedidoLimpio(b = {}) {
   const E = b.entradas && typeof b.entradas === 'object' ? b.entradas : {};
   const referencias = arr(E.referencias).slice(0, 6).map((r) => (typeof r === 'string' ? { id: r } : r)).filter((r) => r && typeof r.id === 'string')
     .map((r) => ({ id: r.id, ...(r.ejes && typeof r.ejes === 'object' ? { ejes: Object.fromEntries(core.EJES_REF.filter((k) => r.ejes[k] != null).map((k) => [k, Math.max(0, Math.min(3, Math.round(+r.ejes[k] || 0)))])) } : {}) }));
-  const entradas = { foto: ids(E.foto ?? E.sujeto).slice(0, 1), referencias, ...(ids(E.lut).length ? { lut: ids(E.lut) } : {}) };
+  const entradas = { foto: ids(E.foto ?? E.sujeto).slice(0, 1), referencias, ...(ids(E.lut).length ? { lut: ids(E.lut) } : {}), ...(ids(E.patron).length ? { patron: ids(E.patron).slice(0, 1) } : {}) }; // patron: la primera foto aprobada del lote
   // F5 (10 oct 2026): el video — sus fotogramas (inicial, final), su video (origen) o el de guía (copiar movimiento); uno de cada
   const kind = KINDS.includes(b.kind) ? b.kind : 'image';
   if (kind === 'video') for (const k of ['inicial', 'final', 'origen', 'guia']) { const v = ids(E[k]).slice(0, 1); if (v.length) entradas[k] = v; }
@@ -65,6 +65,16 @@ export function bancoDe({ fab, propios: ps = [], problemas = [] }) {
 /** Lo que el compilador necesita de fuera. `models`: la lista de modelos; `caps(m)`: sus capacidades; `capacidades.local`: ¿se pueden hacer los retoques locales aquí? */
 export function contextoDe({ fab, models, caps, cifras = [], local = true }) {
   return { models, caps, familias: fab.familias, tipos: fab.tipos, canales: fab.canales, cifras: cifrasComoObjeto(cifras), capacidades: { local }, escena3d: e3 };
+}
+
+/** El canal de un trabajo: el de un paso que lo nombre, o el del pedido (`id`); con los números del paso «exportar» encima. `canales`: los de la fábrica. */
+export function canalDe(canales, pasos = [], id = null) {
+  const op = pasos.find((p) => p && typeof p === 'object' && (p.canal || p.op === 'exportar'));
+  const cid = op?.canal || id;
+  const base = cid ? arr(canales).find((c) => c.id === cid) || null : null;
+  if (!base && !(op && op.ancho)) return null;
+  const extra = op && op.op === 'exportar' ? Object.fromEntries(['ancho', 'alto', 'proporcion', 'formato', 'pesoMaxKB', 'fondo'].filter((k) => op[k] != null).map((k) => [k, op[k]])) : {};
+  return { ...(base || { id: cid || 'propio' }), ...extra };
 }
 
 /** Por qué un preset local no se puede hacer en esta versión (o '' si sí): su LUT de fábrica aún no está en presets/luts, o

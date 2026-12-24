@@ -1,6 +1,7 @@
 // Fase 4 E: los lotes del Estudio en la nube. Apagados por defecto (`lotesNube`); nacen «previstos» y no gastan; el goteo del reloj mira los topes ANTES de cada foto; un lote de agente
 // desde 10 fotos o US$2 espera el OK del dueño. Motores de mentira en 127.0.0.1: jamás una llave real. El IMAGES de las pruebas de retoque local es una falsificación hecha con sharp.
 import test from 'node:test';
+import { imagenes } from './imagenes-falsas.mjs';
 import assert from 'node:assert/strict';
 import http from 'node:http';
 import fs from 'node:fs';
@@ -166,10 +167,8 @@ test('un lote de un AGENTE desde 10 fotos espera el OK del dueño; autorizar es 
 
 test('todo local con IMAGES: gratis, sin llamar a ningún motor, y el original queda intacto', { skip: SALTAR || (sharp ? false : 'sin sharp para falsificar IMAGES') }, async () => {
   const g = await google();
-  const imagenes = { async info(s) { const b = Buffer.from(await new Response(s).arrayBuffer()), m = await sharp(b).metadata(); return { format: 'image/' + m.format, width: m.width, height: m.height }; },
-    input(s) { return { transform() { return this; }, async output(o) { let img = sharp(Buffer.from(await new Response(s).arrayBuffer())); const data = o.format === 'rgba' ? await img.ensureAlpha().raw().toBuffer() : o.format === 'image/jpeg' ? await img.jpeg().toBuffer() : await img.png().toBuffer(); return { response: () => new Response(data) }; } }; } };
   try {
-    const { api, env, R2 } = await montar({ GEMINI_API_KEY: CLAVE, AO_GEMINI_BASE: g.base, IMAGES: imagenes });
+    const { api, env, R2 } = await montar({ GEMINI_API_KEY: CLAVE, AO_GEMINI_BASE: g.base, IMAGES: imagenes() });
     await encender(api, { retoquesNube: true });
     const base = await sharp({ create: { width: 32, height: 24, channels: 3, background: '#555555' } }).png().toBuffer();
     const ids = []; for (let i = 0; i < 3; i++) ids.push((await api('/api/media/upload', { metodo: 'POST', cuerpo: { name: `foto ${i}`, data: dataUrl(await sharp({ create: { width: 32 + i, height: 24, channels: 3, background: '#555555' } }).png().toBuffer()) } })).j.item.file);

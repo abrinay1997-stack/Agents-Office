@@ -56,14 +56,16 @@ test('lista cerrada y booleano estricto: lo demás es 422 y no escribe', { skip:
 
 test('lo «no construido» no se enciende (409 con el porqué) pero apagar siempre se puede', { skip: SALTAR }, async () => {
   const m = await mundo();
-  for (const id of ['retoques-nube', 'series-nube-pago']) {
+  for (const id of ['series-nube-pago']) {
     const r = await m.admin('POST', '/api/funciones', { id, activo: true });
     assert.equal(r.status, 409, id); assert.ok(r.j.error.length > 30);
     const f = filaDe((await m.admin('GET', '/api/funciones')).j, id);
     assert.equal(f.lista, false); assert.ok(f.porque);
     assert.equal((await m.admin('POST', '/api/funciones', { id, activo: false })).status, 200);
   }
-  await guardarDoc(m.d1, 'estudio.config', { retoquesNube: true, dailyLimit: 5 });
+  // los retoques de foto sí están listos: se encienden y se apagan sin tocar lo demás del Estudio
+  await guardarDoc(m.d1, 'estudio.config', { dailyLimit: 5 });
+  assert.equal((await m.admin('POST', '/api/funciones', { id: 'retoques-nube', activo: true })).status, 200);
   assert.equal(filaDe((await m.admin('GET', '/api/funciones')).j, 'retoques-nube').activa, true);
   assert.equal((await m.admin('POST', '/api/funciones', { id: 'retoques-nube', activo: false })).j.cambio, true);
   assert.deepEqual((await leerDoc(m.d1, 'estudio.config', {})).valor, { retoquesNube: false, dailyLimit: 5 });
