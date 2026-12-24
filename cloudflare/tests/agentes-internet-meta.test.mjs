@@ -3,8 +3,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { SALTAR } from './d1-memoria.mjs';
 import { oficina as crearOficina, crearFetch, tarea, tareaEnDisco, minutos, respuesta, texto, usar, pagina, filas, sis } from './agentes-ayudas.mjs';
-import { ALIAS_BUSCAR, leerBusqueda } from '../worker/lib/agentes/internet-meta.js';
-import { TOPES } from '../worker/lib/agentes/internet.js';
+import { ALIAS_BUSCAR, cuerpoDeBusqueda, leerBusqueda } from '../worker/lib/agentes/internet-meta.js';
+import { nadaQueEnviar } from '../../agente-core.mjs';
+import { TOPES, pieDeFuentes } from '../worker/lib/agentes/internet.js';
 import { modelosElegibles } from '../worker/lib/salud.js';
 import { MODEL_KEYS, normModel, modelFor } from '../../src/models.js';
 import { usdOf, priceFor } from '../../costs-core.mjs';
@@ -104,4 +105,23 @@ test('la oficina local nunca corre Muse: su lista no cambia', () => {
 test('puro: solo direcciones http y https, sin repetir', () => {
   const j = encontrado(); j.output[1].content[0].annotations.push({ type: 'url_citation', url: 'javascript:alert(1)', title: 'malo' }, { type: 'url_citation', url: LEY, title: 'otra vez' });
   assert.deepEqual(leerBusqueda(j).fuentes, [{ url: LEY, titulo: 'Ley 1' }]); assert.equal(leerBusqueda(null).busquedas, 0);
+});
+
+test('puro: al pie solo va lo que respalda el texto; sin citas, los resultados sueltos no pasan por fuentes', () => {
+  const j = encontrado('Hasta el 15 de marzo.'); j.output[1].content[0].annotations = [];
+  assert.deepEqual(leerBusqueda(j).fuentes, []); assert.deepEqual(leerBusqueda(j).vistas, [{ url: LEY, titulo: 'Ley 1' }]);
+  j.output[1].content[0].text = `Hasta el 15 de marzo (${LEY}).`; assert.deepEqual(leerBusqueda(j).fuentes, [{ url: LEY, titulo: 'Ley 1' }]);
+  // Nombrada por su título, sin escribir la dirección: también respalda. Un título muy corto no cuenta.
+  j.output[1].content[0].text = 'Según el Calendario fiscal (DGI) 2027, hasta el 15 de marzo.'; assert.deepEqual(leerBusqueda(j).fuentes, []);
+  j.output[0].results[0].title = 'Calendario Fiscal (DGI) 2027'; assert.deepEqual(leerBusqueda(j).fuentes.map(f => f.url), [LEY]);
+  j.output[0].results[0].title = 'Marzo'; assert.deepEqual(leerBusqueda(j).fuentes, []);
+});
+
+test('puro: a Meta se le dice cuántas búsquedas, y la última que cabe es una sola', () => {
+  assert.match(cuerpoDeBusqueda({ id: 'm' }, 'x').instructions, /2 búsquedas como máximo/); assert.match(cuerpoDeBusqueda({ id: 'm' }, 'x', 1).instructions, /UNA sola búsqueda/);
+});
+
+test('puro: el pie de páginas no tapa el «nada que enviar» (aprobar no vuelve a llamar al modelo)', () => {
+  const b = 'La fecha es el 15 de marzo.\nNada que enviar: solo era prueba de búsqueda.', pie = pieDeFuentes(b, [{ url: LEY, titulo: 'Ley 1' }]);
+  assert.equal(nadaQueEnviar(b + pie), true); assert.equal(nadaQueEnviar('Se enviará a ana@example.com.' + pie), false); assert.equal(nadaQueEnviar(b + pie + '\nEnviar a Ana.'), false);
 });
