@@ -44,9 +44,10 @@ async function cifras(office) {
 async function modelos(office) {
   const m = await office('/api/modelos'), a = m.ajustes || {};
   const par = (o) => Object.entries(o || {}).map(([k, v]) => `${limpio(k, 30)} → ${limpio(v, 60)}`);
-  const activos = (m.activos || []).map((x) => `${limpio(x.id, 50)} (${limpio(x.proveedor, 20)})`);
+  const activos = (m.activos || []).map((x) => `${limpio(x.id, 50)} (${limpio(x.proveedor, 20)}${x.llave === false ? ', SIN LLAVE' : ''})`);
+  const llaves = (m.proveedores || []).map((p) => `${limpio(p.nombre, 30)} ${p.llavePuesta ? 'puesta' : 'falta'}`);
   return [`Modelo de la oficina: ${a.oficina ? limpio(a.oficina, 60) : 'el de siempre (Claude Sonnet)'}`, `Por función: ${par(a.funciones).join(' · ') || 'ninguna'}`, `Por departamento: ${par(a.departamentos).join(' · ') || 'ninguno'}`,
-    `Por agente: ${par(a.agentes).join(' · ') || 'ninguno'}`, `Modelos con llave puesta (${activos.length}): ${lineas(activos, 20).join(', ') || 'ninguno'}`].join('\n');
+    `Por agente: ${par(a.agentes).join(' · ') || 'ninguno'}`, `Modelos en uso (${activos.length}): ${lineas(activos, 20).join(', ') || 'ninguno'}`, `Llaves: ${llaves.join(' · ') || 'sin dato'}`].join('\n');
 }
 async function avisos(office) {
   const [c, e] = await Promise.all([office('/api/notificaciones/config').catch(() => null), office('/api/status').catch(() => null)]);

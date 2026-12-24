@@ -32,7 +32,7 @@ import { anotar as anotarCosto, estadoDelMes } from './costos.js';
 import { draftFacts, huellaDe, registrar as registrarAprobacion } from './aprobaciones.js';
 import { registrarLeccion } from './lecciones.js';
 import { sha256 } from '../ids.js';
-import { internetEncendido, herramientasInternet, textoConInternet, leerInternet, juntarFuentes, pieDeFuentes, revisarInternet, MAX_PAUSAS } from './internet.js';
+import { internetEncendido, herramientasInternet, SIN_INTERNET, textoConInternet, leerInternet, juntarFuentes, pieDeFuentes, revisarInternet, MAX_PAUSAS } from './internet.js';
 import { resumenImagenes, expandirImagenes, BLOQUE as BLOQUE_IMAGEN } from './imagenes.js';
 
 export const TTL_CANDADO = 5 * 60_000;       // un paso que muere a medias libera su candado a los 5 minutos
@@ -234,21 +234,21 @@ async function trabajar(deps, { fila, token, datos, task, lista }) {
     const deptsAnuncios = Array.isArray(cfgAnuncios.anuncios?.departments) && cfgAnuncios.anuncios.departments.length ? cfgAnuncios.anuncios.departments : undefined;
     const quien = [...(task.approvals || [])].reverse().find(x => x.action === 'approve')?.by || null;
     const h = await armarHerramientas({ db, env, agente, tarea: task, modo, writes, gasto, quien, modulos, presupuesto, fetchFn, deptsEstudio, deptsContenido, deptsAnuncios, C });
-    // Un modelo sin herramientas (Muse) NO falla en silencio: si el agente tiene conectores a su alcance, la tarea cae a un modelo capaz y la entrega lo dice; si no hay uno, se rechaza con el motivo.
+    // Un modelo sin herramientas NO falla en silencio: si el agente tiene conectores a su alcance, la tarea cae a un modelo capaz y la entrega lo dice; si no hay uno, se rechaza con el motivo.
     let avisoModelo = '';
     if (h.defs.some(d => d.remota) && !sirvePara({ herramientas: modelo.caps.herramientas }, { herramientas: true }).ok) {
       const capaz = capazDe(modelos, { tieneAnthropic: !!env.ANTHROPIC_API_KEY });
       if (!capaz) throw new FalloFatal(`El modelo ${modelo.id} no usa herramientas y este agente necesita sus conectores. Elige un modelo de Claude para este agente en Ajustes → Modelos (y guarda ANTHROPIC_API_KEY).`);
       avisoModelo = `ℹ Esta tarea necesitaba los conectores del agente y ${modelo.id} no usa herramientas: la hizo ${capaz.id}. Cámbialo en Ajustes → Modelos si prefieres otra cosa.`;
       modelo = modeloPorId(capaz.id, modelos, 'caída por falta de herramientas');
-    } else if (modelo.meta && h.defs.length) avisoModelo = `ℹ ${modelo.id} no usa herramientas: esta tarea se redactó sin ellas.`;
+    } else if (!modelo.caps.herramientas && h.defs.length) avisoModelo = `ℹ ${modelo.id} no usa herramientas: esta tarea se redactó sin ellas.`;
     if (!modelo.caps?.vision) { h.defs = h.defs.filter(d => d.nombre !== 'mcp__estudio__ver_imagen'); h.internas.omitidas.push(OMITIDAS.ver_imagen); } // un modelo que no mira imágenes no recibe la herramienta que las muestra
     // Internet: solo con el interruptor encendido, un modelo de Claude y una ejecución que NO puede enviar ni gastar (lo leído fuera y el derecho a enviar nunca van juntos)
-    const internet = internetEncendido(aj) && !modelo.meta && !writes && !gasto;
+    const conInternet = internetEncendido(aj) && !writes && !gasto, internet = conInternet && !modelo.meta;
     const e = await armarEjecucion({ internet, db, env, C, agente, tarea: task, modo, feedback: fila.feedback, tareas: lista, tieneContenido: h.defs.some(d => d.servidor === 'contenido'), tieneEstudio: h.defs.some(d => d.servidor === 'estudio'), tieneVerImagen: h.defs.some(d => d.nombre === 'mcp__estudio__ver_imagen'), tieneHabilidades: h.defs.some(d => d.servidor === 'habilidades'), ahora: reloj() });
     Object.assign(datos, {
-      base: clonar(task), sistema: e.sistema + notaDeAnuncios(h.internas, task) + notaDeVision(h.internas, task), usuario: e.usuario, leidas: e.leidas, modelo: { id: modelo.id, meta: modelo.meta, pick: modelo.pick }, avisoModelo,
-      herramientas: modelo.meta ? [] : h.defs, fallosConectores: h.fallos, omitidas: h.internas.omitidas, mensajes: [{ role: 'user', content: e.usuario }],
+      base: clonar(task), sistema: e.sistema + (conInternet && modelo.meta ? SIN_INTERNET : '') + notaDeAnuncios(h.internas, task) + notaDeVision(h.internas, task), usuario: e.usuario, leidas: e.leidas, modelo: { id: modelo.id, meta: modelo.meta, pick: modelo.pick }, avisoModelo,
+      herramientas: modelo.caps.herramientas ? h.defs : [], fallosConectores: h.fallos, omitidas: h.internas.omitidas, mensajes: [{ role: 'user', content: e.usuario }],
       usd: 0, vueltas: 0, usadas: [], skills: [], texto: '', ...(internet ? { internet: { fuentes: [], pausas: 0 } } : {}), ctx: { deptsEstudio, deptsContenido, deptsAnuncios, quien, writes, gasto },
     });
     await guardarAvance(db, task.id, token, datos, reloj());
@@ -325,7 +325,7 @@ async function trabajar(deps, { fila, token, datos, task, lista }) {
     delete datos.maxTokens; // el límite alto es solo para repetir el turno cortado: los siguientes vuelven al normal (se guarda con el próximo avance)
     datos.mensajes.push({ role: 'assistant', content: resp.content });
     const usos = usosDe(resp.content);
-    if (usos.length && resp.stop_reason === 'tool_use' && !modelo.meta) { datos.turno = { usos: usos.map(u => ({ id: u.id, name: u.name, input: u.input })), hechos: {} }; await guardarAvance(db, task.id, token, datos, reloj()); continue; }
+    if (usos.length && resp.stop_reason === 'tool_use') { datos.turno = { usos: usos.map(u => ({ id: u.id, name: u.name, input: u.input })), hechos: {} }; await guardarAvance(db, task.id, token, datos, reloj()); continue; }
     if (resp.stop_reason === 'pause_turn' && datos.internet && ++datos.internet.pausas <= MAX_PAUSAS) { // la búsqueda siguió de largo: se reenvía lo mismo, sin mensaje nuevo, y continúa donde quedó
       const parte = textoConInternet(resp.content); if (parte?.length >= 200) datos.internet.antes = [datos.internet.antes, parte].filter(Boolean).join('\n\n');
       await guardarAvance(db, task.id, token, datos, reloj()); continue;

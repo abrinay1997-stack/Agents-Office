@@ -23,14 +23,16 @@ export const CATALOGO = [
   { id: 'claude-sonnet-5-5', proveedor: 'anthropic', nombre: 'Claude Sonnet 5.5', herramientas: true, vision: true, razonamiento: true, nota: 'Buen equilibrio entre calidad y costo.' },
   { id: 'claude-sonnet-5', proveedor: 'anthropic', nombre: 'Claude Sonnet 5', herramientas: true, vision: true, razonamiento: true, nota: 'Es el «Sonnet» de las tareas y rutinas.' },
   { id: 'claude-haiku-5-5', proveedor: 'anthropic', nombre: 'Claude Haiku 5.5', herramientas: true, vision: true, razonamiento: false, nota: 'Rápido y barato: clasificar, resumir, redactar corto.' },
-  { id: 'muse-spark-1.3', proveedor: 'meta', nombre: 'Meta Muse Spark 1.3', herramientas: false, vision: false, razonamiento: false, nota: 'Solo redacta: la API de Meta no ofrece herramientas ni conectores MCP.' },
-  { id: 'muse-spark-1.2', proveedor: 'meta', nombre: 'Meta Muse Spark 1.2', herramientas: false, vision: false, razonamiento: false, nota: 'Solo redacta: la API de Meta no ofrece herramientas ni conectores MCP.' },
+  // Meta, 24 dic 2026 (dev.meta.ai/docs/protocols/messages): su Messages API acepta herramientas e imágenes. Las variantes «-contributor» se retiraron el 16 dic 2026 (contestan error).
+  { id: 'muse-spark-1.3', proveedor: 'meta', nombre: 'Meta Muse Spark 1.3', herramientas: true, vision: true, razonamiento: true, nota: 'Razonamiento profundo. No busca en internet desde la oficina.' },
+  { id: 'muse-ember-1.1', proveedor: 'meta', nombre: 'Meta Muse Ember 1.1', herramientas: true, vision: true, razonamiento: true, nota: 'Razonamiento ligero y muy barato: clasificar, conectar notas, textos cortos. No busca en internet desde la oficina.' },
+  { id: 'muse-spark-1.2', proveedor: 'meta', nombre: 'Meta Muse Spark 1.2', herramientas: false, vision: false, razonamiento: true, nota: 'Versión anterior: aquí solo redacta. Usa la 1.3.' },
 ];
 
 /** Las funciones de la oficina a las que se les puede asignar un modelo. `cableado: false` = se muestra pero todavía no se puede cambiar (y se dice por qué). */
 export const FUNCIONES = [
   { id: 'agentes', nombre: 'Agentes (todos)', ayuda: 'Cuando una tarea corre en un agente sin modelo propio.', herramientas: true },
-  { id: 'dimitri', nombre: 'Dimitri (chat, plan, estudio)', ayuda: 'La mano derecha: conversa y propone; no usa herramientas.' },
+  { id: 'dimitri', nombre: 'Dimitri (chat, plan, estudio)', ayuda: 'La mano derecha: conversa, consulta y propone.' },
   { id: 'redactar', nombre: 'Mejorar y redactar (Contenido, Anuncios)', ayuda: 'Los botones «✨ Mejorar con…» y los textos de campañas.' },
   { id: 'resumen', nombre: 'Resumen del lunes e informes', ayuda: 'El resumen semanal y los informes del mes.' },
   { id: 'enrutador', nombre: 'Enrutador (a qué agente va una tarea)', ayuda: 'Una llamada corta y barata: sirve un modelo pequeño.' },
@@ -65,7 +67,6 @@ export function validarPersonalizado(p) {
   const pin = precio(p.in), pout = precio(p.out);
   for (const [k, v] of [['in', pin], ['out', pout]]) if (v !== null && !(Number.isFinite(v) && v >= 0 && v <= 1000)) return { ok: false, error: `El precio «${k}» es en US$ por millón de tokens (0 a 1000).` };
   const herramientas = p.herramientas === undefined ? proveedor === 'anthropic' : p.herramientas === true;
-  if (herramientas && proveedor === 'meta') return { ok: false, error: 'La API de Meta no ofrece herramientas: un modelo de Meta no puede declararse con herramientas.' };
   return { ok: true, valor: { id, proveedor, nombre: texto(p.nombre, 60) || id, herramientas, vision: p.vision === true, razonamiento: p.razonamiento === true, in: pin, out: pout, nota: texto(p.nota, 160) } };
 }
 

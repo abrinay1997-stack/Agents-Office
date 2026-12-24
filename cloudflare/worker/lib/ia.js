@@ -13,8 +13,8 @@ const MAX_TEXTO = 8000;
 export async function modeloDeTexto(env, { funcion = 'redactar', db = null } = {}) {
   return elegirModelo({ env, modelos: await leerModelos(db || env?.DB || null), funcion });
 }
-/** ¿Este modelo mira imágenes? (Meta Muse Spark no; un modelo propio, según lo que diga su ficha en Ajustes → Modelos.) */
-export const miraImagenes = (modelo) => !!modelo && !modelo.meta && modelo.caps?.vision !== false;
+/** ¿Este modelo mira imágenes? Lo dice su ficha en Ajustes → Modelos. */
+export const miraImagenes = (modelo) => !!modelo && modelo.caps?.vision !== false;
 
 /** { texto, tokens: { entrada, salida }, modelo }. Lanza Error con un mensaje en español (sin claves ni cuerpos crudos). `db`: por defecto env.DB (donde viven los ajustes y el libro de costos).
  *  `imagenes` (28 oct 2026): [{ media_type, data }] ya validadas (vision.mjs) que el modelo mira antes del texto; con un modelo que no mira imágenes se IGNORAN (quien llama lo comprueba antes con miraImagenes).

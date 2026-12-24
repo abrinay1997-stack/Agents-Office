@@ -27,7 +27,7 @@ export function crearMejorar({ env, db, config, fetchFn = (...a) => fetch(...a) 
     async mejorar({ pieza, red, pide, imagenes = [], sinLeer = [], omitidos = 0 }) {
       const a = quien(); if (!a) throw Object.assign(new Error('no hay ningún puesto de Marketing'), { status: 409 });
       const completo = agentePorId(a.id), lim = red ? LIMITES[red]?.caracteres : 0;
-      // 28 oct 2026: el agente MIRA las fotos de la pieza (y unos cuadros de sus videos) que el navegador redujo; con un modelo que no mira imágenes (Meta Muse Spark) no se finge: se dice
+      // 28 oct 2026: el agente MIRA las fotos de la pieza (y unos cuadros de sus videos) que el navegador redujo; con un modelo que no mira imágenes no se finge: se dice
       const modelo = await modeloDeTexto(env, { funcion: 'redactar', db });
       const ver = prepararVistas({ imagenes, sinLeer, omitidos, puedeVer: miraImagenes(modelo), motivo: `el modelo que usa esta oficina (${modelo.id}) no mira imágenes: cámbialo en Ajustes → Modelos → «Mejorar y redactar»` });
       const { system, user } = promptMejorar({
