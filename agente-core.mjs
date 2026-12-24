@@ -18,8 +18,9 @@ const NADA_SALE = new RegExp([
   /\bno\s+(requiere|necesita)\s+(ning[úu]n\s+)?(env[íi]o|enviar)/,
   /\bnothing\s+(needs?\s+to\s+go(\s+out)?|will\s+go\s+out|goes\s+out|to\s+send|(needs?\s+to\s+be|is|will\s+be)\s+sent)/,
 ].map(r => r.source).join('|'), 'i');
+const PIE_FUENTES = /\n\nPáginas consultadas:(?:\n- [^\n]*https?:\/\/\S+)+\s*$/; // lo pone la oficina (internet.js → pieDeFuentes), no el agente
 export function nadaQueEnviar(borrador) {
-  const l = String(borrador || '').trim().split('\n').map(s => s.replace(/[*_#>`~]/g, '').trim()).filter(s => s && !/^[-–—]+$/.test(s)).pop() || '';
+  const l = String(borrador || '').replace(PIE_FUENTES, '').trim().split('\n').map(s => s.replace(/[*_#>`~]/g, '').trim()).filter(s => s && !/^[-–—]+$/.test(s)).pop() || '';
   if (l.length > 260 || !NADA_SALE.test(l)) return false;
   const resto = l.replace(NADA_SALE, ' ');
   return !/@|\d{4}[- ]?\d{4}|\$|(^|[^\p{L}])(salvo|excepto|pero|sino|a menos|except|but|unless|env[íi]|public|program|gener|cre[ao]|borr|elimin|pag|cobr|actualiz|cambi|mand|respond|agend|guard|mov|send|post|publish|schedul|creat|updat|delet|pay)/iu.test(resto);
