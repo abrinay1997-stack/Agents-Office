@@ -1,11 +1,18 @@
 # Changelog
 
+## Muse o Claude, a elegir cada vez, y Muse también busca en internet — 24 dic 2026
+
+Pedido del dueño: «¿no pueden tener las dos opciones y elegir cuál se va a usar cada vez?». Solo en la oficina de la nube.
+
+- **Muse busca en internet** con el interruptor de siempre («Internet para los agentes»): hasta 6 búsquedas por tarea y 3 por mensaje, a US$0.0025 cada una más lo que lee. No abre páginas. Lo que encuentra se revisa antes de enseñárselo al agente y sus páginas van al pie de la entrega.
+- **Elegir el modelo solo para esa vez:** al pedir una tarea (panel, vista Tareas, calendario y teléfono) y al escribirle a un agente. Sin elegir, va el de siempre de ese agente (Ajustes → Modelos). Solo salen los que tienen su clave puesta.
+
 ## Muse Spark para lo profundo, Muse Ember para lo ligero — 24 dic 2026
 
 Pedido del dueño: Meta retiró Muse Spark «Contributor» el 16 dic 2026.
 
 - **Muse Ember 1.1** entra al catálogo de Ajustes → Modelos con su precio (US$0.07 / US$0.35 por millón); Muse Spark 1.3 queda para el razonamiento profundo (US$1.25 / US$4.25).
-- **Muse ya usa los conectores y mira imágenes** en tareas, chats y Dimitri, con los mismos candados. Antes esas tareas caían a Claude. No busca en internet desde la oficina: lo dice en su entrega.
+- **Muse ya usa los conectores y mira imágenes** en tareas, chats y Dimitri, con los mismos candados. Antes esas tareas caían a Claude.
 - **Margen para razonar:** Muse siempre piensa y eso gasta del tope de salida; las llamadas cortas ya no pueden quedar vacías.
 - El iniciador de Windows (opción 2) usa los modelos nuevos: el retirado contestaba error.
 - En el teléfono, guardar los modelos ya no borra el de «Conectar notas del Cerebro».

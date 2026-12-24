@@ -122,6 +122,7 @@ body.mv-esc .mv-main { display: none; }
 .mv-compone { padding-top: 8px; } .mv-compone textarea { flex: 1; min-height: 48px; max-height: 140px; border-radius: 24px; padding: 11px 16px; }
 .mv-anadir input { flex: 1; border-radius: 24px; padding: 0 16px; min-width: 0; }
 .mv-enviar { flex: none; width: 48px; height: 48px; border: 0; border-radius: 50%; background: var(--mv-ink); color: var(--mv-bg); display: grid; place-items: center; padding: 0; } .mv-enviar[disabled] { opacity: .35; }
+.mv-con { display: flex; align-items: center; gap: 10px; padding: 0 0 8px 8px; font-size: 14px; color: var(--mv-grey); } .mv-con[hidden] { display: none; } .mv-con select { flex: 1; min-width: 0; min-height: 44px; }
 .mv-entiende { min-height: 0; font-size: 13px; color: var(--mv-acc); font-weight: 700; padding: 0 8px; } .mv-entiende:not(:empty) { padding-bottom: 6px; }
 
 /* ---- la hoja de detalle de tarea ---- */

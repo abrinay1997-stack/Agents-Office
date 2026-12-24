@@ -1,7 +1,7 @@
 // UNA llamada al modelo con herramientas (Messages API de Anthropic, o la de Meta Muse, que habla el mismo formato). El bucle (llamar, ejecutar las herramientas
 // que pide, volver a llamar) lo gobierna ejecutor.js, paso a paso, para poder cortar entre una vuelta y otra y seguir en la siguiente invocación.
 import { errorDeApi } from '../agentes.js';
-import { modelFor, modelId, normModel, FROM_TEXT } from '../../../../src/models.js';
+import { modelFor, modelId, normModelNube as normModel, MODEL_KEYS_NUBE, FROM_TEXT } from '../../../../src/models.js';
 import { delAjuste, buscar as buscarModelo } from '../../../../modelos-core.mjs';
 
 const API_ANTHROPIC = 'https://api.anthropic.com/v1/messages';
@@ -12,7 +12,7 @@ const API_META = 'https://api.meta.ai/v1/messages';
  *  `modelos`: el documento de Ajustes → Modelos (modelos-core.mjs); `funcion`: dimitri, redactar, resumen, enrutador, revision (sin ella y con agente, es «agentes»).
  *  → { id, meta, proveedor, caps, pick, de }: `de` dice de dónde salió, para decírselo al dueño. */
 export function elegirModelo({ task = {}, agent = {}, env = {}, cfgModelo = '', modelos = null, funcion = '', depto = '' } = {}) {
-  const pick = modelFor({ task: task.model, routine: task.routineModel, agent: agent.model, office: cfgModelo });
+  const pick = modelFor({ task: task.model, routine: task.routineModel, agent: agent.model, office: cfgModelo }, MODEL_KEYS_NUBE);
   const caps = id => { const m = buscarModelo(id, modelos); return m ? { herramientas: !!m.herramientas, vision: !!m.vision, razonamiento: !!m.razonamiento } : { herramientas: !/^muse-/i.test(id), vision: !/^muse-/i.test(id), razonamiento: false }; };
   const salida = (id, de, p = pick) => { const meta = /^muse-/i.test(id); return { id, meta, proveedor: meta ? 'meta' : 'anthropic', caps: caps(id), pick: p, de }; };
   if (pick.from !== 'office') return salida(modelId(pick.model), `${FROM_TEXT[pick.from]} (${pick.model})`);

@@ -32,8 +32,8 @@ export const PRICES = [
   // Haiku 5.5: hasta 100.000 tokens de entrada por llamada (la oficina no pasa de ahí); por encima, Anthropic cobra 0.50 / 2.50. Verificado en su página el 23 dic 2026.
   { provider: 'anthropic', model: 'claude-haiku-5-5', name: 'Claude Haiku 5.5', match: /haiku-5/, in: 0.1, out: 0.5, cacheRead: 0.01, cacheWrite: 0.125 },
   { provider: 'anthropic', model: 'claude-haiku-4-5', name: 'Claude Haiku 4.5', match: /haiku/, in: 1, out: 5, cacheRead: 0.1, cacheWrite: 1.25 },
-  { provider: 'meta', model: 'muse-ember-1.1', name: 'Meta Muse Ember 1.1', match: /muse-ember/, in: 0.07, out: 0.35, cacheRead: 0.002, cacheWrite: 0.07 }, // antes que Spark: su patrón también lo alcanzaría
-  { provider: 'meta', model: 'muse-spark-1.3', name: 'Meta Muse Spark 1.3', match: /muse|spark|meta/, in: 1.25, out: 4.25, cacheRead: 0.15, cacheWrite: 1.25 },
+  { provider: 'meta', model: 'muse-ember-1.1', name: 'Meta Muse Ember 1.1', match: /muse-ember/, in: 0.07, out: 0.35, cacheRead: 0.002, cacheWrite: 0.07, busqueda: 0.0025 }, // antes que Spark: su patrón también lo alcanzaría
+  { provider: 'meta', model: 'muse-spark-1.3', name: 'Meta Muse Spark 1.3', match: /muse|spark|meta/, in: 1.25, out: 4.25, cacheRead: 0.15, cacheWrite: 1.25, busqueda: 0.0025 },
   { provider: 'deepseek', model: 'deepseek-v4.1-flash', name: 'DeepSeek V4.1 Flash', match: /deepseek/, in: 0.30, out: 1.20, cacheRead: 0.006, cacheWrite: 0.30 },
   { provider: 'moonshot', model: 'kimi-k3', name: 'Kimi K3', match: /kimi-k3/, in: 3, out: 15, cacheRead: 0.30, cacheWrite: 3 },
   { provider: 'moonshot', model: 'kimi-k2.6', name: 'Kimi K2.6', match: /kimi/, in: 0.95, out: 4, cacheRead: 0.095, cacheWrite: 0.95 },
@@ -56,12 +56,12 @@ export function priceFor(modelId, cfgPrices = {}) {
   for (const [k, v] of Object.entries(cfgPrices || {})) if (id.includes(k.toLowerCase())) return { model: k, name: k, provider: 'propio', ...v };
   return PRICES.find(p => p.match.test(id)) || null;
 }
-/** Lo que Anthropic cobra por cada búsqueda en internet (`web_search`), aparte de los tokens: US$10 por 1.000 (platform.claude.com, 22 dic 2026). Abrir una página no se cobra aparte. */
+/** Lo que Anthropic cobra por cada búsqueda en internet (`web_search`), aparte de los tokens: US$10 por 1.000 (platform.claude.com, 22 dic 2026). Abrir una página no se cobra aparte. Un modelo con otro precio lo lleva en su fila (`busqueda`: Meta, US$2.50 por 1.000; dev.meta.ai). */
 export const USD_BUSQUEDA = 0.01;
 /** Dollars for one call's usage ({ input_tokens, output_tokens, cache_read_input_tokens, cache_creation_input_tokens }). */
 export function usdOf(usage, price) {
   if (!usage) return 0;
-  const busquedas = (usage.server_tool_use?.web_search_requests || 0) * USD_BUSQUEDA; // precio fijo: se cuenta aunque el modelo no esté en la tabla
+  const busquedas = (usage.server_tool_use?.web_search_requests || 0) * (price?.busqueda ?? USD_BUSQUEDA); // precio fijo: se cuenta aunque el modelo no esté en la tabla
   if (!price) return busquedas;
   const M = 1e6;
   return ((usage.input_tokens || 0) * price.in + (usage.output_tokens || 0) * price.out + (usage.cache_read_input_tokens || 0) * (price.cacheRead ?? price.in * 0.1) + (usage.cache_creation_input_tokens || 0) * (price.cacheWrite ?? price.in * 1.25)) / M

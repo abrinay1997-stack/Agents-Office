@@ -40,3 +40,8 @@ body:is(.studioOpen, .calOpen, .ctOpen, .anOpen, .brainOpen) :is(#hud, #hud *) {
 
 /* A11-20: una vista (role=region) que recibe el foco al abrirse lo enseña con el teclado, como todo lo demás */
 html body [data-view]:focus-visible { outline: 2px solid var(--focus) !important; outline-offset: -3px; }
+/* 24 dic 2026 (nube): «Contesta con…», Muse o Claude solo para la conversación abierta con ese agente */
+#mModelo { display: flex; align-items: center; gap: 8px; padding: 8px 18px; font-size: 12px; color: var(--grey); } #mModelo[hidden] { display: none; }
+#mModelo select { min-height: 28px; padding: 0 8px; border: 1px solid var(--hairline); border-radius: 8px; background: transparent; color: var(--ink); font: inherit; } #mModelo select option { color: #151414; background: #fff; }
+/* «MUSE SPARK» entero en el selector del panel */
+#tpanel .tp-model { letter-spacing: .02em; min-width: 112px; }

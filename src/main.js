@@ -1,7 +1,7 @@
 // Agents Office v2 — Three.js isometric office with zoom-driven LOD
 // Far: clean pods + agent counts (Image 1 read). Near: diorama with 3D people + holo screens (Image 2 read).
 import { initSheet } from './agentsheet.js'; // the agent sheet: edit who an agent is from the office
-import { MODEL_KEYS as SHEET_MODELS, modelName as sheetModelName, EFFORT_KEYS as SHEET_EFFORTS } from './models.js';
+import { opcionesModelo, MODEL_KEYS as SHEET_MODELS, modelName as sheetModelName, EFFORT_KEYS as SHEET_EFFORTS } from './models.js';
 import { initStudio } from './studio.js'; // the Estudio: images and video, by hand and by the agents
 import { initAnaliticas } from './analiticas.js'; // V4.7 (F2): Analíticas — how Instagram and Facebook are doing, read only (R)
 import { initAnunciosCarga } from './anuncios-carga.js'; // Fase A1 (9 oct 2026): la vista Anuncios (J) — Resumen, Campañas, Historial; solo lectura, se descarga al abrirla
@@ -1074,6 +1074,7 @@ function openAgentRail(id, tab = 'chat', fly = true) {
   document.getElementById('mChips').querySelectorAll('button').forEach(b =>
     b.addEventListener('click', () => sendChat(b.textContent)));
   rail.classList.add('agentOpen');
+  { const c = document.getElementById('mModelo'), keys = tasks && tasks.modelosNube && tasks.modelosNube(); c.hidden = !(keys && keys.length > 1); if (c.dataset.de !== id) { c.dataset.de = id; c.firstElementChild.innerHTML = opcionesModelo(keys || []); } } // 24 dic 2026: Muse o Claude, solo para esta conversación
   setTab(tab);
   if (tasks && tasks.railFor) tasks.railFor(id); // V3.5: the agent's routines strip
   if (fly) { const t = focusTarget(r.a.dept, r.seat); flyTo(t.pos, t.zoom, 500); }
@@ -1130,7 +1131,7 @@ function sendChat(text) {
     if (tasks && tasks.isLive()) { // LIVE: a real conversation with the agent, grounded in the brain
       chatPush(id, { who: 'work', i: '…', text: `${r.a.name} está pensando` });
       fetch('/api/chat', { method: 'POST', headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ agent: id, text, history: chatHist[id].filter(m => m.who === 'user' || m.who === 'agent').slice(-8) }) })
+        body: JSON.stringify({ agent: id, text, model: document.querySelector('#mModelo select').value || undefined, history: chatHist[id].filter(m => m.who === 'user' || m.who === 'agent').slice(-8) }) })
         .then(async res => { if (!res.ok) throw new Error((await res.json()).error || res.statusText); return res.json(); })
         .then(j => {
           const h = chatHist[id]; const k = h.findIndex(m => m.who === 'work' && m.text === `${r.a.name} está pensando`); if (k >= 0) h.splice(k, 1);
@@ -1805,7 +1806,7 @@ const finder = initSearch({ served: SERVED, esc, agents: AGENTS, // V4.4 (J7): C
 document.getElementById('topStudio').addEventListener('click', () => studio.toggle());
 const contenido = initContenido({ served: SERVED, esc, agentName: id => (AGENTS.find(a => a.id === id) || {}).name || '', business: () => document.title.replace(/ — Agents Office$/, ''), openStudio: (target, onPick) => studio.forTarget(target, onPick) }); // V4.7
 document.getElementById('topContenido').addEventListener('click', () => contenido.toggle());
-const tareasV = initTareasCarga({ servida: SERVED, AGENTS, DEPTS, DEPT_KEYS, alCambiar: () => tasks && tasks.refresh && tasks.refresh(), // plan T2: what changes there reaches the 3D office and the panel at once
+const tareasV = initTareasCarga({ servida: SERVED, AGENTS, DEPTS, DEPT_KEYS, modelos: () => tasks && tasks.modelosNube(), alCambiar: () => tasks && tasks.refresh && tasks.refresh(), // plan T2: what changes there reaches the 3D office and the panel at once
   abrirEnOficina: sid => { const t = tasks && tasks.findBySid(sid); if (!t) return; tareasV.close({ quiet: true }); tasks.openTask(t); } });
 document.getElementById('topTareas').addEventListener('click', () => tareasV.toggle());
 const analiticas = initAnaliticas({ served: SERVED, esc, business: () => document.title.replace(/ — Agents Office$/, '') }); // V4.7 (F2)

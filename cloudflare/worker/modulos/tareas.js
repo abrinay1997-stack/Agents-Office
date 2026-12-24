@@ -21,7 +21,7 @@ import { avisosLimite } from '../../../tareas/ritmo.mjs';
 import { progresoProyecto } from '../../../tareas/progreso.mjs';
 import { planear } from '../../../tareas/cola.mjs';
 import { dia, DUENO } from '../../../tareas/dueno.mjs';
-import { normModel, normEffort } from '../../../src/models.js';
+import { normModelNube as normModel, normEffort } from '../../../src/models.js';
 import { valid as validWhen } from '../../../src/when.js';
 import { mutarDoc, guardarFilas } from '../lib/almacen.js';
 import { equipoSemilla } from '../lib/semilla.js';

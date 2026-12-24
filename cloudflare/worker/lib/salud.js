@@ -4,7 +4,7 @@
 //    departamentos, el modelo y el esfuerzo, los equipos, qué hay en las rutinas y en las skills… la forma de serve.mjs → /api/health.
 // Cada módulo puede aportar su parte con `salud(ctx)` → { health?: {…campos que se suman…}, checks?: [{ id, label, state, detail, fix }] }; los `health` se mezclan aquí y los
 // `checks` los usa /api/status. Un módulo que falle no tumba el health (se ignora y se registra).
-import { normModel, normEffort, MODEL_KEYS, EFFORT_KEYS, modelName, DEFAULT_MODEL } from '../../../src/models.js';
+import { normModel, normEffort, MODEL_KEYS, MODEL_KEYS_NUBE, EFFORT_KEYS, modelName, DEFAULT_MODEL } from '../../../src/models.js';
 import { DEPT_KEYS } from '../../../src/data.js';
 import * as teams from '../../../teams.mjs';
 import * as safety from '../../../safety.mjs';
@@ -20,6 +20,9 @@ import { json } from './respuesta.js';
 
 export const VERSION_OFICINA = pkg.version || '?';
 const hayModelo = (env) => !!env.ANTHROPIC_API_KEY || !!(env.META_API_KEY || env.MODEL_API_KEY);
+
+/** Lo que se puede elegir para una sola tarea o un mensaje: solo lo que tiene su clave puesta. */
+export const modelosElegibles = (env) => MODEL_KEYS_NUBE.filter((k) => (MODEL_KEYS.includes(k) ? env.ANTHROPIC_API_KEY : env.META_API_KEY || env.MODEL_API_KEY));
 
 /** Lo que cualquiera puede ver (también sin sesión). */
 export const saludPublica = (env, version) => ({ ok: true, version, ia: hayModelo(env) });
@@ -47,7 +50,7 @@ export async function saludRica(ctx, modulos = []) {
   const setup = Object.fromEntries(DEPT_KEYS.map((k) => [k, agents.some((a) => a.department === k && a.brief)]));
   const n = safety.normalize(cfg.safety);
   const base = {
-    ok: true, version: VERSION_OFICINA, backend: prov.backend, provider: { id: prov.id, name: prov.name, host: prov.host }, model, modelName: modelName(model), models: MODEL_KEYS, effort, efforts: EFFORT_KEYS,
+    ok: true, version: VERSION_OFICINA, backend: prov.backend, provider: { id: prov.id, name: prov.name, host: prov.host }, model, modelName: modelName(model), models: modelosElegibles(env), effort, efforts: EFFORT_KEYS,
     name: String(cfg.name || 'PanaClaw'), deputy: nameOf(cfg), brain: 'la nube (D1)', notes: notas, depts: DEPT_KEYS, departamentos, agents, setup,
     routines: { count: rutinas.length, paused: rutinas.filter((r) => r?.paused).length, depts: DEPTS_RUTINAS },
     roster: { customised: roster.customised, briefed: roster.briefed, files: roster.files, problems: roster.problems },

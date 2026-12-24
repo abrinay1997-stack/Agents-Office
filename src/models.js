@@ -10,8 +10,11 @@ export const MODELS = {
   sonnet: { key: 'sonnet', name: 'Sonnet', flag: 'sonnet', id: 'claude-sonnet-5' },
   opus:   { key: 'opus',   name: 'Opus',   flag: 'opus',   id: 'claude-opus-5', effort: 'high' },
   fable:  { key: 'fable',  name: 'Fable',  flag: 'fable',  id: 'claude-fable-5-1' },
+  spark:  { key: 'spark',  name: 'Muse Spark', id: 'muse-spark-1.3', nube: true }, // 24 dic 2026: solo la oficina de la nube, que habla con Meta (aquí corre la CLI de Claude)
 };
 export const MODEL_KEYS = ['sonnet', 'opus', 'fable'];
+/** Lo que se puede elegir en la nube «solo para esta vez», en una tarea, una rutina o un mensaje a un agente. */
+export const MODEL_KEYS_NUBE = ['spark', ...MODEL_KEYS];
 export const DEFAULT_MODEL = 'sonnet';
 export const FROM_TEXT = { task: 'esta tarea', routine: 'esta rutina', agent: 'este agente', office: 'valor de la oficina', model: 'el propio del modelo', ajuste: 'Ajustes → Modelos' };
 export const EFFORT_KEYS = ['low', 'medium', 'high', 'xhigh', 'max'];
@@ -38,21 +41,25 @@ export function effortFor({ task, routine, agent, office, model } = {}) {
 }
 
 /** "opus" · "Opus" · "claude-opus-5" → "opus"; anything else → null. */
-export function normModel(s) {
+export function normModel(s, keys = MODEL_KEYS) {
   const t = String(s || '').toLowerCase().trim();
   if (!t) return null;
-  for (const k of MODEL_KEYS) if (t === k || t.includes(k)) return k;
+  for (const k of keys) if (t === k || t.includes(k)) return k;
   return null;
 }
-export const modelName = k => (MODELS[k] || MODELS[DEFAULT_MODEL]).name;
+export const normModelNube = s => normModel(s, MODEL_KEYS_NUBE);
+export const modelName = k => (k === '' ? 'El de siempre' : (MODELS[k] || MODELS[DEFAULT_MODEL]).name); // '' = sin elegir en la nube: lo decide Ajustes → Modelos
+/** Los <option> para elegir modelo «solo para esta vez» en la nube: primero el de siempre (el que toque por Ajustes → Modelos). */
+export const opcionesModelo = (keys, sel = '') => ['', ...keys].map(k => `<option value="${k}"${k === sel ? ' selected' : ''}>${k ? modelName(k) : 'El modelo de siempre'}</option>`).join('');
 export const modelId = k => (MODELS[k] || MODELS[DEFAULT_MODEL]).id;
 
 /** The one that wins, and where it was set. Each argument is a model key or empty. */
-export function modelFor({ task, routine, agent, office } = {}) {
-  if (normModel(task)) return { model: normModel(task), from: 'task' };
-  if (normModel(routine)) return { model: normModel(routine), from: 'routine' };
-  if (normModel(agent)) return { model: normModel(agent), from: 'agent' };
-  return { model: normModel(office) || DEFAULT_MODEL, from: 'office' };
+export function modelFor({ task, routine, agent, office } = {}, keys = MODEL_KEYS) {
+  const n = s => normModel(s, keys);
+  if (n(task)) return { model: n(task), from: 'task' };
+  if (n(routine)) return { model: n(routine), from: 'routine' };
+  if (n(agent)) return { model: n(agent), from: 'agent' };
+  return { model: n(office) || DEFAULT_MODEL, from: 'office' };
 }
 
 /** The CLI flags for a model key (+ an explicit effort level, else the model's own). */
