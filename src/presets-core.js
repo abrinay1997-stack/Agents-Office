@@ -681,11 +681,15 @@ export function compilar(opts = {}) {
 
   // lo local
   const ops = [];
+  // la foto patrón de «igualar la serie»: la que se puso como referencia de color (no se copia además su color), o la primera aprobada del lote
+  let patron = arr(E.patron)[0] || null;
+  if (lista.some(it => arr(it.preset.local).some(o => (o?.op || o) === 'igualar-serie'))) { const r = refsE.find(x => x.ejes.color > 0) || refsE[0]; if (r) { patron = r.id; const k = refsColor.indexOf(r); if (k >= 0) refsColor.splice(k, 1); } }
   for (const it of lista) for (const op of arr(it.preset.local)) {
     const o = opResuelta(op, it.params, it.id);
     if (o.op === 'exportar-varios') o.canales = arr(it.params.canales).map(id => canales.find(c => c.id === id)).filter(Boolean).map(c => ({ canal: c.id, ancho: c.ancho, alto: c.alto, proporcion: c.proporcion, formato: c.formato, ...(c.pesoMaxKB ? { pesoMaxKB: c.pesoMaxKB } : {}), ...(c.fondo ? { fondo: c.fondo } : {}) }));
     if (o.op === 'lut3d' || o.op === 'lut') { if (cuenta(E.lut)) o.lut = arr(E.lut)[0]; if (it.params.mezcla != null) o.mezcla = +it.params.mezcla / 100; }
     if (o.op === 'transferir-color') { const r = refsE.find(x => x.ejes.color > 0) || refsE[0]; if (r) { o.ref = r.id; const k = refsColor.indexOf(r); if (k >= 0) refsColor.splice(k, 1); } }
+    if (o.op === 'igualar-serie' && patron) o.ref = patron;
     ops.push(o);
   }
   for (const r of refsColor) ops.push({ op: 'transferir-color', metodo: 'reinhard-lab', ref: r.id, fuerza: FUERZA_COLOR[r.ejes.color], zona: 'todo', de: `referencia ${r.i + 1}` });
@@ -704,7 +708,7 @@ export function compilar(opts = {}) {
       const rellenar = !!(escena && canal && escena.cuadro?.proporcion && canal.proporcion && escena.cuadro.proporcion !== canal.proporcion);
       if (rellenar) avisos.push({ tipo: 'post', texto: `El escenario es ${escena.cuadro.proporcion} y ${canal.nombre} pide ${canal.proporcion}: al exportar se rellena con el fondo, sin recortar nada` });
       ops.push({ op: 'exportar', ...(canal ? { canal: canal.id, ancho: canal.ancho, alto: canal.alto, proporcion: canal.proporcion, formato: canal.formato, ...(canal.pesoMaxKB ? { pesoMaxKB: canal.pesoMaxKB } : {}), ...(canal.fondo ? { fondo: canal.fondo } : {}) } : {}), ajuste: rellenar || escena ? 'rellenar' : 'auto', srgb: true, sinExif: true, de: it.id });
-    } else ops.push({ op: s, de: it.id });
+    } else ops.push({ op: s, ...(s === 'igualar-serie' && patron ? { ref: patron } : {}), de: it.id });
   }
   // una operación una vez (la última gana: la del dueño va después que la de la receta)
   const vistos = new Map(); for (const o of ops) vistos.set(o.op === 'transferir-color' ? `${o.op}:${o.ref}` : o.op, o);

@@ -69,7 +69,7 @@ export function registrar(shell) {
       cuerpo.addEventListener('click', e => {
         if (e.target.closest('[data-reintentar]')) { err = ''; cargar(); return; }
         const b = e.target.closest('[data-ir]'); if (!b) return; const id = b.dataset.ir;
-        if (id[0] === '@') ctx.navegar(DESTINO[id.slice(1)] || id.slice(1)); else ctx.navegar('ajustes-seccion', { s: id });
+        if (id[0] === '@') ctx.escritorio(DESTINO[id.slice(1)] || id.slice(1)); else ctx.navegar('ajustes-seccion', { s: id });
       });
       async function cargar() {
         try { await datos(ctx, true); err = ''; } catch (e) { err = e.message; }

@@ -165,6 +165,7 @@
 
   async function abrir() {
     if (abierto && panel) { panel.focus(); return; }
+    const sh = window.AO_MOVIL?.shell; capa = sh?.activo ? sh.capaExterna(() => { capa = null; cerrar(); }) : null; // el «atrás» del teléfono cierra el chat, no la app
     abierto = true; vista = 'lista'; canal = null; msg = ''; componiendo = false; repintarLuego = false; edTexto = null;
     panel = document.createElement('div'); panel.id = 'nbChat'; panel.setAttribute('role', 'dialog'); panel.setAttribute('aria-modal', 'false'); panel.setAttribute('aria-labelledby', 'ch-t'); panel.tabIndex = -1;
     document.body.appendChild(panel); pintarBoton(); pintar(); panel.focus();
@@ -176,7 +177,8 @@
     document.addEventListener('keydown', alTecla);
     await cargarResumen();
   }
-  function cerrar() { componiendo = false; repintarLuego = false; edTexto = null; clearTimeout(tHilo); document.removeEventListener('keydown', alTecla); abierto = false; panel?.remove(); panel = null; canal = null; pintarBoton(); boton?.focus(); }
+  let capa = null;
+  function cerrar() { const c = capa; capa = null; c?.soltar(); componiendo = false; repintarLuego = false; edTexto = null; clearTimeout(tHilo); document.removeEventListener('keydown', alTecla); abierto = false; panel?.remove(); panel = null; canal = null; pintarBoton(); boton?.focus(); }
   function alTecla(e) { if (e.key !== 'Escape' || !abierto || !panel) return; const f = document.activeElement; if (f && f !== document.body && !panel.contains(f) && f !== boton) return; /* otra ventana tiene el foco: no se cierra el chat */ e.stopPropagation(); if (vista !== 'lista' && movil()) { vista = 'lista'; clearTimeout(tHilo); pintar(); } else cerrar(); }
 
   async function alClic(e) {

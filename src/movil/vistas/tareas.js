@@ -5,7 +5,7 @@
 // completa, izquierda la pasa a mañana (con Deshacer). Reutiliza /api/tareas/* y la lógica pura de tareas/*.mjs; nada se inventa aquí.
 import { deLista, cuentas, porDia, gruposHoy, porFecha, esDelDueno, dia } from '../../../tareas/dueno.mjs';
 import { visible } from '../../../tareas/estados.mjs';
-import { leerRapida } from '../../../tareas/rapida.mjs';
+import { leerRapida, limiteMio } from '../../../tareas/rapida.mjs';
 import { gestoFila } from '../nav.js';
 import { esc, svg, vacio, esqueleto, falla, limiteTexto, ymd } from '../ui.js';
 import { aplicarFiltro, filtroVacio, contarFiltro, filtroTexto, guardarFiltro, quitarFiltro, conCronometro, reloj } from '../tareas-puro.js';
@@ -142,9 +142,10 @@ export function registrar(shell) {
       async function anadir(raw) {
         const r = leerRapida(raw); if (!r.texto) { ctx.toast('Escribe qué tienes que hacer.'); return; }
         const etiquetas = await etiquetasDe(r.etiquetas);
-        const cuerpoPost = { title: r.texto, ...preset(), ...(r.prioridad ? { prioridad: r.prioridad } : {}), ...(r.limite ? { limite: r.limite } : {}), ...(r.at ? { at: r.at } : {}), ...(etiquetas.length ? { etiquetas } : {}) };
+        const mio = limiteMio(r); // tuya o de una persona: «mañana 3pm» es cuándo la tienes, y gana a la fecha de la lista abierta
+        const cuerpoPost = { title: r.texto, ...preset(), ...(r.prioridad ? { prioridad: r.prioridad } : {}), ...(mio ? { limite: mio } : {}), ...(etiquetas.length ? { etiquetas } : {}) };
         const aPersona = para.startsWith('p:'), aAgente = para !== 'yo' && !aPersona; // 26 oct 2026: también se asigna a una cuenta del equipo o a un agente
-        const res = aAgente ? { tarea: await ctx.api('/api/tasks', { method: 'POST', body: { dept: para, text: r.texto, ...(conModelo.value ? { model: conModelo.value } : {}), ...(cuerpoPost.prioridad ? { prioridad: cuerpoPost.prioridad } : {}), ...(cuerpoPost.limite ? { limite: cuerpoPost.limite } : {}), ...(cuerpoPost.at ? { at: cuerpoPost.at } : {}), ...(etiquetas.length ? { etiquetas } : {}) } }) }
+        const res = aAgente ? { tarea: await ctx.api('/api/tasks', { method: 'POST', body: { dept: para, text: r.texto, ...(conModelo.value ? { model: conModelo.value } : {}), ...(cuerpoPost.prioridad ? { prioridad: cuerpoPost.prioridad } : {}), ...(r.limite || (!r.at && preset().limite) ? { limite: r.limite || preset().limite } : {}), ...(r.at ? { at: r.at } : {}), ...(etiquetas.length ? { etiquetas } : {}) } }) }
           : await ctx.api('/api/tareas/mias', { method: 'POST', body: aPersona ? { ...cuerpoPost, persona: para.slice(2) } : cuerpoPost });
         const t = res.tarea; ctx.toast(aPersona ? `Asignada a ${t.person || para.slice(2)}: «${recorte(t.title)}»` : aAgente ? `Para ${paraTexto(para)}: «${recorte(t.title)}»` : `Añadida: «${recorte(t.title)}»`, { accion: 'Deshacer', alAccion: async () => { try { await ctx.api(`/api/tasks/${t.id}`, { method: 'DELETE' }); } catch { /* ya no estaba */ } ctx.store.refrescar(); } });
         conModelo.value = ''; // era solo para esta tarea

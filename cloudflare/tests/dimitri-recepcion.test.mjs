@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { SALTAR } from './d1-memoria.mjs';
 import { oficina6, dimitriDice, respuestaIA, filas } from './fase6-ayudas.mjs';
 import { informeSemanal } from '../worker/lib/dimitri/semanal.js';
+import { guardarDoc, guardarFila } from '../worker/lib/almacen.js';
 
 const ON = { deputy: { recepcion: true } }, PREGUNTA = '¿Cuánto debería gastar en anuncios este mes?';
 const haiku = (o) => ({ ...dimitriDice(o), model: 'claude-haiku-5-5' });
@@ -58,6 +59,14 @@ test('«Reunirlos»: UNA llamada con los dos agentes, y nada nace hasta que el d
   const e = await o.admin('POST', '/api/sub/send', { msg: m.id, items: [{ i: 0, include: true }] }); assert.equal(e.status, 200, e.texto);
   assert.equal(await cuantas(), habia + 1); assert.equal(e.j.tasks[0].agent, 'ada', 'la lleva quien la reunión acordó, sin pagar otra llamada'); assert.equal(o.m.registro.anthropic.length, 2);
   assert.equal((await chat(o, 'Reúnelos.', { reunion: true })).status, 500, 'ya no es lo último: no se inventa el asunto');
+});
+
+test('la reunión lee las lecciones guardadas aunque el agente tenga skills largas', { skip: SALTAR }, async () => {
+  const o = await oficina6({ ajustes: ON, guion: [refiere('ada', 'invo'), acta()] });
+  await guardarFila(o.env.DB, 'skills', 'larga', { name: 'larga', text: 'z'.repeat(5800), everyone: true });
+  await guardarDoc(o.env.DB, 'feedback.ada', { rules: ['2026-12-24 · Termina con una pregunta fácil.'], oneOffs: [] });
+  await chat(o, PREGUNTA); const r = await chat(o, 'reúnelos'); assert.equal(r.status, 200, r.texto);
+  assert.match(o.m.registro.anthropic[1].system, /### ada[\s\S]*Termina con una pregunta fácil\.[\s\S]*### invo/);
 });
 
 test('la reunión respeta el tope del mes, tapa órdenes escondidas y nunca enseña un JSON roto', { skip: SALTAR }, async () => {

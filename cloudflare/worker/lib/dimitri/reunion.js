@@ -3,7 +3,7 @@
 import * as rn from '../../../../reunion-core.mjs';
 import * as costsCore from '../../../../costs-core.mjs';
 import { nameOf, nombresDe } from '../../../../sub-core.mjs';
-import { agentBrief, cifrasLine } from '../../../../agente-core.mjs';
+import { cifrasLine } from '../../../../agente-core.mjs';
 import { injectionIn } from '../../../../safety.mjs';
 import { resumenDueno } from '../../../../tareas/dueno.mjs';
 import { anunciosSemana } from '../../../../semana-core.mjs';
@@ -45,7 +45,7 @@ export async function reunir(ctx, { C, ids, pregunta, lista, yo = null, office }
   }
   const resuelto = await resolverModelo(ctx, MODELO), nombre = nameOf(cfg), personas = nombresDe(C.personas);
   const [cifras, notas, anuncios, ...instrucciones] = await Promise.all([cifrasDe(db), notasPara(ctx, pregunta), anunciosPara(agentes, office),
-    ...agentes.map(async (a) => agentBrief(a, { skills: await skillsDe(db, a), rules: (await leccionesDe(db, a.id)).rules || [] }))]);
+    ...agentes.map(async (a) => rn.instruccionesReunion(a, { skills: await skillsDe(db, a), rules: (await leccionesDe(db, a.id)).rules || [], pregunta }))]);
   const hoy = new Date().toLocaleDateString('es-PA', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
   const sistema = rn.sistemaReunion({ nombre, negocio: cfg.name || 'PanaClaw', agentes: agentes.map((a, i) => ({ ...a, instrucciones: instrucciones[i] })), depts: C.depts, personas, hoy, cifras: cifrasLine(cifras) });
   const pendientes = limpio(resumenDueno(lista, { nombre: C.nombreAgente, yo }));

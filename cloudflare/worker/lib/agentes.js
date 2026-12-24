@@ -54,11 +54,14 @@ export function leerRespuesta(r) {
   };
 }
 
+/** ¿La cuenta del proveedor no tiene con qué pagar (sin saldo, o llegó al tope de gasto que se le puso)? No es un fallo de la tarea: se espera a que haya saldo. */
+export const esSinSaldo = (estado, cuerpo) => estado === 402 || /credit balance|reached your specified (workspace )?API usage limits/i.test(String(cuerpo?.error?.message || ''));
+
 /** Un mensaje de error en español para el fallo de la API (nunca el cuerpo crudo ni la clave). */
 export function errorDeApi(estado, cuerpo) {
   const m = cuerpo?.error?.message ? limpiarSecretos(String(cuerpo.error.message).slice(0, 200)) : '';
+  if (esSinSaldo(estado, cuerpo)) return 'La cuenta del proveedor de IA se quedó sin saldo.';
   if (estado === 401 || estado === 403) return 'El proveedor de IA rechazó la clave. Revisa el secreto en Cloudflare.';
-  if (estado === 402 || /credit balance/i.test(m)) return 'La cuenta del proveedor de IA se quedó sin saldo.';
   if (estado === 429 || estado === 529) return 'El proveedor de IA está saturado; reintenta en unos minutos.';
   return `El proveedor de IA devolvió un error (${estado})${m ? `: ${m}` : ''}.`;
 }

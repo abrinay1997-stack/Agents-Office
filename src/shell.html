@@ -1821,10 +1821,8 @@
   .cv-toast button[hidden] { display: none; }
   /* B24 */ .cv-moreopt summary { font-size: 11.5px; color: var(--grey); cursor: pointer; } .cv-moreopt .cv-row { margin-top: 6px; }
   .cv-effort { font-family: var(--ui); font-size: 11px; letter-spacing: .1em; font-weight: 700; text-transform: uppercase; color: var(--ink); background: none; border: 1px solid var(--hairline); border-radius: 99px; padding: 6px 9px; }
-  /* B25: the arrow to its day */
-  :is(#cvPop, #ctPop)[data-side="l"]::before, :is(#cvPop, #ctPop)[data-side="r"]::before { content: ''; position: absolute; top: var(--ay, 20px); width: 12px; height: 12px; background: var(--cv-card); border: 1.5px solid var(--ink); transform: rotate(45deg); }
-  :is(#cvPop, #ctPop)[data-side="l"]::before { left: -7.5px; border-top: 0; border-right: 0; } :is(#cvPop, #ctPop)[data-side="r"]::before { right: -7.5px; border-bottom: 0; border-left: 0; }
-  :is(#cvPop, #ctPop) { overflow: visible; } :is(#cvPop, #ctPop) > * { position: relative; }
+  .cv-grid.month { grid-template-rows: repeat(var(--rows, 5), minmax(86px, 1fr)); overflow-y: auto; } /* en una ventana baja el mes se desplaza en vez de aplastar los días */
+  .cv-ev[hidden] { display: none; } /* fitMonth esconde lo que no cabe: el display:flex de la línea le ganaba y «+N más» nunca se veía */
   /* B27 */ .cv-tshort { border: 1px solid var(--hairline); border-radius: 10px; padding: 7px 10px; font-family: var(--ui); font-size: 13px; color: var(--ink); background: none; width: 100%; box-sizing: border-box; }
   /* B32 */ .cv-rail-hint { font-weight: 400; letter-spacing: .04em; text-transform: none; margin-left: 8px; font-size: 11px; }
   /* B34 · B35: routines by department, searchable; the eye shows only its days */

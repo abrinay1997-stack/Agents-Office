@@ -29,7 +29,7 @@ import { initDetail } from './detail.js'; // the task detail drawer: every actio
 import { MODEL_KEYS as CLAVES_LOCAL, DEFAULT_MODEL, modelName, normModel as normClave, FROM_TEXT , EFFORT_KEYS, EFFORT_NAME, normEffort, effortName, effortFor } from './models.js';
 import { modal } from './modal.js'; // V4.1: the page outside an open window is inert
 import { cuentas as cuentasMias } from '../tareas/dueno.mjs'; // 8 oct 2026: «Lo tuyo hoy · N» in the panel (the owner's own tasks, plan D)
-import { leerRapida } from '../tareas/rapida.mjs'; // 8 oct 2026: «Para mí» reads «para el viernes», «!alta», «#etiqueta» like Tareas does
+import { leerRapida, limiteMio } from '../tareas/rapida.mjs'; // 8 oct 2026: «Para mí» reads «para el viernes», «!alta», «#etiqueta» like Tareas does
 
 const SEGMENTS = ['roofing', 'HVAC', 'dental', 'logistics', 'fitness', 'property', 'landscaping', 'legal'];
 
@@ -547,7 +547,7 @@ export function initTasks(ctx) {
     P_.input.value = ''; P_.input.disabled = true; P_.add.disabled = true; say('Apuntando…', 'busy');
     const etiquetas = [];
     for (const n of r.etiquetas || []) { try { const j = await (await fetch(API + '/tareas/etiquetas', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ nombre: n }) })).json(); if (j.etiqueta) etiquetas.push(j.etiqueta.id); } catch {} }
-    const res = await ctx.mias.create({ title: r.texto.charAt(0).toUpperCase() + r.texto.slice(1), ...(r.prioridad ? { prioridad: r.prioridad } : {}), ...(r.limite ? { limite: r.limite } : {}), ...(r.at ? { at: r.at } : {}), ...(etiquetas.length ? { etiquetas } : {}), ...(aPersona ? { persona: aPersona } : {}) });
+    const res = await ctx.mias.create({ title: r.texto.charAt(0).toUpperCase() + r.texto.slice(1), ...(r.prioridad ? { prioridad: r.prioridad } : {}), ...(limiteMio(r) ? { limite: limiteMio(r) } : {}), ...(etiquetas.length ? { etiquetas } : {}), ...(aPersona ? { persona: aPersona } : {}) });
     P_.input.disabled = false; P_.add.disabled = false;
     if (!res.ok) { P_.input.value = raw; say(esc(res.error), 'amber'); return; }
     const lim = res.task.limite;

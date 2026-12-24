@@ -100,7 +100,7 @@ function seguidoresEn(dias, fecha) {
  */
 export function kpis({ serie = [], publicaciones = [] }, { desde, hasta, filtro, red = filtro ?? 'todas', cobertura = 0, publicacionesDesde = null }) {
   const dias = serieDiaria(serie, red);
-  const largo = Math.max(1, Math.round((Date.parse(hasta) - Date.parse(desde)) / 86400_000));
+  const largo = Math.max(1, Math.round((Date.parse(hasta) - Date.parse(desde)) / 86400_000) + 1); // los dos extremos cuentan: 7 días contra 7, no contra 6
   const desdeAntes = sumarDias(desde, -largo);
   const enRango = (a, b) => d => d.fecha >= a && d.fecha <= b;
   const ahora = dias.filter(enRango(desde, hasta));
@@ -129,6 +129,12 @@ export function kpis({ serie = [], publicaciones = [] }, { desde, hasta, filtro,
     publicaciones: cifra(pAhora.length, pAntes.length && pubsCubren ? pAntes.length : null),
     tasaInteraccion: cifra(tasa(pAhora), pAntes.length && pubsCubren ? tasa(pAntes) : null),
   };
+}
+
+/** Desde cuándo hay publicaciones leídas: 45 días antes de la primera foto buena. Comparar contra algo anterior sería inventar la flecha. */
+export function publicacionesLeidasDesde(serie = []) {
+  const primera = serie.filter(f => !f.error).reduce((m, f) => (!m || f.fecha < m ? f.fecha : m), null);
+  return primera ? sumarDias(primera, -45) : null;
 }
 
 /**

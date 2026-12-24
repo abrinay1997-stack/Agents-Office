@@ -24,7 +24,7 @@
 // nunca toca la agenda ni un error (meta.sinToken).
 import { createHash } from 'node:crypto';
 import { mensajeMeta, permisosQueFaltan, ErrorMeta, NOMBRE_FUNCION } from './meta-nucleo.mjs';
-import { porDefectoCuentas, motivoNoPublica } from '../src/contenido-cuentas.js'; // 9 oct 2026: la cuenta de cada pieza
+import { porDefectoCuentas, motivoNoPublica, cuentaResuelta, FALTA_CUENTA } from '../src/contenido-cuentas.js'; // 9 oct 2026: la cuenta de cada pieza
 
 export const REDES_META = ['instagram', 'facebook'];
 export const PREPARAR_ANTES_MS = 15 * 60e3;  // Instagram: el contenedor (y la subida del video) se prepara 15 min antes
@@ -70,6 +70,7 @@ export function planRed(red, formato, tipos = []) {
 export const vaNativa = (red, como, momento, ahora) => red === 'facebook' && ['imagen', 'fotos', 'video', 'texto'].includes(como) && momento - ahora >= NATIVA_MIN_MS;
 
 const sinRespuesta = e => !e || e.estado === 0 || e.estado >= 500; // Meta no contestó: no se sabe si lo hizo
+const noExiste = e => e?.codigo === 100 && !e?.transitorio; // Meta dice que ese objeto ya no está
 const permalinkFB = u => (!u ? '' : /^https?:/.test(u) ? u : `https://www.facebook.com${u.startsWith('/') ? '' : '/'}${u}`);
 const propio = (mensaje, transitorio = false) => Object.assign(new Error(mensaje), { transitorio });
 
@@ -111,8 +112,9 @@ export function crearConductorMeta({ meta = null, medios: mediosIO = null, agend
    * Instagram sale con la página a la que está vinculado (su página decide el token). → { fb, ig } o { error } en palabras.
    */
   function dondeSale(e, red, def) {
-    const id = e.cuentas?.[red]; if (!id) return def;
-    const c = meta.estado().cuentas || [], x = c.find(y => y.id === id);
+    const c = meta.estado().cuentas || [], id = cuentaResuelta(e, red, { cuentas: c, porDefecto: { facebook: def.fb?.id, instagram: def.ig?.id } });
+    if (!e.cuentas?.[red]) { if (id === (red === 'facebook' ? def.fb?.id : def.ig?.id)) return def; if (!id) return Object.keys(e.cuentas || {}).length ? { error: FALTA_CUENTA(red) } : def; } // sin elegir: la de Ajustes; con la otra red elegida, su hermana
+    const x = c.find(y => y.id === id);
     const motivo = motivoNoPublica(x); if (motivo) return { error: x ? motivo : `la cuenta elegida (${String(id).split(':')[1]}) ya no la ve el token de Meta: elige otra en la pieza o pulsa «Comprobar conexión»` };
     if (red === 'facebook') return { fb: x, ig: null };
     return { fb: c.find(y => y.red === 'facebook' && y.paginaId === x.paginaId) || { paginaId: x.paginaId, nombre: '' }, ig: x };
@@ -169,15 +171,22 @@ export function crearConductorMeta({ meta = null, medios: mediosIO = null, agend
   const retirar = r => enFila(() => retirarYa(r));
   async function retirarYa(r) {
     const d = await leer(), ts = Object.values(d.trabajos).filter(j => j.grupo === r.id);
+    const fuera = []; // lo que ya salió: no se puede quitar desde aquí, pero lo demás SÍ se quita (antes, la historia pendiente salía aunque se le quitara el OK)
     for (const j of ts) {
-      if (j.estado === 'publicada') throw propio(`ya salió en ${nombreRed(j.red)}${j.url ? ` (${j.url})` : ''}: si no la quieres, bórrala allí`);
-      if (j.estado === 'incierta') { const st = await leerContenedor(j).catch(() => null); if (st === 'PUBLISHED') throw propio(`ya salió en Instagram: si no la quieres, bórrala allí`); }
-    }
-    for (const j of ts) {
-      if (j.estado === 'nativa' && j.remoto?.id) await meta.borrar(await token(j), j.remoto.id); // si falla, la cola lo dice: «quítala allí a mano»
+      if (j.estado === 'incierta') {
+        const st = await leerContenedor(j).catch(() => null); // si Meta no contesta no se sabe si salió: no se da por quitada
+        if (!st) throw propio('Meta no contesta y no sé si ya salió en Instagram', true);
+        if (st === 'PUBLISHED') { const m = await buscarPublicada(j); j.estado = 'publicada'; j.publicadaAt = ahora(); if (m?.id && j.variante !== 'historia') j.publicadoId = String(m.id); j.url = m?.permalink || j.url || ''; }
+      } else if (j.estado === 'nativa' && j.remoto?.id && ahora() >= j.momento) { // su hora ya llegó: quizá Facebook ya la publicó y borrarla sería borrar un post con vida
+        const r = await meta.graph(await token(j), `/${j.remoto.id}`, { params: { fields: j.remoto.tipo === 'video' ? 'published,permalink_url' : 'is_published,permalink_url' } }).catch(e => { if (noExiste(e)) return null; throw e; });
+        if (r?.is_published === true || r?.published === true) { j.estado = 'publicada'; j.publicadaAt = ahora(); j.publicadoId = String(j.remoto.id); j.url = permalinkFB(r.permalink_url || ''); }
+      }
+      if (j.estado === 'publicada') { fuera.push(j); continue; }
+      if (j.estado === 'nativa' && j.remoto?.id) { try { await meta.borrar(await token(j), j.remoto.id); } catch (e) { if (!noExiste(e)) throw e; } } // si falla, la cola lo reintenta y lo dice; si ya no está, está quitada
       await limpiarTemporales(j);
     }
-    const d2 = await leer(); for (const j of ts) delete d2.trabajos[j.id]; if (d2.otras) delete d2.otras[r.id]; await guardar(d2);
+    const d2 = await leer(); for (const j of ts) { if (fuera.includes(j)) d2.trabajos[j.id] = j; else delete d2.trabajos[j.id]; } if (d2.otras) delete d2.otras[r.id]; await guardar(d2);
+    if (fuera.length) throw Object.assign(propio(`ya salió en ${fuera.map(j => nombreRed(j.red) + (j.url ? ` (${j.url})` : '')).join(' y ')}: si no la quieres, bórrala allí`), { publicadas: redesDe(fuera) });
     return true;
   }
 
@@ -398,6 +407,7 @@ export function crearConductorMeta({ meta = null, medios: mediosIO = null, agend
       if (ahora() > j.momento + TARDE_MAX_MS) return falla(j, 'Instagram no terminó de procesar el video a tiempo.');
       j.proximo = ahora() + 30e3; return;
     }
+    if (ahora() > j.momento + TARDE_MAX_MS) { falla(j, 'No salió: Meta no contestó a su hora y ya pasó más de media hora. Cámbiale el día y vuelve a aprobarla.'); return limpiarTemporales(j); } // no sale horas tarde sin que nadie lo decida
     // FINISHED: se publica (si una vez anterior no contestó, el contenedor no está PUBLICADO: no salió, y repetir no duplica)
     let r;
     try { r = await meta.enviar(await token(j), `/${j.ig}/media_publish`, { campos: { creation_id: j.padre } }); }

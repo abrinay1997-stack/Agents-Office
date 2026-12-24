@@ -42,7 +42,11 @@ export function crearCatalogoCon(io, { ahora = () => Date.now() } = {}) {
       const r = proyecto(datos, l[i]); if (r.error) return r; l[i] = { ...r.proyecto, cambiado: ahora() }; escribir(FP, l); return { proyecto: l[i] };
     },
     borrarProyecto(id) { const l = leer(FP); const p = l.find(x => x.id === id); if (!p) return { error: 'ese proyecto ya no existe', status: 404 }; escribir(FP, l.filter(x => x.id !== id)); return { ok: true, proyecto: p }; },
-    restaurarProyecto(p) { const l = leer(FP); if (!p?.id || l.some(x => x.id === p.id)) return { error: 'no se puede recuperar' }; l.push(p); escribir(FP, l); return { proyecto: p }; },
+    restaurarProyecto(p) {
+      const l = leer(FP); if (!/^pr-[a-z0-9-]{1,40}$/.test(p?.id || '') || l.some(x => x.id === p.id)) return { error: 'no se puede recuperar' };
+      const r = proyecto(p); if (r.error) return r; // vuelve de la página: pasa por las mismas reglas que uno nuevo
+      const v = { id: p.id, ...r.proyecto, creado: Number.isFinite(p.creado) ? p.creado : ahora() }; l.push(v); escribir(FP, l); return { proyecto: v };
+    },
 
     etiquetas: () => leer(FE),
     crearEtiqueta(datos = {}) {

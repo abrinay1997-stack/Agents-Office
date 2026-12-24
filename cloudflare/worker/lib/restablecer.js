@@ -21,7 +21,7 @@ export const DESTINOS = {
   rutinas: { filas: ['rutinas'], docs: ['rutinas.estado'] },
   cifras: { docs: ['cifras', 'cifras.porconfirmar'] },
   kpis: { docs: ['kpis', 'kpi.lineas'] },
-  tareas: { filas: ['tareas', 'tareas-archivo'], tablas: ['tarea_bitacora', 'corridas', 'ejecuciones'], docs: ['tareas.proyectos', 'tareas.etiquetas', 'enrutador.correcciones'], prefijosDocs: ['feedback.', 'ejemplos.'] },
+  tareas: { filas: ['tareas', 'tareas-archivo'], tablas: ['tarea_bitacora', 'corridas', 'ejecuciones'], docs: ['tareas.proyectos', 'tareas.etiquetas', 'enrutador.correcciones', 'agentes.saldo'], prefijosDocs: ['feedback.', 'ejemplos.'] },
   dimitri: { tablas: ['series'], filas: ['subgerente', 'subgerente-hilo'], prefijosFilas: ['subgerente:', 'subgerente-arch:'], docs: ['subgerente.archivo', 'dimitri.semanal'], prefijosDocs: ['subgerente.archivo:'] }, // desde el 27 oct 2026 cada cuenta tiene su sala (`subgerente:<cuenta>`) y su historial (`subgerente.archivo:<cuenta>`)
   estudio: { tablas: ['estudio_archivos', 'estudio_trabajos', 'estudio_lotes'], filas: ['estudio-fichas'], docs: ['estudio.rev', 'estudio.carpetas', 'estudio.carpetas-borradas'] },
   mcp: { tablas: ['mcp_clientes', 'mcp_codigos', 'mcp_tokens', 'mcp_solicitudes'] }, // NO es un ámbito que se elija en la pantalla: CUALQUIER restablecimiento (o restauración) corta todas las conexiones de Claude (sentenciasDeQuitar). Un respaldo no las lleva: restaurar no las resucita.

@@ -282,7 +282,7 @@ export function contenidoText(piezas = [], { now = new Date(), dias = 7 } = {}) 
     `${huecos.length ? `\nDías sin publicación: ${huecos.join(', ')}` : ''}${espera ? `\nPiezas a revisar (esperan tu OK en Contenido): ${espera}` : ''}${sinFecha ? `\nIdeas sin día: ${sinFecha}` : ''}`;
 }
 const fmtN = v => (v == null ? '—' : String(Math.round(v)).replace(/\B(?=(\d{3})+(?!\d))/g, '.')); // 1.240, as the owner writes it
-const fmtPct = c => (c == null ? 'sin con qué comparar' : `${c > 0 ? '+' : ''}${Math.round(c * 100)} %`);
+const fmtPct = c => (c == null ? 'sin con qué comparar' : `${c > 0 ? '+' : ''}${fmtN(c)} %`); // `variacion` (contenido-cifras) ya da el porcentaje
 /** Analíticas in one or two lines: followers, reach and interactions with their change, or why there is nothing. */
 export function analiticasText({ conectado = false, k = null, ultimaFoto = null, dias = 30, mejores = [], peores = [] } = {}) {
   if (!conectado && !ultimaFoto) return 'Analíticas: Meta no está conectada (no hay cifras de redes; dilo si te las piden).';
@@ -366,7 +366,9 @@ export function proyectosText(proyectos = [], tareas = [], { name = id => id } =
     const g = p.progreso || {}, suyas = tareas.filter(t => t.proyecto === p.id && !t.archived && t.state !== 'done');
     const bloq = suyas.filter(t => (t.bloqueadaPor || []).some(id => { const d = porId.get(id); return d && !(d.state === 'done' && !d.error); }));
     const por = bloq.slice(0, 2).map(t => { const d = porId.get((t.bloqueadaPor || []).find(id => { const x = porId.get(id); return x && x.state !== 'done'; })); return `«${clip(t.title, 40)}» espera a «${clip(d?.title || '?', 40)}»${d?.person ? ` (la tiene ${d.person})` : d ? ` (${name(d.agent)})` : ''}`; });
-    return `- ${p.id} · «${clip(p.nombre, 50)}»${p.estado === 'pausa' ? ' (en pausa)' : ''} · ${g.hechas || 0}/${g.total || 0} hechas${p.limite ? ` · vence ${p.limite}${g.diasRestantes != null ? ` (${g.diasRestantes < 0 ? `hace ${-g.diasRestantes} días` : g.diasRestantes === 0 ? 'hoy' : `en ${g.diasRestantes} días`})` : ''}` : ''}${g.vencidas ? ` · ${g.vencidas} tareas vencidas` : ''}${g.atrasado ? ' · VA ATRASADO' : ''}${por.length ? ` · bloqueos: ${por.join('; ')}` : ''}`;
+    return `- ${p.id} · «${clip(p.nombre, 50)}»${p.estado === 'pausa' ? ' (en pausa)' : ''} · ${g.hechas || 0}/${g.total || 0} hechas${g.total > 0 && g.hechas === g.total ? ' · COMPLETO: ya se puede cerrar' :
+      p.limite ? ` · vence ${p.limite}${g.diasRestantes != null ? ` (${g.diasRestantes < 0 ? `hace ${-g.diasRestantes} días` : g.diasRestantes === 0 ? 'hoy' : `en ${g.diasRestantes} días`})` : ''}` : ''}${g.vencidas ? ` · ${g.vencidas} tareas vencidas` : ''}${g.atrasado ?
+      ' · VA ATRASADO' : ''}${por.length ? ` · bloqueos: ${por.join('; ')}` : ''}`;
   });
   return `Proyectos (${activos.length}):\n${lin.join('\n')}`;
 }

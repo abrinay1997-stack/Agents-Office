@@ -229,7 +229,8 @@ async function editarTarea({ s, serv, C, id, b, db, usuario }) {
   }
   if (typeof b.text === 'string') {
     const t = b.text.trim(); if (!t || t.length > 4000) return dePaso(400, { error: 'el texto debe tener entre 1 y 4000 caracteres' });
-    if (t !== cur.text) { patch.text = t; if (b.reroute !== false && b.agent === undefined && cur.agent && !cur.person) { const r = await serv.enrutar(patch.dept || cur.dept, t); Object.assign(patch, { title: r.title, plan: r.plan, needsOk: r.needsOk, why: r.why, ...(cur.team ? {} : { agent: r.agent }) }); } }
+    if (t !== cur.text) { patch.text = t; if (b.reroute !== false && b.agent === undefined && cur.agent && !cur.person) { const r = await serv.enrutar(patch.dept || cur.dept, t);
+      Object.assign(patch, { title: r.title, plan: r.plan, needsOk: cur.needsOk === true || usuario?.rol !== 'admin' || r.needsOk, why: r.why, ...(cur.team ? {} : { agent: r.agent }) }); } }
   }
   if (typeof b.title === 'string' && b.title.trim()) patch.title = b.title.trim().slice(0, 90);
   if (b.model !== undefined) patch.model = normModel(b.model) || undefined;
@@ -240,6 +241,7 @@ async function editarTarea({ s, serv, C, id, b, db, usuario }) {
   const r = alm.cambiar(id, task => {
     if (task.state !== cur.state) return { error: 'la tarea ya empezó mientras la editabas', status: 409 };
     Object.assign(task, patch); for (const k of Object.keys(patch)) if (patch[k] === undefined) delete task[k];
+    if (patch.text !== undefined || patch.agent) delete task.corrida; // cambió el encargo: el OK o la corrección que esperaban un reintento eran para el anterior
     if (patch.text !== undefined) { if (hashAdmin) task.textoAdmin = hashAdmin; else delete task.textoAdmin; } // un texto que no escribió un administrador no amplía a quién se envía
   }, { por: 'dueno' });
   if (r.error) return dePaso(r.status || 400, { error: r.error });

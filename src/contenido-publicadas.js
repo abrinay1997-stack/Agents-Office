@@ -56,7 +56,9 @@ export function emparejar(piezas = [], publicaciones = [], { tolerancia = TOLERA
     for (const p of piezas) {
       if (!p?.id || !(p.redes || []).includes(pub.red) || usadas.has(`${p.id}|${pub.red}`)) continue;
       const m = momentoDe(p); if (!Number.isFinite(m)) continue;
-      const dif = Math.abs(t - m), texto = casaTexto(textoEn(p, pub.red), pub.texto);
+      const dif = Math.abs(t - m);
+      if (dif > Math.max(tolerancia, TOLERANCIA_SIN_TEXTO_MIN) * 60e3 || (mejor && dif >= mejor.dif)) continue; // primero la hora: comparar textos es lo caro
+      const texto = casaTexto(textoEn(p, pub.red), pub.texto);
       if (texto === false) continue;
       if (dif > (texto ? tolerancia : TOLERANCIA_SIN_TEXTO_MIN) * 60e3) continue;
       if (!mejor || dif < mejor.dif) mejor = { p, dif };

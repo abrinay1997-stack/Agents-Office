@@ -52,6 +52,7 @@ export function initTareasCarga(ctx) {
   views.add('tareas', { isOpen: () => abierta, close });
   // #tareas=… en la dirección (un enlace a una tarea, o volver a la página): se abre sola
   if (new URLSearchParams(location.hash.slice(1)).has('tareas')) setTimeout(() => open(), 600);
+  addEventListener('ao:abrir-tarea', e => { if (e.detail?.id) open({ tarea: String(e.detail.id) }); }); // un aviso de la campanita que habla de una tarea
   return {
     open, close, toggle: () => (abierta ? close() : open()), isOpen: () => abierta,
     back: () => !!api?.back(), // Esc: el detalle, el formulario, el proyecto, la cifra… antes de cerrar la vista

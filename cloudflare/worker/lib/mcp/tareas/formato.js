@@ -1,6 +1,23 @@
 // Cómo se cuentan las tareas y las rutinas al modelo: líneas cortas, sin volcar el objeto entero. Puro (sin imports).
 const una = (s, n) => String(s ?? '').replace(/\s+/g, ' ').trim().slice(0, n);
-const f = (ms) => (Number.isFinite(+ms) && +ms > 0 ? new Date(+ms).toISOString().slice(0, 16).replace('T', ' ') + ' UTC' : '');
+const dos = (n) => String(n).padStart(2, '0');
+/** La hora de la oficina con su zona («2026-12-24T09:00-05:00»): se lee como la dice la persona y sigue siendo un ISO exacto. */
+export const f = (ms) => {
+  if (!(Number.isFinite(+ms) && +ms > 0)) return '';
+  const d = new Date(+ms), z = -d.getTimezoneOffset();
+  return `${d.getFullYear()}-${dos(d.getMonth() + 1)}-${dos(d.getDate())}T${dos(d.getHours())}:${dos(d.getMinutes())}${z < 0 ? '-' : '+'}${dos(Math.floor(Math.abs(z) / 60))}:${dos(Math.abs(z) % 60)}`;
+};
+export const TROZO_ENTREGA = 15000;
+/** La entrega (o el borrador) ENTERA, por partes y con sus renglones. El cursor es la letra por la que va. */
+export function entrega(t, campo, cursor) {
+  const k = campo === 'borrador' ? 'draft' : campo === 'resultado' ? 'result' : t.result ? 'result' : 'draft', todo = String(t[k] || '');
+  if (!todo) return { texto: `«${una(t.title, 110)}» todavía no tiene ${k === 'draft' ? 'borrador' : 'resultado'}.` };
+  const desde = Math.max(0, Math.min(todo.length, parseInt(cursor, 10) || 0)); let hasta = Math.min(todo.length, desde + TROZO_ENTREGA);
+  if (hasta < todo.length) { const s = todo.lastIndexOf('\n', hasta); if (s > desde + TROZO_ENTREGA / 2) hasta = s + 1; }
+  return { texto: `${k === 'draft' ? 'Borrador' : 'Resultado'} de «${una(t.title, 110)}» (letras ${desde + 1} a ${hasta} de ${todo.length}):\n${todo.slice(desde, hasta)}`, ...(hasta < todo.length ? { siguiente: String(hasta) } : {}) };
+}
+/** El comienzo de un texto largo, y cuánto falta. */
+const inicio = (s, n = 800) => { const x = String(s || '').trim(); return x.length > n ? `${x.slice(0, n)}\n…(hay ${x.length - n} letras más: léelo entero con accion «entrega»)` : x; };
 export const ESTADOS = ['idea', 'scheduled', 'next', 'doing', 'waiting', 'done'];
 export const PAGINA = 30;
 /** Un texto largo se recorta con aviso: ninguna lectura pasa de ~15.000 letras (el servidor corta en 20.000). */
@@ -37,7 +54,7 @@ export function fichaTarea(r, lineas = []) {
   const com = (t.comments || []).slice(-5).map((c) => `  ${f(c.at)} ${una(c.by, 40)}: ${una(c.text, 240)}`), notas = (t.notas || []).slice(-5).map((c) => `  ${f(c.at)} ${una(c.por, 40)}: ${una(c.texto, 240)}`);
   const bit = (lineas || []).slice(-15).map((x) => `  ${f(x.t)} ${una(x.por, 30)} ${una(x.tipo, 20)} ${una(x.campo ?? x.a ?? '', 40)}`);
   return [lineaTarea(t), r?.visible ? `Estado visible: ${una(r.visible?.etiqueta || r.visible?.k || JSON.stringify(r.visible), 60)}` : '', t.needsOk !== undefined ? `Pide el OK del dueño: ${t.needsOk ? 'sí' : 'no'}` : '',
-    t.text ? `Texto: ${una(t.text, 800)}` : '', t.result ? `Resultado: ${una(t.result, 800)}` : '', t.draft ? `Borrador: ${una(t.draft, 800)}` : '', p.length ? `Pasos:\n${p.join('\n')}` : '',
+    t.text ? `Texto: ${una(t.text, 800)}` : '', t.result ? `Resultado: ${inicio(t.result)}` : '', t.draft && t.draft !== t.result ? `Borrador: ${inicio(t.draft)}` : '', p.length ? `Pasos:\n${p.join('\n')}` : '',
     (r?.bloquean || []).length ? `Espera a: ${r.bloquean.map((d) => `${d.id} «${una(d.title, 60)}»`).join(', ')}` : '', com.length ? `Comentarios:\n${com.join('\n')}` : '', notas.length ? `Notas de trabajo:\n${notas.join('\n')}` : '',
     bit.length ? `Bitácora (lo último):\n${bit.join('\n')}` : ''].filter(Boolean).join('\n');
 }

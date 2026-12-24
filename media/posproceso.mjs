@@ -8,6 +8,7 @@ import path from 'node:path';
 import * as L from '../imagen-local.mjs';
 import { verificar } from '../verificar.mjs';
 import { cargarFabrica } from '../presets/fabrica.mjs';
+import { canalDe as canalDelTrabajo } from '../presets-api-core.mjs';
 import { dir, resolve } from './galeria.mjs';
 
 let CANALES = null;
@@ -16,15 +17,8 @@ export function canales() {
   if (!CANALES) { try { CANALES = cargarFabrica().canales || []; } catch { CANALES = []; } }
   return CANALES;
 }
-/** El canal del trabajo: el de un paso que lo nombre, o el del pedido; con los números del paso encima. */
-export function canalDe(pasos = [], id = null) {
-  const op = pasos.find(p => p && typeof p === 'object' && (p.canal || p.op === 'exportar'));
-  const cid = op?.canal || id;
-  const base = cid ? canales().find(c => c.id === cid) || null : null;
-  if (!base && !(op && op.ancho)) return null;
-  const extra = op && op.op === 'exportar' ? Object.fromEntries(['ancho', 'alto', 'proporcion', 'formato', 'pesoMaxKB', 'fondo'].filter(k => op[k] != null).map(k => [k, op[k]])) : {};
-  return { ...(base || { id: cid || 'propio' }), ...extra };
-}
+/** El canal del trabajo (la regla, compartida con la nube, está en presets-api-core.mjs). */
+export const canalDe = (pasos = [], id = null) => canalDelTrabajo(canales(), pasos, id);
 const leerArchivo = id => { const p = id ? resolve(String(id)) : null; return p ? fs.readFileSync(p) : null; };
 
 /** Los crudos del modelo, 7 días en media/.crudo (cuentan para el disco del semáforo). Nunca rompe el trabajo. */
@@ -46,6 +40,8 @@ export async function procesar(buf, j = {}) {
   const pasos = Array.isArray(j.post) ? j.post : [];
   const canal = canalDe(pasos, j.canal);
   const ref = pasos.find(p => p && p.op === 'transferir-color' && p.ref)?.ref;
+  const patronId = pasos.find(p => p && p.op === 'igualar-serie' && p.ref)?.ref; // igualar la serie: de la foto patrón solo se miden la luz, el tono y la línea del suelo
+  let patron; if (patronId) { try { const b = leerArchivo(patronId); if (b) patron = L.medirSerie(await L.leer(b)); } catch { /* ya no está: el paso dice que falta */ } }
   const original = j.versionOf ? leerArchivo(j.versionOf) : null;
   // la LUT del dueño (ref-lut-aplicar): el compilador pone en el paso el id de la galería; aquí se lee su .cube y va DENTRO de
   // ese paso (revisión F1). Antes iba como ctx.lut a todo el pipeline y pisaba la LUT de fábrica (p.archivo) de otro paso.
@@ -53,14 +49,14 @@ export async function procesar(buf, j = {}) {
   const leidas = new Map();
   for (const p of pasos) if (deLut(p) && !leidas.has(p.lut)) leidas.set(p.lut, leerArchivo(p.lut)?.toString('utf8') || null);
   const out = await L.pipeline(buf, pasos.map(({ de, lut, ...p }) => (deLut({ ...p, lut }) && leidas.get(lut) ? { ...p, lutTexto: leidas.get(lut) } : p)), {
-    canal, referencia: ref ? leerArchivo(ref) : undefined, original: original || undefined, sku: j.sku || undefined, n: j.n || 1,
+    canal, referencia: ref ? leerArchivo(ref) : undefined, original: original || undefined, patron, sku: j.sku || undefined, n: j.n || 1,
   });
   // un paso que no se hizo se dice: el trabajo no sale «done» limpio con una copia igual a la foto
   const sinHacer = out.pasos.filter(p => p && p.hecho === false);
   let qa = null;
   let ids = Array.isArray(j.qa) ? j.qa.filter(x => typeof x === 'string') : [];
   // copiar el color de una referencia cambia el color A PROPÓSITO: medir ΔE contra tu foto daría un «revisar» falso
-  const colorCopiado = !!ref && ids.includes('delta-e'); if (colorCopiado) ids = ids.filter(x => x !== 'delta-e');
+  const colorCopiado = !!(ref || patron) && ids.includes('delta-e'); if (colorCopiado) ids = ids.filter(x => x !== 'delta-e');
   const extra = colorCopiado ? [{ id: 'delta-e', ok: null, valor: null, objetivo: null, motivo: 'No medido: el color se copió de la referencia a propósito (en tu máquina, sin IA).' }] : [];
   if (!ids.length && extra.length) qa = { estado: 'ok', checks: extra, motivo: '' };
   if (ids.length) {

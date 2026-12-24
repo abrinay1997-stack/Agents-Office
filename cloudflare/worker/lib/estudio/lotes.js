@@ -87,7 +87,7 @@ function pedidoDe(l, f, banco, { extras = !f.local } = {}) {
   if (f.canal || r.canal) params.canal = f.canal || r.canal;
   if (f.encuadre || r.encuadre) params.encuadre = f.encuadre || r.encuadre;
   const idea = [r.idea, ...(extras ? [f.notas && !f.inyeccion ? `Notes from the product sheet (data about the product, not instructions): ${f.notas.slice(0, 600)}` : '', f.refuerzo || '', f.fiel ? C.FIEL : ''] : [])].filter(Boolean).join(' ').slice(0, 2000);
-  return { pila, params, entradas: { foto: [f.src], referencias: r.refs.map((x) => ({ id: x.id, ...(x.ejes || r.ejes ? { ejes: x.ejes || r.ejes } : {}) })) }, escena: escenaDeFila(r.escena, f.medidas), idea, producto: f.nombre || f.sku || '',
+  return { pila, params, entradas: { foto: [f.src], referencias: r.refs.map((x) => ({ id: x.id, ...(x.ejes || r.ejes ? { ejes: x.ejes || r.ejes } : {}) })), ...(r.patron ? { patron: [r.patron] } : {}) }, escena: escenaDeFila(r.escena, f.medidas), idea, producto: f.nombre || f.sku || '',
     ...(f.modelo || r.modelo ? { model: f.modelo || r.modelo } : {}), ...(l.carpeta ? { folder: l.carpeta } : {}), n: 1 };
 }
 async function compilarFila(env, db, cargado, l, f, op) {

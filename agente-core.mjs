@@ -8,6 +8,23 @@ import * as approvals from './approvals.mjs';
 export const HANDOFF = /^\s*(?:\*\*)?PASAR A UNA PERSONA\s*:?\s*(?:\*\*)?\s*/i;
 
 /** Las líneas de modo de una ejecución: borrador (espera el OK del dueño) o aprobada (el paso que envía). */
+/**
+ * ¿El borrador dice, en su última línea, que al aprobarlo NO sale nada? (esa línea se la pide `modeLineFor`). Ante la duda, false y se ejecuta como siempre:
+ * una excepción («salvo…»), un correo, un teléfono, un importe o cualquier otra acción anunciada en esa línea.
+ */
+const NADA_SALE = new RegExp([
+  /\b(nada|ning[úu]n[ao]?\s+\S+)\s+(que\s+|por\s+|para\s+)?(necesita\s+salir|tiene\s+que\s+salir|debe\s+salir|sale|saldr[áa]|se\s+env[íi]a|se\s+enviar[áa]|se\s+publica|enviar|publicar|salir)/,
+  /\bno\s+(sale|saldr[áa]|se\s+env[íi]a|se\s+enviar[áa])\s+nada\b/,
+  /\bno\s+(requiere|necesita)\s+(ning[úu]n\s+)?(env[íi]o|enviar)/,
+  /\bnothing\s+(needs?\s+to\s+go(\s+out)?|will\s+go\s+out|goes\s+out|to\s+send|(needs?\s+to\s+be|is|will\s+be)\s+sent)/,
+].map(r => r.source).join('|'), 'i');
+export function nadaQueEnviar(borrador) {
+  const l = String(borrador || '').trim().split('\n').map(s => s.replace(/[*_#>`~]/g, '').trim()).filter(s => s && !/^[-–—]+$/.test(s)).pop() || '';
+  if (l.length > 260 || !NADA_SALE.test(l)) return false;
+  const resto = l.replace(NADA_SALE, ' ');
+  return !/@|\d{4}[- ]?\d{4}|\$|(^|[^\p{L}])(salvo|excepto|pero|sino|a menos|except|but|unless|env[íi]|public|program|gener|cre[ao]|borr|elimin|pag|cobr|actualiz|cambi|mand|respond|agend|guard|mov|send|post|publish|schedul|creat|updat|delet|pay)/iu.test(resto);
+}
+
 export const modeLineFor = (mode, task) => mode === 'draft' ? '\nPrepare everything, but send, post, pay or change NOTHING outside this machine: the owner reads this first and approves it. Name every recipient with the exact email address or phone number, and every amount: after the OK the office only lets a send reach the addresses written in this draft. End with one line saying exactly what will go out when approved (or that nothing needs to).'
   : mode === 'approve' ? `\nThe owner has APPROVED the draft below. Carry out the outbound step now, exactly as drafted, with your tools (send, post, update). If a tool you need is not connected, say so and show what you would have sent. Then report in one short section: what went out, to whom, and anything that did not.\nApproved draft:\n${task.draft || task.result}` : '';
 

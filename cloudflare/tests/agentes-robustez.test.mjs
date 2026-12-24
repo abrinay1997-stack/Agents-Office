@@ -82,7 +82,7 @@ test('REINTENTOS: tras agotarlos, la tarea falla con su motivo y un aviso; un er
   let ahora = Date.now();
   await minutos(env, mal.fetchFn, 1, { ahora: () => ahora }); let d = await tareaEnDisco(d1, t.id); assert.equal(d.state, 'next');
   ahora = d.retryAt + 1; await minutos(env, mal.fetchFn, 1, { ahora: () => ahora });
-  d = await tareaEnDisco(d1, t.id); assert.equal(d.state, 'done'); assert.equal(d.error, true); assert.match(d.result, /Could not complete this task/); assert.equal(mal.registro.anthropic.length, 2);
+  d = await tareaEnDisco(d1, t.id); assert.equal(d.state, 'done'); assert.equal(d.error, true); assert.match(d.result, /No se pudo terminar esta tarea/); assert.equal(mal.registro.anthropic.length, 2);
   const t2 = await tarea(env, { title: 'Otra' });
   const login = crearFetch({ fallaAnthropic: { estado: 401, mensaje: 'invalid x-api-key' } });
   await minutos(env, login.fetchFn); const d2 = await tareaEnDisco(d1, t2.id);

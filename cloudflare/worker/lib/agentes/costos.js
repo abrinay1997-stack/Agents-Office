@@ -28,7 +28,7 @@ export async function estadoDelMes(db, cfgCosts, ahora = Date.now()) {
 export async function frenos(db, cfgCosts, tareas = [], ahora = Date.now()) {
   const c = costs.config(cfgCosts);
   if (!(+c.perAgentDay > 0 || +c.perAgentMonth > 0 || +c.perRoutineDay > 0 || +c.perRoutineMonth > 0)) return null;
-  const lineas = costs.conRutinaDeTarea(await leer(db, ahora - 32 * 864e5), tareas);
+  const lineas = costs.conRutinaDeTarea(await leer(db, ahora - 32 * 864e5), typeof tareas === 'function' ? await tareas() : tareas);
   return costs.frenosDePresupuesto(lineas, c, { now: ahora });
 }
 

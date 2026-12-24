@@ -1,6 +1,7 @@
 // Lo que Dimitri LEE antes de contestar (el DATO de su prompt): las notas de la empresa, el estado de la oficina con ids, Contenido, Analíticas, las rutinas, los anuncios,
 // los proyectos, el dinero, y lo que el dueño tiene abierto («Viendo»). Es serve.mjs → subChatRun / dimitriOffice / dimitriViewing, hecho con lo que hay en D1 y llamando
 // POR FUNCIÓN a los módulos ya portados (crearOffice: la misma puerta de la página, con sus mismas reglas). Cada trozo que falle se dice en una línea y no tumba el chat.
+import { contarSinLeer } from '../avisos.js';
 import * as sub from '../../../../sub-core.mjs';
 import * as memory from '../../../../memory.mjs';
 import * as costsCore from '../../../../costs-core.mjs';
@@ -87,7 +88,7 @@ export async function oficinaTexto({ db, office, C, lista, cfg, yo = null }) {
   });
   await probar(async () => {
     const [kp, avisos, lineas] = [await leerKpis(db), (await avisosTodos(db, 60)).filter((n) => !n.read), await costos.leer(db, Date.now() - 32 * 864e5)];
-    return sub.oficinaText({ budget: costsCore.budgetState(lineas, costsCore.config(cfg.costs)), kpis: kp.defs.map((d) => ({ id: d.id, name: d.name, goal: d.goal ?? d.target, value: (kp.values[d.id] || []).at(-1)?.v ?? null })), unread: avisos.length, notices: avisos.slice(0, 4) });
+    return sub.oficinaText({ budget: costsCore.budgetState(lineas, costsCore.config(cfg.costs)), kpis: kp.defs.map((d) => ({ id: d.id, name: d.name, goal: d.goal ?? d.target, value: (kp.values[d.id] || []).at(-1)?.v ?? null })), unread: await contarSinLeer(db), notices: avisos.slice(0, 4) });
   });
   return out.filter(Boolean).join('\n');
 }
@@ -99,7 +100,7 @@ export async function resumenRapido({ db, office, C, lista, cfg }) {
   try { piezas = (await office(`/api/contenido?desde=${dia(Date.now())}&hasta=${dia(d.getTime())}`)).piezas || []; } catch { /* sin Contenido */ }
   try { rts = (await RT.rutinasConEstado(db, C.agents)).list; } catch { /* sin rutinas */ }
   try { lineas = await costos.leer(db, Date.now() - 32 * 864e5); } catch { /* sin libro */ }
-  try { unread = (await avisosTodos(db, 60)).filter((n) => !n.read).length; } catch { /* sin avisos */ }
+  try { unread = await contarSinLeer(db); } catch { /* sin avisos */ }
   const m0 = new Date(); m0.setHours(0, 0, 0, 0);
   return sub.quickStatus({ tasks: lista, agents: C.agents, piezas, routines: rts, spentToday: lineas.filter((l) => l.t >= m0.getTime()).reduce((s, l) => s + (+l.usd || 0), 0), budget: costsCore.budgetState(lineas, costsCore.config(cfg.costs)), unread });
 }

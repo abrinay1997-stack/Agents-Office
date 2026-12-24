@@ -140,7 +140,7 @@ export function crearAvisador({ tg, notify, who, approvers, st, saveSt, send, se
   };
   const aviso = n => { if (n.kind === 'bandeja-comentario') { if (notify.comentarios) toOwners(esc(n.text)); return; } // B1: ya agrupados (uno cada 15 min, «y N más»); el no molestar los guarda
     if (n.kind === 'bandeja-mensaje') { if (notify.mensajes) toOwners(esc(n.text)); return; } // B2: los mensajes privados, igual (sin el texto completo del cliente; un 🛡 no se cita)
-    if (notify.notices && !['failed', 'contenido-borrador'].includes(n.kind)) toOwners(
+    if (notify.notices && !['failed', 'contenido-borrador'].includes(n.kind) && !(n.kind === 'espera-ok' && notify.approvals)) toOwners( // «espera tu OK» ya llegó con sus botones
       `${n.level === 'error' ? '🛑' : n.level === 'warn' ? '⚠' : 'ℹ'} ${esc(n.text)}`,
       n.kind === 'anuncios' ? botonesAnuncio(n) : n.kind === 'mcp-gasto' ? gastoMcpDeAviso(n) : {},
       { urgent: n.level === 'error' },
