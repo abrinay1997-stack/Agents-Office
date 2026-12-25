@@ -1,11 +1,12 @@
 // La pantalla de permiso del conector (GET /conectar-claude): una página NATIVA del Worker, sin JavaScript y con una CSP estricta (la página de la oficina está a pocos KB de su tope: aquí no se toca).
 // La CSP no deja cargar nada de fuera ni ejecutar nada; los estilos llevan un nonce por petición; `frame-ancestors 'none'` y X-Frame-Options impiden meterla en un marco (clickjacking de «Aprobar»);
-// `form-action` admite solo esta oficina y a dónde vuelve cada cliente permitido (Chrome también lo aplica a la redirección que sigue al POST).
+// `form-action` admite solo esta oficina y a dónde vuelve Claude (Chrome también lo aplica a TODAS las redirecciones que siguen al POST).
+// Grok redirige otra vez por hosts que no controlamos: para él se vuelve con `paginaVuelta`, una página que navega sola (no es un envío de formulario y `form-action` no la frena).
 import { ALCANCES, ORIGENES_GROK } from './constantes.js';
 
 export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
-export const csp = (nonce) => `default-src 'none'; style-src 'nonce-${nonce}'; form-action 'self' https://claude.ai https://claude.com ${ORIGENES_GROK.join(' ')} http://localhost:* http://127.0.0.1:*; frame-ancestors 'none'; base-uri 'none'`;
+export const csp = (nonce) => `default-src 'none'; style-src 'nonce-${nonce}'; form-action 'self' https://claude.ai https://claude.com http://localhost:* http://127.0.0.1:*; frame-ancestors 'none'; base-uri 'none'`;
 export const cabecerasPagina = (nonce) => ({
   'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'content-security-policy': csp(nonce), 'x-frame-options': 'DENY',
   'x-content-type-options': 'nosniff', 'referrer-policy': 'same-origin',
@@ -31,6 +32,14 @@ const marco = (nonce, titulo, cuerpo) => `<!doctype html><html lang="es"><head>$
 export const paginaMensaje = (nonce, titulo, texto, { enlace = null } = {}) =>
   marco(nonce, titulo, `<h1>${esc(titulo)}</h1><p>${esc(texto)}</p>${enlace ? `<p><a href="${esc(enlace.href)}" target="_blank" rel="noopener">${esc(enlace.texto)}</a></p>` : ''}`);
 
+/** ¿Esta dirección de vuelta (ya comprobada) es de Grok? */
+export const esDeGrok = (destino) => ORIGENES_GROK.some((o) => String(destino).startsWith(o + '/'));
+
+/** La vuelta a Grok tras aprobar o cancelar: navega sola y deja un enlace por si el navegador no lo hace. `destino` ya pasó por la lista cerrada. */
+export const paginaVuelta = (nonce, destino) =>
+  marco(nonce, 'Volviendo a Grok', `<h1>Volviendo a Grok…</h1><p>Si no pasa nada en unos segundos, <a href="${esc(destino)}">pulsa aquí para volver a Grok</a>.</p>`)
+    .replace('</head>', () => `<meta http-equiv="refresh" content="0;url=${esc(destino)}"></head>`);
+
 const DESCRIPCION = {
   lectura: ['Solo leer', 'Mira tareas, notas, contenido, cifras… pero no cambia nada. Lo más prudente: es lo que viene elegido.'],
   oficina: ['Leer y escribir, sin gastar', 'Además crea y edita tareas, notas y borradores. Nunca aprueba, envía, publica ni gasta.'],
@@ -39,7 +48,7 @@ const DESCRIPCION = {
 
 /** El formulario de permiso. `campos` son los parámetros OAuth ya validados (se reenvían tal cual en campos ocultos). */
 export function paginaPermiso({ nonce, cliente, destino, persona, campos, csrf, nombreSugerido }) {
-  const app = ORIGENES_GROK.some((o) => destino.startsWith(o + '/')) ? 'Grok' : 'Claude'; // sale del destino comprobado, nunca del nombre que declara la aplicación
+  const app = esDeGrok(destino) ? 'Grok' : 'Claude'; // sale del destino comprobado, nunca del nombre que declara la aplicación
   const aviso = `<p class="av" role="alert"><b>Aprueba solo si acabas de pulsar «Conectar» en ${app}.</b> Si alguien te mandó este enlace, cancela: así se roba el acceso a una oficina.</p>`;
   const ocultos = Object.entries(campos).map(([k, v]) => `<input type="hidden" name="${esc(k)}" value="${esc(v)}">`).join('');
   const opciones = ALCANCES.map((a) => `<label class="o"><input type="radio" name="alcance" value="${a}"${a === 'lectura' ? ' checked' : ''} required><span><b>${esc(DESCRIPCION[a][0])}</b><small>${esc(DESCRIPCION[a][1])}</small></span></label>`).join('');

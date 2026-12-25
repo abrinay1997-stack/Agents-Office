@@ -78,14 +78,15 @@ test('GROK: registra su lista mezclada, conecta con cada alcance y una direcció
     const { verificador, reto } = await pkce();
     const p = await m.pantalla('admin', cli, reto, { redirect_uri: grok });
     assert.equal(p.status, 200); assert.match(p.html, /en Grok\.<\/b>/); assert.match(p.html, /name="alcance" value="lectura" checked/);
-    assert.match(p.headers.get('content-security-policy'), /form-action [^;]*https:\/\/grok\.com https:\/\/www\.cursor\.com /);
     const a = await m.aprobar('admin', cli, reto, { alcance, extra: { redirect_uri: grok } });
-    assert.equal(a.status, 303); assert.ok(a.ubicacion.startsWith(grok + '?')); assert.equal(a.estado, 'estado-xyz');
+    assert.equal(a.status, 200, 'una página que navega, no un 303: form-action frenaría la cadena de redirecciones de Grok'); assert.ok(a.ubicacion.startsWith(grok + '?')); assert.equal(a.estado, 'estado-xyz');
     const t = await m.token({ grant_type: 'authorization_code', code: a.codigo, code_verifier: verificador, redirect_uri: grok, client_id: cli });
     assert.equal(t.status, 200); assert.equal(t.j.scope, alcance);
     assert.equal((await m.rpc(t.j.access_token, 'tools/list')).status, 200);
   }
-  const { reto } = await pkce(); const p = await m.pantalla('admin', cli, reto, { redirect_uri: mala });
+  const { reto } = await pkce(); const no = await m.aprobar('admin', cli, reto, { decision: 'cancelar', extra: { redirect_uri: grok, state: '"><script>x</script>$&' } });
+  assert.equal(no.error, 'access_denied'); assert.equal(no.codigo, null); assert.equal(no.estado, '"><script>x</script>$&', 'el state vuelve intacto y escapado');
+  const p = await m.pantalla('admin', cli, reto, { redirect_uri: mala });
   assert.equal(p.status, 400); assert.equal(p.headers.get('location'), null);
 });
 

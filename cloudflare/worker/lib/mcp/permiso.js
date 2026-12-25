@@ -4,7 +4,7 @@ import { sha256, testigo, igualSeguro } from '../ids.js';
 import { usuarioDeLaPeticion, leerCookie } from '../sesion.js';
 import { urlMcp, origenMcp, ALCANCES, ALCANCE_POR_DEFECTO, TOPE_CUERPO_OAUTH, ahoraMs as reloj } from './config.js';
 import { clienteDe, crearCodigo, nombreDeCliente, RETO_VALIDO } from './oauth.js';
-import { cabecerasPagina, paginaMensaje, paginaPermiso } from './pagina.js';
+import { cabecerasPagina, paginaMensaje, paginaPermiso, paginaVuelta, esDeGrok } from './pagina.js';
 import { auditar } from './auditoria.js';
 
 const html = (cuerpo, nonce, estado = 200) => new Response(cuerpo, { status: estado, headers: cabecerasPagina(nonce) });
@@ -71,7 +71,7 @@ export async function permiso(req, env, db) {
   // POST: mismo origen y el testigo de la sesión
   if (!origenDelFormularioValido(req)) return mensaje('Petición no válida', 'Esta petición no viene de esta oficina.', 403, {});
   if (!csrf || !igualSeguro(String(params.csrf ?? ''), csrf)) return mensaje('Petición no válida', 'La página caducó. Vuelve a pulsar «Conectar» en la aplicación.', 403, {});
-  const volver = (extra) => { const u = new URL(v.campos.redirect_uri); for (const [k, x] of Object.entries(extra)) if (x !== undefined) u.searchParams.set(k, x); return new Response(null, { status: 303, headers: { location: u.toString(), 'cache-control': 'no-store' } }); };
+  const volver = (extra) => { const u = new URL(v.campos.redirect_uri); for (const [k, x] of Object.entries(extra)) if (x !== undefined) u.searchParams.set(k, x); if (esDeGrok(u)) { const nonce = testigo(12); return html(paginaVuelta(nonce, u.toString()), nonce); } return new Response(null, { status: 303, headers: { location: u.toString(), 'cache-control': 'no-store' } }); };
   if (params.decision === 'cancelar') { await auditar(db, ms, usuario.email, { evento: 'conectar-cancelado', cliente: v.cliente.nombre }); return volver({ error: 'access_denied', state: v.campos.state }); }
   if (params.decision !== 'aprobar') return mensaje('Petición no válida', 'Falta la decisión.', 400, {});
   const alcance = params.alcance === undefined ? ALCANCE_POR_DEFECTO : params.alcance;
