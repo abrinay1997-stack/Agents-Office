@@ -508,7 +508,9 @@ Lo que el orquestador encontró al cuestionar el plan. Manda sobre lo anterior d
    familia).
 6. **OAuth abierto.** `/oauth/register` es público por estándar: lista cerrada de `redirect_uri`
    (claude.ai y claude.com, `https://claude.ai/api/mcp/auth_callback` y equivalentes, y
-   `localhost`/`127.0.0.1` para Claude Code y Desktop), tope de registros por hora, poda de clientes
+   `localhost`/`127.0.0.1` para Claude Code y Desktop; desde el 25 dic 2026, por pedido del dueño,
+   también las de Grok, `VUELTAS_GROK` en `constantes.js`; de una lista mezclada se registran solo las
+   permitidas, porque Grok Bot manda varias a la vez), tope de registros por hora, poda de clientes
    sin uso, y la pantalla de permiso muestra siempre nombre del cliente y alcance.
 7. **Un solo emisor.** Con `workers.dev` encendido, `/mcp`, `/oauth/*` y `/.well-known/*` anuncian UN
    host canónico (variable `HOST_MCP`, por defecto `oficina.panaclaw.com`) y no sirven un segundo

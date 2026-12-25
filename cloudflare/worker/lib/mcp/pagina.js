@@ -1,11 +1,11 @@
 // La pantalla de permiso del conector (GET /conectar-claude): una página NATIVA del Worker, sin JavaScript y con una CSP estricta (la página de la oficina está a pocos KB de su tope: aquí no se toca).
 // La CSP no deja cargar nada de fuera ni ejecutar nada; los estilos llevan un nonce por petición; `frame-ancestors 'none'` y X-Frame-Options impiden meterla en un marco (clickjacking de «Aprobar»);
 // `form-action` admite solo esta oficina y a dónde vuelve cada cliente permitido (Chrome también lo aplica a la redirección que sigue al POST).
-import { ALCANCES } from './constantes.js';
+import { ALCANCES, ORIGENES_GROK } from './constantes.js';
 
 export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
-export const csp = (nonce) => `default-src 'none'; style-src 'nonce-${nonce}'; form-action 'self' https://claude.ai https://claude.com http://localhost:* http://127.0.0.1:*; frame-ancestors 'none'; base-uri 'none'`;
+export const csp = (nonce) => `default-src 'none'; style-src 'nonce-${nonce}'; form-action 'self' https://claude.ai https://claude.com ${ORIGENES_GROK.join(' ')} http://localhost:* http://127.0.0.1:*; frame-ancestors 'none'; base-uri 'none'`;
 export const cabecerasPagina = (nonce) => ({
   'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'content-security-policy': csp(nonce), 'x-frame-options': 'DENY',
   'x-content-type-options': 'nosniff', 'referrer-policy': 'same-origin',
@@ -39,10 +39,11 @@ const DESCRIPCION = {
 
 /** El formulario de permiso. `campos` son los parámetros OAuth ya validados (se reenvían tal cual en campos ocultos). */
 export function paginaPermiso({ nonce, cliente, destino, persona, campos, csrf, nombreSugerido }) {
-  const aviso = '<p class="av" role="alert"><b>Aprueba solo si acabas de pulsar «Conectar» en Claude.</b> Si alguien te mandó este enlace, cancela: así se roba el acceso a una oficina.</p>';
+  const app = ORIGENES_GROK.some((o) => destino.startsWith(o + '/')) ? 'Grok' : 'Claude'; // sale del destino comprobado, nunca del nombre que declara la aplicación
+  const aviso = `<p class="av" role="alert"><b>Aprueba solo si acabas de pulsar «Conectar» en ${app}.</b> Si alguien te mandó este enlace, cancela: así se roba el acceso a una oficina.</p>`;
   const ocultos = Object.entries(campos).map(([k, v]) => `<input type="hidden" name="${esc(k)}" value="${esc(v)}">`).join('');
   const opciones = ALCANCES.map((a) => `<label class="o"><input type="radio" name="alcance" value="${a}"${a === 'lectura' ? ' checked' : ''} required><span><b>${esc(DESCRIPCION[a][0])}</b><small>${esc(DESCRIPCION[a][1])}</small></span></label>`).join('');
-  return marco(nonce, 'Conectar Claude con la oficina', `<h1>Conectar Claude con la oficina</h1>
+  return marco(nonce, `Conectar ${app} con la oficina`, `<h1>Conectar ${app} con la oficina</h1>
 ${aviso}
 <p>Una aplicación pide entrar a la oficina como <b>${esc(persona.nombre)}</b> (${esc(persona.email)}).</p>
 <p class="s">Nombre que dice la aplicación (lo declara ella, no está verificado): <b>${esc(cliente.nombre)}</b><br>Origen verificado al que volverá: <span class="c">${esc(destino)}</span></p>

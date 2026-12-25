@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import { SALTAR } from './d1-memoria.mjs';
 import { mundo, pkce, volcarMcp, REDIRECT } from './mcp-ayudas.mjs';
 import { redirectUriPermitida, metadatosServidor } from '../worker/lib/mcp/oauth.js';
+import { VUELTAS_GROK } from '../worker/lib/mcp/constantes.js';
 
 const opts = { skip: SALTAR };
 
@@ -54,16 +55,38 @@ test('/mcp sin token: 401 con WWW-Authenticate y resource_metadata; con un token
 test('registro dinámico: lista CERRADA de redirect_uri', opts, async () => {
   const m = await mundo();
   const reg = async (uris, extra = {}) => { m.avanzar(7000); /* el tope por IP es de 10 por minuto */ const r = await m.crudo('/oauth/register', { metodo: 'POST', cuerpo: { client_name: 'X', redirect_uris: uris, ...extra } }); return { status: r.status, j: await r.json() }; };
-  for (const ok of [REDIRECT, 'https://claude.com/api/mcp/auth_callback', 'http://localhost:54321/callback', 'http://127.0.0.1:8080/cb', 'http://localhost/cb']) assert.equal((await reg([ok])).status, 201, ok);
+  for (const ok of [REDIRECT, 'https://claude.com/api/mcp/auth_callback', 'http://localhost:54321/callback', 'http://127.0.0.1:8080/cb', 'http://localhost/cb', ...VUELTAS_GROK]) assert.equal((await reg([ok])).status, 201, ok);
   const malas = ['https://evil.example/cb', 'http://claude.ai/api/mcp/auth_callback', 'https://claude.ai/api/mcp/otra', 'http://localhost.evil.com/cb', 'http://localhost@evil.com/cb', 'http://localhost:99999/cb',
-    'http://127.0.0.1.evil.com/', 'javascript:alert(1)', 'https://claude.ai.evil.com/api/mcp/auth_callback', 'http://localhost:80/cb#frag', 'http://user:pw@localhost/cb', 'https://localhost/cb', ''];
+    'http://127.0.0.1.evil.com/', 'javascript:alert(1)', 'https://claude.ai.evil.com/api/mcp/auth_callback', 'http://localhost:80/cb#frag', 'http://user:pw@localhost/cb', 'https://localhost/cb', '',
+    'https://grok.com/otra', 'https://grok.com/connectors-oauth-exchange-code', 'https://grok.com.evil.com/connectors-oauth-exchange-code/', 'https://www.cursor.com/otra', 'cursor://anysphere.cursor-mcp/oauth/callback'];
   for (const mal of malas) {
     const r = await reg([mal]); assert.equal(r.status, 400, mal); assert.equal(r.j.error, 'invalid_redirect_uri');
   }
-  assert.equal((await reg([])).status, 400); assert.equal((await reg([REDIRECT, 'https://evil.example/x'])).status, 400, 'una mala entre buenas, todo se rechaza'); assert.equal((await reg(Array(6).fill(REDIRECT))).status, 400);
+  assert.equal((await reg([])).status, 400); assert.equal((await reg(Array(11).fill(REDIRECT))).status, 400);
+  const mezcla = await reg([REDIRECT, 'https://evil.example/x']); assert.equal(mezcla.status, 201); assert.deepEqual(mezcla.j.redirect_uris, [REDIRECT], 'de una lista mezclada solo se registra la buena');
   assert.equal((await m.crudo('/oauth/register', { metodo: 'POST', cuerpo: '{no es json' })).status, 400);
   const r = await reg([REDIRECT], { client_name: '<script>alert(1)</script>\n  evil  ' + 'x'.repeat(200) }); assert.equal(r.status, 201); assert.ok(r.j.client_name.length <= 60 && !/\n/.test(r.j.client_name));
   assert.ok(redirectUriPermitida('http://localhost:3000/cb?x=1') && !redirectUriPermitida(null));
+});
+
+test('GROK: registra su lista mezclada, conecta con cada alcance y una dirección descartada no sirve para autorizar', opts, async () => {
+  const m = await mundo(); const grok = VUELTAS_GROK[0], mala = 'cursor://anysphere.cursor-mcp/oauth/callback';
+  const r = await m.crudo('/oauth/register', { metodo: 'POST', cuerpo: { client_name: 'Grok', redirect_uris: [mala, ...VUELTAS_GROK, 'http://localhost:8787/callback'] } });
+  assert.equal(r.status, 201); const j = await r.json(), cli = j.client_id;
+  assert.deepEqual(j.redirect_uris, [...VUELTAS_GROK, 'http://localhost:8787/callback']);
+  for (const alcance of ['lectura', 'oficina', 'gasto']) {
+    const { verificador, reto } = await pkce();
+    const p = await m.pantalla('admin', cli, reto, { redirect_uri: grok });
+    assert.equal(p.status, 200); assert.match(p.html, /en Grok\.<\/b>/); assert.match(p.html, /name="alcance" value="lectura" checked/);
+    assert.match(p.headers.get('content-security-policy'), /form-action [^;]*https:\/\/grok\.com https:\/\/www\.cursor\.com /);
+    const a = await m.aprobar('admin', cli, reto, { alcance, extra: { redirect_uri: grok } });
+    assert.equal(a.status, 303); assert.ok(a.ubicacion.startsWith(grok + '?')); assert.equal(a.estado, 'estado-xyz');
+    const t = await m.token({ grant_type: 'authorization_code', code: a.codigo, code_verifier: verificador, redirect_uri: grok, client_id: cli });
+    assert.equal(t.status, 200); assert.equal(t.j.scope, alcance);
+    assert.equal((await m.rpc(t.j.access_token, 'tools/list')).status, 200);
+  }
+  const { reto } = await pkce(); const p = await m.pantalla('admin', cli, reto, { redirect_uri: mala });
+  assert.equal(p.status, 400); assert.equal(p.headers.get('location'), null);
 });
 
 test('registro dinámico: tope por hora (en total) y por minuto (por IP); y la poda de clientes sin uso', opts, async () => {

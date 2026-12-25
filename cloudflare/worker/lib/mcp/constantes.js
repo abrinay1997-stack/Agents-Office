@@ -5,6 +5,11 @@ export const ALCANCES = Object.freeze(['lectura', 'oficina', 'gasto']);
 export const ALCANCE_POR_DEFECTO = 'lectura';
 export const nivelDe = (a) => ALCANCES.indexOf(a);
 
+// Las direcciones de vuelta de Grok (exactas, con su barra final). El 25 dic 2026 Grok Bot dijo que la suya es la de grok.com; las de cursor.com son las que el soporte de Grok Bot
+// publicó para el mismo registro (https://forum.cursor.com/t/171877). En localhost ya entra por la regla de siempre.
+export const VUELTAS_GROK = Object.freeze(['https://grok.com/connectors-oauth-exchange-code/', 'https://www.cursor.com/agents/mcp/oauth/callback', 'https://www.cursor.com/bot/mcp/oauth/callback']);
+export const ORIGENES_GROK = Object.freeze([...new Set(VUELTAS_GROK.map((u) => new URL(u).origin))]);
+
 export const VIDA_ACCESO_MS = 60 * 60 * 1000;              // el testigo de acceso vale 1 hora
 export const VIDA_RENOVACION_MS = 30 * 24 * 3600 * 1000;   // el de renovación, 30 días desde la última vez que se rotó
 export const VIDA_MAX_FAMILIA_MS = 180 * 24 * 3600 * 1000; // y una conexión no vive más de 180 días sin que una persona la vuelva a aprobar
