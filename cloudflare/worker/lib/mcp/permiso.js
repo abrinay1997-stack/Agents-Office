@@ -4,7 +4,7 @@ import { sha256, testigo, igualSeguro } from '../ids.js';
 import { usuarioDeLaPeticion, leerCookie } from '../sesion.js';
 import { urlMcp, origenMcp, ALCANCES, ALCANCE_POR_DEFECTO, TOPE_CUERPO_OAUTH, ahoraMs as reloj } from './config.js';
 import { clienteDe, crearCodigo, nombreDeCliente, RETO_VALIDO } from './oauth.js';
-import { cabecerasPagina, paginaMensaje, paginaPermiso } from './pagina.js';
+import { cabecerasPagina, paginaMensaje, paginaPermiso, paginaVuelta, esDeGrok } from './pagina.js';
 import { auditar } from './auditoria.js';
 
 const html = (cuerpo, nonce, estado = 200) => new Response(cuerpo, { status: estado, headers: cabecerasPagina(nonce) });
@@ -21,7 +21,7 @@ export async function validarPeticion(db, env, p) {
   const dame = (k) => (typeof p[k] === 'string' ? p[k] : '');
   if (dame('response_type') !== 'code') return { ok: false, texto: 'La petición no pide un código (response_type debe ser «code»).' };
   const cliente = await clienteDe(db, dame('client_id'));
-  if (!cliente) return { ok: false, texto: 'Esa aplicación no está registrada. Vuelve a conectarla desde Claude.' };
+  if (!cliente) return { ok: false, texto: 'Esa aplicación no está registrada. Vuelve a conectarla desde Claude o Grok.' };
   const uri = dame('redirect_uri');
   if (!cliente.redirectUris.includes(uri)) return { ok: false, texto: 'La dirección de vuelta no es una de las registradas por esa aplicación.' };
   if (dame('code_challenge_method') !== 'S256' || !RETO_VALIDO.test(dame('code_challenge'))) return { ok: false, texto: 'Falta PKCE (S256): esta oficina no admite conexiones sin él.' };
@@ -58,10 +58,10 @@ export async function permiso(req, env, db) {
   const v = await validarPeticion(db, env, params);
   if (!v.ok) return mensaje('No se puede conectar', v.texto, 400, {});
   const usuario = await usuarioDeLaPeticion(db, req);
-  if (!usuario) return mensaje('Entra primero a la oficina', 'Abre la oficina en otra pestaña, entra con tu cuenta de administrador y vuelve a pulsar «Conectar» en Claude.', 401, { enlace: { href: '/', texto: 'Abrir la oficina' } });
+  if (!usuario) return mensaje('Entra primero a la oficina', 'Abre la oficina en otra pestaña, entra con tu cuenta de administrador y vuelve a pulsar «Conectar» en la aplicación.', 401, { enlace: { href: '/', texto: 'Abrir la oficina' } });
   if (usuario.rol !== 'admin') {
     await auditar(db, ms, usuario.email, { evento: 'conectar-negado', motivo: 'no-admin', rol: usuario.rol, cliente: v.cliente.nombre });
-    return mensaje('Solo un administrador puede conectar Claude', `Tu cuenta es de ${usuario.rol === 'editor' ? 'editor' : 'solo lectura'}. Pídele a un administrador que haga esta conexión; no se ha conectado nada.`, 403, {});
+    return mensaje('Solo un administrador puede conectar una aplicación', `Tu cuenta es de ${usuario.rol === 'editor' ? 'editor' : 'solo lectura'}. Pídele a un administrador que haga esta conexión; no se ha conectado nada.`, 403, {});
   }
   const csrf = await csrfDe(req);
   if (req.method === 'GET') {
@@ -70,8 +70,8 @@ export async function permiso(req, env, db) {
   }
   // POST: mismo origen y el testigo de la sesión
   if (!origenDelFormularioValido(req)) return mensaje('Petición no válida', 'Esta petición no viene de esta oficina.', 403, {});
-  if (!csrf || !igualSeguro(String(params.csrf ?? ''), csrf)) return mensaje('Petición no válida', 'La página caducó. Vuelve a pulsar «Conectar» en Claude.', 403, {});
-  const volver = (extra) => { const u = new URL(v.campos.redirect_uri); for (const [k, x] of Object.entries(extra)) if (x !== undefined) u.searchParams.set(k, x); return new Response(null, { status: 303, headers: { location: u.toString(), 'cache-control': 'no-store' } }); };
+  if (!csrf || !igualSeguro(String(params.csrf ?? ''), csrf)) return mensaje('Petición no válida', 'La página caducó. Vuelve a pulsar «Conectar» en la aplicación.', 403, {});
+  const volver = (extra) => { const u = new URL(v.campos.redirect_uri); for (const [k, x] of Object.entries(extra)) if (x !== undefined) u.searchParams.set(k, x); if (esDeGrok(u)) { const nonce = testigo(12); return html(paginaVuelta(nonce, u.toString()), nonce); } return new Response(null, { status: 303, headers: { location: u.toString(), 'cache-control': 'no-store' } }); };
   if (params.decision === 'cancelar') { await auditar(db, ms, usuario.email, { evento: 'conectar-cancelado', cliente: v.cliente.nombre }); return volver({ error: 'access_denied', state: v.campos.state }); }
   if (params.decision !== 'aprobar') return mensaje('Petición no válida', 'Falta la decisión.', 400, {});
   const alcance = params.alcance === undefined ? ALCANCE_POR_DEFECTO : params.alcance;

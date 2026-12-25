@@ -58,7 +58,8 @@ export async function mundo({ activo = true, extraEnv = {} } = {}) {
     const p = await m.pantalla(q, cli, reto, extra);
     if (!p.csrf) return { ...p, sinPantalla: true };
     const r = await crudo('/conectar-claude', { metodo: 'POST', cookie: cookies[q], cabeceras, form: { ...paramsAut(cli, reto, extra), csrf: p.csrf, alcance, decision, ...(alcance !== 'lectura' ? { confirmo: 'si' } : {}), ...(nombre ? { nombre } : {}) } });
-    const ubicacion = r.headers.get('location'); const u = ubicacion ? new URL(ubicacion) : null;
+    const vuelta = r.headers.get('location') ? null : /http-equiv="refresh" content="0;url=([^"]+)"/.exec(await r.text())?.[1].replace(/&amp;/g, '&'); // a Grok se vuelve con una página, no con un 303
+    const ubicacion = r.headers.get('location') ?? vuelta ?? null; const u = ubicacion ? new URL(ubicacion) : null;
     return { status: r.status, ubicacion, codigo: u?.searchParams.get('code') ?? null, error: u?.searchParams.get('error') ?? null, estado: u?.searchParams.get('state') ?? null };
   };
   m.token = async (form) => { const r = await crudo('/oauth/token', { metodo: 'POST', form }); const j = await r.json(); return { status: r.status, j }; };

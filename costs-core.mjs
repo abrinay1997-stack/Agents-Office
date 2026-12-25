@@ -11,21 +11,24 @@
 //   "minutesPerTask": { "emails": 10, … }, "prices": { "<model id>": { "in": 2, "out": 10, "cacheRead": 0.2, "cacheWrite": 2.5 } } }
 // Prices are US$ per million tokens. `npm run check` warns when the table is older than 90 days: models change often.
 
-export const PRICES_AS_OF = '2026-09-25';
+export const PRICES_AS_OF = '2026-12-25';
 export const PRICE_SOURCES = [
-  'Anthropic (Claude): precios oficiales de la API, platform.claude.com/docs/pricing',
-  'Meta Muse Spark 1.3 y Muse Ember 1.1: nivel estándar, dev.meta.ai/docs/pricing-rate-limits (24 dic 2026). El nivel Contributor se retiró el 16 dic 2026',
-  'DeepSeek V4.1 Flash: hora pico, benchlm.ai/deepseek/api-pricing (sep 2026)',
-  'Kimi (Moonshot): benchlm.ai/moonshot/api-pricing, morphllm.com/kimi-api (sep 2026)',
-  'GLM (Z.ai): aipricing.guru/z-ai-pricing, developer.puter.com (sep 2026)',
-  'Búsqueda por significado (Cloudflare bge-m3, OpenAI text-embedding-3-small, Voyage 3.5 lite, Gemini text-embedding-004): precio de lista de cada proveedor SIN verificar en su página (27 oct 2026: la sesión no llegó a esas páginas). Son centavos al mes; si el tuyo difiere, ponlo en Ajustes → Costos → precios propios.',
+  'Anthropic (Claude): precios oficiales de la API, platform.claude.com/docs/en/about-claude/pricing (25 dic 2026)',
+  'Meta Muse Spark 1.3 y Muse Ember 1.1: nivel estándar, dev.meta.ai/docs/pricing-rate-limits (25 dic 2026). El nivel Contributor se retiró el 16 dic 2026',
+  'DeepSeek V4.1 Flash: hora pico (fuera de ella, la mitad), api-docs.deepseek.com/quick_start/pricing (25 dic 2026)',
+  'Kimi (Moonshot): kimi.com/resources/kimi-k3-pricing y kimi.ai/resources/kimi-k2-6-pricing (25 dic 2026). La serie K2 se retira a fin de diciembre de 2026, según developer.puter.com',
+  'GLM (Z.ai): docs.z.ai/guides/overview/pricing (25 dic 2026)',
+  'Búsqueda por significado: Cloudflare bge-m3, OpenAI text-embedding-3-small y Voyage 3.5 lite, en la página de cada proveedor (25 dic 2026). Gemini text-embedding-004 SIN verificar: ya no aparece en lo que se pudo leer de la lista de Google. Son centavos al mes; si el tuyo difiere, ponlo en Ajustes → Costos → precios propios.',
 ];
 // US$ per million tokens. `match` finds the model in the id Claude Code (or the provider) reports.
 export const PRICES = [
+  { provider: 'anthropic', model: 'claude-fable-5-2', name: 'Claude Fable 5.2', match: /fable-5[-.]2/, in: 8, out: 40, cacheRead: 0.2, cacheWrite: 10 },
   { provider: 'anthropic', model: 'claude-fable-5-1', name: 'Claude Fable 5.1', match: /fable-5-1|fable-5\.1/, in: 10, out: 50, cacheRead: 0.25, cacheWrite: 12.5 },
-  { provider: 'anthropic', model: 'claude-fable-5', name: 'Claude Fable 5', match: /fable-5(?!-1|\.1)/, in: 10, out: 50, cacheRead: 1, cacheWrite: 12.5 },
+  { provider: 'anthropic', model: 'claude-fable-5', name: 'Claude Fable 5', match: /fable-5(?![-.][12])/, in: 10, out: 50, cacheRead: 1, cacheWrite: 12.5 },
+  { provider: 'anthropic', model: 'claude-opus-5-6', name: 'Claude Opus 5.6', match: /opus-5[-.]6/, in: 4, out: 20, cacheRead: 0.2, cacheWrite: 5 },
   { provider: 'anthropic', model: 'claude-opus-5-5', name: 'Claude Opus 5.5', match: /opus-5-5|opus-5\.5/, in: 4, out: 20, cacheRead: 0.2, cacheWrite: 5 },
-  { provider: 'anthropic', model: 'claude-opus-5', name: 'Claude Opus 5', match: /opus-5(?!-5|\.5)|opus-4-[678]/, in: 5, out: 25, cacheRead: 0.5, cacheWrite: 6.25 },
+  { provider: 'anthropic', model: 'claude-opus-5', name: 'Claude Opus 5', match: /opus-5(?![-.][56])|opus-4-[678]/, in: 5, out: 25, cacheRead: 0.5, cacheWrite: 6.25 },
+  { provider: 'anthropic', model: 'claude-sonnet-5-6', name: 'Claude Sonnet 5.6', match: /sonnet-5[-.]6/, in: 2, out: 10, cacheRead: 0.1, cacheWrite: 2.5 },
   { provider: 'anthropic', model: 'claude-sonnet-5-5', name: 'Claude Sonnet 5.5', match: /sonnet-5[-.]5/, in: 2, out: 10, cacheRead: 0.1, cacheWrite: 2.5 },
   { provider: 'anthropic', model: 'claude-sonnet-5', name: 'Claude Sonnet 5', match: /sonnet-5/, in: 2, out: 10, cacheRead: 0.2, cacheWrite: 2.5 },
   { provider: 'anthropic', model: 'claude-sonnet-4-6', name: 'Claude Sonnet 4.6', match: /sonnet-4/, in: 3, out: 15, cacheRead: 0.3, cacheWrite: 3.75 },
@@ -36,9 +39,9 @@ export const PRICES = [
   { provider: 'meta', model: 'muse-spark-1.3', name: 'Meta Muse Spark 1.3', match: /muse|spark|meta/, in: 1.25, out: 4.25, cacheRead: 0.15, cacheWrite: 1.25, busqueda: 0.0025 },
   { provider: 'deepseek', model: 'deepseek-v4.1-flash', name: 'DeepSeek V4.1 Flash', match: /deepseek/, in: 0.30, out: 1.20, cacheRead: 0.006, cacheWrite: 0.30 },
   { provider: 'moonshot', model: 'kimi-k3', name: 'Kimi K3', match: /kimi-k3/, in: 3, out: 15, cacheRead: 0.30, cacheWrite: 3 },
-  { provider: 'moonshot', model: 'kimi-k2.6', name: 'Kimi K2.6', match: /kimi/, in: 0.95, out: 4, cacheRead: 0.095, cacheWrite: 0.95 },
-  { provider: 'zai', model: 'glm-5.3', name: 'GLM 5.3', match: /glm/, in: 1.40, out: 4.40, cacheRead: 0.14, cacheWrite: 1.40 },
-  // Embeddings (solo entrada; no tienen salida ni caché). Precios de lista SIN verificar: ver PRICE_SOURCES. Van al final: un id de modelo de lenguaje nunca los alcanza.
+  { provider: 'moonshot', model: 'kimi-k2.6', name: 'Kimi K2.6', match: /kimi/, in: 0.95, out: 4, cacheRead: 0.16, cacheWrite: 0.95 },
+  { provider: 'zai', model: 'glm-5.3', name: 'GLM 5.3', match: /glm/, in: 1.40, out: 4.40, cacheRead: 0.26, cacheWrite: 1.40 },
+  // Embeddings (solo entrada; no tienen salida ni caché). Fuentes: ver PRICE_SOURCES. Van al final: un id de modelo de lenguaje nunca los alcanza.
   { provider: 'cloudflare', model: 'cf-bge-m3', name: 'Cloudflare bge-m3 (Workers AI)', match: /bge-m3/, in: 0.012, out: 0, cacheRead: 0, cacheWrite: 0 },
   { provider: 'openai', model: 'text-embedding-3-small', name: 'OpenAI text-embedding-3-small', match: /text-embedding-3-small/, in: 0.02, out: 0, cacheRead: 0, cacheWrite: 0 },
   { provider: 'voyage', model: 'voyage-3.5-lite', name: 'Voyage 3.5 lite', match: /voyage/, in: 0.02, out: 0, cacheRead: 0, cacheWrite: 0 },

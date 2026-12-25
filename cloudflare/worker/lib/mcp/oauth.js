@@ -2,7 +2,7 @@
 // La pantalla de permiso (el único paso con una persona) vive en permiso.js. Todo lo de aquí se llama SIN cookie: por eso lleva CORS y no mira el Origin.
 import { sha256, testigo, igualSeguro } from '../ids.js';
 import { tasa, ipDe } from '../equipo.js';
-import { origenMcp, urlMcp, ALCANCES, VIDA_CODIGO_MS, TOPE_CUERPO_OAUTH, MAX_REGISTROS_HORA, MAX_REGISTROS_MINUTO_IP, MAX_REGISTROS_HORA_IP, ahoraMs as reloj } from './config.js';
+import { origenMcp, urlMcp, ALCANCES, VUELTAS_GROK, VIDA_CODIGO_MS, TOPE_CUERPO_OAUTH, MAX_REGISTROS_HORA, MAX_REGISTROS_MINUTO_IP, MAX_REGISTROS_HORA_IP, ahoraMs as reloj } from './config.js';
 import { emitir, renovar, personaActual, revocarFamilia, nuevaFamilia } from './tokens.js';
 import { auditar } from './auditoria.js';
 
@@ -33,7 +33,7 @@ export const metadatosRecurso = (env) => ({
 });
 
 /* ---------- redirect_uri: lista CERRADA ---------- */
-const FIJAS = new Set(['https://claude.ai/api/mcp/auth_callback', 'https://claude.com/api/mcp/auth_callback']);
+const FIJAS = new Set(['https://claude.ai/api/mcp/auth_callback', 'https://claude.com/api/mcp/auth_callback', ...VUELTAS_GROK]);
 const LOOPBACK = /^http:\/\/(localhost|127\.0\.0\.1)(:(\d{1,5}))?(\/[^\s#?]*)?(\?[^\s#]*)?$/; // Claude Code y Claude Desktop escuchan en un puerto local cualquiera
 export function redirectUriPermitida(uri) {
   if (typeof uri !== 'string' || uri.length > 300) return false;
@@ -68,12 +68,13 @@ export async function registrar(db, env, req) {
   const b = await leerCuerpo(req);
   if (!b) return errOAuth('invalid_client_metadata', 'El registro debe ser un JSON pequeño.');
   const uris = Array.isArray(b.redirect_uris) ? b.redirect_uris : [];
-  if (!uris.length || uris.length > 5) return errOAuth('invalid_redirect_uri', 'Manda entre 1 y 5 redirect_uris.');
-  const mala = uris.find((u) => !redirectUriPermitida(u));
-  if (mala !== undefined) return errOAuth('invalid_redirect_uri', 'Esa dirección de vuelta no está permitida: solo claude.ai, claude.com o localhost.');
+  if (!uris.length || uris.length > 10) return errOAuth('invalid_redirect_uri', 'Manda entre 1 y 10 redirect_uris.');
+  // Grok Bot manda varias a la vez y alguna no sirve aquí (p. ej. cursor://…): se registran SOLO las de la lista cerrada y la respuesta dice cuáles (RFC 7591 §3.2.1). Sin ninguna buena, se rechaza.
+  const buenas = [...new Set(uris.filter(redirectUriPermitida))];
+  if (!buenas.length) return errOAuth('invalid_redirect_uri', 'Esa dirección de vuelta no está permitida: solo claude.ai, claude.com, Grok o localhost.');
   const id = 'mcp_' + testigo(16), nombre = nombreDeCliente(b.client_name);
-  await db.prepare('insert into mcp_clientes (client_id, nombre, redirect_uris, creado_at, ip_huella) values (?,?,?,?,?)').bind(id, nombre, JSON.stringify([...new Set(uris)]), ms, ip).run();
-  return jsonOAuth({ client_id: id, client_name: nombre, redirect_uris: [...new Set(uris)], grant_types: ['authorization_code', 'refresh_token'], response_types: ['code'], token_endpoint_auth_method: 'none', client_id_issued_at: Math.floor(ms / 1000) }, 201);
+  await db.prepare('insert into mcp_clientes (client_id, nombre, redirect_uris, creado_at, ip_huella) values (?,?,?,?,?)').bind(id, nombre, JSON.stringify(buenas), ms, ip).run();
+  return jsonOAuth({ client_id: id, client_name: nombre, redirect_uris: buenas, grant_types: ['authorization_code', 'refresh_token'], response_types: ['code'], token_endpoint_auth_method: 'none', client_id_issued_at: Math.floor(ms / 1000) }, 201);
 }
 export async function clienteDe(db, clientId) {
   if (typeof clientId !== 'string' || !/^mcp_[0-9a-f]{32}$/.test(clientId)) return null;
@@ -128,7 +129,7 @@ async function canjearCodigo(db, ms, cliente, b) {
   if (b.redirect_uri !== c.redirect_uri) return MALO();
   if (!(await pkceValido(b.code_verifier, c.code_challenge))) return MALO('El verificador PKCE no corresponde.');
   const usuario = await personaActual(db, c.user_id);
-  if (!usuario || usuario.rol !== 'admin') { await auditar(db, ms, usuario?.email, { evento: 'token-negado', motivo: 'no-admin', cliente: cliente.nombre }); return errOAuth('access_denied', 'Solo un administrador puede conectar Claude con la oficina.', 403); }
+  if (!usuario || usuario.rol !== 'admin') { await auditar(db, ms, usuario?.email, { evento: 'token-negado', motivo: 'no-admin', cliente: cliente.nombre }); return errOAuth('access_denied', 'Solo un administrador puede conectar una aplicación con la oficina.', 403); }
   const t = await emitir(db, { familia: c.familia, familiaCreada: ms, clienteId: cliente.id, userId: usuario.id, rol: usuario.rol, alcance: c.alcance, nombre: c.nombre, ahoraMs: ms });
   if (!t) return MALO();
   await db.prepare('update mcp_clientes set ultimo_uso_at = ? where client_id = ?').bind(ms, cliente.id).run();
