@@ -8,6 +8,10 @@ test('the price of each model, Claude and other providers; the owner\'s own pric
   assert.equal(C.priceFor('claude-opus-5-5').out, 20);
   assert.equal(C.priceFor('claude-opus-5').in, 5);
   assert.equal(C.priceFor('claude-fable-5-1').out, 50);
+  // 25 dic 2026: las versiones nuevas tienen su fila; sin ella caían en la de Opus 5 / Fable 5, más caras
+  for (const [id, entra, sale, cache] of [['claude-fable-5-2', 8, 40, 0.2], ['claude-opus-5-6', 4, 20, 0.2], ['claude-sonnet-5-6', 2, 10, 0.1], ['claude-fable-5', 10, 50, 1], ['glm-5.3', 1.4, 4.4, 0.26], ['kimi-k2.6', 0.95, 4, 0.16]]) {
+    const p = C.priceFor(id); assert.deepEqual([p.model, p.in, p.out, p.cacheRead], [id, entra, sale, cache], id);
+  }
   assert.equal(C.priceFor('claude-haiku-4-5-20251001').in, 1);
   assert.deepEqual((({ in: i, out, cacheRead, cacheWrite }) => [i, out, cacheRead, cacheWrite])(C.priceFor('claude-haiku-5-5')), [0.1, 0.5, 0.01, 0.125], 'Haiku 5.5 no cuesta lo de Haiku 4.5');
   assert.equal(C.priceFor('claude-sonnet-5-5').cacheRead, 0.1); assert.equal(C.priceFor('claude-sonnet-5').cacheRead, 0.2);
