@@ -65,3 +65,12 @@ test('el despliegue de main y las pruebas de un PR nunca comparten grupo de conc
   assert.match(t, /cancel-in-progress: false/);
   for (const f of fs.readdirSync(DIR)) if (f !== 'cloudflare-desplegar.yml') assert.doesNotMatch(wf(f), /group: cloudflare-desplegar(\s|-\$)/, f);
 });
+
+test('la ficha para Chatman solo sale desde main, con el guion fijado a un commit, y la llave solo la ve el paso que la manda', () => {
+  const t = sinComentarios(wf('chatman-ficha.yml'));
+  assert.match(t, /if: vars\.CHATMAN_URL != '' && github\.ref == 'refs\/heads\/main'/);
+  assert.match(t, /CHATMAN_COMMIT: [0-9a-f]{40}\s/);
+  assert.doesNotMatch(t, /pull_request/);
+  assert.equal(t.split('secrets.').length - 1, 1, 'un solo secreto, usado una sola vez');
+  assert.ok(t.indexOf('secrets.CHATMAN_LLAVE') > t.indexOf('- name: Mandar la ficha'), 'la llave no está a la vista de los otros pasos');
+});
