@@ -42,6 +42,6 @@ function fallaTexto(m) { throw new Error(m); }
 async function estado(office) {
   const r = await office('/api/contenido/analiticas?dias=7'), m = r.meta || {};
   const cuentas = (m.cuentas || []).slice(0, 20).map((c) => `${c.red || '?'}: ${String(c.usuario ? '@' + c.usuario : c.nombre || c.id).slice(0, 60)} (${String(c.id).slice(0, 40)})`);
-  return `Meta: ${m.configurado ? 'conectada' : 'sin conectar'}. Cuentas: ${cuentas.length ? cuentas.join(' · ') : 'ninguna conocida'}. Última foto: ${String(r.ultimaFoto?.at ?? r.ultimaFoto ?? 'ninguna').slice(0, 40)} (hoy: ${String(r.hoy || '?').slice(0, 10)}). `
+  return `Meta: ${m.configurado ? 'conectada' : 'sin conectar'}. Cuentas: ${cuentas.length ? cuentas.join(' · ') : 'ninguna conocida'}. Última foto: ${String(r.ultimaFoto || 'ninguna').slice(0, 10)} (hoy: ${String(r.hoy || '?').slice(0, 10)}). `
     + `Cuentas pendientes de foto: ${Number(r.pendientes) || 0}${r.actualizando ? ' · actualizando ahora' : ''}. Indicadores: ${JSON.stringify(r.indicadores ?? {}).slice(0, 500)}.`;
 }

@@ -149,7 +149,7 @@ test('SALIDA: un error interno no filtra su texto; las órdenes escondidas de un
   const cae = await llamar(t, 'se_cae'); assert.equal(cae.j.result.isError, true); assert.ok(!JSON.stringify(cae.j).includes('secreto-interno-123'));
   const inj = await llamar(t, 'trae_ordenes'); assert.equal(inj.j.result.isError, true); assert.match(inj.j.result.content[0].text, /órdenes escondidas/); assert.ok(!JSON.stringify(inj.j).includes('mallory'));
   const mucho = await llamar(t, 'trae_mucho'); const x = mucho.j.result.content[0].text;
-  assert.equal(mucho.j.result.isError, false); assert.ok(x.length < 20_400 && x.length > 20_000, 'cortado a 20.000 (más el aviso)'); assert.match(x, /recortado/); assert.match(x, /siguiente: pagina-2/); assert.equal(mucho.j.result.structuredContent.siguiente, 'pagina-2');
+  assert.equal(mucho.j.result.isError, false); assert.ok(x.length < 20_400 && x.length > 20_000, 'cortado a 20.000 (más el aviso)'); assert.match(x, /recortado/); assert.match(x, /siguiente: pagina-2/); assert.equal(mucho.j.result.structuredContent, undefined, 'el cursor solo no va en structuredContent: taparía el texto');
   const filas = m.db.prepare("select detalle from auditoria where tipo = 'mcp'").all().map((r) => r.detalle).join('\n');
   assert.match(filas, /"resultado":"inyeccion"/); assert.match(filas, /"recortado":true/); assert.ok(!filas.includes('mallory'), 'la auditoría no guarda lo que devolvió la herramienta');
 });

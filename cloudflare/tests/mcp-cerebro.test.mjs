@@ -186,6 +186,6 @@ test('SIN «---» AL INICIO; LEER sustituye la línea sospechosa sin ocultar el 
   let cur = null, n = 0, unido = '';
   for (let i = 0; i < 5; i++) { const r = await llamar(t.lectura, 'cerebro', { accion: 'leer', nombre: 'Emojis', ...(cur ? { cursor: cur } : {}) });
     const tx = texto(r); unido += tx.split('\n').slice(3).join('').replace(/siguiente: \S+$/, '');
-    cur = r.j.result.structuredContent?.siguiente; n++; if (!cur) break; }
+    cur = /siguiente: (\S+)$/.exec(tx)?.[1]; n++; if (!cur) break; }
   assert.ok(!/[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/.test(unido), 'ningún par sustituto partido'); assert.ok(n >= 2);
 });

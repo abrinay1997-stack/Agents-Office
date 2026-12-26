@@ -9,8 +9,10 @@ import { limpiarSecretos } from '../../secretos.js';
 import { injectionIn } from '../../../../../safety.mjs';
 import { conIdempotencia } from '../capa1/idempotencia.js';
 import { restringir } from '../capa1/restringir.js';
+import { leerModelos } from '../../modelos.js';
+import { leerAjustes } from '../../tareas/contexto.js';
 import { auditar } from '../auditoria.js';
-import { DEPARTAMENTOS, BRIEF_MAX, ID_AGENTE, corta, dia, hace, leccionTexto, paginar, cabecera, sanear, AVISO_TERCEROS, versionesDe, guardarVersion, quitarVersion, lineaAgente, lineaTarea } from '../agentes/ayudas.js';
+import { DEPARTAMENTOS, BRIEF_MAX, ID_AGENTE, corta, dia, hace, leccionTexto, paginar, cabecera, sanear, AVISO_TERCEROS, versionesDe, guardarVersion, quitarVersion, lineaAgente, lineaTarea, modeloEfectivo, textoConectores } from '../agentes/ayudas.js';
 
 export const ACCIONES_LEE = Object.freeze(['listar', 'ver', 'actividad', 'cola', 'ejecuciones', 'aprobaciones', 'costos', 'calidad', 'versiones_brief', 'equipo']);
 export const ACCIONES_CAMBIA = Object.freeze(['brief', 'volver_brief', 'modelo', 'esfuerzo', 'ficha', 'departamento']);
@@ -24,7 +26,7 @@ export const EXCLUSIONES = Object.freeze({
   'skills de un agente': 'Las sirve el carril de skills, con su propio contrato.',
   'olvidar una lección': 'Es edición de lo que el agente aprendió: se hace en la ficha del agente.',
 });
-export const RUTAS = Object.freeze(['GET /api/agents', 'GET /api/agents/:id', 'PATCH /api/agents/:id', 'PATCH /api/departamentos/:clave', 'GET /api/tasks', 'GET /api/costs', 'GET /api/quality', 'GET /api/team']);
+export const RUTAS = Object.freeze(['GET /api/agents', 'GET /api/agents/:id', 'PATCH /api/agents/:id', 'PATCH /api/departamentos/:clave', 'GET /api/tasks', 'GET /api/costs', 'GET /api/quality', 'GET /api/mcp', 'GET /api/team']);
 
 const FALLO = (nombre, e) => { console.error(`[mcp:agentes] ${nombre}:`, e?.message ?? e); return { texto: `No se pudo: ${limpiarSecretos(String(e?.message || e)).replace(/\s+/g, ' ').slice(0, 300)}`, esError: true }; };
 const conOficina = async (ctx, permitidas) => { const { crearOficinaMcp } = await import('../capa1/oficina.js'); return restringir(await crearOficinaMcp({ env: ctx.env, db: ctx.db, usuario: ctx.usuario, ahoraMs: ctx.ahoraMs }), permitidas); };
@@ -34,23 +36,26 @@ async function agenteDe(office, id) {
   if (!ID_AGENTE.test(String(id || ''))) throw new Error('falta `id`: el id del agente (usa la acción «listar» para ver los 35).');
   try { return await office(`/api/agents/${encodeURIComponent(id)}`); } catch { throw new Error(`no hay un agente «${corta(id, 40)}»: usa «listar».`); }
 }
+/** Lo que hace falta para saber qué modelo corre cada agente (Ajustes → Modelos y el valor por defecto de Ajustes). */
+const datosDeModelo = async (ctx) => { const [modelos, aj] = await Promise.all([leerModelos(ctx.db), leerAjustes(ctx.db)]); return { env: ctx.env, cfgModelo: aj.model, modelos }; };
 const tareasDe = async (office) => (await office('/api/tasks?light=1')) || [];
 const esAgente = (t, id) => !id || t.agent === id || t.team?.pieces?.some?.((p) => p.agent === id);
 
 /* ---------- lectura ---------- */
 const LEER = {
   async listar(ctx, a, office) {
-    const r = await office('/api/agents'), todos = (r.agents || []).filter((x) => !a.departamento || x.department === a.departamento);
+    const [r, m] = await Promise.all([office('/api/agents'), datosDeModelo(ctx)]), todos = (r.agents || []).filter((x) => !a.departamento || x.department === a.departamento);
     const p = paginar(todos, a.cursor, a.limite || 40);
     const nombres = Object.entries(r.departamentos || {}).map(([k, n]) => `${k} = ${n}`);
-    return { texto: [cabecera('Agentes', p), ...(nombres.length ? [`Departamentos con nombre propio: ${nombres.join(' · ')}`] : []), ...p.pagina.map(lineaAgente)].join('\n'), siguiente: p.siguiente };
+    return { texto: [cabecera('Agentes', p), ...(nombres.length ? [`Departamentos con nombre propio: ${nombres.join(' · ')}`] : []), ...p.pagina.map((x) => lineaAgente(x, m))].join('\n'), siguiente: p.siguiente };
   },
   async ver(ctx, a, office) {
     const f = await agenteDe(office, a.id), x = f.agent || {}, s = f.stats || {};
-    const [costos, calidad] = await Promise.all([office('/api/costs').catch(() => null), office('/api/quality').catch(() => null)]);
+    const [costos, calidad, mcp, m] = await Promise.all([office('/api/costs').catch(() => null), office('/api/quality').catch(() => null), office('/api/mcp').catch(() => null), datosDeModelo(ctx)]);
+    const mod = modeloEfectivo(x, m);
     const lecciones = Array.isArray(f.lessons) ? f.lessons : (f.lessons?.rules || []); // la ficha trae { rules, oneOffs }: se cuentan las reglas fijas
     const costo = (costos?.byAgent || []).find((c) => c.key === x.id), cal = (calidad?.agents || []).find((c) => c.id === x.id);
-    const L = [`${x.id} · ${x.name} — ${x.role || '—'} (${x.department}${x.lead ? ', jefe' : ''})`, `Hace: ${x.does || '—'}`, `Conectores: ${(x.tools || []).join(', ') || '—'}`, `Modelo: ${x.model || 'el de la oficina'} · esfuerzo: ${x.effort || 'el de la oficina'}`,
+    const L = [`${x.id} · ${x.name} — ${x.role || '—'} (${x.department}${x.lead ? ', jefe' : ''})`, `Hace: ${x.does || '—'}`, `Conectores: ${textoConectores(x, mcp?.servers)}`, `Modelo: ${mod.id} (sale de: ${mod.de}) · esfuerzo: ${x.effort || 'el de la oficina'}`,
       `Brief (${(x.brief || '').length} de ${BRIEF_MAX} letras; lo lee ENTERO antes de cada tarea): ${x.brief ? '\n' + x.brief : '—'}`,
       `Skills ligadas: ${(f.skills || []).map((k) => k.name).join(', ') || '—'}`, `Biblioteca: ${(f.biblioteca || []).map((h) => h.id || h.titulo || h.title).filter(Boolean).slice(0, 20).join(', ') || '—'}`,
       `Lecciones (${lecciones.length}):${lecciones.slice(0, 10).map((l) => '\n  - ' + leccionTexto(l)).join('') || ' —'}`,

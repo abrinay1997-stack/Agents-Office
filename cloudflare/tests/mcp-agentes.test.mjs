@@ -7,7 +7,7 @@ import { readFileSync } from 'node:fs';
 import { SALTAR, sembrar } from './d1-memoria.mjs';
 import { mundo } from './mcp-ayudas.mjs';
 import { herramientas } from '../worker/lib/mcp/registro.js';
-import { guardarFila, leerDoc } from '../worker/lib/almacen.js';
+import { guardarDoc, guardarFila, leerDoc } from '../worker/lib/almacen.js';
 import { TOPE_SALIDA } from '../worker/lib/mcp/constantes.js';
 import { ACCIONES_LEE, ACCIONES_CAMBIA, EXCLUSIONES, RUTAS } from '../worker/lib/mcp/dominios/agentes.js';
 import * as D from '../worker/lib/mcp/dominios/dimitri.js';
@@ -126,13 +126,13 @@ test('MODELO Y ESFUERZO: se cambian, se pueden dejar vacíos y no admiten valore
   const { m, t, llamar } = await conectados();
   // SUBIR de nivel exige el sí de la persona; sin él solo se explica
   for (const a of [{ accion: 'modelo', modelo: 'opus' }, { accion: 'esfuerzo', esfuerzo: 'high' }]) { const x = await llamar(t.oficina, 'agentes_cambiar', { id: AGENTE, ...a }); assert.match(texto(x), /SIN CAMBIAR/, a.accion); }
-  assert.match(texto(await llamar(t.lectura, 'agentes', { accion: 'ver', id: AGENTE })), /Modelo: el de la oficina/, 'sin confirmar no cambió');
+  assert.match(texto(await llamar(t.lectura, 'agentes', { accion: 'ver', id: AGENTE })), /Modelo: claude-sonnet\S* \(sale de: el valor por defecto de la oficina\)/, 'sin confirmar no cambió');
   assert.equal((await llamar(t.oficina, 'agentes_cambiar', { accion: 'modelo', id: AGENTE, modelo: 'opus', confirmado: true })).j.result.isError, false);
   assert.equal((await llamar(t.oficina, 'agentes_cambiar', { accion: 'esfuerzo', id: AGENTE, esfuerzo: 'high', confirmado: true })).j.result.isError, false);
-  const ficha = texto(await llamar(t.lectura, 'agentes', { accion: 'ver', id: AGENTE })); assert.match(ficha, /Modelo: opus · esfuerzo: high/);
+  const ficha = texto(await llamar(t.lectura, 'agentes', { accion: 'ver', id: AGENTE })); assert.match(ficha, /Modelo: claude-opus\S* \(sale de: .*opus.*\) · esfuerzo: high/);
   assert.equal((await llamar(t.oficina, 'agentes_cambiar', { accion: 'modelo', id: AGENTE, modelo: 'gpt-9' })).j.result.isError, true);
   assert.equal((await llamar(t.oficina, 'agentes_cambiar', { accion: 'modelo', id: AGENTE, modelo: '' })).j.result.isError, false, 'bajar es libre');
-  assert.match(texto(await llamar(t.lectura, 'agentes', { accion: 'ver', id: AGENTE })), /Modelo: el de la oficina/);
+  assert.match(texto(await llamar(t.lectura, 'agentes', { accion: 'ver', id: AGENTE })), /Modelo: claude-sonnet\S* \(sale de: el valor por defecto de la oficina\)/);
   assert.equal((await llamar(t.oficina, 'agentes_cambiar', { accion: 'modelo', id: AGENTE })).j.result.isError, true, 'falta el valor');
   assert.ok(m.db.prepare("select detalle from auditoria where tipo = 'mcp'").all().some((x) => JSON.parse(x.detalle).evento === 'agente-modelo'));
 });
@@ -264,4 +264,15 @@ test('quitarVersion solo quita la que guardó esa llamada', { skip: SALTAR }, as
   const { m } = await conectados(); const { guardarVersion, quitarVersion, versionesDe } = await import('../worker/lib/mcp/agentes/ayudas.js');
   await guardarVersion(m.d1, AGENTE, { brief: 'a', at: 10, por: 'x' }); await guardarVersion(m.d1, AGENTE, { brief: 'b', at: 20, por: 'y' });
   await quitarVersion(m.d1, AGENTE, 10); assert.deepEqual((await versionesDe(m.d1, AGENTE)).map((v) => v.brief), ['b'], 'la ajena (20) sigue');
+});
+
+test('LA FICHA DICE LO QUE CORRE: el modelo efectivo (Ajustes → Modelos incluido) y los conectores conectados, no los de fábrica', { skip: SALTAR }, async () => {
+  const { m, t, llamar } = await conectados();
+  await guardarDoc(m.d1, 'modelos', { oficina: 'muse-spark-1.3', funciones: { agentes: 'muse-spark-1.3' }, departamentos: {}, agentes: { mlead: 'claude-sonnet-5-5' } });
+  m.db.prepare("insert into conectores (id, nombre, url, departamentos, herramientas_lectura, herramientas_envio, activo, created_at) values ('k1', 'scrape-creators', 'https://api.example.com/mcp', '[\"marketing\"]', '[\"get_x\"]', '[]', 1, '2026-01-01')").run();
+  const ver = async (id) => texto(await llamar(t.lectura, 'agentes', { accion: 'ver', id }));
+  const lead = await ver('mlead'), otro = await ver('elead');
+  assert.match(lead, /Modelo: claude-sonnet-5-5 \(sale de: este agente \(Ajustes → Modelos\)\)/); assert.match(otro, /Modelo: muse-spark-1\.3 \(sale de: la función «Agentes»/);
+  assert.match(lead, /Conectores: scrape-creators · su puesto también nombra, pero NO están conectados: /); assert.match(otro, /Conectores: ninguno conectado para su departamento/);
+  const lista = texto(await llamar(t.lectura, 'agentes', { accion: 'listar' })); assert.match(lista, /^mlead · .*modelo claude-sonnet-5-5/m); assert.match(lista, /^elead · .*modelo muse-spark-1\.3/m);
 });

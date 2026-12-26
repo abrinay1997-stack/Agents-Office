@@ -93,8 +93,8 @@ test('LECTURA: galería, ficha, carpetas, papelera, trabajos, presets, lotes, vo
   const snap = antes(m), libro0 = libro(m);
   const L = await llamar(t.lectura, 'galeria', { accion: 'listar' }); const tx = texto(L);
   assert.equal(L.j.result.isError, false, tx); assert.ok(tx.includes(A[0]) && tx.includes(A[1]) && !tx.includes(A[2]), 'la tirada no sale en la galería'); assert.match(tx, /carpeta c/);
-  const pag = await llamar(t.lectura, 'galeria', { accion: 'listar', n: 1 }); assert.match(texto(pag), /1 de 2/); assert.ok(pag.j.result.structuredContent?.siguiente, 'pagina con cursor');
-  const sig = await llamar(t.lectura, 'galeria', { accion: 'listar', n: 1, cursor: pag.j.result.structuredContent.siguiente }); assert.ok(texto(sig).includes(A[0]), texto(sig));
+  const pag = await llamar(t.lectura, 'galeria', { accion: 'listar', n: 1 }); assert.match(texto(pag), /1 de 2/); const cur = /siguiente: (.+)$/.exec(texto(pag))?.[1]; assert.ok(cur, 'pagina con cursor'); assert.equal(pag.j.result.structuredContent, undefined, 'las filas no quedan tapadas por el cursor');
+  const sig = await llamar(t.lectura, 'galeria', { accion: 'listar', n: 1, cursor: cur }); assert.ok(texto(sig).includes(A[0]), texto(sig));
   const f = await llamar(t.lectura, 'galeria', { accion: 'ver', archivo: A[1] }); assert.match(texto(f), /Prompt: «una cama queen 1»/); assert.match(texto(f), /\/media\/2031-01\/bbb-dos\.png/);
   assert.match(texto(await llamar(t.lectura, 'galeria', { accion: 'carpetas' })), new RegExp(`${c} · «Camas»`));
   assert.match(texto(await llamar(t.lectura, 'galeria', { accion: 'papelera' })), new RegExp(A[2]));
