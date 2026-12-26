@@ -1,5 +1,15 @@
 # Changelog
 
+## El conector ya no esconde las listas largas — 25 dic 2026
+
+Reportado por Dimitri (Grok) al operar la oficina por el conector.
+
+- **Listas vacías:** la primera página de una lista larga (tareas, galería, skills, Cerebro…) llegaba sin registros, solo
+  con el cursor de la página siguiente. Ahora llegan las filas y, al final, el cursor.
+- **Analíticas:** «Última foto» dice la fecha.
+- **Fichas de agentes:** dicen el modelo que corre de verdad y de dónde sale, los conectores que llegan a su departamento
+  y, aparte, los que su puesto nombra sin estar conectados. No cambia el reparto de modelos ni los permisos.
+
 ## Reintentar una red, mandar a un departamento y precios de video — 24 dic 2026
 
 - **Contenido:** si una publicación salió en una red y falló en otra, «Reintentar en Facebook» (o la que sea) la manda

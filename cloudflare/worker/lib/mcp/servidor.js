@@ -129,7 +129,8 @@ async function llamarHerramienta({ id, params, db, env, conexion, usuario, regis
   await auditar(db, ms, usuario.email, { ...base, permitida: true, resultado: esError ? 'error-esperado' : 'ok', ...(recortado ? { recortado: true } : {}), ...(omitidas ? { filasOmitidas: omitidas } : {}) });
   if (esError) return exito(id, resultadoError(texto));
   const extra = {};
-  if (objeto.estructurado !== undefined || siguiente) extra.structuredContent = { ...(objeto.estructurado && typeof objeto.estructurado === 'object' ? objeto.estructurado : {}), ...(siguiente ? { siguiente } : {}) };
+  // Con solo un cursor NO va structuredContent: hay clientes (visto en Claude y Grok) que, si viene, enseñan structuredContent EN LUGAR del texto, y la primera página de toda lista larga llegaba como {"siguiente": "30"}, sin registros (25 dic 2026).
+  if (objeto.estructurado !== undefined) extra.structuredContent = { ...(objeto.estructurado && typeof objeto.estructurado === 'object' ? objeto.estructurado : {}), ...(siguiente ? { siguiente } : {}) };
   return exito(id, resultadoTexto(texto, extra));
 }
 

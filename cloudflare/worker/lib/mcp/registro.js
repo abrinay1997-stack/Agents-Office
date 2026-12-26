@@ -7,7 +7,8 @@
 //   · `destructiva` (borra o sobrescribe sin poder volver) e `idempotente` (repetirla da lo mismo): van como anotaciones MCP. Una solo-lectura es idempotente y no destructiva.
 //   · `ejecutar(ctx, args)` → texto, o { texto, siguiente?, estructurado? }. ctx = { db, env, usuario, conexion, ahoraMs, claveIdempotencia }.
 //       – Salida: el servidor corta en TOPE_SALIDA (20.000) caracteres. Una herramienta que pagina recibe `cursor` (texto opaco, ≤ 200) en `args` y devuelve `siguiente` (el cursor de la página
-//         que sigue) cuando queda más: el servidor lo agrega al final del texto («siguiente: …») y en structuredContent.
+//         que sigue) cuando queda más: el servidor lo agrega al final del texto («siguiente: …»). En structuredContent solo si la herramienta ya devuelve `estructurado`:
+//         hay clientes que, si viene, enseñan eso y NO el texto; quien devuelva `estructurado` debe poner ahí la respuesta entera.
 //       – Todo lo que devuelve pasa por safety.injectionIn antes de llegar al modelo (texto de terceros: notas, comentarios, resultados de agentes…): con órdenes escondidas no se muestra.
 //       – Escrituras futuras: al esquema de TODA herramienta que escribe se le añade `clave_idempotencia` (opcional, 8–64 de [A-Za-z0-9_-]); el servidor la valida y la pasa en ctx.claveIdempotencia
 //         para que la herramienta la respete (repetir la misma clave no repite el efecto).

@@ -2,6 +2,7 @@
 // Todo es texto corto: la salida de una herramienta no pasa de 20.000 letras y el servidor ya revisa órdenes escondidas en lo que devuelve.
 import { leerDoc, mutarDoc } from '../../almacen.js';
 import { injectionIn } from '../../../../../safety.mjs';
+import { elegirModelo } from '../../agentes/llm.js';
 
 export const DEPARTAMENTOS = Object.freeze(['emails', 'sales', 'marketing', 'ops', 'fin', 'delivery']);
 export const BRIEF_MAX = 2000;
@@ -47,8 +48,22 @@ export async function quitarVersion(db, id, at) { // solo la que guardé yo (mis
 }
 
 /* ---------- formas de texto ---------- */
-export function lineaAgente(a) {
-  return `${a.id} · ${a.name} (${a.role || '—'}) — ${a.department}${a.lead ? ' · jefe' : ''} · modelo ${a.model || 'el de la oficina'}${a.effort ? ' · esfuerzo ' + a.effort : ''} · skills ${Array.isArray(a.skills) ? a.skills.length : 0} · lecciones ${a.lessons ?? 0}`;
+/** El modelo que corre DE VERDAD este agente y de dónde sale: la misma regla que usa el ejecutor (elegirModelo). `m` = { env, cfgModelo, modelos }. */
+export function modeloEfectivo(a, m) {
+  const x = elegirModelo({ agent: a, env: m.env, cfgModelo: m.cfgModelo, modelos: m.modelos });
+  return { id: x.id, de: x.de };
+}
+const clave = (s) => String(s || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+/** Los conectores de la ficha: los MCP conectados que llegan a su departamento y, aparte, los que su puesto nombra (`tools`, un dato de fábrica) y la oficina no tiene conectados. `servers` null = no se pudo leer. */
+export function textoConectores(a, servers) {
+  if (!servers) return `sin dato (no pude leerlos)${a.tools?.length ? `. Su puesto nombra: ${a.tools.join(', ')}` : ''}`;
+  const vivos = servers.filter((s) => !s.office && s.status === 'connected' && s.allowed !== false);
+  const suyos = vivos.filter((s) => (s.depts || []).includes(a.department)), hay = new Set(vivos.flatMap((s) => [clave(s.raw), clave(s.name)]));
+  const faltan = (a.tools || []).filter((t) => !hay.has(clave(t)));
+  return `${suyos.map((s) => s.raw).join(', ') || 'ninguno conectado para su departamento'}${faltan.length ? ` · su puesto también nombra, pero NO están conectados: ${faltan.join(', ')}` : ''}`;
+}
+export function lineaAgente(a, m) {
+  return `${a.id} · ${a.name} (${a.role || '—'}) — ${a.department}${a.lead ? ' · jefe' : ''} · modelo ${modeloEfectivo(a, m).id}${a.effort ? ' · esfuerzo ' + a.effort : ''} · skills ${Array.isArray(a.skills) ? a.skills.length : 0} · lecciones ${a.lessons ?? 0}`;
 }
 export function lineaTarea(t, ahora, extra = '') {
   const quien = t.person ? `${t.person} (persona)` : t.agent || 'sin agente';

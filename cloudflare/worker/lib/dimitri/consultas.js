@@ -30,6 +30,7 @@ import { esLecturaPura, MAX_CONECTORES, MAX_RESULTADO } from '../agentes/chat.js
 import { crearPresupuesto } from '../contenido/presupuesto.js';
 import { analiticasResumen, DOC_PROYECTOS } from './datos.js';
 import { leerDoc } from '../almacen.js';
+import { elegirModelo, leerModelos } from '../modelos.js';
 
 const PARTE_ENTREGA = 3200; // cabe en lo que una consulta le enseña al modelo (3.500 letras)
 
@@ -105,12 +106,13 @@ export function crearConsultas({ env, db, office, C, lista, cfg, fetchFn = null,
     if (!q) return ok(Object.entries(depts).filter(([k]) => k !== 'brain').map(([k, d]) => `## ${d.name} (${k})\n` + C.agents.filter((a) => a.department === k).map((a) => `- ${a.name} (${a.id})${a.lead ? ' [JEFE]' : ''} — ${clip(a.does, 90)}`).join('\n')).join('\n\n'), `${C.agents.length} agentes`);
     const a = buscarAgente(q); if (!a) return falla(`No encontré a ningún agente «${q}». Usa ver_agente sin nombre para la lista.`);
     const [skills, lec, lib] = [await skillsDe(db, a), (await leccionesDe(db, a.id)).rules || [], await cargarBibliotecaNube({ env, db, agentes: C.agents })];
+    const mod = elegirModelo({ agent: a, env, cfgModelo: C.ajustes?.model, modelos: await leerModelos(db) });
     const metodos = listarHabilidades(lib.b, a, '').map((h) => `${h.id}${h.titulo ? ` (${clip(h.titulo, 40)})` : ''}`);
     const suyas = lista.filter((t) => t.agent === a.id).sort((x, y) => (y.doneAt || y.addedAt || 0) - (x.doneAt || x.addedAt || 0));
     const q1 = quality.byAgent(lista, C.agents).find((x) => x.id === a.id);
     return ok([`${a.name} (${a.id}) — ${a.role || ''} · ${depts[a.department]?.name || a.department}${a.lead ? ' · JEFE del departamento' : ''}`,
       `Qué hace: ${clip(a.does, 300)}`, `Brief del dueño: ${a.brief ? clip(Array.isArray(a.brief) ? a.brief.join(' ') : a.brief, 600) : 'ninguno'}`,
-      `Modelo: ${a.model || 'el de la oficina (se cambia en Ajustes → Modelos o en su ficha)'}${a.effort ? ` · esfuerzo ${a.effort}` : ''}`,
+      `Modelo: ${mod.id} (sale de: ${mod.de}; se cambia en Ajustes → Modelos o en su ficha)${a.effort ? ` · esfuerzo ${a.effort}` : ''}`,
       `Skills (se leen enteras antes de cada tarea): ${skills.length ? skills.map((s) => `${s.name}${s.description ? ` — ${clip(s.description, 70)}` : ''}`).join('; ') : 'ninguna'}`,
       `Biblioteca de habilidades (se leen cuando hacen falta; se ven en su ficha ✎): ${metodos.length ? metodos.slice(0, 12).join(', ') + (metodos.length > 12 ? ` y ${metodos.length - 12} más` : '') : 'ninguna'}`,
       `Lecciones aprendidas de tus correcciones: ${lec.length}${lec.length ? ' — ' + lec.slice(0, 3).map((r) => clip(r.rule || r.text || r, 80)).join(' | ') : ''}`,

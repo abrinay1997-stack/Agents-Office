@@ -118,6 +118,10 @@ test('LEER NO ESCRIBE: cada acción de `anuncios` y de `analiticas` solo hace GE
   for (const [accion, extra] of [['resumen', { dias: 30 }], ['mejor_hora', { redes: ['instagram'] }], ['informe', {}], ['estado', {}]]) {
     const r = await llamar(t.lectura, 'analiticas', { accion, ...extra }); assert.ok(r.j.result?.content?.[0]?.text, `analiticas ${accion}`); assert.ok(texto(r).length <= TOPE_SALIDA);
   }
+  // la última foto es un texto «AAAA-MM-DD»: antes salía «function at() { [native code] }» (String.prototype.at)
+  const hoy = /\(hoy: (\d{4}-\d{2}-\d{2})\)/.exec(texto(await llamar(t.lectura, 'analiticas', { accion: 'estado' })))[1];
+  m.db.prepare('insert into contenido_dias (id, mes, json) values (?,?,?)').run(`instagram:IG1|${hoy}`, hoy.slice(0, 7), JSON.stringify({ fecha: hoy, cuenta: 'instagram:IG1', red: 'instagram' }));
+  assert.match(texto(await llamar(t.lectura, 'analiticas', { accion: 'estado' })), new RegExp(`Última foto: ${hoy} \\(hoy: ${hoy}\\)`));
   assert.equal((await llamar(t.lectura, 'analiticas', { accion: 'cuenta' })).j.result.isError, true, 'cuenta sin `cuenta` es un fallo esperado');
   assert.deepEqual(escrituras(), [], 'leer solo pregunta a Meta');
   assert.equal(tokens(), t0, 'ningún testigo de dos pasos'); assert.equal(borradores(), b0); assert.equal(Object.keys(g.st.campanas).length, c0);

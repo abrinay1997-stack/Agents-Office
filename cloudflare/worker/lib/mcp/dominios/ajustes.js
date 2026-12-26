@@ -30,7 +30,8 @@ async function valores(office, grupo) {
       const v = s.values?.[f.path];
       const dato = CAMPOS_OCULTOS.includes(f.path) ? (f.path === 'team.people' ? `${Array.isArray(v) ? v.length : 0} personas` : v ? 'puesto' : 'vacío') : fmt(v);
       const quien = f.path in PATH_DE_TOPE ? 'tope: topes_cambiar' : AJUSTES_PERMITIDOS.includes(f.path) ? 'cambia: ajustes_cambiar' : 'solo en la oficina';
-      out.push(`- ${f.path} — ${limpio(f.label, 70)}: ${dato} [${quien}]`);
+      const nota = f.path === 'model' ? ' (solo si Ajustes → Modelos no fija otro; lo que corre de verdad: accion «modelos»)' : '';
+      out.push(`- ${f.path} — ${limpio(f.label, 70)}: ${dato}${nota} [${quien}]`);
     }
   }
   return out.join('\n');
