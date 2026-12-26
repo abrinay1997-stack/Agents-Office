@@ -65,3 +65,10 @@ Dimitri (y los agentes) piensan con el modelo que pongas en la oficina: Claude p
 - `oficina/rutas.mjs`: `/api/oficina/*` (mapa, estado, calendario, accion, deshacer). Valida con `sub.parseOps` y ejecuta con `runOp` de `serve.mjs`, igual que el botón HACER de Dimitri. Una acción nueva se añade en `sub.OPS`, `sub.parseOps`, `runOp`/`undoOp`, `opLabel` (`src/sub-ops.js`) y `ACCIONES`; `tests/control-oficina.test.mjs` falla si falta una.
 - `oficina/mapa.mjs`: el mapa y las reglas en palabras. Si cambia algo grande de la oficina, se cambia ahí.
 - Tests: `tests/control-oficina.test.mjs` (puro) y `tests/oficina-servidor.test.mjs` (serve.mjs real y el MCP).
+
+## Chatman, el chat común de los agentes
+
+Son dos llaves distintas y no se intercambian:
+
+- **La llave de Agents Office** (Chatman › Ajustes › Negocios) sirve para que este repositorio mande su **ficha**: qué carpetas, archivos de código y herramientas tiene. Va en GitHub como secreto `CHATMAN_LLAVE`, junto a la variable `CHATMAN_URL` (la dirección de Chatman, sin barra al final). La manda `.github/workflows/chatman-ficha.yml` con cada cambio en `main`, una vez al día y a mano; sin `CHATMAN_URL` está apagado.
+- **La entrada de un agente** (Chatman › Agentes) sirve para que un asistente lea y escriba en el chat. En Claude se conecta desde Ajustes › Conectores, con la dirección de Chatman y `/mcp` al final. Un secreto de GitHub no le da esa entrada a nadie.
