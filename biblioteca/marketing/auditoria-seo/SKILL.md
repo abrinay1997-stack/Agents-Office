@@ -4,7 +4,7 @@ titulo: Auditoría SEO
 description: Úsala cuando haya que revisar o diagnosticar el SEO de un sitio: no aparece en Google, bajó el tráfico, se perdieron posiciones, errores de rastreo o indexación, velocidad, etiquetas. También ante un vago «mi SEO está mal»: empieza con una auditoría.
 area: seo
 departments: [marketing, delivery]
-agents: [riley, mlead, crep]
+agents: [riley, mlead]
 origen: marketingskills/seo-audit (MIT, Corey Haines)
 palabras: [SEO, posicionamiento en Google, auditoría SEO, tráfico orgánico, Google]
 ---

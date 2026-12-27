@@ -71,7 +71,7 @@ Mismo formato que las otras partes (la anatomía de nueve partes y, al final, **
 - **Memoria**: los clientes ya abordados y su estado; un enfriamiento para no repetir el pedido.
 - **Para o escala**: sin candidatos calificados → se salta. El contacto con el cliente lo aprueba el dueño.
 - **Entrega**: una lista de candidatos con el pedido preparado.
-- **Rutina**: puesto `crep` (delivery) · `{"kind":"monthly","day":14,"at":"09:30"}` · espera el OK: sí.
+- **Rutina**: puesto `ona` (delivery) · `{"kind":"monthly","day":14,"at":"09:30"}` · espera el OK: sí.
 - **Texto de la tarea**: «Revisa mis clientes de los últimos meses y dime cuáles lograron resultados que valgan un caso de éxito (con la cifra que lo prueba, tomada de nuestros informes). Para los 2 mejores redacta el mensaje para proponérselo y las preguntas de la entrevista. No envíes nada.»
 - **Necesita**: los resultados de cada cliente (los informes a clientes y las notas del Cerebro).
 
@@ -160,7 +160,7 @@ Mismo formato que las otras partes (la anatomía de nueve partes y, al final, **
 - **Memoria**: los problemas de medición abiertos; se actualizan, no se vuelven a abrir.
 - **Para o escala**: todo sano → se registra «limpio». **Un evento de ingresos o de conversión roto se escala de inmediato:** todos los demás ciclos quedan a ciegas hasta arreglarlo.
 - **Entrega**: un informe de control de medición con arreglos priorizados.
-- **Rutina**: puesto `dash` (ops) · `{"kind":"weekly","days":[1],"at":"07:30"}` · espera el OK: no.
+- **Rutina**: puesto `report` (ops) · `{"kind":"weekly","days":[1],"at":"07:30"}` · espera el OK: no.
 - **Texto de la tarea**: «Revisa que nuestra medición funcione: que se registren las visitas, los formularios, las compras o reservas y que los enlaces de campañas lleven sus etiquetas UTM coherentes. Marca lo roto, faltante o duplicado y qué arreglar primero. Si la falla toca ventas o contactos, avísame ya. Si todo está bien, responde "limpio".»
 - **Necesita**: poder ver el sitio (búsqueda web o navegador, si están encendidos) y los informes de Analytics; si no, el dueño pasa capturas o cifras.
 

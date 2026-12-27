@@ -35,16 +35,18 @@ test('routines.mjs sigue exportando lo mismo que antes y su parte pura es la de 
 test('roster.mjs: la oficina de verdad se lee igual con la parte pura (roster-core) que con los archivos', () => {
   assert.deepEqual(Object.keys(roster).sort(), ['FILE', 'LOCAL', 'brainFile', 'defaults', 'deptName', 'loadRoster', 'saveAgent', 'validate']);
   const r = roster.loadRoster();
-  assert.equal(r.agents.length, 35);
+  assert.equal(r.agents.length, 30);
   const doc = JSON.parse(fs.readFileSync(roster.FILE, 'utf8'));
   const dentro = rosterCore.fusionar([{ etiqueta: 'office.agents.json', doc }]);
-  assert.equal(dentro.agents.length, 35);
+  assert.equal(dentro.agents.length, 30);
   assert.deepEqual(dentro.problems, []);
   const malo = rosterCore.fusionar([{ etiqueta: 'x.json', doc: { __error: 'Unexpected token\nlinea 2' } }]);
   assert.match(malo.problems[0], /x\.json: not valid JSON \(Unexpected token\) — ignored/);
   const raro = rosterCore.fusionar([{ etiqueta: 'local', doc: { agents: [{ id: 'nadie', name: 'X' }, { id: 'elead', name: 'jefe de correo', department: 'sales' }] } }]);
-  assert.ok(raro.problems.some(p => /not one of the 35 seats/.test(p)) && raro.problems.some(p => /department cannot change/.test(p)));
+  assert.ok(raro.problems.some(p => /not one of the office's seats/.test(p)) && raro.problems.some(p => /department cannot change/.test(p)));
   assert.equal(raro.agents.find(a => a.id === 'elead').name, 'JEFE DE CORREO');
+  const viejo = rosterCore.fusionar([{ etiqueta: 'cerebro', doc: { agents: rosterCore.RETIRADOS.map(id => ({ id, name: 'X', brief: 'algo' })) } }]); // un roster guardado antes de quitarlos
+  assert.deepEqual(viejo.problems, []); assert.ok(!viejo.agents.some(a => rosterCore.RETIRADOS.includes(a.id)) && viejo.agents.some(a => a.id === 'comply'));
 });
 
 test('el catálogo de proyectos y etiquetas hace lo mismo con archivos que con una memoria cualquiera', () => {

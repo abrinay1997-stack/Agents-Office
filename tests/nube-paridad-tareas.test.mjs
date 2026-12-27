@@ -77,7 +77,7 @@ test('las mismas peticiones a la oficina local y al Worker dan la misma forma de
   };
 
   // el roster y el equipo
-  const ag = await dos('GET', '/api/agents'); assert.equal(ag.nube.agents.length, 35); assert.deepEqual(ag.nube.agents.map(a => a.id), ag.local.agents.map(a => a.id));
+  const ag = await dos('GET', '/api/agents'); assert.equal(ag.nube.agents.length, 30); assert.deepEqual(ag.nube.agents.map(a => a.id), ag.local.agents.map(a => a.id));
   await dos('GET', '/api/team');
   await dos('GET', '/api/tasks?light=1');
 

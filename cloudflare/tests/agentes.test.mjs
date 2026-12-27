@@ -5,8 +5,8 @@ import { SALTAR, crearD1, sembrar } from './d1-memoria.mjs';
 
 const con = (o = {}) => ({ id: '1', nombre: 'gmail', url: 'https://gmail.mcp.example.com/mcp', secreto: 'MCP_GMAIL_TOKEN', activo: 1, departamentos: '["emails"]', herramientas_lectura: '["search_threads"]', herramientas_envio: '["send_email"]', ...o });
 
-test('el roster de la oficina (35 agentes) llega al Worker', () => {
-  assert.equal(agentes().length, 35);
+test('el roster de la oficina (30 agentes) llega al Worker', () => {
+  assert.equal(agentes().length, 30);
   assert.ok(agentePorId('elead'));
   assert.ok(!('brief' in agentes()[0]));
 });

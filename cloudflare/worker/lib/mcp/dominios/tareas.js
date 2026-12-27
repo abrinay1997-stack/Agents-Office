@@ -10,7 +10,7 @@ import { registrarHerramienta } from '../registro.js';
 import { limpiarSecretos } from '../../secretos.js';
 import { conIdempotencia } from '../capa1/idempotencia.js';
 import { restringirRutas, ID } from '../tareas/acceso.js';
-import { filtrar, pagina, fichaTarea, entrega, lineaRutina, corta, ESTADOS } from '../tareas/formato.js';
+import { filtrar, pagina, fichaTarea, entrega, lineaRutina, resumenTexto, corta, ESTADOS } from '../tareas/formato.js';
 import { revisarCuando, horarioNuevo } from '../tareas/cadencia.js';
 
 const DEPTS = ['emails', 'ops', 'sales', 'marketing', 'delivery', 'fin'];
@@ -117,7 +117,7 @@ async function leerTareas(office, a) {
     case 'mias': return { texto: corta(String((await office('/api/tareas/mias')).texto || '(sin tareas tuyas)')) };
     case 'proyectos': { const c = await office('/api/tareas/catalogo'); return { texto: corta(`Proyectos:\n${(c.proyectos || []).map((p) => `${p.id} «${p.nombre}» [${p.estado || ''}]${p.progreso ? ` ${JSON.stringify(p.progreso).slice(0,
       80)}` : ''}`).join('\n') || '(ninguno)'}\nEtiquetas: ${(c.etiquetas || []).map((e) => `${e.id} (${e.nombre})`).join(', ') || '(ninguna)'}`) }; }
-    case 'resumen': return { texto: JSON.stringify(await office(`/api/tareas/resumen${a.dias ? '?dias=' + Math.max(7, Math.min(180, +a.dias || 30)) : ''}`)).slice(0, 8000) };
+    case 'resumen': return { texto: resumenTexto(await office(`/api/tareas/resumen${a.dias ? '?dias=' + Math.max(7, Math.min(180, +a.dias || 30)) : ''}`)) };
     case 'equipo': { const { nombres, yo } = await personas(office); return { texto: `Personas a las que se puede asignar trabajo: ${nombres.join(', ') || '(ninguna)'}${yo ? `\nTe escribe: ${yo}` : ''}` }; }
     default: return falta('esa acción no existe.');
   }

@@ -1,4 +1,4 @@
-// El roster en la nube: los 35 puestos, con las mismas reglas que la oficina local (roster-core.mjs). Las fuentes, de la más floja a la más fuerte,
+// El roster en la nube: los 30 puestos, con las mismas reglas que la oficina local (roster-core.mjs). Las fuentes, de la más floja a la más fuerte,
 // igual que en roster.mjs:  lo de fábrica (office.agents.json, empaquetado con el Worker)  ←  el cerebro (agents.json del Cerebro, que sube la migración)
 // ←  lo del dueño (editado desde la ficha del agente en la página). Los dos últimos viven en D1 (docs).
 import fabrica from '../../../../office.agents.json' with { type: 'json' };
@@ -62,7 +62,7 @@ export function agentesSalida(agents) {
 
 /** Guarda lo que el dueño editó de UN agente (solo los campos editables, validado con las mismas reglas). → { problems } o { ok: true } */
 export async function guardarAgente(db, id, patch) {
-  const base = defaults(); if (!base.some(a => a.id === id)) return { problems: [`"${id}" is not one of the 35 seats`] };
+  const base = defaults(); if (!base.some(a => a.id === id)) return { problems: [`"${id}" is not one of the office's seats`] };
   const e = { id }; for (const k of EDITABLE) if (patch[k] !== undefined) e[k] = patch[k];
   const problems = validate({ agents: [e] }, base).problems;
   if (problems.length) return { problems };
