@@ -6,6 +6,8 @@ import { conEstado } from '../../accion.js';
 import { esc, svg as _svg, limiteTexto as _lim } from '../ui.js';
 import { visible as _visible } from '../../../tareas/estados.mjs';
 import { DEPTS } from '../deptos.js';
+import { MARCA } from '../../marca-deptos.js';
+import { ficha } from '../placa.js';
 import { esNombreMio, esMia } from '../../../tareas/identidad.mjs';
 
 export const ESTADO_AG = { espera_ok: 'Esperan tu OK', en_curso: 'En curso', en_cola: 'En cola', programada: 'Programadas', bloqueada: 'Bloqueadas', idea: 'Ideas', en_manos: 'En manos de una persona', fallida: 'Fallaron', tuya: 'Tuyas', hecha: 'Hechas' };
@@ -96,10 +98,11 @@ export function elegirPara(ctx, actual = 'yo', { agentes = true } = {}) {
   return new Promise(async res => {
     const g = await gente(ctx); let hecho = false; const fin = v => { if (!hecho) { hecho = true; res(v); } };
     const otros = g.people.filter(p => !esNombreMio(p.name)), rol = { admin: 'Administrador', editor: 'Editor', lectura: 'Solo lectura' };
-    const fila = (v, t, sub) => `<li><button type="button" class="mv-lista-b" data-v="${esc(v)}" aria-pressed="${v === actual}"><span><b>${esc(t)}${v === actual ? ' ✓' : ''}</b>${sub ? `<small>${esc(sub)}</small>` : ''}</span></button></li>`;
+    const fila = (v, t, sub) => `<li><button type="button" class="mv-lista-b" data-v="${esc(v)}" aria-pressed="${v === actual}">${ficha(v)}<span><b>${esc(t)}${v === actual ? ' ✓' : ''}</b>${sub ? `<small>${esc(sub)}</small>` : ''}</span></button></li>`;
     const h = ctx.hoja({ titulo: '¿Para quién es?', alCerrar: () => fin(null), cuerpo: `<ul class="mv-lista">${fila('yo', 'Para mí', 'Queda en tu lista')}</ul>
       ${otros.length ? `<h3 class="mv-gh">Personas del equipo <span>${otros.length}</span></h3><ul class="mv-lista">${otros.map(p => fila('p:' + p.name, p.name, (p.usuario && rol[p.rol]) || 'Le sale en su lista de Mías')).join('')}</ul>` : ''}
-      ${agentes ? `<h3 class="mv-gh">Un agente de…</h3><ul class="mv-lista">${Object.entries(DEPTS).map(([k, n]) => fila(k, n, 'Lo que envíe espera tu OK')).join('')}</ul>` : ''}` });
+      ${agentes ? `<h3 class="mv-gh">Un agente de…</h3><p class="mv-meta">Lo que envíe espera tu OK.</p>
+        <ul class="mv-lista mv-ldp">${Object.entries(DEPTS).map(([k, n]) => fila(k, n, MARCA[k].frase)).join('')}</ul>` : ''}` });
     h.cuerpo.addEventListener('click', e => { const b = e.target.closest('[data-v]'); if (!b) return; fin(b.dataset.v); h.cerrar(); });
   });
 }

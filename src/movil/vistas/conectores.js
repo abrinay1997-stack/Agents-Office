@@ -8,6 +8,7 @@ import { conEstado } from '../../accion.js';
 import { estadoConector, TONO_ORDEN, monograma, herramientasDe, slugConector } from '../ajustes-core.mjs';
 import { iconoDe } from '../conectores.js';
 import { DEPTS } from '../deptos.js';
+import { ficha, conSimbolo } from '../placa.js';
 
 const bonito = n => String(n || '').replace(/^plugin:[^:]+:/, '').replace(/^claude\.ai\s+/i, '').replace(/[-_]+/g, ' ').replace(/^./, c => c.toUpperCase());
 const GLIFO = { ok: '✓', warn: '!', bad: '✕', off: '–' };
@@ -55,10 +56,10 @@ export function registrar(shell) {
 
       // ---- el detalle
       function detalle(s) {
-        const e = estadoConector(s), x = ext?.find(c => c.nombre === s.id), h = herramientasDe(s), d = (s.depts || []).map(k => DEPTS[k] || k);
+        const e = estadoConector(s), x = ext?.find(c => c.nombre === s.id), h = herramientasDe(s), d = s.depts || [];
         const lis = (l, vac) => l.length ? `<ul class="mv-herr">${l.slice(0, 40).map(t => `<li>${esc(t)}</li>`).join('')}${l.length > 40 ? `<li>y ${l.length - 40} más</li>` : ''}</ul>` : `<p class="mv-meta">${vac}</p>`;
         const hj = ctx.hoja({ titulo: x?.etiqueta || bonito(s.name), lleno: true, clase: 'mv-cx-det', cuerpo: `<div class="mv-cxd-cab">${iconoHTML(s, 'mv-cxi grande')}<div><p class="mv-cxd-e ${e.tono}">${GLIFO[e.tono]} <b>${esc(e.txt)}</b></p>${e.que ? `<p class="mv-meta">${esc(e.que)}</p>` : ''}${s.target ? `<p class="mv-meta">${esc(s.target)}</p>` : ''}</div></div>
-          <h3 class="mv-gh">Llega a</h3><p class="mv-texto">${d.length ? esc(d.join(', ')) : 'Ningún departamento todavía.'}</p>
+          <h3 class="mv-gh">Llega a</h3><p class="mv-texto mv-dpg">${d.length ? d.map(conSimbolo).join(' ') : 'Ningún departamento todavía.'}</p>
           <h3 class="mv-gh">Herramientas que lee <span>${h.lee.length}</span></h3>${lis(h.lee, s.status === 'connected' ? 'No ofrece herramientas de lectura.' : 'Aparecen cuando conecta.')}
           <h3 class="mv-gh">Herramientas que envían <span>${h.envia.length}</span></h3>${lis(h.envia, 'Ninguna.')}${h.envia.length ? '<p class="mv-meta">Estas solo corren en una ejecución que tú hayas aprobado, y solo hacia quien salga en el borrador aprobado.</p>' : ''}
           <p class="mv-aviso" id="mvCxMsg" role="status" aria-live="polite" hidden></p>`,
@@ -119,7 +120,8 @@ export function registrar(shell) {
               <label class="mv-opc"><input type="radio" name="cxDonde" value="sesion"${F.donde === 'sesion' ? ' checked' : ''}${cifrado ? '' : ' disabled'}><span><b>Iniciar sesión en el servicio</b><small>Al guardar vas a dar tu permiso y vuelves. Se renueva solo.</small></span></label></fieldset>
               <div class="mv-cm" id="cxAqui"${F.donde === 'aqui' ? '' : ' hidden'}><label class="mv-lab" for="cxToken">Token</label><input id="cxToken" type="password" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="${ed && F.tokenGuardado ? '••• guardado (escribe uno nuevo para cambiarlo)' : 'Pégalo aquí'}"></div>
               <div class="mv-cm" id="cxSec"${F.donde === 'secreto' ? '' : ' hidden'}><label class="mv-lab" for="cxSecN">Nombre del secreto</label><input id="cxSecN" maxlength="64" autocapitalize="characters" spellcheck="false" placeholder="MCP_${esc(slugConector(F.etiqueta || p.nombre).toUpperCase().replace(/-/g, '_').slice(0, 20))}_TOKEN" value="${esc(F.secreto)}"></div></div>
-            <fieldset class="mv-cm mv-checks"><legend class="mv-lab">Departamentos que lo usan</legend><div class="mv-chk-g">${Object.entries(DEPTS).map(([k, t]) => `<label class="mv-chk"><input type="checkbox" name="cxDep" value="${k}"${F.departamentos.includes(k) ? ' checked' : ''}><span>${esc(t)}</span></label>`).join('')}</div></fieldset>
+            <fieldset class="mv-cm mv-checks"><legend class="mv-lab">Departamentos que lo usan</legend><div class="mv-chk-g">${Object.entries(DEPTS).map(([k, t]) => `<label class="mv-chk">
+              <input type="checkbox" name="cxDep" value="${k}"${F.departamentos.includes(k) ? ' checked' : ''}><span>${ficha(k)}${esc(t)}</span></label>`).join('')}</div></fieldset>
             <div class="mv-cm"><label class="mv-lab" for="cxDominios">Dominios que puede consultar</label><textarea id="cxDominios" rows="3" maxlength="900" autocapitalize="none" spellcheck="false" placeholder="ejemplo.com">${esc(F.dominios || '')}</textarea><small>Uno por línea (ejemplo.com o *.ejemplo.com). Vacío = ninguno. Solo cuenta si el dueño enciende «Dominios por conector» en Ajustes → Seguridad. Lista corta y solo dominios propios de confianza: un dominio que deja subir o publicar texto sirve para sacar datos por la dirección.</small></div>
             <p class="mv-aviso" id="cxMsg" role="status" aria-live="polite" hidden></p><div id="cxTools">${herr()}</div>`;
         }

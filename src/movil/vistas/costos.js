@@ -5,13 +5,15 @@ import { esc, svg, esqueleto, falla } from '../ui.js';
 import { conEstado } from '../../accion.js';
 import { usd, nivelPresupuesto } from '../ajustes-core.mjs';
 import { DEPTS } from '../deptos.js';
+import { ficha } from '../placa.js';
 
 const nombreDe = k => (k === 'oficina' ? 'La oficina (enrutar, Dimitri)' : DEPTS[k] || k);
 const mes = m => { const [y, mo] = String(m).split('-'); return new Date(+y, +mo - 1, 1).toLocaleDateString('es-PA', { month: 'long', year: 'numeric' }); };
 
 function barras(filas) { // [{ n, usd, extra }] → barras horizontales, la más larga = la que más gastó
   const max = Math.max(...filas.map(f => f.usd), 0.0001);
-  return `<ul class="mv-barras">${filas.map(f => `<li><div class="mv-barra-t"><span>${esc(f.n)}</span><b>${usd(f.usd)}</b></div><div class="mv-barra" aria-hidden="true"><i style="width:${Math.max(f.usd > 0 ? 3 : 0, f.usd / max * 100).toFixed(1)}%"></i></div><small>${esc(f.extra)}</small></li>`).join('')}</ul>`;
+  return `<ul class="mv-barras">${filas.map(f => `<li><div class="mv-barra-t"><span>${ficha(f.dept)}${esc(f.n)}</span><b>${usd(f.usd)}</b></div>
+    <div class="mv-barra" aria-hidden="true"><i style="width:${Math.max(f.usd > 0 ? 3 : 0, f.usd / max * 100).toFixed(1)}%"></i></div><small>${esc(f.extra)}</small></li>`).join('')}</ul>`;
 }
 function semanas(ws) { // las últimas 8 semanas: columnas que ocupan todo el ancho, con la cifra de cada una debajo
   const max = Math.max(...ws.map(w => w.usd), 0.0001);
@@ -40,7 +42,7 @@ export function registrar(shell) {
           <div class="mv-dos-t"><div class="mv-card"><p class="mv-eti">Por tarea</p><p class="mv-med">${usd(d.perTask)}</p><p class="mv-meta">${d.tasksDone} ${d.tasksDone === 1 ? 'terminada' : 'terminadas'}</p></div><div class="mv-card"><p class="mv-eti">Horas ahorradas</p><p class="mv-med">${(+d.hours).toFixed(1)} h</p><p class="mv-meta">${d.hourlyRate ? `valen ${usd(d.value)}${d.usd ? ` · rinde ${d.value > d.usd ? Math.round(d.value / d.usd) + '×' : 'aún no compensa'}` : ''}` : 'Pon lo que cuesta una hora en Ajustes'}</p></div></div>
           ${d.suggestions && d.suggestions.length ? `<h3 class="mv-gh">Sugerencias <span>${d.suggestions.length}</span></h3><ul class="mv-sug">${d.suggestions.map((s, i) => `<li class="mv-card"><p>${esc(s.text)}</p>${s.action ? `<button type="button" class="mv-btn ac" data-aplicar="${i}">${s.kind === 'routine-unread' ? 'Pausarla' : 'Cambiar el modelo'}</button>` : ''}</li>`).join('')}</ul>` : ''}
           <h3 class="mv-gh">Últimas 8 semanas</h3><div class="mv-card">${semanas(d.weeks)}</div>
-          <h3 class="mv-gh">Por departamento</h3>${d.byDept.length ? barras(d.byDept.map(x => ({ n: nombreDe(x.key), usd: x.usd, extra: `${x.tasks} ${x.tasks === 1 ? 'tarea' : 'tareas'}` }))) : '<p class="mv-meta">Aún nada este mes.</p>'}
+          <h3 class="mv-gh">Por departamento</h3>${d.byDept.length ? barras(d.byDept.map(x => ({ dept: x.key, n: nombreDe(x.key), usd: x.usd, extra: `${x.tasks} ${x.tasks === 1 ? 'tarea' : 'tareas'}` }))) : '<p class="mv-meta">Aún nada este mes.</p>'}
           <h3 class="mv-gh">Por agente</h3>${agentes.length ? barras(agentes) : '<p class="mv-meta">Aún nada este mes.</p>'}
           <h3 class="mv-gh">Por modelo</h3>${d.byModel.length ? barras(d.byModel.map(x => ({ n: x.key || '—', usd: x.usd, extra: `${x.runs} ${x.runs === 1 ? 'ejecución' : 'ejecuciones'}` }))) : '<p class="mv-meta">Aún nada este mes.</p>'}
           ${q ? `<h3 class="mv-gh">Calidad (28 días)</h3>${q.drops?.length ? `<ul class="mv-sug">${q.drops.map(x => `<li class="mv-card alerta"><p>⚠ ${esc(x.name)} bajó de ${x.before} a ${x.after} desde que cambió su skill o su brief. Puedes volver a la versión anterior desde su ficha.</p></li>`).join('')}</ul>` : ''}

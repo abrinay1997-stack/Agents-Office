@@ -6,6 +6,7 @@ import { describe } from '../../when.js';
 import { esc, svg, hora as horaDe, ymd, hace } from '../ui.js';
 import { etiquetaDia } from '../agenda.js';
 import { DIAS, CADENCIAS, NTH, formDe, whenDeForm, resumenForm, validarForm, cambiosDe, moverEjecucion } from '../rutinas-puro.js';
+import { campoDepto, conSimbolo } from '../placa.js';
 import { DEPTS, hacer, hacerYa, recorte, interruptor, alternar } from './tareas-comun.js';
 
 const RT_DEPTS = Object.keys(DEPTS);
@@ -44,7 +45,8 @@ export async function abrirFormulario(ctx, r, { dia = '', hora = '', alTerminar 
   };
   const cuerpo = () => `<div class="mv-rform">
     <label class="mv-lab" for="mvRt">Qué debe hacer</label><textarea id="mvRt" class="mv-campo" rows="3" data-f="texto" maxlength="4000" placeholder="Revisar los correos de la noche y avisarme de lo urgente" aria-invalid="${!!err('texto')}" aria-describedby="mvE_texto"${nueva ? ' autofocus' : ''}>${esc(f.texto)}</textarea>${campoErr('texto')}
-    <div class="mv-dos"><div><label class="mv-lab" for="mvRdp">Departamento</label><select id="mvRdp" class="mv-campo" data-f="dept"${nueva ? '' : ' disabled'}>${RT_DEPTS.map(k => `<option value="${k}"${f.dept === k ? ' selected' : ''}>${esc(DEPTS[k])}</option>`).join('')}</select></div>
+    <div class="mv-dos"><div><label class="mv-lab" for="mvRdp">Departamento</label>
+      ${campoDepto(f.dept, `<select id="mvRdp" class="mv-campo" data-f="dept"${nueva ? '' : ' disabled'}>${RT_DEPTS.map(k => `<option value="${k}"${f.dept === k ? ' selected' : ''}>${esc(DEPTS[k])}</option>`).join('')}</select>`)}</div>
     <div><label class="mv-lab" for="mvRag">Quién la hace</label><select id="mvRag" class="mv-campo" data-f="agente"><option value="">Que elija la oficina</option>${agentesDe(f.dept).map(a => `<option value="${esc(a.id)}"${f.agente === a.id ? ' selected' : ''}>${esc(a.name)}${a.lead ? ' (jefe)' : ''}</option>`).join('')}</select></div></div>
     <div class="mv-cuando" aria-live="polite">${cuando()}</div>
     <p class="mv-resumen" role="status"><b>Se repetirá:</b> <span data-resumen>${esc(resumenForm(f) || 'completa el horario')}</span></p>
@@ -100,7 +102,7 @@ export async function abrirRutina(ctx, id, at, { alCambiar = () => {}, mover = n
   const saltada = (r.skips || []).includes(at), futura = at > Date.now(), ultima = ctx.store.st.tareas.find(t => t.id === r.lastTaskId);
   const estUlt = !ultima ? '' : ultima.state === 'done' ? (ultima.error ? '⚠ falló' : '✓ hecha') : ultima.state === 'waiting' ? 'espera tu OK' : ultima.state === 'doing' ? 'en curso' : 'en cola';
   const btn = (k, txt, cl = '') => `<button type="button" class="mv-btn ${cl}" data-r="${k}">${txt}</button>`;
-  const cuerpo = `<p class="mv-meta">${esc(DEPTS[r.dept] || r.dept)}${a ? ' · ' + esc(a.name) : ''}${r.team ? ' · todo el equipo' : ''}</p><p class="mv-texto">${esc(describe(r.when))}${r.terminada ? ' · terminada' : ''}</p>
+  const cuerpo = `<p class="mv-meta mv-dpl">${conSimbolo(r.dept)}${a ? ' · ' + esc(a.name) : ''}${r.team ? ' · todo el equipo' : ''}</p><p class="mv-texto">${esc(describe(r.when))}${r.terminada ? ' · terminada' : ''}</p>
     <p class="mv-meta">${at ? `Esta ejecución: <b>${esc(etiquetaDia(ymd(new Date(at))))} ${esc(horaDe(at))}</b>${saltada ? ' · saltada' : ''}` : ''}${r.paused ? ' · la rutina está en pausa' : ''}</p>
     <p class="mv-meta">${r.needsOk !== false ? 'Antes de enviar algo espera tu OK.' : 'Solo lee y avisa: no pide tu OK.'}</p>
     <p class="mv-meta">${r.runs ? `Ha corrido ${r.runs} ${r.runs === 1 ? 'vez' : 'veces'}` : 'Aún no ha corrido'}${r.lastAt ? ` · la última, ${esc(hace(r.lastAt))}${estUlt ? ' (' + estUlt + ')' : ''}` : ''}.</p>

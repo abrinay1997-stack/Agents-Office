@@ -3,6 +3,7 @@
 // no se pudo. Los campos salen de settings.FIELDS (GET /api/settings, la misma lista de escritorio): aquí no se repite ninguna definición.
 // Lo que se edita se guarda como borrador mientras se cambia de pantalla: nada se pierde, y si te vas con cambios, el aviso te lleva de vuelta.
 import { DEPTS } from '../deptos.js';
+import { placa, ficha } from '../placa.js';
 import { esc, svg, esqueleto, vacio } from '../ui.js';
 import { conEstado, enviar } from '../../accion.js';
 import { cambios, nAtencion, ROL, avisoModelo, usd } from '../ajustes-core.mjs';
@@ -164,15 +165,22 @@ export function registrar(shell) {
         pie.hidden = true;
       }
       async function pintarAgentes() {
-        const l = await ctx.store.agentes(); const D = DEPTS;
-        cuerpo.innerHTML = l.length ? Object.entries(D).map(([k, n]) => { const a = l.filter(x => x.dept === k || x.department === k); return a.length ? `<h3 class="mv-gh">${esc(n)}<span>${a.length}</span></h3><ul class="mv-lista">${a.map(x => `<li><button type="button" class="mv-lista-b" data-agente="${esc(x.id)}">${svg('persona', 'mv-lista-i')}<span><b>${esc(x.name)}${x.lead ? ' ★' : ''}</b><small>${esc(x.role || '')}</small></span>${svg('der', 'mv-der')}</button></li>`).join('')}</ul>` : ''; }).join('') : vacio('Sin agentes', 'No pude leer el plantel.');
+        const l = await ctx.store.agentes();
+        const fila = x => `<li><button type="button" class="mv-lista-b" data-agente="${esc(x.id)}">${svg('persona', 'mv-lista-i')}
+          <span><b>${esc(x.name)}${x.lead ? ' ★' : ''}</b><small>${esc(x.role || '')}</small></span>${svg('der', 'mv-der')}</button></li>`;
+        const grupo = k => {
+          const a = l.filter(x => x.dept === k || x.department === k); if (!a.length) return '';
+          return `<section class="mv-gdp">${placa(k, { extra: a.length === 1 ? '1 agente' : `${a.length} agentes` })}<ul class="mv-lista">${a.map(fila).join('')}</ul></section>`;
+        };
+        cuerpo.innerHTML = l.length ? Object.keys(DEPTS).map(grupo).join('') : vacio('Sin agentes', 'No pude leer el plantel.');
         pie.hidden = true;
       }
       // ---- Modelos (solo en la nube, solo administradores: lo sirve /api/modelos)
       const FUNCIONES = [['agentes', 'Agentes (todos)', true], ['dimitri', 'Dimitri', false], ['redactar', 'Mejorar y redactar', false], ['resumen', 'Resumen del lunes e informes', false], ['enrutador', 'Enrutador', false], ['revision', 'Revisión del jefe', false], ['cerebro', 'Conectar notas del Cerebro', false]];
       let M = null;
       const opcionesM = (sel, vacioT) => `<option value=""${!sel ? ' selected' : ''}>${esc(vacioT)}</option>` + ['anthropic', 'meta'].map(p => { const l = M.catalogo.filter(m => m.proveedor === p); return l.length ? `<optgroup label="${p === 'meta' ? 'Meta' : 'Anthropic'}">${l.map(m => `<option value="${esc(m.id)}"${sel === m.id ? ' selected' : ''}>${esc(m.nombre)}${m.personalizado ? ' (propio)' : ''}</option>`).join('')}</optgroup>` : ''; }).join('');
-      const filaM = (rot, k, val, vacioT, herr) => `<div class="mv-cm"><label class="mv-lab" for="mvm-${esc(k)}">${esc(rot)}</label><select id="mvm-${esc(k)}" data-k="${esc(k)}" data-herr="${herr ? 1 : 0}">${opcionesM(val, vacioT)}</select><small class="mv-ayuda" data-av="${esc(k)}">${esc(avisoModelo(M.catalogo, val, herr))}</small></div>`;
+      const filaM = (rot, k, val, vacioT, herr) => `<div class="mv-cm"><label class="mv-lab" for="mvm-${esc(k)}">${k.startsWith('d:') ? ficha(k.slice(2)) : ''}${esc(rot)}</label>
+        <select id="mvm-${esc(k)}" data-k="${esc(k)}" data-herr="${herr ? 1 : 0}">${opcionesM(val, vacioT)}</select><small class="mv-ayuda" data-av="${esc(k)}">${esc(avisoModelo(M.catalogo, val, herr))}</small></div>`;
       function leerModelos() {
         if (!M) return null; const o = { personalizados: M.ajustes.personalizados || [], oficina: '', funciones: {}, departamentos: {}, agentes: {} };
         for (const s of cuerpo.querySelectorAll('select[data-k]')) { const k = s.dataset.k; if (k === 'oficina') o.oficina = s.value; else if (s.value) { const [t, n] = [k[0], k.slice(2)]; ({ f: o.funciones, d: o.departamentos, a: o.agentes })[t][n] = s.value; } }

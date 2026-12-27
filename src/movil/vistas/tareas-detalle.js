@@ -8,6 +8,7 @@ import { NOMBRE_CADA, proximas, baseDe } from '../../../tareas/ritmo.mjs';
 import { total, textoDuracion } from '../../../tareas/cronometro.mjs';
 import { lineaBitacora } from '../../tareas/detalle.js';
 import { esc, svg, falla, hace, limiteTexto, ymd, esqueleto } from '../ui.js';
+import { campoDepto, conSimbolo } from '../placa.js';
 import { ESTADO_UNO, DEPTS, catalogo, olvidarCatalogo, personas, hacer, hacerYa, recorte, pastilla } from './tareas-comun.js';
 import { abrirDelegar } from './tareas-delegar.js';
 import { miNombre } from '../../../tareas/identidad.mjs';
@@ -102,7 +103,8 @@ export function abrirDetalle(ctx, id, { alCambiar = () => {}, alCerrar = () => {
         <div class="mv-linea"><label class="mv-sr" for="mvNE">Nueva etiqueta</label><input id="mvNE" type="text" class="mv-campo" data-k="nueva-et" placeholder="Nueva etiqueta" maxlength="30" enterkeyhint="done"><button type="button" class="mv-btn" data-nueva-et>Añadir</button></div>`, 'etiquetas'),
       campo('Proyecto', `<label class="mv-sr" for="mvPy">Proyecto</label><select id="mvPy" class="mv-campo" data-k="proyecto"><option value="">Sin proyecto</option>${(cat.proyectos || []).map(p => `<option value="${esc(p.id)}"${t.proyecto === p.id ? ' selected' : ''}>${esc(p.nombre)}</option>`).join('')}<option value="+">+ Nuevo proyecto…</option></select>`, 'proyecto'),
       campo('Estimación', `<label class="mv-sr" for="mvEs">Estimación</label><select id="mvEs" class="mv-campo" data-k="estimacion"><option value="">Sin estimar</option>${estimas.map(m => `<option value="${m}"${+t.estimacion === m ? ' selected' : ''}>${minTxt(m)}</option>`).join('')}</select>`, 'estimacion'),
-      mia ? campo('Área', `<label class="mv-sr" for="mvAr">Área (opcional)</label><select id="mvAr" class="mv-campo" data-k="area"${hecha ? ' disabled' : ''}><option value="">Sin área</option>${Object.entries(DEPTS).map(([k, n]) => `<option value="${k}"${t.dept === k ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select>`, 'area') : '',
+      mia ? campo('Área', `<label class="mv-sr" for="mvAr">Área (opcional)</label>${campoDepto(t.dept,
+        `<select id="mvAr" class="mv-campo" data-k="area"${hecha ? ' disabled' : ''}><option value="">Sin área</option>${Object.entries(DEPTS).map(([k, n]) => `<option value="${k}"${t.dept === k ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select>`)}`, 'area') : '',
       antes && !mia ? campo('Cuándo arranca', `<label class="mv-sr" for="mvAt">Cuándo arranca</label><input id="mvAt" type="datetime-local" class="mv-campo" data-k="at" value="${t.dueAt ? `${ymd(new Date(t.dueAt))}T${new Date(t.dueAt).toTimeString().slice(0, 5)}` : ''}">${t.dueAt ? '<button type="button" class="mv-btn" data-acc="ya">Que arranque ya</button>' : '<p class="mv-meta">En cuanto haya turno.</p>'}`, 'arranca') : '',
       antes && !t.team && !mia && ags.length ? campo('Agente', `<label class="mv-sr" for="mvAg">Agente</label><select id="mvAg" class="mv-campo" data-k="agente">${ags.filter(x => x.department === t.dept).map(x => `<option value="${esc(x.id)}"${x.id === t.agent ? ' selected' : ''}>${esc(x.name)}${x.lead ? ' (jefe)' : ''}</option>`).join('')}</select>`, 'agente') : '',
       campo('Repetir', `<label class="mv-sr" for="mvRp">Cada cuánto se repite</label><select id="mvRp" class="mv-campo" data-k="rep-cada"><option value="">No se repite</option>${Object.entries(NOMBRE_CADA).map(([k, n]) => `<option value="${k}"${t.repetir?.cada === k ? ' selected' : ''}>${n[0].toUpperCase() + n.slice(1)}</option>`).join('')}</select>${t.repetir ? `<label class="mv-sr" for="mvRm">Desde cuándo cuenta</label><select id="mvRm" class="mv-campo" data-k="rep-modo"><option value="fijo"${t.repetir.modo !== 'alcompletar' ? ' selected' : ''}>desde su fecha límite</option><option value="alcompletar"${t.repetir.modo === 'alcompletar' ? ' selected' : ''}>desde que se termine</option></select><p class="mv-meta">Próximas: ${proximas(t.repetir, baseDe(t), 4).map(f => esc(dmy(new Date(f + 'T12:00').getTime()))).join(' · ') || '—'}</p>` : ''}`, 'repetir'),
@@ -120,7 +122,8 @@ export function abrirDetalle(ctx, id, { alCambiar = () => {}, alCerrar = () => {
     const plegado = raiz.querySelector('.mv-cmpl')?.open ? ' open' : '';
     raiz.innerHTML = `<p class="${claseG()}" role="status" aria-live="polite">${franja()}</p>
       <label class="mv-sr" for="mvDT">Título</label><textarea id="mvDT" class="mv-campo mv-titin" rows="2" maxlength="90" data-k="titulo" ${editable ? '' : 'readonly'}>${esc(t.title)}</textarea>
-      <p class="mv-meta mv-estado"><b class="mv-pill">${esc(mia ? 'Tuya' : ESTADO_UNO[v] || v)}</b>${a && !mia ? ` · ${esc(a.name)}` : ''}${t.dept && !mia ? ` · ${esc(DEPTS[t.dept] || t.dept)}` : ''}${t.person && !mia ? ` · 👤 ${esc(t.person)}` : ''}${t.changedAt ? ` · ${esc(hace(t.changedAt, ahora))}` : ''}</p>
+      <p class="mv-meta mv-estado"><b class="mv-pill">${esc(mia ? 'Tuya' : ESTADO_UNO[v] || v)}</b>${t.dept && !mia ? conSimbolo(t.dept) : ''}${a && !mia ? ` · ${esc(a.name)}` : ''}
+        ${t.person && !mia ? ` · 👤 ${esc(t.person)}` : ''}${t.changedAt ? ` · ${esc(hace(t.changedAt, ahora))}` : ''}</p>
       ${aviso ? `<p class="mv-aviso">${aviso}</p>` : ''}
       ${t.error && hecha ? `<p class="mv-aviso mal" role="alert">Falló: ${esc(String(t.error === true ? t.result || 'sin detalle' : t.error).slice(0, 300))}</p>` : ''}
       ${deLeer ? entregaHTML : ''}

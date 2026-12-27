@@ -5,6 +5,7 @@
 import { esc, svg } from '../ui.js';
 import { opLabel, UNDO_MS } from '../../sub-ops.js';
 import { DEPTS } from './tareas-comun.js';
+import { ficha } from '../placa.js';
 
 /** Los departamentos (con el nombre de hoy: el dueño puede cambiarlos) y tú. */
 export const NOMBRE_DEPT = Object.create(null, { ...Object.fromEntries(Object.keys(DEPTS).map(k => [k, { enumerable: true, get: () => DEPTS[k] }])), dueno: { enumerable: true, value: 'Tú (tu lista)' } });
@@ -33,10 +34,12 @@ export function planHTML(m, edits = new Map(), { ahora = Date.now(), tareaDe = (
       const extra = [t.prioridad === 'alta' && 'prioridad alta', t.limite && 'para el ' + fechaCorta(t.limite), (t.pasos || []).length > 0 && `${t.pasos.length} ${t.pasos.length === 1 ? 'paso' : 'pasos'}`, ...(t.espera || []).map(x => p.tasks[x]).filter(Boolean).map(d => `espera a «${d.title.slice(0, 30)}»`)].filter(Boolean).join(' · ');
       return `<li class="mv-pieza${inc ? '' : ' off'}${gone && inc ? ' alerta' : ''}" data-msg="${esc(m.id)}" data-i="${t.i}">
         <button type="button" class="mv-check${inc ? ' on' : ''}" data-pz-inc aria-pressed="${inc}" aria-label="Incluir «${esc(t.title)}»"><i>${svg('check')}</i></button>
-        <button type="button" class="mv-pz-cuerpo" data-pz-ed aria-label="Revisar «${esc(t.title)}»"><b>${esc(t.title)}${inc ? '' : ' · no se incluye'}</b><small>${esc(destinoNombre(dept, persona))}${(e.team ?? t.team) && dept !== 'dueno' && dept !== 'persona' ? ' · todo el equipo' : ''} · ${esc(cuando)}${extra ? ' · ' + esc(extra) : ''}</small>${t.error ? `<small class="rojo">${esc(t.error)}</small>` : ''}</button>${svg('der', 'mv-der')}</li>`;
+        <button type="button" class="mv-pz-cuerpo" data-pz-ed aria-label="Revisar «${esc(t.title)}»"><b>${esc(t.title)}${inc ? '' : ' · no se incluye'}</b><small>${ficha(dept)}${esc(destinoNombre(dept, persona))}
+          ${(e.team ?? t.team) && dept !== 'dueno' && dept !== 'persona' ? ' · todo el equipo' : ''} · ${esc(cuando)}${extra ? ' · ' + esc(extra) : ''}</small>${t.error ? `<small class="rojo">${esc(t.error)}</small>` : ''}</button>${svg('der', 'mv-der')}</li>`;
     }
     const tarea = t.taskId ? tareaDe(t.taskId) : null, est = tarea ? (tarea.state === 'done' && tarea.error ? 'con error' : ESTADO_TAREA[tarea.state] || tarea.state) : t.state === 'sent' ? 'enviada' : t.state === 'skipped' ? 'descartada' : t.state === 'failed' ? 'no se pudo enviar' : '';
-    return `<li class="mv-pieza hecha ${esc(t.state)}">${tarea ? `<button type="button" class="mv-pz-cuerpo" data-pz-abrir="${esc(tarea.id)}">` : '<div class="mv-pz-cuerpo">'}<b>${esc(t.title)}</b><small>${esc(destinoNombre(t.dept, t.persona))} · <em>${esc(est)}</em>${t.error ? ' — ' + esc(t.error) : ''}</small>${tarea ? '</button>' + svg('der', 'mv-der') : '</div>'}</li>`;
+    return `<li class="mv-pieza hecha ${esc(t.state)}">${tarea ? `<button type="button" class="mv-pz-cuerpo" data-pz-abrir="${esc(tarea.id)}">` : '<div class="mv-pz-cuerpo">'}<b>${esc(t.title)}</b>
+      <small>${ficha(t.dept)}${esc(destinoNombre(t.dept, t.persona))} · <em>${esc(est)}</em>${t.error ? ' — ' + esc(t.error) : ''}</small>${tarea ? '</button>' + svg('der', 'mv-der') : '</div>'}</li>`;
   }).join('');
   const n = abiertas.filter(t => (edits.get(t.i) || {}).include !== false).length, bloqueado = abiertas.some(t => (edits.get(t.i) || {}).include !== false && sinResolver(t, edits.get(t.i) || {}, ahora));
   const pr = p.proyecto ? `<p class="mv-meta mv-proy-l">Proyecto: <b>${esc(p.proyecto.nombre || '')}</b>${p.proyecto.limite ? ` · vence el ${esc(fechaCorta(p.proyecto.limite))}` : ''}</p>` : '';
