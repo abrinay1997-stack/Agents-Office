@@ -53,7 +53,10 @@ export function leerPeticion(b) {
   return { ok: true, texto: text || (attach.length ? 'Mira esto.' : 'Mira estas imágenes.'), attach, imagenes: vis.images, context, answers, directo: b?.directo === true, agente: typeof b?.agente === 'string' ? b.agente.slice(0, 40) : '', reunion: b?.reunion === true };
 }
 
-const estudioDeptos = (cfg, C) => (Array.isArray(cfg.media?.departments) && cfg.media.departments.length ? cfg.media.departments : DEPTS_ESTUDIO).map((k) => C.depts[k]?.name).filter(Boolean).join(', ');
+const estudioDeptos = (cfg, C) => {
+  const suyos = Array.isArray(cfg.media?.departments) && cfg.media.departments.length ? cfg.media.departments : DEPTS_ESTUDIO;
+  return Object.keys(C.depts).filter((k) => suyos.includes(k)).map((k) => C.depts[k]?.name).filter(Boolean).join(', ');
+};
 
 /** Quién escribe (26 oct 2026): la cuenta de la sesión ({ nombre, rol }); por Telegram (`telegram:<id>`), la persona del equipo que tiene ese id; el reloj y lo demás, nadie en particular. → { nombre, rol, via } | null */
 export function quienEs(usuario, C) {

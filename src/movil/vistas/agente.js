@@ -3,6 +3,7 @@
 // brief y sus skills (con «Volver a esta»). Las secciones se pliegan; GUARDAR queda fijo abajo y el cambio vale desde la próxima tarea.
 // Se llega desde Ajustes → Agentes. Usa GET/PATCH /api/agents/<id> (las mismas que la ficha de escritorio).
 import { esc, svg, esqueleto, falla, hace } from '../ui.js';
+import { placa } from '../placa.js';
 import { conEstado } from '../../accion.js';
 import { mdToHtml } from '../../md.js';
 import { MODEL_KEYS, modelName, EFFORT_KEYS, EFFORT_NAME } from '../../models.js';
@@ -58,7 +59,10 @@ export function registrar(shell) {
         const lec = (L.rules.length || L.oneOffs.length) ? `${L.rules.length ? `<p class="mv-lab">Reglas que sigue siempre</p><ul class="mv-lecc">${L.rules.map(linea).join('')}</ul>` : ''}${L.oneOffs.length ? `<p class="mv-lab">Correcciones puntuales</p><ul class="mv-lecc">${L.oneOffs.map(linea).join('')}</ul>` : ''}` : '<p class="mv-meta">Aún no aprendió nada. Cada vez que devuelves un trabajo con una nota, la corrección queda aquí.</p>';
         const st = d.stats, hist = `<div class="mv-dos-t mv-stats"><div class="mv-card"><b>${st.done}</b><small>listas</small></div><div class="mv-card"><b>${st.failed}</b><small>con error</small></div><div class="mv-card"><b>${st.waiting}</b><small>esperan tu OK</small></div><div class="mv-card"><b>${st.avgMinutes ?? '—'}</b><small>min de promedio</small></div></div>` +
           (d.recent.length ? `<ul class="mv-lista">${d.recent.map(t => `<li><button type="button" class="mv-lista-b" data-tarea="${esc(t.id)}"><span><b>${esc(t.title)}</b><small>${t.error ? 'con error' : ESTADO[t.state] || esc(t.state)}</small></span>${svg('der', 'mv-der')}</button></li>`).join('')}</ul>` : '<p class="mv-meta">Sin tareas todavía.</p>');
-        cuerpo.innerHTML = `<p class="mv-meta mv-quien">${esc(a.role || '')}${a.lead ? ' · jefe del departamento' : ''}</p>${sec('quien', 'Quién es', quien)}${sec('skills', 'Skills', skills, d.skills.length)}${sec('biblio', 'Biblioteca de habilidades', biblio, bl.length || undefined)}${sec('lecc', 'Lecciones aprendidas', lec, L.rules.length + L.oneOffs.length)}${sec('hist', 'Historial', hist, st.done + st.failed)}${sec('versiones', 'Versiones de su brief y sus skills', '<div id="agVers">' + versionesHTML() + '</div>', versiones.reduce((n, x) => n + x.versions.length, 0) || '')}`;
+        cuerpo.innerHTML = `${placa(a.department || a.dept, { nivel: 2 })}<p class="mv-meta mv-quien">${esc(a.role || '')}${a.lead ? ' · jefe del departamento' : ''}</p>
+          ${sec('quien', 'Quién es', quien)}${sec('skills', 'Skills', skills, d.skills.length)}
+          ${sec('biblio', 'Biblioteca de habilidades', biblio, bl.length || undefined)}${sec('lecc', 'Lecciones aprendidas', lec, L.rules.length + L.oneOffs.length)}${sec('hist', 'Historial', hist, st.done + st.failed)}
+          ${sec('versiones', 'Versiones de su brief y sus skills', '<div id="agVers">' + versionesHTML() + '</div>', versiones.reduce((n, x) => n + x.versions.length, 0) || '')}`;
         pie.hidden = false; snap = snapDe(a); borrador = null; marcar(); const b = cuerpo.querySelector('#agBrief'); if (b) cuerpo.querySelector('.mv-cont').textContent = `${b.value.length} / 2000`;
       }
       async function guardar() {

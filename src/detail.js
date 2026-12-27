@@ -11,6 +11,7 @@
 //   ctx: agentOf · AGENTS · DEPTS · DEPT_KEYS · esc · isLive() · act(t, name, payload) → Promise<{ ok, error }>
 //        openAgent(id) · openNote(name) → bool · openCalendar(ts) · modelName · MODEL_KEYS · officeModel()
 import { mdToHtml } from './md.js';
+import { fichaDepto } from './marca-deptos.js';
 import { modal } from './modal.js'; // V4.1: the page outside an open window is inert
 import { conEstado, anunciar } from './accion.js'; // 25 oct 2026: el botón que pulsaste dice «Aprobando…» y no solo se apagan todos
 
@@ -49,7 +50,7 @@ export function initDetail(ctx) {
     el.innerHTML = `
       <div class="td-head"><span class="td-st ${cls}">${label}</span><span class="sp"></span><button type="button" class="td-x" data-a="close" aria-label="Cerrar">✕</button></div>
       <h2 class="td-title">${t.routine ? '⏱ ' : ''}${t.team?.members?.length || t.team ? '⚑ ' : ''}${esc(t.title)}</h2>
-      <div class="td-who"><span class="td-dot" style="background:${d.chip}"></span>${esc(d.name)} · ${esc(a ? a.name : t.agent)}${t.team ? ' · en equipo' : ''}${t.modelUsed ? ' · ' + esc(modelName(t.modelUsed)) : ''}${t.piece ? ' · pieza del equipo' : ''}${t.cost > 0 ? ` · <span title="Lo que costaron sus ejecuciones al precio de la API (con un plan de Claude pagas tu tarifa fija)">US$${t.cost < 0.01 ? t.cost.toFixed(4) : t.cost.toFixed(2)}</span>` : ''}</div>
+      <div class="td-who">${fichaDepto(t.dept)}${esc(d.name)} · ${esc(a ? a.name : t.agent)}${t.team ? ' · en equipo' : ''}${t.modelUsed ? ' · ' + esc(modelName(t.modelUsed)) : ''}${t.piece ? ' · pieza del equipo' : ''}${t.cost > 0 ? ` · <span title="Lo que costaron sus ejecuciones al precio de la API (con un plan de Claude pagas tu tarifa fija)">US$${t.cost < 0.01 ? t.cost.toFixed(4) : t.cost.toFixed(2)}</span>` : ''}</div>
       ${history(t)}
       ${editable ? `
         <label class="td-lab" for="tdText">Qué se pidió</label>

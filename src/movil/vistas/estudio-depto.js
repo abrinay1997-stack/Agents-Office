@@ -2,6 +2,7 @@
 // normal (POST /api/media/to-dept); el agente que elija la oficina recibe el archivo de referencia. Lo que se envía fuera sigue pidiendo el OK.
 import { esc } from '../ui.js';
 import { DEPTS } from '../deptos.js';
+import { campoDepto } from '../placa.js';
 import { conEstado } from '../../accion.js';
 
 const RECUERDA = 'ao.mv.st.depto';
@@ -9,8 +10,10 @@ const ultimo = () => { try { return localStorage.getItem(RECUERDA) || ''; } catc
 
 export function mandarADepto(ctx, it, claves) {
   const video = it.kind === 'video', antes = ultimo();
+  const opciones = claves.map(k => `<option value="${esc(k)}"${k === antes ? ' selected' : ''}>${esc(DEPTS[k] || k)}</option>`).join('');
   const h = ctx.hoja({ titulo: 'Mandar a un departamento',
-    cuerpo: `<label class="mv-lab" for="mvDP">Departamento</label><select id="mvDP" class="mv-campo">${claves.map(k => `<option value="${esc(k)}"${k === antes ? ' selected' : ''}>${esc(DEPTS[k] || k)}</option>`).join('')}</select>
+    cuerpo: `<label class="mv-lab" for="mvDP">Departamento</label>
+      ${campoDepto(claves.includes(antes) ? antes : claves[0], `<select id="mvDP" class="mv-campo">${opciones}</select>`)}
       <label class="mv-lab" for="mvDT">Qué hacer con ${video ? 'este video' : it.kind === 'audio' ? 'este audio' : 'esta imagen'}</label>
       <input id="mvDT" class="mv-campo" type="text" maxlength="300" autocomplete="off" autocapitalize="sentences" enterkeyhint="send" placeholder="Úsala en el post del viernes" aria-describedby="mvDE">
       <p class="mv-err" id="mvDE" role="alert" hidden></p>`,

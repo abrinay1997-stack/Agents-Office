@@ -53,16 +53,17 @@ const FRONT = new THREE.Vector3(1, 0, 1).normalize();
 // fdir/fdist/fh (optional) = a SECOND anchor used while that dept is focused, lerped in by
 // focusDim — the marketing focus look (row floating in the empty gap beside the pod, labels
 // under, pill above) is AJ's approved reference; support/sales re-anchor to match it.
+// 27 Dec 2026: by PLACE (LAYOUT.hueco) — the departments changed places, the open floor beside each place did not.
 const DOCKS = {
-  marketing: { dir: SR.clone().negate(), dist: 12.5, h: 8.0 },  // screen-left of pod — the approved reference look
-  emails:    { dir: SR.clone(),          dist: 12.5, h: 8.0,    // overview: screen-right of pod (was support's slot)
+  izq:       { dir: SR.clone().negate(), dist: 12.5, h: 8.0 },  // screen-left of pod — the approved reference look
+  arriba:    { dir: SR.clone(),          dist: 12.5, h: 8.0,    // overview: screen-right of pod (was support's slot)
                fdir: SR.clone().negate(), fdist: 12.5 },        // focus: mirror marketing (rail LEFT, empty gap left of pod)
-  delivery:  { dir: SR.clone().negate(), dist: 12.5, h: 8.0 },  // rail LEFT like marketing → dock in the gap beside the pod
-  sales:     { dir: FRONT.clone(),       dist: 17.5, h: 8.0,    // overview: front row below the pod (old right-edge stack clipped off-screen)
+  arribaDer: { dir: SR.clone().negate(), dist: 12.5, h: 8.0 },  // rail LEFT like marketing → dock in the gap beside the pod
+  der:       { dir: FRONT.clone(),       dist: 17.5, h: 8.0,    // overview: front row below the pod (old right-edge stack clipped off-screen)
                fdir: SR.clone().negate(), fdist: 13.5 },        // focus: marketing-style row in the open floor (rail is RIGHT)
-  fin:       { dir: FRONT.clone(), dist: 20.5, h: 8.0 },        // front-bottom past the corner; camera-facing
+  abajo:     { dir: FRONT.clone(), dist: 20.5, h: 8.0 },        // front-bottom past the corner; camera-facing
                                                                 // (20.5 not 17.5 — the pod lost 2 rows in the ops/finance split)
-  ops:       { dir: SR.clone().negate(), dist: 13.5, h: 8.0,    // bottom-left pod: dock in the open floor to its screen-left
+  abajoIzq:  { dir: SR.clone().negate(), dist: 13.5, h: 8.0,    // bottom-left pod: dock in the open floor to its screen-left
                fdir: SR.clone().negate(), fdist: 13.5 },
 };
 
@@ -109,7 +110,7 @@ export function initMcp({ scene, hud, LAYOUT, DEPTS, FR, R, connectors = null })
 
   for (const [dept, keys] of Object.entries(BY_DEPT)) {
     const L = LAYOUT[dept];
-    const D = DOCKS[dept];
+    const D = DOCKS[LAYOUT[dept].hueco];
     const glowT = glowTexture(DEPTS[dept].chip);
     const anchor = new THREE.Vector3(
       L.pos[0] + D.dir.x * D.dist, D.h, L.pos[1] + D.dir.z * D.dist);
@@ -329,10 +330,10 @@ export function initMcp({ scene, hud, LAYOUT, DEPTS, FR, R, connectors = null })
   const svg = document.createElementNS(svgNS, 'svg');
   svg.id = 'wires';
   hud.insertBefore(svg, hud.firstChild); // under every HUD overlay, above the 3D canvas
-  const PORT_CORNER = { marketing: [-1, 1], emails: [-1, -1], sales: [1, -1], ops: [1, -1], fin: [1, -1], delivery: [-1, -1] };
+  const PORT_CORNER = { izq: [-1, 1], arriba: [-1, -1], der: [1, -1], abajoIzq: [1, -1], abajo: [1, -1], arribaDer: [-1, -1] }; // by place
   const wires = {}, wirePulses = [];
   Object.keys(BY_DEPT).forEach((dept, ji) => {
-    const L = LAYOUT[dept], [cx, cz] = PORT_CORNER[dept];
+    const L = LAYOUT[dept], [cx, cz] = PORT_CORNER[L.hueco];
     const path = document.createElementNS(svgNS, 'path');
     path.setAttribute('fill', 'none');
     path.setAttribute('stroke', DEPTS[dept].chip);
@@ -382,7 +383,7 @@ export function initMcp({ scene, hud, LAYOUT, DEPTS, FR, R, connectors = null })
     svg.appendChild(jdot);
     const wiresOf = {};
     Object.keys(BY_DEPT).filter(d => BY_DEPT[d].includes(key)).forEach(dept => {
-      const L = LAYOUT[dept], [cx, cz] = PORT_CORNER[dept];
+      const L = LAYOUT[dept], [cx, cz] = PORT_CORNER[L.hueco];
       const path = document.createElementNS(svgNS, 'path');
       path.setAttribute('fill', 'none');
       path.setAttribute('stroke', ink);
@@ -800,7 +801,7 @@ export function initMcp({ scene, hud, LAYOUT, DEPTS, FR, R, connectors = null })
     // current dock anchor per dept: overview anchor, lerped to the focus anchor (if any)
     // by focusDim while that dept is focused
     const anchorOf = (dept, out) => {
-      const D = DOCKS[dept], L = LAYOUT[dept];
+      const L = LAYOUT[dept], D = DOCKS[L.hueco];
       const k = (focused === dept && D.fdir) ? focusDim : 0;
       const fd = D.fdir || D.dir, fdist = D.fdist ?? D.dist, fh = D.fh ?? D.h;
       return out.set(

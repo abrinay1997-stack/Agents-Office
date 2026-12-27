@@ -1,0 +1,48 @@
+/* La marca de los departamentos (Abrinay, 27 dic 2026): placas en el color de cada uno, su símbolo, su número y su frase.
+   Los colores (--df fondo, --dt tono, --dl luz) los pone src/marca-deptos.js. La placa es oscura en los dos temas. */
+.md-svg { width: 100%; height: 100%; display: block; }
+.md-ficha { display: inline-grid; place-items: center; flex: none; width: 20px; height: 20px; padding: 2.5px; border-radius: 6px; background: linear-gradient(155deg, var(--dt), var(--df)); vertical-align: middle; }
+
+body .badge[data-md], body.dark .badge[data-md], #rail #railHeader[data-md], body.dark #rail #railHeader[data-md] {
+  --cream: var(--df); --ink: #F1F3F5; --grey: #C5CAD0; --hairline: rgba(197,202,208,.2); color: var(--ink);
+  background: radial-gradient(120% 130% at 12% 0%, var(--dt), var(--df) 74%);
+  border: 1px solid color-mix(in srgb, var(--dl) 34%, transparent); box-shadow: 0 14px 34px rgba(11,12,14,.28), inset 0 1px 0 rgba(255,255,255,.09);
+}
+.badge[data-md] { display: grid; grid-template-columns: 36px 1fr auto; column-gap: 11px; align-items: center; min-width: 196px; padding: 11px 14px 10px 12px; border-radius: 14px; text-align: left; }
+.badge[data-md]:hover, .badge[data-md]:focus-visible { border-color: var(--dl); }
+.badge[data-md] .b-sim { grid-area: 1 / 1 / span 2 / auto; width: 36px; height: 36px; }
+.badge[data-md] .b-name { grid-area: 1 / 2; justify-content: flex-start; font-family: var(--serif); font-size: 19px; line-height: 1.1; letter-spacing: .05em; color: var(--ink); white-space: nowrap; }
+.badge[data-md] .live, .badge[data-md] .b-metrics { display: none; }
+.badge[data-md] .b-ord { grid-area: 1 / 3 / span 2 / auto; align-self: start; font-family: var(--serif); font-size: 15px; line-height: 1.3; color: var(--dl); }
+.badge[data-md] .b-count { grid-area: 2 / 2; justify-content: flex-start; gap: 4px; margin-top: 1px; }
+.badge[data-md] .b-num { font-family: var(--ui); font-size: 11.5px; line-height: 1.3; color: var(--grey); }
+.badge[data-md] .b-lab { font-size: 11.5px; letter-spacing: .02em; text-transform: lowercase; }
+.badge[data-md] .b-tasks, .badge[data-md] .b-appr { grid-column: 1 / -1; }
+.badge[data-md] .b-tasks { font-size: 10.5px; letter-spacing: .08em; margin-top: 9px; }
+:is(.badge, #railHeader)[data-md] .b-appr { background: rgba(242,184,75,.16); color: #FFDF9E; }
+:is(.badge, #railHeader)[data-md] :is(.m-val, .b-tasks b).flash { animation-name: destelloDepto; }
+@keyframes destelloDepto { 0%, 30% { color: var(--dl); } 100% { color: var(--ink); } }
+
+/* poco sitio: una línea, como antes, con su símbolo */
+body.cardsCompact .badge[data-md] .b-sim { width: 20px; height: 20px; }
+body.cardsCompact .badge[data-md] .b-name { font-size: 13px; letter-spacing: .05em; }
+body.cardsCompact .badge[data-md] .b-num { font-size: 12px; }
+body.cardsCompact .badge[data-md] .b-ord { display: none; }
+
+/* la cabecera al entrar en un departamento */
+#railHeader[data-md] .b-name { gap: 12px; font-family: var(--serif); font-size: 25px; line-height: 1.1; letter-spacing: .04em; }
+#railHeader[data-md] .b-sim { width: 50px; height: 50px; flex: none; }
+#railHeader[data-md] .live { display: none; }
+#railHeader[data-md] .rh-x { margin-left: auto; }
+#railHeader[data-md] .rh-sum { font-family: var(--ui); }
+#railHeader[data-md] .rh-frase { margin: 10px 0 2px; font-size: 13.5px; line-height: 1.45; color: #E3E6E9; }
+#railHeader[data-md] :is(.rh-x, .rh-tog) { --focus: var(--dl); }
+#rail.agentOpen #railHeader[data-md]:not(.expanded) .b-sim { width: 28px; height: 28px; }
+#rail.agentOpen #railHeader[data-md]:not(.expanded) .b-name { font-size: 18px; }
+#rail.agentOpen #railHeader[data-md] .rh-x { margin-left: 6px; }
+#rail .mh-dot[data-md] { width: 34px; height: 34px; padding: 4px; border-radius: 10px; background: linear-gradient(155deg, var(--dt), var(--df)); }
+
+/* listas y filtros */
+.cv-chip .md-ficha { width: 18px; height: 18px; padding: 2px; border-radius: 5px; }
+/* con el chat de un agente abierto la cabecera se pliega, pero la frase del departamento se queda */
+#rail.agentOpen #railHeader[data-md]:not(.expanded) > .rh-frase { display: block !important; margin: 5px 0 1px; font-size: 12px; line-height: 1.4; }

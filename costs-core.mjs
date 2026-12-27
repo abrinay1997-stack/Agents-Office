@@ -50,7 +50,7 @@ export const PRICES = [
 export const DEFAULTS = { monthlyBudget: 0, alertAt: 0.8, stopAtBudget: false, hourlyRate: 0,
   // VAN-06: el presupuesto del mes es de toda la oficina; estos cuatro son POR AGENTE y POR RUTINA, y cortan de verdad. 0 = sin tope.
   perAgentDay: 0, perAgentMonth: 0, perRoutineDay: 0, perRoutineMonth: 0,
-  minutesPerTask: { emails: 10, sales: 30, marketing: 40, ops: 25, fin: 20, delivery: 35 } };
+  minutesPerTask: { emails: 10, ops: 25, sales: 30, marketing: 40, delivery: 35, fin: 20 } };
 export function config(c = {}) { return { ...DEFAULTS, ...c, minutesPerTask: { ...DEFAULTS.minutesPerTask, ...(c.minutesPerTask || {}) } }; }
 
 /** The price for a model id (the owner's own prices in costs.prices win), or null. */

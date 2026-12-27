@@ -6,6 +6,7 @@ import { esDelDueno, agenteDeOrigen } from '../../../tareas/dueno.mjs';
 import { visible } from '../../../tareas/estados.mjs';
 import { COLUMNAS, columnaDe, destinos } from '../tareas-puro.js';
 import { esc, svg, vacio, limiteTexto } from '../ui.js';
+import { ficha } from '../placa.js';
 import { hacerYa, recorte, DEPTS } from './tareas-comun.js';
 
 export function vivas(tareas, ahora = Date.now()) { return tareas.filter(t => !t.archived && !t.piece && !(t.state === 'done' && (t.doneAt || 0) < ahora - 48 * 3600e3)); }
@@ -17,7 +18,9 @@ export function tableroHTML(tareas, ctx, { col = '' } = {}) {
   if (!v.length) return vacio('No hay tareas vivas', 'Lo que pidas, lo que programes y lo que haga la oficina aparece aquí por estado.', { icono: 'tareas' });
   const tarjeta = t => {
     const vis = visible(t, porId), lim = t.limite ? limiteTexto(t.limite) : '', quien = esDelDueno(t) ? 'Tuya' : t.person ? '👤 ' + t.person : (t.agent && ctx._ags?.find(a => a.id === t.agent)?.name) || DEPTS[t.dept] || '';
-    return `<li class="mv-tj ${vis}"><button type="button" class="mv-tj-t" data-abrir="${esc(t.id)}"><span class="mv-fila-t">${esc(t.title)}</span><span class="mv-fila-m">${quien ? `<span>${esc(quien)}</span>` : ''}${t.prioridad === 'alta' ? '<span class="alta">Alta</span>' : ''}${lim ? `<span class="${lim.startsWith('vencida') ? 'rojo' : ''}">${esc(lim)}</span>` : ''}${vis === 'fallida' ? '<span class="rojo">Falló</span>' : ''}${(t.bloqueadaPor || []).length ? '<span>Bloqueada</span>' : ''}</span></button>
+    return `<li class="mv-tj ${vis}"><button type="button" class="mv-tj-t" data-abrir="${esc(t.id)}"><span class="mv-fila-t">${esc(t.title)}</span><span class="mv-fila-m">${quien ? `<span>${esDelDueno(t) || t.person ? '' : ficha(t.dept)}${esc(quien)}</span>` : ''}
+      ${t.prioridad === 'alta' ? '<span class="alta">Alta</span>' : ''}${lim ? `<span class="${lim.startsWith('vencida') ? 'rojo' : ''}">${esc(lim)}</span>` : ''}
+      ${vis === 'fallida' ? '<span class="rojo">Falló</span>' : ''}${(t.bloqueadaPor || []).length ? '<span>Bloqueada</span>' : ''}</span></button>
       <button type="button" class="mv-mover" data-mover="${esc(t.id)}" aria-label="Mover «${esc(recorte(t.title, 40))}» a otra columna">${svg('flecha')}<span>Mover</span></button></li>`;
   };
   return `<nav class="mv-chips mv-colchips" aria-label="Ir a una columna">${COLUMNAS.map(c => `<button type="button" class="mv-chip" data-col-ir="${c.k}">${esc(c.titulo)}<b>${por.get(c.k).length}</b></button>`).join('')}</nav>

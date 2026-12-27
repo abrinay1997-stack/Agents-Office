@@ -177,7 +177,7 @@ await step('anuncios: los umbrales del diagnóstico (biblioteca/…/campanas-pag
 await step('biblioteca: las habilidades de la oficina y las del Cerebro cargan, cada una atada a puestos que existen', async () => {
   const { cargarBiblioteca, AREAS } = await import('./biblioteca.mjs'); const { loadRoster } = await import('./roster.mjs'); const { loadSkills } = await import('./skills.mjs');
   const r = loadRoster(), sk = loadSkills(cfg.brainPath, r.agents);
-  const b = cargarBiblioteca({ raiz: ROOT, brainPath: cfg.brainPath, agentes: r.agents, deptos: ['emails', 'sales', 'marketing', 'ops', 'fin', 'delivery'], skillsDelDueno: sk.skills.map(x => x.name) });
+  const b = cargarBiblioteca({ raiz: ROOT, brainPath: cfg.brainPath, agentes: r.agents, deptos: ['emails', 'ops', 'sales', 'marketing', 'delivery', 'fin'], skillsDelDueno: sk.skills.map(x => x.name) });
   if (b.problemas.length) throw new Error(b.problemas.join(' | '));
   const rotas = b.todas.flatMap(h => b.rotas(h).map(x => `${h.id}→${x}`)); if (rotas.length) throw new Error('habilidades relacionadas que no existen: ' + rotas.join(', '));
   const porArea = Object.keys(AREAS).map(k => [k, b.todas.filter(h => h.area === k).length]).filter(x => x[1]);
@@ -1130,7 +1130,7 @@ await step('estudio: Higgsfield and fal.ai through their queues (a local stand-i
       return `sales set up: ${up.setup.sales} · lessons dir ${path.basename(r.dir)}`;
     });
     await step('server: /api/routines lists the timetable and names the departments', async () => {
-      const r = await (await fetch(base + '/api/routines')).json(); if (!Array.isArray(r.routines) || JSON.stringify(r.depts) !== '["emails","fin","sales","marketing","ops","delivery"]') throw new Error(JSON.stringify(r).slice(0, 120));
+      const r = await (await fetch(base + '/api/routines')).json(); if (!Array.isArray(r.routines) || JSON.stringify(r.depts) !== '["emails","ops","sales","marketing","delivery","fin"]') throw new Error(JSON.stringify(r).slice(0, 120));
       if (typeof up.routines?.count !== 'number') throw new Error('health has no routines');
       return `${r.routines.length} routines${r.routines.length ? ' · next ' + (r.routines.filter(x => x.nextAt).sort((a, b) => a.nextAt - b.nextAt)[0]?.title || '—') : ''} · ${path.basename(path.dirname(r.path))}/${path.basename(r.path)}`;
     });

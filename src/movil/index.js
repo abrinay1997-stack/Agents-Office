@@ -1,6 +1,7 @@
 // Versión móvil (25 oct 2026) — punto de entrada del paquete dist/movil.js (lo pide src/movil-carga.js solo en pantallas de teléfono).
 // Crea el armazón, registra las pantallas y se enciende o apaga según la ventana y la preferencia (`ao.movil`: auto · movil · escritorio).
 import { crearShell } from './shell.js';
+import { montarPlacas } from './placa.js';
 import { registrar as inicio } from './vistas/inicio.js';
 import { registrar as tareas } from './vistas/tareas.js';
 import { registrar as calendario } from './vistas/calendario.js';
@@ -33,7 +34,7 @@ for (const r of [inicio, tareas, calendario, dimitri, aprobaciones, mas, cerebro
 
 function sync() {
   document.documentElement.classList.remove('mv-pre');
-  if (quiere()) shell.iniciar(); else shell.apagar();
+  if (quiere()) { montarPlacas(); shell.iniciar(); } else shell.apagar();
 }
 window.AO_MOVIL = { sync, shell, quiere };
 const mq = matchMedia(CONSULTA);

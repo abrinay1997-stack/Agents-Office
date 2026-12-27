@@ -111,7 +111,8 @@ body.dark #tvOv { --tv-card: #1E2023; --tv-soft: rgba(240,241,242,.05); --tv-lin
 #tvOv .tv-tit:hover { text-decoration: underline; text-underline-offset: 3px; }
 #tvOv .tv-chips { display: flex; flex-wrap: wrap; gap: 4px 6px; align-items: center; }
 #tvOv .tv-c { display: inline-flex; align-items: center; gap: 5px; min-height: 24px; padding: 0 8px; border-radius: 99px; background: var(--tv-soft); font-size: 12px; color: var(--ink); white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
-#tvOv .tv-c-dept i { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+#tvOv .tv-c-dept { padding-left: 4px; }
+#tvOv .tv-c-dept .md-ficha { width: 18px; height: 18px; padding: 2px; }
 #tvOv .tv-c-alta { color: var(--t-rojo); background: color-mix(in srgb, var(--t-rojo) 12%, transparent); font-weight: 600; }
 #tvOv .tv-c-baja { color: var(--tv-mut); }
 #tvOv .tv-c-lim.rojo { color: var(--t-rojo); background: color-mix(in srgb, var(--t-rojo) 12%, transparent); font-weight: 600; }
@@ -158,7 +159,7 @@ body.dark #tvOv { --tv-card: #1E2023; --tv-soft: rgba(240,241,242,.05); --tv-lin
 #tvOv .tv-tablero .tv-fila { align-items: flex-start; }
 #tvOv .tv-tablero.carriles { grid-template-columns: 110px repeat(var(--cols), minmax(200px, 1fr)); }
 #tvOv .tv-ld { display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; padding: 6px 0; position: sticky; left: 0; background: var(--cream); z-index: 1; }
-#tvOv .tv-ld i { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+#tvOv .tv-ld .md-ficha { width: 24px; height: 24px; padding: 3px; }
 #tvOv .tv-celda { background: var(--tv-soft); padding: 6px; min-height: 64px; }
 
 /* Proyectos */

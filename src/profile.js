@@ -15,7 +15,8 @@
 //     graph: { notes, nodes, links, floor } }
 export const PROFILE = (typeof window !== 'undefined' && window.PROFILE && window.PROFILE.pods) ? window.PROFILE : null;
 
-const DEPTS6 = ['emails', 'sales', 'marketing', 'ops', 'fin', 'delivery'];
+import { ORDEN_DEPTOS } from './marca-deptos.js';
+const DEPTS6 = ORDEN_DEPTOS;
 const rnd = a => a[Math.floor(Math.random() * a.length)];
 const ri = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
 export const titleCase = s => String(s || '').toLowerCase().replace(/(^|[\s&/-])([a-z])/g, (m, p, c) => p + c.toUpperCase());

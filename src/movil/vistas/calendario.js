@@ -7,6 +7,7 @@ import { eventos, agrupar, horaDe, mesGrid, cabeceraSemana, etiquetaDia } from '
 import { describe } from '../../when.js';
 import { esc, svg, vacio, esqueleto, falla, ymd, hora } from '../ui.js';
 import { scrollInicial, horaDeToque, PX_HORA } from '../dia-puro.js';
+import { ficha, conSimbolo } from '../placa.js';
 import { diaHTML, DEPTS_C as DEPTS } from './calendario-dia.js';
 import { abrirRutina, abrirFormulario } from './calendario-rutinas.js';
 import { abrirDetalle } from './tareas-detalle.js';
@@ -71,7 +72,8 @@ export function registrar(shell) {
       // ---- pintar ----
       function item(e) {
         const clase = e.pausada || e.saltada ? ' pausada' : '', extra = e.saltada ? ' · saltada' : e.pausada ? ' · en pausa' : e.hecha ? ' · hecha' : '';
-        return `<li><button type="button" class="mv-ev t-${e.tipo}${clase}" data-at="${e.at}" data-tipo="${e.tipo}" data-id="${esc(e.id || '')}"><span class="mv-ev-h">${esc(horaDe(e))}</span><span class="mv-ev-c"><b>${esc(e.titulo)}</b><small>${TIPO[e.tipo]}${e.dept ? ' · ' + esc(DEPTS[e.dept] || e.dept) : ''}${extra}</small></span>${svg('der', 'mv-der')}</button></li>`;
+        return `<li><button type="button" class="mv-ev t-${e.tipo}${clase}" data-at="${e.at}" data-tipo="${e.tipo}" data-id="${esc(e.id || '')}"><span class="mv-ev-h">${esc(horaDe(e))}</span>
+          <span class="mv-ev-c"><b>${esc(e.titulo)}</b><small>${TIPO[e.tipo]}${e.dept ? ' · ' + esc(DEPTS[e.dept] || e.dept) : ''}${extra}</small></span>${ficha(e.dept)}${svg('der', 'mv-der')}</button></li>`;
       }
       function pintarLista() {
         const [d, h] = rango(), evs = eventosDe(d, h);
@@ -108,7 +110,7 @@ export function registrar(shell) {
         const t = st.tareas.find(x => x.id === id); if (!t) return;
         if (t.state !== 'scheduled') return abrirDetalle(ctx, id, { alCambiar });
         const dstr = ymd(new Date(t.dueAt)), hstr = hora(t.dueAt);
-        const h = ctx.hoja({ titulo: t.title, cuerpo: `<p class="mv-meta">${esc(DEPTS[t.dept] || t.dept || '')}${t.agent ? ' · ' + esc(t.agent) : ''} · programada</p>
+        const h = ctx.hoja({ titulo: t.title, cuerpo: `<p class="mv-meta mv-dpl">${conSimbolo(t.dept)}${t.agent ? ' · ' + esc(t.agent) : ''} · programada</p>
             <label class="mv-lab" for="mvCd">Día</label><input id="mvCd" type="date" class="mv-campo" value="${dstr}" min="${hoyS()}"><label class="mv-lab" for="mvCh">Hora</label><input id="mvCh" type="time" class="mv-campo" value="${hstr}">
             <button type="button" class="mv-link mv-izq" data-ver>Ver la tarea completa →</button>`,
           acciones: [{ texto: 'Cancelar tarea', tipo: 'peligro', alTocar: async x => { if (!(await ctx.confirmar({ titulo: '¿Cancelar la tarea?', texto: 'Ya no se ejecutará.', ok: 'Cancelar tarea', cancelar: 'No', peligro: true }))) return; x.cerrar(); setTimeout(() => hacerCancel(t), 280); } },

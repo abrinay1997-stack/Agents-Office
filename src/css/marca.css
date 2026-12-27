@@ -3,7 +3,7 @@
    · Calendario: blanco, líneas finas y texto; se lee por horas.
    · Contenido: gris platino con tarjetas blancas; se lee por imagen. Los dos sobrios, pero que no se confundan.
    · Estudio: oscuro siempre (src/tema-estudio.js pone el tema oscuro mientras está abierto).
-   Los colores de los departamentos no se tocan aquí: su identidad viene después. */
+   Los colores de los departamentos viven en src/marca-deptos.js y sus placas en marca-deptos.css. */
 
 /* ---------- la barra de arriba, en grafito ---------- */
 #topbar, body.dark #topbar { --cream: #1E2023; --ink: #F7F7F6; --grey: #A7ACB2; --hairline: rgba(247,247,246,.18); --focus: #F7F7F6; --acento: #DEE0E2; --acento-tinta: #1E2023; color: var(--ink); background: #1E2023; border-bottom-color: #1E2023; }

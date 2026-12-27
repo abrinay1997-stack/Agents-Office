@@ -4,7 +4,7 @@
 // marca en vivo; tú también), lo que la BLOQUEA y lo que la espera, el pedido, el resultado, la BITÁCORA y los comentarios.
 // Todo se guarda solo, medio segundo después de dejar de escribir; no hay botón Guardar.
 import { visible, VISIBLES } from '../../tareas/estados.mjs';
-import { esc, svg, limiteTexto, fechaCorta, horaCorta, haceTexto, ymd, minutosTexto } from './comun.js';
+import { esc, svg, chipDepto, limiteTexto, fechaCorta, horaCorta, haceTexto, ymd, minutosTexto } from './comun.js';
 import { proximas, baseDe, NOMBRE_CADA } from '../../tareas/ritmo.mjs';
 import { total, textoDuracion } from '../../tareas/cronometro.mjs';
 import { esDelDueno, delegadaPorMi, agenteDeOrigen, puedeTomar } from '../../tareas/dueno.mjs';
@@ -41,7 +41,7 @@ const viernes = () => { const d = new Date(); d.setDate(d.getDate() + ((5 - d.ge
 const lunesProx = () => { const d = new Date(); d.setDate(d.getDate() + ((8 - d.getDay()) % 7 || 7)); return ymd(d); };
 
 export function detalleHTML(r, ctx) {
-  const t = r.tarea, v = visible(t, ctx.porId), V = VISIBLES[v], a = ctx.agente(t.agent), d = ctx.depto(t.dept);
+  const t = r.tarea, v = visible(t, ctx.porId), V = VISIBLES[v], a = ctx.agente(t.agent);
   const antes = ['idea', 'next', 'scheduled'].includes(t.state), hecha = t.state === 'done';
   const mia = esDelDueno(t), del = delegadaPorMi(t), origen = ctx.agente(agenteDeOrigen(t)); // plan D: una tarea tuya, una que delegaste, de dónde vino
   const lim = limiteTexto(t.limite);
@@ -91,7 +91,7 @@ export function detalleHTML(r, ctx) {
       <div class="tv-res">${esc(t.state === 'waiting' ? t.draft || t.result : t.result)}</div></section>` : '');
   const html = `<header class="tv-dh"><span class="tv-pt t-${V.tono}" aria-hidden="true"></span>
       <div class="tv-dtit">${antes ? `<label class="tv-sr" for="tvdTit">Título</label><input id="tvdTit" class="tv-titin" data-c="title" value="${esc(t.title)}" maxlength="90">` : `<h2>${esc(t.title)}</h2>`}
-      <p class="tv-dsub"><span class="tv-c t-${V.tono}">${esc(V.etiqueta)}</span>${d ? `<span class="tv-c tv-c-dept"><i style="background:${d.chip}"></i>${esc(d.name)}</span>` : ''}${quien ? `<span>${quien}</span>` : ''}${t.queue && t.state === 'next' && !mia ? `<span>${esc({ turno: 'empieza ya', agente: 'espera a que su agente termine', oficina: `turno ${t.queue.pos}`, bloqueada: 'espera otra tarea', persona: 'la tiene una persona', reintento: 'espera su reintento', presupuesto: 'el presupuesto del mes se acabó' }[t.queue.why] || '')}</span>` : ''}</p></div>
+      <p class="tv-dsub"><span class="tv-c t-${V.tono}">${esc(V.etiqueta)}</span>${chipDepto(t.dept, ctx)}${quien ? `<span>${quien}</span>` : ''}${t.queue && t.state === 'next' && !mia ? `<span>${esc({ turno: 'empieza ya', agente: 'espera a que su agente termine', oficina: `turno ${t.queue.pos}`, bloqueada: 'espera otra tarea', persona: 'la tiene una persona', reintento: 'espera su reintento', presupuesto: 'el presupuesto del mes se acabó' }[t.queue.why] || '')}</span>` : ''}</p></div>
       <button type="button" class="tv-icb" data-copiar title="Copiar el enlace a esta tarea" aria-label="Copiar el enlace a esta tarea">#</button>
       <button type="button" class="tv-icb" data-cerrar aria-label="Cerrar el detalle" title="Cerrar (Esc)">${svg('x')}</button></header>
     ${aviso}

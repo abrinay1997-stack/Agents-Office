@@ -56,11 +56,11 @@
        "type": "string",
        "enum": [
         "emails",
+        "ops",
         "sales",
         "marketing",
-        "ops",
-        "fin",
-        "delivery"
+        "delivery",
+        "fin"
        ]
       },
       "buscar": {
@@ -102,11 +102,11 @@
        "type": "string",
        "enum": [
         "emails",
+        "ops",
         "sales",
         "marketing",
-        "ops",
-        "fin",
-        "delivery"
+        "delivery",
+        "fin"
        ]
       },
       "dias": {
@@ -134,11 +134,11 @@
        "type": "string",
        "enum": [
         "emails",
+        "ops",
         "sales",
         "marketing",
-        "ops",
-        "fin",
-        "delivery"
+        "delivery",
+        "fin"
        ]
       }
      }
@@ -280,11 +280,11 @@
        "type": "string",
        "enum": [
         "emails",
+        "ops",
         "sales",
         "marketing",
-        "ops",
-        "fin",
-        "delivery"
+        "delivery",
+        "fin"
        ]
       },
       "texto": {
@@ -342,11 +342,11 @@
        "type": "string",
        "enum": [
         "emails",
+        "ops",
         "sales",
         "marketing",
-        "ops",
-        "fin",
-        "delivery"
+        "delivery",
+        "fin"
        ],
        "description": "Opcional: su área."
       }
@@ -410,11 +410,11 @@
        "type": "string",
        "enum": [
         "emails",
+        "ops",
         "sales",
         "marketing",
-        "ops",
-        "fin",
-        "delivery"
+        "delivery",
+        "fin"
        ]
       },
       "agent": {

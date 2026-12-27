@@ -1,5 +1,13 @@
 # Changelog
 
+## Cada departamento, con su propia marca — 27 dic 2026
+
+- **La oficina:** las seis islas se leen en orden, del 1 al 6, cada una con el piso de su color y una placa con su símbolo,
+  su número y sus tareas. Las teclas 1 a 6 siguen ese orden. Al entrar, la cabecera lleva el símbolo y la frase.
+- **Tareas, calendario, Ajustes y Dimitri:** el símbolo sustituye al punto de color, y los departamentos salen siempre en el mismo orden.
+- **El teléfono:** placas, símbolos y frases en Agentes, tareas, calendario y costos.
+- Dentro de un departamento, las placas de los otros ya no se quedan a medias encima de los agentes.
+
 ## Se van los cinco agentes sin uso — 27 dic 2026
 
 Pedido del dueño: la oficina queda con los 30 agentes que tienen instrucciones y avatar, más Dimitri.

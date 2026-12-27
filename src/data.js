@@ -1,5 +1,6 @@
 // Agents Office v2 — roster + design tokens (ported from v1 command-centre.html)
 import { applyData } from './profile.js';
+import { MARCA, ORDEN_DEPTOS } from './marca-deptos.js';
 
 // Nominal.so tokens (locked design language, 30 Jul 2026)
 export const TOKENS = {
@@ -9,21 +10,18 @@ export const TOKENS = {
   hairline: 'rgba(30,32,35,0.12)',
 };
 
-// Dept mapping: Support→mint, Sales→butter, Marketing→coral, Finance→periwinkle,
-// Operations→violet, Brain→sage.
-// NOTE (17 Aug 2026): the old 'ops' pod split in two. The accounting half kept the pod,
-// the periwinkle palette and the key 'fin' (now FINANCE); Proposals + Intel moved out into
-// a new 'ops' pod (OPERATIONS) alongside Legal Review, Compliance and Internal Reporting.
-// V3.1 (5 Sep 2026, AJ): SUPPORT → EMAILS (same mint slot), new DELIVERY pod (sky) on the top axis.
-export const DEPT_KEYS = ['emails', 'sales', 'marketing', 'ops', 'fin', 'delivery'];
+// The six departments: order, colours and symbol come from src/marca-deptos.js (27 Dec 2026, the owner's brand for each one).
+// 17 Aug 2026: the old 'ops' pod split in two ('fin' kept the accounting half). V3.1 (5 Sep 2026): SUPPORT → EMAILS, new DELIVERY pod.
+export const DEPT_KEYS = ORDEN_DEPTOS;
+const depto = (k, name) => ({ name, short: name, chip: MARCA[k].luz, floor: MARCA[k].piso });
 export const DEPTS = {
-  emails:    { name: 'CORREOS',          short: 'CORREOS',  chip: '#5ADEB7', ink: '#1E9070', floor: '#E9F6EF' },
-  delivery:  { name: 'ENTREGAS',         short: 'ENTREGAS', chip: '#8FD3F4', ink: '#2E86AB', floor: '#E6F4FB' },
-  sales:     { name: 'VENTAS',           short: 'VENTAS',   chip: '#EADC8F', ink: '#A08A1E', floor: '#F6F1DA' },
-  marketing: { name: 'MARKETING',        short: 'MARKETING', chip: '#E69393', ink: '#C46060', floor: '#FAE9E7' },
-  fin:       { name: 'FINANZAS',         short: 'FINANZAS', chip: '#98A5EF', ink: '#5B66CE', floor: '#EAEDFA' },
-  ops:       { name: 'OPERACIONES',      short: 'OPERACIONES', chip: '#BFA2E3', ink: '#7449A9', floor: '#F2ECFA' },
-  brain:     { name: 'EL CEREBRO',       short: 'EL CEREBRO', chip: '#DEE0E2', ink: '#565B61', floor: '#2A2C30' },
+  emails: depto('emails', 'CORREOS'),
+  ops: depto('ops', 'OPERACIONES'),
+  sales: depto('sales', 'VENTAS'),
+  marketing: depto('marketing', 'MARKETING'),
+  delivery: depto('delivery', 'ENTREGAS'),
+  fin: depto('fin', 'FINANZAS'),
+  brain: { name: 'EL CEREBRO', short: 'EL CEREBRO', chip: '#DEE0E2', floor: '#2A2C30' },
 };
 
 // 30 agents (every department has a lead; 27 Dec 2026: folo, legal, dash, pco and crep left at the owner's request, see RETIRADOS in roster-core.mjs). grid = [col,row] desk slot on the department plinth.
@@ -35,6 +33,10 @@ export const AGENTS = [
   { id: 'vmail', name: 'CORREOS DE PROVEEDORES', dept: 'emails', grid: [0, 2], hair: '#7a3b12', skin: '#F5D5B0' },
   { id: 'kmail', name: 'CORREOS DE CONTRATISTAS', dept: 'emails', grid: [1, 2], hair: '#4a2a10', skin: '#D89F70' },
   { id: 'comply', name: 'REVISOR DE CUMPLIMIENTO', dept: 'emails', grid: [0.5, 3], hair: '#5a3a1a', skin: '#C68B59' },
+  // OPERATIONS (3) — Operations Lead at the head since 7 Sep 2026; Proposals moved to Sales
+  { id: 'olead', name: 'LÍDER DE OPERACIONES', dept: 'ops',      lead: true,  grid: [0.5, 0], hair: '#111111', skin: '#F0C9A0' },
+  { id: 'scout', name: 'INTELIGENCIA',        dept: 'ops',       grid: [0, 1], hair: '#101820', skin: '#B07850' },
+  { id: 'report', name: 'INFORMES INTERNOS',  dept: 'ops',       grid: [1, 1], hair: '#2e2118', skin: '#E8B98E' },
   // SALES (5) — Sales Lead at the head; Proposals moved in from Operations, Outreach retired
   { id: 'lexi',  name: 'LÍDER DE VENTAS',     dept: 'sales',     lead: true,  grid: [0.5, 0], hair: '#5a2d0c', skin: '#F0C9A0' },
   { id: 'enzo',  name: 'ENRIQUECEDOR DE PROSPECTOS', dept: 'sales', grid: [0, 1], hair: '#1c1c2e', skin: '#E0A878' },
@@ -49,32 +51,30 @@ export const AGENTS = [
   { id: 'ada',   name: 'ANUNCIOS DE META',    dept: 'marketing', grid: [1, 2], hair: '#3d2814', skin: '#C68B59' },
   { id: 'iggy',  name: 'INSTAGRAM ORGÁNICO',  dept: 'marketing', grid: [0, 3], hair: '#552200', skin: '#E8B98E' },
   { id: 'vid',   name: 'EDITOR DE VIDEO',     dept: 'marketing', grid: [1, 3], hair: '#1b1b24', skin: '#D9A97E' },
-  // OPERATIONS (3) — Operations Lead at the head since 7 Sep 2026; Proposals moved to Sales
-  { id: 'olead', name: 'LÍDER DE OPERACIONES', dept: 'ops',      lead: true,  grid: [0.5, 0], hair: '#111111', skin: '#F0C9A0' },
-  { id: 'scout', name: 'INTELIGENCIA',        dept: 'ops',       grid: [0, 1], hair: '#101820', skin: '#B07850' },
-  { id: 'report', name: 'INFORMES INTERNOS',  dept: 'ops',       grid: [1, 1], hair: '#2e2118', skin: '#E8B98E' },
-  // FINANCE (4) — the accounting team; Accounting Lead at the head
-  { id: 'alead', name: 'LÍDER DE CONTABILIDAD', dept: 'fin',     lead: true,  grid: [0.5, 0], hair: '#1f1f1f', skin: '#E0A878' },
-  { id: 'invo',  name: 'FACTURACIÓN',         dept: 'fin',       grid: [0, 1], hair: '#4a2a10', skin: '#F5D5B0' },
-  { id: 'apay',  name: 'CUENTAS POR PAGAR',   dept: 'fin',       grid: [1, 1], hair: '#0a0a0a', skin: '#8A5A32' },
-  { id: 'recon', name: 'CONCILIACIÓN',        dept: 'fin',       grid: [0.5, 2], hair: '#33221a', skin: '#E8B98E' },
   // DELIVERY (5) — new pod, 5 Sep 2026; Onboarder moved in from Sales
   { id: 'dlead', name: 'LÍDER DE ENTREGAS',   dept: 'delivery',  lead: true,  grid: [0.5, 0], hair: '#1f1f1f', skin: '#F0C9A0' },
   { id: 'qa',    name: 'REVISOR DE CALIDAD',  dept: 'delivery', grid: [0, 1], hair: '#101820', skin: '#C68B59' },
   { id: 'cass',  name: 'RECURSOS DE CLIENTES', dept: 'delivery', grid: [1, 1], hair: '#141414', skin: '#D9A97E' },
   { id: 'dasst', name: 'ASISTENTE DE DISEÑO', dept: 'delivery',  grid: [0, 2], hair: '#552200', skin: '#F0C9A0' },
   { id: 'ona',   name: 'RESPONSABLE DE INCORPORACIÓN', dept: 'delivery', grid: [1, 2], hair: '#0d0d0d', skin: '#9C6B43' },
+  // FINANCE (4) — the accounting team; Accounting Lead at the head
+  { id: 'alead', name: 'LÍDER DE CONTABILIDAD', dept: 'fin',     lead: true,  grid: [0.5, 0], hair: '#1f1f1f', skin: '#E0A878' },
+  { id: 'invo',  name: 'FACTURACIÓN',         dept: 'fin',       grid: [0, 1], hair: '#4a2a10', skin: '#F5D5B0' },
+  { id: 'apay',  name: 'CUENTAS POR PAGAR',   dept: 'fin',       grid: [1, 1], hair: '#0a0a0a', skin: '#8A5A32' },
+  { id: 'recon', name: 'CONCILIACIÓN',        dept: 'fin',       grid: [0.5, 2], hair: '#33221a', skin: '#E8B98E' },
 ];
 
 // Plinth placement in world XZ. Brain central; departments well separated (AJ: not too close at zoom-out).
+// 27 Dec 2026: the pods read on screen in the departments' order, left to right and top to bottom: 1 2 / 3 4 / 5 6.
+// `hueco` names the place; what depends on the PLACE (card anchor, dock, wiring corner) hangs from it, not from the department.
 export const LAYOUT = {
   brain:     { pos: [0, 0],     w: 16, d: 16 },
-  emails:    { pos: [-30, -23], w: 20, d: 30 },
-  delivery:  { pos: [0, -48],   w: 20, d: 30 },   // 6th pod mirrors ops on the top axis
-  sales:     { pos: [30, -23],  w: 20, d: 30 },
-  marketing: { pos: [-30, 23],  w: 20, d: 30 },
-  fin:       { pos: [30, 23],   w: 20, d: 26 },
-  ops:       { pos: [0, 48],    w: 20, d: 26 },   // the 5th pod fills the empty bottom-left gap
+  emails:    { pos: [-30, -23], w: 20, d: 30, hueco: 'arriba' },
+  ops:       { pos: [0, -48],   w: 20, d: 26, hueco: 'arribaDer' },
+  sales:     { pos: [-30, 23],  w: 20, d: 30, hueco: 'izq' },
+  marketing: { pos: [30, -23],  w: 20, d: 30, hueco: 'der' },
+  delivery:  { pos: [0, 48],    w: 20, d: 30, hueco: 'abajoIzq' },
+  fin:       { pos: [30, 23],   w: 20, d: 26, hueco: 'abajo' },
 };
 
 // Department billboard metrics (v1 rule #5: live metrics float above each dept,

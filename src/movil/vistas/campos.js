@@ -4,6 +4,7 @@
 import { esc } from '../ui.js';
 import { lineas } from '../ajustes-core.mjs';
 
+import { ficha } from '../placa.js';
 import { DEPTS } from '../deptos.js'; // los nombres que puso el dueño, no una copia
 const idDe = p => 'c-' + p.replace(/\W/g, '-');
 
@@ -19,7 +20,8 @@ export function campoHTML(f, v) {
   if (f.type === 'list') return `<div class="mv-cm">${lab}<textarea id="${id}" data-p="${f.path}" rows="4" placeholder="Uno por línea" autocapitalize="none" spellcheck="false"${desc}>${esc((v || []).join('\n'))}</textarea>${ayuda}</div>`;
   if (f.type === 'depts' || f.type === 'checks') {
     const opts = f.type === 'depts' ? Object.entries(DEPTS) : f.options, marcados = v ?? f.default ?? [];
-    return `<fieldset class="mv-cm mv-checks"><legend class="mv-lab">${esc(f.label)}</legend><div class="mv-chk-g">${opts.map(([k, t]) => `<label class="mv-chk"><input type="checkbox" data-p="${f.path}" data-d="${esc(k)}"${marcados.includes(k) ? ' checked' : ''}><span>${esc(t)}</span></label>`).join('')}</div>${ayuda}</fieldset>`;
+    return `<fieldset class="mv-cm mv-checks"><legend class="mv-lab">${esc(f.label)}</legend><div class="mv-chk-g">${opts.map(([k, t]) => `<label class="mv-chk">
+      <input type="checkbox" data-p="${f.path}" data-d="${esc(k)}"${marcados.includes(k) ? ' checked' : ''}><span>${f.type === 'depts' ? ficha(k) : ''}${esc(t)}</span></label>`).join('')}</div>${ayuda}</fieldset>`;
   }
   if (f.type === 'people') return `<div class="mv-cm"><span class="mv-lab">${esc(f.label)}</span>${ayuda}<div class="mv-people" data-p="${f.path}">${(v || []).map(personaHTML).join('')}</div><button type="button" class="mv-btn" data-persona-mas>+ Añadir una persona</button></div>`;
   // texto: sin mayúsculas ni corrector si es un id o una lista de nombres técnicos (los ids de Meta son números)

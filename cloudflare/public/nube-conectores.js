@@ -4,7 +4,7 @@
   'use strict';
   const N = window.AO_NUBE; if (!N) return;
   const { api, esc } = N;
-  const deFabrica = [['emails', 'Emails'], ['sales', 'Ventas'], ['marketing', 'Marketing'], ['ops', 'Operaciones'], ['fin', 'Contabilidad'], ['delivery', 'Entregas']];
+  const deFabrica = [['emails', 'Emails'], ['ops', 'Operaciones'], ['sales', 'Ventas'], ['marketing', 'Marketing'], ['delivery', 'Entregas'], ['fin', 'Contabilidad']];
   const deptos = () => deFabrica.map(([k, n]) => [k, (window.AO_DEPTOS || {})[k] || n]); // al pintar: el nombre que el dueño le puso llega después que este archivo
   let LISTA = [], PLANT = [], CIFRADO = false, ERRORES = {}, FORM = null;
   const admin = () => N.yo()?.rol === 'admin';
@@ -37,7 +37,7 @@
     return `<li class="cn-card ${e.k}" data-n="${esc(c.nombre)}"><div class="cn-top"><img class="cn-ic" src="${esc(c.iconUri)}" alt="" width="40" height="40"${sinLogo(c) ? ` data-fav="${esc(hostDe(c.url))}"` : ''}><div class="cn-quien"><b>${esc(nombreDe(c))}</b><small>${esc(c.url.replace(/^https:\/\//, ''))}</small></div>
       <span class="cn-st ${e.k}"><i aria-hidden="true">${e.icono}</i> ${esc(e.txt)}</span></div>
       ${e.que ? `<p class="cn-que">${esc(e.que)}</p>` : ''}
-      <p class="cn-meta">${c.departamentos.length ? c.departamentos.map((d) => esc((deptos().find((x) => x[0] === d) || [, d])[1])).join(', ') : '<span class="cn-vacio">Ningún departamento todavía</span>'} · ${n} de lectura${m ? ` · ${m} de envío (solo con tu OK)` : ''} · ${c.auth_tipo === 'ninguna' ? 'sin autenticación' : c.auth_tipo === 'cabecera' ? `cabecera ${esc(c.cabecera)}` : 'Bearer'}${dondeVive(c)}</p>
+      <p class="cn-meta">${c.departamentos.length ? deptos().filter(([k]) => c.departamentos.includes(k)).map(([, n]) => esc(n)).join(', ') : '<span class="cn-vacio">Ningún departamento todavía</span>'} · ${n} de lectura${m ? ` · ${m} de envío (solo con tu OK)` : ''} · ${c.auth_tipo === 'ninguna' ? 'sin autenticación' : c.auth_tipo === 'cabecera' ? `cabecera ${esc(c.cabecera)}` : 'Bearer'}${dondeVive(c)}</p>
       ${admin() ? `<div class="cn-acc">${botonEntrar(c)}<button type="button" class="sg-btn" data-a="probar" data-n="${esc(c.nombre)}">Probar</button><button type="button" class="sg-btn" data-a="editar" data-n="${esc(c.nombre)}">Editar</button><button type="button" class="sg-btn" data-a="alternar" data-n="${esc(c.nombre)}">${c.activo ? 'Apagar' : 'Encender'}</button><button type="button" class="sg-btn" data-a="quitar" data-n="${esc(c.nombre)}">Quitar</button></div>` : ''}</li>`;
   };
   const lista = () => (LISTA.length ? `<ul class="cn-lista">${LISTA.map(tarjeta).join('')}</ul>` : `<div class="cn-nada"><b>Todavía no hay conectores.</b><p>Un conector es una puerta a otro servicio (Zapier, n8n, Gmail…). Añade el primero con «+ Añadir conector».</p></div>`);

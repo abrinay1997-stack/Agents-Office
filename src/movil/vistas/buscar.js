@@ -1,6 +1,7 @@
 // Versión móvil (25 oct 2026) — BUSCAR: el Ctrl+K del escritorio, hecho pantalla. Un campo arriba (teclado de búsqueda, 16 px) y los resultados
 // agrupados por lo que son: tareas, agentes, rutinas, notas del Cerebro e imágenes. Lo de la oficina se filtra aquí mismo (ya está en el store);
 // las notas y las imágenes se buscan en el servidor (/api/brain/search, /api/media?q=), como en escritorio. Recientes si el campo está vacío.
+import { ficha, conSimbolo } from '../placa.js';
 import { esc, svg, vacio } from '../ui.js';
 import { ic, sinTildes, mediaSrc } from '../b-comun.js';
 import { esMia } from '../../../tareas/identidad.mjs';
@@ -41,7 +42,7 @@ export function registrar(shell) {
         const L = local;
         const subTarea = t => [esMia(t) ? 'Tuya' : nombreAg(t.agent), fragmento([t.text, t.result].join(' '), L.palabras)].filter(Boolean).join(' · ');
         const hTar = L.tareas.map(t => fila('t', t.id, t.title, subTarea(t)));
-        const hAg = L.agentes.map(a => fila('a', a.id, a.name, a.role || a.does || ''));
+        const hAg = L.agentes.map(a => fila('a', a.id, a.name, a.role || a.does || '', ficha(a.department || a.dept)));
         const hRu = L.rutinas.map(r => fila('r', r.id, r.title, r.desc || ''));
         const hNo = notas.map((n, i) => fila('n', i, n.name, n.snippet || n.group || '', ic('nota', 'mv-lista-i')));
         const hIm = imgs.length ? `<h3 class="mv-gh">Imágenes<span>${tot}</span></h3><div class="mv-miniaturas">${imgs.map((m, i) => `<button type="button" class="mv-mini-img" data-k="i" data-i="${i}" aria-label="${esc(String(m.prompt || m.name || m.file).slice(0, 60))}">${/\.(mp4|webm)$/i.test(m.file) ? ic('play') : /\.(mp3|wav)$/i.test(m.file) ? ic('nota_s') : `<img src="${esc(mediaSrc(m.file, m.at))}" alt="" loading="lazy">`}</button>`).join('')}</div>${tot > imgs.length ? `<button type="button" class="mv-link" data-k="im">Ver los ${tot} en el Estudio</button>` : ''}` : '';
@@ -76,7 +77,8 @@ export function registrar(shell) {
         if (k === 'n') return ctx.navegar('cerebro', { nota: notas[+b.dataset.i]?.name });
         if (k === 'i') return ctx.navegar('estudio', { file: imgs[+b.dataset.i]?.file });
         if (k === 'im') return ctx.navegar('estudio', { q: ult });
-        if (k === 'a') { const a = L.agentes.find(x => x.id === b.dataset.i); if (a) ctx.hoja({ titulo: a.name, cuerpo: `<p class="mv-meta">${esc(a.role || '')}${a.dept ? ' · ' + esc(a.dept) : ''}</p><p class="mv-texto">${esc(a.does || '')}</p>`, acciones: [{ texto: 'Cerrar', alTocar: h => h.cerrar() }] }); return; }
+        if (k === 'a') { const a = L.agentes.find(x => x.id === b.dataset.i); const dp = a && (a.department || a.dept);
+          if (a) ctx.hoja({ titulo: a.name, cuerpo: `<p class="mv-meta mv-dpl">${dp ? conSimbolo(dp) : ''}${dp && a.role ? ' · ' : ''}${esc(a.role || '')}</p><p class="mv-texto">${esc(a.does || '')}</p>`, acciones: [{ texto: 'Cerrar', alTocar: h => h.cerrar() }] }); return; }
         if (k === 'r') { const r = L.rutinas.find(x => x.id === b.dataset.i); if (r) ctx.hoja({ titulo: r.title, cuerpo: `<p class="mv-meta">${esc(r.desc || '')}${r.paused ? ' · en pausa' : ''}</p><p class="mv-texto">${esc(r.text || '')}</p>`, acciones: [{ texto: 'Ver en el calendario', tipo: 'primario', alTocar: h => { h.cerrar(); setTimeout(() => ctx.navegar('calendario'), 260); } }] }); }
       });
       el._enfocar = () => { q.value = ''; seq++; notas = []; imgs = []; pinta(null); q.focus(); };

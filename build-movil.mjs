@@ -9,7 +9,7 @@ import { createHash } from 'node:crypto';
 const huella = (js) => createHash('sha256').update(js).digest('hex').slice(0, 12);
 
 export const ENTRADA = 'src/movil/index.js';
-export const CSS_MOVIL = ['movil.css', 'movil-b.css', 'movil-c.css', 'movil-e.css', 'movil-inicio.css', 'movil-marca.css'];
+export const CSS_MOVIL = ['movil.css', 'movil-b.css', 'movil-c.css', 'movil-e.css', 'movil-inicio.css', 'movil-marca.css', 'movil-deptos.css'];
 
 /** → { js, aparte } — `aparte`: los archivos que van SOLO en este paquete (la página no debe llevarlos). */
 export async function construirMovil({ cssCorto = s => s, versionD = '' } = {}) {
