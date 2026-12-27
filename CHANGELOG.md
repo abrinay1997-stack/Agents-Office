@@ -1,5 +1,13 @@
 # Changelog
 
+## Se van los cinco agentes sin uso — 27 dic 2026
+
+Pedido del dueño: la oficina queda con los 30 agentes que tienen instrucciones y avatar, más Dimitri.
+
+- **Eliminados:** SEGUIMIENTO, CONTRATOS, TABLERO, COORDINADOR PROYECTOS e INFORMES CLIENTE. Nunca hicieron una tarea ni gastaron.
+- **Guías:** la del informe para el cliente pasa a ENTREGA y la del reporte semanal, a BRÚJULA.
+- Los escritorios de CLIENTES y ATELIER se juntan para no dejar huecos.
+
 ## Rutinas mensuales y medidas de tareas, legibles por el conector — 27 dic 2026
 
 Reportado por Dimitri (Grok) al operar la oficina por el conector.

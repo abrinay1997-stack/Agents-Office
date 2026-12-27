@@ -161,7 +161,7 @@ Ajusta los tramos a la empresa: los porcentajes y umbrales salen de las cifras d
 | Velocidad de respuesta | del formulario al primer contacto | Ideal < 5 min |
 | Tasa de cierre | ganadas / oportunidades | 20–30 % (varía) |
 
-Las referencias son orientación general, no metas de la empresa. Tres vistas: **marketing** (volumen de prospectos, tasa de MQL, origen, costo por MQL); **ventas** (valor del embudo, conversión por etapa, velocidad, precisión de la previsión); **dirección** (CAC, valor de vida : CAC, ingreso frente a meta, cobertura). Si el tablero se arma con datos de la oficina, el puesto `dash` de Operaciones puede construirlo: propónlo con `crear_borrador_tarea`.
+Las referencias son orientación general, no metas de la empresa. Tres vistas: **marketing** (volumen de prospectos, tasa de MQL, origen, costo por MQL); **ventas** (valor del embudo, conversión por etapa, velocidad, precisión de la previsión); **dirección** (CAC, valor de vida : CAC, ingreso frente a meta, cobertura). Si el tablero se arma con datos de la oficina, el puesto `report` de Operaciones puede construirlo: propónlo con `crear_borrador_tarea`.
 
 ## Cómo entregarlo
 

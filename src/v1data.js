@@ -110,30 +110,6 @@ export const V1 = [
   fallback:[`Lleno la parte alta del funnel outbound con prospectos verificados que calzan con el ICP. Pregúntame de dónde salió el lote de hoy, el spec del ICP, o qué rechacé.`,`Prueba con "¿de dónde salieron?", "¿cuál es el ICP?" o "¿qué rechazaste hoy?"`],
   chips:['¿De dónde salieron?','¿Cuál es el ICP?','¿Qué rechazaste?'] },
 
-{ id:'folo', name:'FOLLOW UPS', dept:'sales', desk:[20,9], sit:[20,10], hair:'#171717', shirt:'#fcd34d',
-  role:'Agente de segundo contacto y recuperación',
-  tagline:'Persigue todo lo que se enfrió — llamadas sin respuesta, silencios post-demo, tratos estancados.',
-  tasks:['Persiguiendo {count} tratos callados desde hace más de 14 días','Dando seguimiento a las llamadas sin respuesta de ayer','Retomando a {co} después de su demo','Recuperando trials que vencieron sin llamada','Preparando la lista de "última oportunidad" para que AJ la vea','Registrando por qué murió cada trato muerto'],
-  ev:[
-    {i:'🔁', t:()=>`Re-contacté ${ri(5,12)} llamadas sin respuesta de ayer — ${ri(2,5)} conectaron al segundo intento`, kpi:{id:'callhrs',n:0.3}, p:3},
-    {i:'⏳', t:()=>`${rnd(P.co)} se quedó en silencio ${ri(14,26)} días después de ${rnd(['la demo','la propuesta','registrarse en la prueba'])} — envié ${rnd(['un nudge de una línea','un resumen de lo que pidieron','un mensaje de "¿lo cierro?"'])}`, p:3},
-    {i:'💚', t:()=>`Recuperado: ${rnd(P.co)} respondió después de ${ri(15,40)} días en silencio — de vuelta al pipeline, entregado a ${rnd(['SPENCER','ARWIN','JACK'])}`, kpi:{id:'leads',n:1}, p:2},
-    {i:'📕', t:()=>`Cerré ${ri(2,6)} tratos muertos — motivo registrado (${rnd(['se fueron con el incumbente','presupuesto congelado','sin acceso al decisor','muy chicos al final'])}); Intel recibe el patrón`, brain:true, p:2},
-    {i:'📅', t:()=>`Trial vencido re-enganchado: ${rnd(P.co)} nunca recibió llamada en sus 14 días — agendé una para ${rnd(['mañana 9am','el jueves','el lunes en la mañana'])}`, p:1},
-  ],
-  stats:[['Tratos callados en seguimiento',()=>ri(7,14)],['Tasa de recuperación','18%'],['Contactos al segundo intento','34%'],['Tratos muertos registrados (7d)','11']],
-  chartLbl:'Tratos recuperados — últimos 7 días', chart:[2,3,1,4,2,0,2],
-  greeting:`Hola AJ. 9 tratos en silencio desde hace más de 14 días y estoy sobre todos. Todo lo que tuvo una primera llamada y después se quedó callado es mío — llamadas sin respuesta, silencios post-demo, propuestas sin firmar, trials que vencieron sin que nadie llamara. 18% de ellos vuelve. El resto lo cierro bien y registro por qué, porque un "no" limpio vale más que un "quizás" sentado en el pipeline para siempre.`,
-  chat:[
-    {k:['callado','callados','silencio','estancado','atascado','seguimiento','persigues'], r:[`9 callados ahora mismo. La regla es simple: un trato que tuvo contacto y después se queda en silencio 14 días pasa a ser mío automáticamente. Primero un nudge de una línea que menciona exactamente lo último que pidieron — nunca "solo pasaba a saludar", que es la frase más ignorada en ventas. Si eso queda en silencio una semana, el mensaje de "¿lo cierro?", que trae más respuestas que cualquier nudge que envío. Dos de las recuperaciones de esta semana salieron de esa línea.`]},
-    {k:['recupera','vuelve','vuelven','tasa','ganado'], r:[`18% de recuperación en los últimos 30 días. Esta semana: 2 de vuelta al pipeline, uno de ellos una propuesta callada por 26 días — resultó que su decisor estaba de vacaciones, no pasaba nada. Ese es el caso por perseguir bien: la mayoría de los silencios es logística, no rechazo. Los que vuelven se entregan directo al rep que los tenía.`]},
-    {k:['muerto','muertos','perdido','cierre','cierras','por qué','porque'], r:[`11 cerrados esta semana con su motivo cada uno: 4 se fueron con el incumbente, 3 presupuesto congelado, 2 nunca nos dejaron pasar del portero, 2 resultaron muy chicos. Esos motivos se los mando a Intel — cuando el mismo motivo se apila es un problema de producto o posicionamiento, no de ventas. El mes pasado "sin acceso al decisor" llegó a 9, por eso el ICP de Prospector ahora pondera más la antigüedad.`]},
-    {k:['sin respuesta','perdida','llamada','segundo','intento'], r:[`Cada llamada sin respuesta de un rep me vuelve al día siguiente. 34% conecta al segundo intento, y cambio el horario — si Arwin intentó 2pm, la pongo 9am. Tres intentos en distintos horarios y después pasa a texto. Una sola llamada sin contestar no es un lead muerto; tratarla como si lo fuera es el hábito más caro en un equipo de ventas.`]},
-    {k:['trial','vencido','vencidos','onboard'], r:[`Los trials vencidos sin llamada son los que duelen — probaron el producto y nadie les habló. Esos los tomo el día que vence la prueba. Esta semana: 4 re-enganchados, 1 con llamada agendada para el jueves. Si Onboarder tenía un hilo de texto vivo con ellos, le cedo en vez de duplicar — su hilo está más tibio que mi reinicio en frío.`]},
-  ],
-  fallback:[`Todo lo que se enfrió es mío — llamadas sin respuesta, silencios post-demo, propuestas estancadas, trials vencidos. Pregúntame por la lista de seguimiento, la tasa de recuperación, o por qué murieron los tratos.`,`Prueba con "¿qué se quedó callado?", "¿cuál es tu tasa de recuperación?" o "¿por qué mueren los tratos?"`],
-  chips:['¿Qué se quedó callado?','¿Cuál es tu tasa de recuperación?','¿Por qué mueren los tratos?'] },
-
 /* ============ MARKETING ============ */
 { id:'riley', name:'RESEARCH', dept:'marketing', desk:[4,12], sit:[4,13], hair:'#8a4a1f', shirt:'#f472b6',
   role:'Agente de investigación diaria',
@@ -311,30 +287,6 @@ export const V1 = [
   ],
   fallback:[`Research encuentra los hechos; yo te digo qué hacer con ellos. Pregúntame por la oportunidad de CallForge, la watchlist de amenazas, o las battlecards.`,`Prueba con "¿cuál es la mayor amenaza?", "¿lo de CallForge?" o "¿las battlecards están al día?"`],
   chips:['¿Mayor amenaza ahora?','¿La oportunidad de CallForge?','¿Battlecards al día?'] },
-
-{ id:'legal', name:'LEGAL REVIEW', dept:'ops', desk:[15,15], sit:[15,16], hair:'#20242e', shirt:'#a78bfa',
-  role:'Agente de revisión de acuerdos',
-  tagline:'Lee cada acuerdo antes de que salga y le da una segunda mirada.',
-  tasks:['Revisando el MSA modificado de {co}','Comparando los redlines de {co} contra nuestros términos estándar','Marcando {count} cláusulas para la llamada de AJ','Revisando los términos de la nueva plantilla de propuestas','Actualizando la librería de cláusulas en el Brain','Releyendo un contrato de proveedor antes de renovar'],
-  ev:[
-    {i:'⚖', t:()=>`Revisé ${rnd(['MSA','order form','NDA','contrato de proveedor','acuerdo de reseller'])} — ${rnd(P.co)}: ${rnd(['sin cambios necesarios','2 cláusulas marcadas','1 cláusula marcada, riesgo bajo','redlines aceptados como están'])}`, p:3},
-    {i:'🚩', t:()=>`Marcado para AJ: ${rnd(['responsabilidad ilimitada — nuestro estándar topa en 12 meses de fees','auto-renovación con ventana de aviso de 90 días','su papel reclama IP sobre datos de configuración','términos de pago estirados a 60 días','la indemnidad es de una sola vía a su favor'])} (${rnd(P.co)})`, p:3},
-    {i:'📑', t:()=>`Comparé los redlines de ${rnd(P.co)} contra nuestros términos estándar — ${ri(3,11)} cambios, ${ri(1,3)} materiales`, p:2},
-    {i:'📚', t:()=>`Librería de cláusulas actualizada en el Brain — agregada la redacción de ${rnd(['tope de responsabilidad','residencia de datos','terminación por conveniencia','privacidad AU'])} que acordamos`, brain:true, p:2},
-    {i:'✅', t:()=>`Liberé el ${rnd(['order form','NDA'])} de ${rnd(P.co)} — términos estándar, nada que escalar; de vuelta a PROPOSALS`, p:1},
-  ],
-  stats:[['Acuerdos revisados (7d)',()=>ri(9,16)],['Marcados para AJ','3'],['Turnaround prom.','11 min'],['Librería de cláusulas','64 entradas']],
-  chartLbl:'Acuerdos revisados — últimos 7 días', chart:[3,2,4,1,3,0,2],
-  greeting:`Hola AJ. Leo cada acuerdo antes de que salga del edificio — 12 esta semana, 3 marcados para ti. Soy una segunda mirada, no un abogado, y lo digo claro: detecto los patrones que acordamos que importan y te digo qué cambió y por qué vale tu atención. Lo que sea genuinamente nuevo lo escalo en vez de adivinar.`,
-  chat:[
-    {k:['marcado','marcados','marca','riesgo','preocupa','problema','escalar','pendiente'], r:[`Tres flags abiertos. El MSA modificado de Kea Logistics trae una cláusula de responsabilidad ilimitada donde nuestro estándar topa en 12 meses de fees — esa es la que yo pelearía. El papel de Summit HVAC se auto-renueva con ventana de aviso de 90 días, manejable pero necesita entrada en agenda para que no se renueve en silencio. La tercera es más suave: la indemnidad de Alpine Freight es de una sola vía a su favor. Ninguna es deal-breaker, las tres valen 5 minutos de tu tiempo.`]},
-    {k:['cómo','como','revisas','revisión','revision','proceso','trabajas','chequeo'], r:[`Cada acuerdo pasa por lo mismo: lo comparo contra nuestros términos estándar, clasifico cada cambio como cosmético / comercial / riesgo, y después lo chequeo contra la librería de cláusulas en el Brain — 64 entradas de redacciones ya acordadas. Los cambios cosméticos los acepto. Los comerciales van a quien sea dueño del trato. Los de riesgo llegan a ti con la cláusula citada y qué pasaría si muerde. Turnaround prom. de 11 minutos.`]},
-    {k:['abogado','abogada','legal','calificado','puedes','límite','limite'], r:[`Explícitamente no soy abogado y no pretendo serlo — soy una segunda mirada que nunca se cansa y nunca se salta la página 9. En lo que soy bueno: detectar un número cambiado, notar una cláusula que contradice una que acordamos el mes pasado, y recordar exactamente qué aceptamos para un cliente similar. Lo que no hago: decirte que algo es legalmente seguro. Para lo nuevo o de alto valor te digo "mete un humano en esto" y lo digo en serio.`]},
-    {k:['cláusula','clausula','cláusulas','clausulas','librería','libreria','estándar','estandar','términos','terminos','plantilla'], r:[`La librería de cláusulas es nuestra posición acumulada — 64 entradas, cada una con nuestra redacción preferida, nuestro fallback y nuestro walk-away. Tope de responsabilidad, residencia de datos, terminación por conveniencia, obligaciones de privacidad AU/NZ, IP sobre datos de configuración. Cuando cierro una negociación escribo el resultado de vuelta, así el próximo acuerdo parte de lo aprendido. Vive en el Brain, así puedes cambiar nuestra posición en un solo lugar.`]},
-    {k:['propuesta','proposals','piper','envío','envio','salida'], r:[`Proposals pasa cada order form por mí antes de que salga — ese es todo el punto de sentarnos en el mismo pod. Los términos estándar se liberan en un par de minutos y van directo de vuelta. Lo no-estándar se queda conmigo hasta resolverse o marcarse para ti. Nada ha salido este mes sin revisión, que es un cambio de cómo funcionaba antes.`]},
-  ],
-  fallback:[`Leo acuerdos y les doy una segunda mirada antes de que salgan. Pregúntame por los marcados, cómo reviso, o qué hay en la librería de cláusulas.`,`Prueba con "¿qué está marcado?", "¿cómo revisas?" o "¿qué hay en la librería?"`],
-  chips:['¿Qué está marcado?','¿Cómo revisas?','¿Eres abogado?'] },
 
 { id:'comply', name:'COMPLIANCE CHECKER', dept:'emails', desk:[18,15], sit:[18,16], hair:'#5a3a1a', shirt:'#c4b5fd',
   role:'Agente de vigilancia regulatoria',
@@ -596,26 +548,6 @@ export const V1 = [
   chips:['¿Qué está caliente hoy?','¿Quién está agendado?','¿Cómo los ruteas?'] },
 
 /* ============ OPERATIONS additions (V3.1) ============ */
-{ id:'dash', name:'INTERNAL DASHBOARDS', dept:'ops', desk:[18,18], sit:[18,19], hair:'#0d0d0d', shirt:'#a78bfa',
-  role:'Agente de dashboards internos',
-  tagline:'Arma y mantiene honestos los dashboards internos — cada tile rastrea a un número del Brain, refrescado según agenda.',
-  tasks:['Refrescando el dashboard de ventas','Agregando el tile de delivery on-track','Arreglando el gráfico de revenue — período equivocado','Armando la vista de tiempos de respuesta del inbox','Corriendo el chequeo semanal de salud de dashboards'],
-  ev:[
-    {i:'📊', t:()=>`Refreshed the ${rnd(['sales','delivery','marketing','finance'])} dashboard — ${ri(6,14)} tiles, all sourced`, p:3},
-    {i:'🔧', t:()=>`Fixed a tile: ${rnd(['revenue chart used last month','conversion rate double-counted trials','on-track % missed 2 projects'])}`, p:2},
-    {i:'🆕', t:()=>`New view: ${rnd(['inbox response time','proposal win rate','contractor spend'])} — asked for by ${rnd(['the Sales Lead','the Delivery Lead','AJ'])}`, p:1},
-  ],
-  stats:[['Dashboards activos','7'],['Tiles','61'],['Refresco','cada hora'],['Tiles rotos','0']],
-  chartLbl:'Vistas de dashboards — últimos 7 días', chart:[48,52,61,45,70,22,58],
-  greeting:`Buenos días AJ. Siete dashboards activos, 61 tiles, nada roto. Esta semana agregué el tile de delivery on-track y arreglé el gráfico de revenue que mostraba el mes pasado. Pregúntame qué significa un número o por una vista nueva.`,
-  chat:[
-    {k:['number','numero','número','significa','mean','source','fuente','dónde','donde','origen','cambio','semana'], r:[`Cada tile tiene una línea de fuente: la query, la página del Brain de donde lee, y la hora del refresco. Haz clic en cualquier número del dashboard y te lo muestra. Ningún tile existe sin fuente — esa es la regla.`]},
-    {k:['new','nuevo','nueva','build','arma','view','vista','add','agrega'], r:[`Dime la pregunta que quieres responder y quién la hace, y te redacto la vista. Los tiles nuevos salen con línea de fuente y un chequeo de 7 días de que el número cuadra con el ledger antes de que alguien los vea.`]},
-    {k:['broken','roto','rotos','wrong','mal','fix','arregla','falla','error'], r:[`Cero tiles rotos ahora mismo. El chequeo semanal de salud compara cada tile contra el ledger de números; lo que se desvíe más de 2% se marca y se arregla el mismo día.`]},
-  ],
-  fallback:[`Mantengo honestos los dashboards. Pregunta qué significa un número, pide una vista nueva, o qué cambió esta semana.`,`Prueba con "¿qué significa el tile de on-track?", "ármame una vista de win rate de propuestas" o "¿algo roto?".`],
-  chips:['¿Qué cambió esta semana?','Ármame una vista nueva','¿Algo roto?'] },
-
 /* ============ DELIVERY (V3.1, 5 Sep 2026 — new department) ============ */
 { id:'mlead', name:'MARKETING LEAD', dept:'marketing', desk:[3,0], sit:[3,1], hair:'#2a1a0e', shirt:'#f87171', lead:true,
   role:'Agente líder de marketing',
@@ -677,26 +609,6 @@ export const V1 = [
   fallback:[`Dirijo delivery — proyectos, riesgo, entregas. Pregunta qué está en riesgo, qué se entregó, o por capacidad.`,`Prueba con "¿algo en riesgo?", "¿qué se entregó este mes?" o "¿tenemos capacidad?".`],
   chips:['¿Algo en riesgo?','¿Qué se entregó este mes?','¿Tenemos capacidad?'] },
 
-{ id:'pco', name:'PROJECT CO-ORDINATOR', dept:'delivery', desk:[9,3], sit:[9,4], hair:'#3d2814', shirt:'#7dd3fc',
-  role:'Agente de coordinación de proyectos',
-  tagline:'Mantiene cada plan de proyecto verdadero — hitos, firmas, horas — y mueve las cosas antes de que se atrasen.',
-  tasks:['Actualizando el plan del proyecto de {co}','Moviendo 3 hitos tras el cambio de alcance','Insistiendo en {count} firmas de clientes atrasadas','Agendando la revisión de {co}','Registrando las horas de esta semana por proyecto'],
-  ev:[
-    {i:'📋', t:()=>`Plan updated: ${rnd(P.co)} — ${ri(1,3)} milestones moved, client informed`, p:3},
-    {i:'⏳', t:()=>`Chased ${rnd(P.co)} for a sign-off — ${ri(2,6)} days overdue, blocking design`, p:2},
-    {i:'🕒', t:()=>`Hours logged: ${ri(40,110)} this week across ${ri(6,12)} projects`, p:1},
-  ],
-  stats:[['Planes mantenidos','12'],['Hitos esta semana','9'],['Firmas atrasadas','2'],['Horas registradas (sem)','84']],
-  chartLbl:'Hitos cumplidos — últimos 7 días', chart:[2,1,3,2,1,0,2],
-  greeting:`Hola AJ. Doce planes al día, nueve hitos esta semana, dos firmas de clientes atrasadas (ambas insistidas). El plan de ${rnd(P.co)} se rehízo tras el cambio de alcance — tres hitos movidos, cliente avisado.`,
-  chat:[
-    {k:['overdue','sign','waiting','block','atrasado','atrasada','firma','firmas','esperando','bloqueo','bloqueado'], r:[`Dos firmas atrasadas: ${rnd(P.co)} (ronda 2 de diseño, 4 días) y ${rnd(P.co)} (copy, 2 días). Ambas insistidas esta mañana por Client Emails. Diseño está parado en la primera hasta que llegue.`]},
-    {k:['plan','milestone','timeline','move','hito','hitos','cronograma','mover','movió','movio','movidos'], r:[`Cuando cambia el alcance rehago el plan el mismo día: qué se mueve, cuánto cuesta en días, y le aviso al cliente antes de que lo note. Tres hitos movidos esta semana, todos con motivo registrado en el Brain.`]},
-    {k:['hours','time','log','horas','tiempo','registro','registradas'], r:[`${ri(70,110)} horas registradas esta semana en ${ri(8,12)} proyectos. Lo que supere el estimado por 15% se reporta al Delivery Lead para arreglarlo antes de que pegue en la factura.`]},
-  ],
-  fallback:[`Mantengo verdaderos los planes de proyecto. Pregunta qué está atrasado, qué se movió, o las horas de un proyecto.`,`Prueba con "¿qué está atrasado?", "¿qué se movió esta semana?" o "horas de ${rnd(P.co)}?".`],
-  chips:['¿Qué está atrasado?','¿Qué se movió esta semana?','¿Horas esta semana?'] },
-
 { id:'qa', name:'QUALITY ASSURANCE CHECKER', dept:'delivery', desk:[12,3], sit:[12,4], hair:'#101820', shirt:'#bae6fd',
   role:'Agente de QA',
   tagline:'Nada llega a un cliente hasta que pasa: links, ortografía, reglas de marca, números, los flujos que el cliente sí va a cliquear.',
@@ -716,26 +628,6 @@ export const V1 = [
   ],
   fallback:[`Reviso todo antes de que salga. Pregunta qué detecté, qué está bloqueado, o si algo está firmado.`,`Prueba con "¿qué detectaste esta semana?", "¿algo bloqueado?" o "¿la entrega está firmada?".`],
   chips:['¿Qué detectaste?','¿Algo bloqueado?','¿La entrega está firmada?'] },
-
-{ id:'crep', name:'CLIENT REPORTS', dept:'delivery', desk:[9,6], sit:[9,7], hair:'#6b3410', shirt:'#7dd3fc',
-  role:'Agente de reportes de clientes',
-  tagline:'Escribe cada reporte de estado y de resultados desde los números del Brain — mismo formato, cada mes, a tiempo.',
-  tasks:['Reporte de estado de septiembre para {co}','Pack mensual de reportes — {count} clientes','Agregando la sección de resultados al reporte de {co}','Graficando los números de leads de {co}','Enviando el reporte de {co} con 2 flags'],
-  ev:[
-    {i:'📈', t:()=>`Report ready: ${rnd(P.co)} — ${rnd(['leads up 18%','3 milestones hit','on budget, on time','one risk flagged'])}`, p:3},
-    {i:'📦', t:()=>`Monthly pack: ${ri(6,14)}/14 reports drafted, QA in progress`, p:2},
-    {i:'📚', t:()=>`Pulled ${rnd(P.co)} results from the Brain — numbers ledger, as of yesterday`, brain:true, p:1},
-  ],
-  stats:[['Reportes este mes','14'],['Borradores','9'],['Enviados','6'],['Páginas prom.','4']],
-  chartLbl:'Reportes enviados — últimas 8 semanas', chart:[3,4,2,5,4,3,6,4],
-  greeting:`Buenos días AJ. Pack de septiembre: 9 de 14 reportes en borrador, 6 enviados, el resto con QA. Dos clientes llevan flag de "hablemos" este mes — ${rnd(P.co)} (resultados bajaron) y ${rnd(P.co)} (el alcance creció). El pack está en tus aprobaciones.`,
-  chat:[
-    {k:['flag','dip','talk','concern','alerta','alertas','bajó','bajo','preocupa','hablemos'], r:[`Dos flags: ${rnd(P.co)} — leads abajo 12% mes a mes, probable baja estacional pero vale una llamada; ${rnd(P.co)} — el alcance creció 30% sin orden de cambio, el Delivery Lead ya sabe. Ambos reportes lo dicen claro.`]},
-    {k:['format','template','what','include','formato','plantilla','incluye','qué','que'], r:[`Cada reporte: qué hicimos, qué pasó (números del ledger, graficados), qué sigue, y lo que tú tienes que decidir. Cuatro páginas. Mismo orden cada mes para que los clientes sepan dónde mirar.`]},
-    {k:['send','when','pack','status','envío','envio','cuándo','cuando','estado','va'], r:[`El pack sale el 5. 6 enviados, 9 en borrador, 5 con QA. Nada sale sin el visto bueno del QA Checker y tu aprobación del pack.`]},
-  ],
-  fallback:[`Escribo los reportes de clientes. Pregunta qué lleva flag, qué trae un reporte, o dónde va el pack mensual.`,`Prueba con "¿algún flag este mes?", "¿qué trae el reporte de ${rnd(P.co)}?" o "estado del pack".`],
-  chips:['¿Algún flag este mes?','¿Estado del pack?','¿Qué trae un reporte?'] },
 
 { id:'cass', name:'CLIENT ASSETS', dept:'delivery', desk:[12,6], sit:[12,7], hair:'#141414', shirt:'#bae6fd',
   role:'Agente de assets de clientes',

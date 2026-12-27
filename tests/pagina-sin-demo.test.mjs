@@ -1,4 +1,4 @@
-// Fase 0.0 (29 oct 2026) — la página servida no lleva los datos de la demo file:// (35 personajes, archivos de muestra, cifras inventadas: ~135 KB).
+// Fase 0.0 (29 oct 2026) — la página servida no lleva los datos de la demo file:// (30 personajes, archivos de muestra, cifras inventadas: ~135 KB).
 // Viajan aparte en dist/v1demo.js y la página los pide con un <script> solo si se abre como archivo. Si alguien vuelve a importar
 // src/v1data.js desde la página, el presupuesto de check.mjs se come ese margen sin aviso: este test falla antes. Run: npm test
 import test from 'node:test';
@@ -33,11 +33,11 @@ test('ninguna fuente de la página importa v1data.js (solo el paquete de la demo
   assert.match(fs.readFileSync(path.join(ROOT, 'build.mjs'), 'utf8'), /src\/v1data\.js/);
 });
 
-test('el paquete de la demo expone window.AO_V1DEMO con los 35 personajes, sus archivos y las cifras', async () => {
+test('el paquete de la demo expone window.AO_V1DEMO con los 30 personajes, sus archivos y las cifras', async () => {
   const { js } = await empaquetar('src/v1data.js');
   const window = {}; vm.runInNewContext(js, { window, Date, Math, console }); // como un <script> clásico
   const d = window.AO_V1DEMO;
-  assert.ok(d && Array.isArray(d.V1) && d.V1.length >= 35, 'faltan personajes: ' + (d && d.V1 && d.V1.length));
+  assert.ok(d && Array.isArray(d.V1) && d.V1.length >= 30, 'faltan personajes: ' + (d && d.V1 && d.V1.length));
   assert.ok(Object.keys(d.FILE_GEN).length > 10);
   assert.equal(typeof d.FILE_GEN.pros().content, 'string');
   assert.ok(d.STATS.emailsSent > 0 && d.KPIS.length === 6);

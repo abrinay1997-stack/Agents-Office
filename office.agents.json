@@ -119,18 +119,6 @@
       ]
     },
     {
-      "id": "folo",
-      "department": "sales",
-      "lead": false,
-      "name": "FOLLOW UPS",
-      "role": "Second-Touch & Revival Agent",
-      "does": "Chases everything that went quiet — unanswered calls, post-demo silence, stalled deals.",
-      "tools": [
-        "gmail",
-        "imessage"
-      ]
-    },
-    {
       "id": "mlead",
       "department": "marketing",
       "lead": true,
@@ -241,18 +229,6 @@
       ]
     },
     {
-      "id": "legal",
-      "department": "ops",
-      "lead": false,
-      "name": "LEGAL REVIEW",
-      "role": "Agreement Review Agent",
-      "does": "Reads every agreement before it goes out and gives it a second lens.",
-      "tools": [
-        "pandadoc",
-        "gmail"
-      ]
-    },
-    {
       "id": "comply",
       "department": "emails",
       "lead": false,
@@ -273,17 +249,6 @@
       "does": "Builds the reports and keeps every company dashboard current.",
       "tools": [
         "gmail",
-        "notion"
-      ]
-    },
-    {
-      "id": "dash",
-      "department": "ops",
-      "lead": false,
-      "name": "INTERNAL DASHBOARDS",
-      "role": "Dashboards Agent",
-      "does": "Builds and keeps the internal dashboards honest — every tile traces to a number in the Brain, refreshed on schedule.",
-      "tools": [
         "notion"
       ]
     },
@@ -347,17 +312,6 @@
       ]
     },
     {
-      "id": "pco",
-      "department": "delivery",
-      "lead": false,
-      "name": "PROJECT CO-ORDINATOR",
-      "role": "Project Co-ordinator",
-      "does": "Keeps every project plan true — milestones, sign-offs, hours — and moves things before they become late.",
-      "tools": [
-        "notion"
-      ]
-    },
-    {
       "id": "qa",
       "department": "delivery",
       "lead": false,
@@ -365,18 +319,6 @@
       "role": "QA Checker",
       "does": "Nothing reaches a client until it passes: links, spelling, brand rules, numbers, the flows a client will actually click.",
       "tools": [
-        "notion"
-      ]
-    },
-    {
-      "id": "crep",
-      "department": "delivery",
-      "lead": false,
-      "name": "CLIENT REPORTS",
-      "role": "Client Reports Agent",
-      "does": "Writes every client status and results report from the numbers in the Brain — same format, every month, on time.",
-      "tools": [
-        "pandadoc",
         "notion"
       ]
     },

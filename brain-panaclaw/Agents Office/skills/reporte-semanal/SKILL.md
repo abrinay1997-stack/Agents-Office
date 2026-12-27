@@ -1,7 +1,7 @@
 ---
 name: reporte-semanal
 description: El reporte semanal de PanaClaw para el dueño, con cifras con fuente y dos totales separados
-agents: [report, olead, dash]
+agents: [elead]
 ---
 # Reporte semanal
 Úsalo para «el reporte de la semana», «cómo vamos», «estado de la empresa», «resumen para el dueño», «actualiza el tablero».

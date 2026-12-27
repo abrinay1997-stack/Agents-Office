@@ -67,7 +67,7 @@ test('ALCANCES: un token de lectura lee pero no cambia; el de oficina cambia', {
 test('LEER: el roster, la ficha y la actividad; leer no escribe nada', { skip: SALTAR }, async () => {
   const { m, t, llamar } = await conectados(); await sembrarTareas(m.d1);
   const antes = JSON.stringify(m.db.prepare('select clave, json from docs order by clave').all().filter((d) => !/^mcp\./.test(d.clave)));
-  const lista = await llamar(t.lectura, 'agentes', { accion: 'listar' }); assert.equal(lista.j.result.isError, false, texto(lista)); assert.match(texto(lista), /^Agentes: 35/); assert.match(texto(lista), /piper · /);
+  const lista = await llamar(t.lectura, 'agentes', { accion: 'listar' }); assert.equal(lista.j.result.isError, false, texto(lista)); assert.match(texto(lista), /^Agentes: 30/); assert.match(texto(lista), /piper · /);
   const mk = await llamar(t.lectura, 'agentes', { accion: 'listar', departamento: 'marketing' }); assert.match(texto(mk), /^Agentes: 7/);
   const ver = await llamar(t.lectura, 'agentes', { accion: 'ver', id: AGENTE }); assert.equal(ver.j.result.isError, false, texto(ver)); assert.match(texto(ver), /Brief \(/); assert.match(texto(ver), /Skills ligadas/); assert.match(texto(ver), /Costo del mes/);
   assert.equal((await llamar(t.lectura, 'agentes', { accion: 'ver' })).j.result.isError, true); assert.equal((await llamar(t.lectura, 'agentes', { accion: 'ver', id: 'no-existe' })).j.result.isError, true);
@@ -155,7 +155,7 @@ test('EL DEPARTAMENTO: cambia el nombre que se ve, no su clave ni sus agentes; v
   const cambiar = (id, nombre, confirmado = true) => llamar(t.oficina, 'agentes_cambiar', { accion: 'departamento', id, nombre, ...(confirmado ? { confirmado } : {}) });
   assert.match(texto(await cambiar('emails', 'Dirección', false)), /SIN CAMBIAR/); assert.equal((await leerDoc(m.d1, 'departamentos')).valor?.nombres?.emails, undefined);
   const ok = await cambiar('emails', 'Dirección'); assert.equal(ok.j.result.isError, false, texto(ok));
-  const lista = texto(await llamar(t.lectura, 'agentes', { accion: 'listar' })); assert.match(lista, /^Agentes: 35/); assert.match(lista, /emails = DIRECCIÓN/);
+  const lista = texto(await llamar(t.lectura, 'agentes', { accion: 'listar' })); assert.match(lista, /^Agentes: 30/); assert.match(lista, /emails = DIRECCIÓN/);
   assert.match(texto(await llamar(t.lectura, 'agentes', { accion: 'listar', departamento: 'emails' })), /^Agentes: \d/, 'la clave sigue igual');
   for (const [id, n] of [['ops', 'direccion'], ['brain', 'X'], ['no-existe', 'X'], ['ops', 'x'.repeat(21)], ['ops', ORDEN.slice(0, 30)]]) assert.equal((await cambiar(id, n)).j.result.isError, true, `${id}: ${n}`);
   assert.equal((await cambiar('emails', '')).j.result.isError, false); assert.ok(!/emails = /.test(texto(await llamar(t.lectura, 'agentes', { accion: 'listar' }))));

@@ -286,7 +286,7 @@ for (const a of AGENTS) {
   pill.className = 'pill';
   pill.innerHTML = (a.lead ? '<span class="star">★</span>' : '') + a.name;
   pill.addEventListener('click', () => openAgent(a.id, 'chat'));
-  // V4.1 (audit 88): a pill is a button for the keyboard too — reachable with Tab inside its department (35 more stops at the overview would bury the rest)
+  // V4.1 (audit 88): a pill is a button for the keyboard too — reachable with Tab inside its department (30 more stops at the overview would bury the rest)
   pill.setAttribute('role', 'button'); pill.tabIndex = -1; pill.setAttribute('aria-label', `${a.name}${a.lead ? ', jefe' : ''}: abrir su chat`);
   pill.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); openAgent(a.id, 'chat'); } });
   hud.appendChild(pill);

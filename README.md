@@ -15,7 +15,7 @@ machine.
 **Beta.** It works end to end. Expect rough edges and tell us about them in Issues.
 
 > **Abrinay · PanaClaw** (https://panaclaw.com): interfaz en español, configuración para el negocio
-> PanaClaw (brain en `brain-panaclaw/`, 35 puestos, skills y rutinas) y la oficina servida sin
+> PanaClaw (brain en `brain-panaclaw/`, 30 puestos, skills y rutinas) y la oficina servida sin
 > simulación de demostración. El producto original, su marca y su licencia son de Sahni.ai.
 
 **License, in plain English:** Agents Office is a Abrinay product. It is free for personal and
@@ -204,9 +204,9 @@ Tool use needs the Claude Code login; on an `ANTHROPIC_API_KEY` the agents write
 
 ## Make the agents yours
 
-The 35 agents are in `office.agents.json`: an id, a department, a name, a role, what they do,
+The 30 agents are in `office.agents.json`: an id, a department, a name, a role, what they do,
 and the connectors they usually use. Change the name, the role, what they do and their tools.
-Departments, leads and seats are fixed: six pods, 35 desks, that is the office. A new kind of
+Departments, leads and seats are fixed: six pods, 30 desks, that is the office. A new kind of
 agent is a renamed seat in the right department.
 
 The easy way is to let Claude do it. Open Claude Code in this folder and say what you want:
@@ -498,7 +498,7 @@ first thing to run after any change.
 | `src/` | The office: `main.js` scene, `tasks.js` task panel, `brain.js` the Brain, `mcp.js` connectors, `data.js` departments and roster, `v1data.js` agent personalities |
 | `serve.mjs` | The local server: routing, deliverables, chat, the live Brain graph |
 | `mcp.mjs` | Connectors: `claude mcp list` parsed, allow/deny, the tools each agent may call |
-| `roster.mjs` · `office.agents.json` | The 35 agents: names, roles, what they do, their tools, their briefs (`<brain>/Agents Office/agents.json` and `office.agents.local.json` override) |
+| `roster.mjs` · `office.agents.json` | The 30 agents: names, roles, what they do, their tools, their briefs (`<brain>/Agents Office/agents.json` and `office.agents.local.json` override) |
 | `skills.mjs` · `skills/` | Skills: how a kind of work is done, bound to agents or departments (`<brain>/Agents Office/skills/` is yours) |
 | `learn.mjs` | Corrections from `revise: …` recorded per agent in `<brain>/Agents Office/feedback/`; standing rules go back into the prompt |
 | `onboard.mjs` | The lead's five-question set-up interview; writes briefs and a skill into the brain |

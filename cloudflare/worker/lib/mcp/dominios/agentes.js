@@ -20,8 +20,8 @@ export const ACCIONES_CAMBIA = Object.freeze(['brief', 'volver_brief', 'modelo',
 export const EXCLUSIONES = Object.freeze({
   'aprobar o devolver un borrador': 'Es el clic del dueño en la oficina (o en Telegram): lo que sale por correo, redes o pagos nunca lo autoriza un asistente.',
   'deshacer una aprobación': 'Va atado al mismo clic del dueño y a la ventana de «deshacer» de la oficina.',
-  'cambiar id, department o lead': 'Son fijos: son los 35 puestos de la oficina. Para otro tipo de agente se renombra un puesto (acción «ficha»).',
-  'poner o quitar agentes': 'Hay seis departamentos y 35 puestos; no se agregan ni se quitan.',
+  'cambiar id, department o lead': 'Son fijos: son los 30 puestos de la oficina. Para otro tipo de agente se renombra un puesto (acción «ficha»).',
+  'poner o quitar agentes': 'Hay seis departamentos y 30 puestos; no se agregan ni se quitan.',
   'safety.writes, topes de envío y candados': 'Los candados son del dueño, en Ajustes → Seguridad.',
   'skills de un agente': 'Las sirve el carril de skills, con su propio contrato.',
   'olvidar una lección': 'Es edición de lo que el agente aprendió: se hace en la ficha del agente.',
@@ -33,7 +33,7 @@ const conOficina = async (ctx, permitidas) => { const { crearOficinaMcp } = awai
 const errorEsperado = (texto) => ({ texto, esError: true });
 
 async function agenteDe(office, id) {
-  if (!ID_AGENTE.test(String(id || ''))) throw new Error('falta `id`: el id del agente (usa la acción «listar» para ver los 35).');
+  if (!ID_AGENTE.test(String(id || ''))) throw new Error('falta `id`: el id del agente (usa la acción «listar» para ver los 30).');
   try { return await office(`/api/agents/${encodeURIComponent(id)}`); } catch { throw new Error(`no hay un agente «${corta(id, 40)}»: usa «listar».`); }
 }
 /** Lo que hace falta para saber qué modelo corre cada agente (Ajustes → Modelos y el valor por defecto de Ajustes). */
@@ -116,7 +116,7 @@ const LEER = {
 
 registrarHerramienta({ dominio: 'agentes',
   nombre: 'agentes', titulo: 'Agentes: roster, ficha y actividad',
-  descripcion: 'Lee los agentes de la oficina (35 puestos en 6 departamentos). Solo lee. `accion`: listar (roster; `departamento` opcional) · ver (ficha de `id`: brief, modelo, skills, Biblioteca, lecciones, calidad, costo) · actividad (qué ejecutan ahora)'
+  descripcion: 'Lee los agentes de la oficina (30 puestos en 6 departamentos). Solo lee. `accion`: listar (roster; `departamento` opcional) · ver (ficha de `id`: brief, modelo, skills, Biblioteca, lecciones, calidad, costo) · actividad (qué ejecutan ahora)'
     + ' · cola (lo que espera turno) · ejecuciones (terminadas, con su resultado) · aprobaciones (lo que espera el OK del dueño: SOLO VER, el OK se da en la oficina)'
     + ' · costos · calidad · versiones_brief (de `id`; con `version` el texto completo) · equipo (personas). `id` filtra por agente. Las listas llevan `cursor`/`siguiente`.',
   esquema: { type: 'object', additionalProperties: false, required: ['accion'], properties: {

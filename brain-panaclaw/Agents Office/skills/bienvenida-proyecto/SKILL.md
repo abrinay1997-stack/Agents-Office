@@ -1,7 +1,7 @@
 ---
 name: bienvenida-proyecto
 description: El mensaje de bienvenida y la lista de material cuando un cliente firma y paga la primera mitad
-agents: [ona, cass, pco]
+agents: [ona, cass]
 ---
 # Bienvenida y arranque de un proyecto
 Úsalo cuando un cliente acaba de firmar y pagar la primera mitad, o cuando piden «manda la bienvenida», «qué le pedimos al cliente», «arranca el proyecto de X», «plan del proyecto».

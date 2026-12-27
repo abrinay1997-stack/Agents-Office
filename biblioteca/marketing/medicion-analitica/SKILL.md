@@ -4,7 +4,7 @@ titulo: Medición y analítica
 description: Úsala cuando haya que montar, mejorar o auditar la medición: plan de seguimiento, eventos, conversiones, GA4, Tag Manager, UTM, o cuando alguien pregunte «¿cómo sé si esto funciona?» o «mis datos no cuadran».
 area: pagados-y-medicion
 departments: [marketing, ops]
-agents: [mlead, report, dash, ada]
+agents: [mlead, report, ada]
 origen: marketingskills/analytics (MIT, Corey Haines)
 palabras: [analítica, GA4, Google Analytics, píxel, eventos, medición, seguimiento, UTM, tablero]
 ---

@@ -4,7 +4,7 @@ titulo: Referidos y afiliados
 description: Úsala cuando haya que crear, mejorar o analizar un programa de referidos, de afiliados o de recomendación boca a boca: que clientes, aliados o creadores traigan clientes nuevos. Sirve para tiendas, servicios, negocios locales y software.
 area: crecimiento-y-retencion
 departments: [marketing, sales]
-agents: [mlead, newt, folo]
+agents: [mlead, newt]
 origen: marketingskills/referrals (MIT, Corey Haines)
 palabras: [referidos, recomendación, programa de referidos, afiliados, boca a boca]
 ---
