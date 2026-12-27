@@ -40,6 +40,7 @@ import { initTasks } from './tasks.js';
 import { keyEventInit } from './keys-run.js';
 import { spread } from './labels.js';
 import { initBrain } from './brain.js';
+import { LOGO_SEDA } from './logo-seda.js'; // 26 dic 2026: la marca de la oficina, en la barra superior
 import { initHero, HERO } from './hero.js';
 import { cargarDictado } from './dictado-carga.js'; // fase 10 (25 oct 2026): dictar con el micrófono; el paquete suelto dist/dictado.js solo se pide si el navegador sabe dictar
 import { ignorar as ignorarTecla } from './teclas1.js'; // IMG-26 (6 Oct 2026): single-key shortcuts can be turned off (Ajustes → Atajos de teclado)
@@ -1755,9 +1756,9 @@ tasks = initTasks({ contenido: { between: (a, b) => contenido.between(a, b), ope
   brainWrite: (id, title) => brain.write(id, title), brain,
   onLive: (h) => {
     if (mcp && mcp.setProvider) mcp.setProvider(h.provider); // the brain the agents run on: Claude's logo, or Meta's (option 2 of the .bat) — the logo alone says it
-    { const br = document.querySelector('#topbar .brand'); br.innerHTML = `<span class="bn">${esc(h.name)}</span><span class="bs">OFICINA</span>`; br.title = `Volver a la oficina · Agents Office ${h.version || ''} · la oficina de ${h.name}`; }
+    { const br = document.querySelector('#topbar .brand'); br.innerHTML = `${LOGO_SEDA}<span class="bn">${esc(h.name)}</span>${h.name === 'Agents Office' ? '' : '<span class="bs">OFICINA</span>'}`; br.title = `Volver a la oficina · Agents Office ${h.version || ''} ${h.name === 'Agents Office' ? '' : `· la oficina de ${h.name}`}`; }
     if (h.deputy) { const t = document.querySelector('.brainTag .bt-dim'); if (t) { t.querySelector('.bt-t').textContent = String(h.deputy).toUpperCase(); t.querySelector('.bt-av').textContent = String(h.deputy).charAt(0).toUpperCase(); t.title = `Hablar con ${h.deputy}, tu mano derecha (S)`; t.setAttribute('aria-label', `Abrir el chat con ${h.deputy}`); } const d = document.getElementById('topDimitri'); if (d) { d.setAttribute('aria-label', `${h.deputy}, tu mano derecha`); d.title = `${h.deputy}, tu mano derecha (S)`; d.dataset.tip = `${h.deputy} (S)`; const av = d.querySelector('.tb-dav'); if (av) av.textContent = String(h.deputy).charAt(0).toUpperCase(); } }
-    document.title = `${h.name} — Agents Office`; brain.setOwner(h.name); brain.setQuiet(true); applyDeptos(h.departamentos); applyRoster(h.agents); },
+    document.title = h.name === 'Agents Office' ? h.name : `${h.name} — Agents Office`; brain.setOwner(h.name); brain.setQuiet(true); applyDeptos(h.departamentos); applyRoster(h.agents); },
   onTools: (agentId, keys) => mcp.onToolsUsed(agentId, keys),
   requestApproval, setStuck: setStuckLive, resolveApproval: (id, ok) => resolveApproval(id, ok), decided: (id, sid, ok) => decidedLive(id, sid, ok), settle: id => settleLive(id),
   onUsage: (u) => { if (mcp && mcp.setUsage) mcp.setUsage(u); }, // V3.6: the plan's gauge in the top bar
@@ -1813,7 +1814,7 @@ const analiticas = initAnaliticas({ served: SERVED, esc, business: () => documen
 document.getElementById('topAnaliticas').addEventListener('click', () => analiticas.toggle());
 addEventListener('ao:abrir-anuncios', e => { e.preventDefault(); const d = e.detail || {}; anuncios.open(d.impulsar ? { tab: 'borradores', impulsar: d.impulsar } : { objeto: d.anuncio || d.campana }); }); // A4 (9 oct 2026): «Impulsar» desde Contenido o Analíticas abre el borrador · B1 (9 oct 2026): un comentario «en un anuncio» de la Bandeja lleva a ese anuncio en Anuncios
 initMovil(); cargarDictado(); // el micrófono junto a los campos de texto
-const anuncios = initAnunciosCarga({ servida: SERVED, abrirAjustes: tab => settingsWin.open(tab), agentName: id => (AGENTS.find(a => a.id === id) || {}).name || '', negocio: () => document.title.replace(/ — Agents Office$/, ''), estudio: (t, onPick) => studio.forTarget({ ...t, para: 'anuncio' }, onPick) }); // Fase A1 (9 oct 2026) · A3: el Estudio «para el anuncio»
+const anuncios = initAnunciosCarga({ servida: SERVED, abrirAjustes: tab => settingsWin.open(tab), agentName: id => (AGENTS.find(a => a.id === id) || {}).name || '', negocio: () => document.title.replace(/ — Agents Office$/, '').replace(/^Agents Office$/, ''), estudio: (t, onPick) => studio.forTarget({ ...t, para: 'anuncio' }, onPick) }); // Fase A1 (9 oct 2026) · A3: el Estudio «para el anuncio»
 document.getElementById('topAnuncios').addEventListener('click', () => anuncios.toggle());
 document.getElementById('topBrain').addEventListener('click', () => brain.toggle()); // V4.5: the Brain joins the dock (it was only the centre's tag, or G)
 // V4.5 (27 Sep 2026): the top bar is the way around — one view at a time under it (src/views.js); the brand is the way home

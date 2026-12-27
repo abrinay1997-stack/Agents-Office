@@ -83,7 +83,7 @@ async function redactar({ env, db, cfg, ahora, fetchFn, modulos }) {
     `Sugerencias de costo: ${c.suggestions.map((x) => x.text).join(' | ') || 'ninguna'}`, await tareasSemana(db, l, C), await publicidad({ env, db, modulos })].filter(Boolean).join('\n');
   const nombre = sub.nameOf(cfg);
   // sin clave, sin saldo o con un tope puesto, reintentar no sirve: el reporte sale igual (no usa IA) y dice por qué falta el resumen. Un fallo pasajero sí se reintenta
-  const resumen = preguntar({ env, db, cfg, fetchFn }, sub.informeSistema(nombre, cfg.name || 'PanaClaw'), sub.informePedido(facts), { maxTokens: 600, tipo: 'informe', model: 'sonnet' });
+  const resumen = preguntar({ env, db, cfg, fetchFn }, sub.informeSistema(nombre, cfg.name || 'Agents Office'), sub.informePedido(facts), { maxTokens: 600, tipo: 'informe', model: 'sonnet' });
   const text = await resumen.then((r) => r.text, (e) => { const porque = motivoSinResumen(e); if (!porque) throw e; return porque; });
   const reporte = reporteSemana({ tasks: l, agents: C.agents, depts: C.depts, personas: sub.nombresDe(C.personas), costos: libro, ahora: ahora.getTime(), sospechoso: injectionIn,
     presupuesto: costsCore.budgetState(libro, costsCore.config(cfg.costs), ahora.getTime()) });

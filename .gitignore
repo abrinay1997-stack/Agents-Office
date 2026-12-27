@@ -35,5 +35,5 @@ cloudflare/public/oficina/
 respaldo-oficina-*/
 cloudflare/.dev.vars
 
-# La semilla «PanaClaw por defecto» se genera en cada despliegue (cloudflare/scripts/semilla.mjs)
+# La semilla «Agents Office por defecto» se genera en cada despliegue (cloudflare/scripts/semilla.mjs)
 cloudflare/public/semilla/

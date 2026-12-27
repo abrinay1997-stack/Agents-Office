@@ -1,5 +1,6 @@
 {
-  "name": "PanaClaw",
+  "name": "Agents Office",
+  "negocio": "PanaClaw",
   "brain": "./brain-panaclaw",
   "mcp": {
     "allow": [],

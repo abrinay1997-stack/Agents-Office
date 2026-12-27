@@ -1036,7 +1036,7 @@ export function initStudio(ctx) {
   function designHTML() {
     return `<p class="st-hsub">Describe la voz y MiniMax la crea con una muestra para escucharla. <b>Crear cuesta ~${VC.usd(VC.PRICE.design)}</b>, aunque después la borres.</p>
       <div class="st-vform">
-        <label class="st-plab" for="stVdN">Nombre</label><input id="stVdN" class="st-vdn" maxlength="60" placeholder="Ej.: Voz de Panaclaw">
+        <label class="st-plab" for="stVdN">Nombre</label><input id="stVdN" class="st-vdn" maxlength="60" placeholder="Ej.: Voz de la marca">
         <label class="st-plab" for="stVdP">Cómo suena</label><textarea id="stVdP" class="st-vdp" rows="3" maxlength="2000" placeholder="Ej.: mujer de unos 30 años, cálida y cercana, acento panameño suave, ritmo tranquilo"></textarea>
         <label class="st-plab" for="stVdT">Frase de la muestra</label><input id="stVdT" class="st-vdt" maxlength="500" value="Hola, esta es una prueba de mi nueva voz.">
         <p class="st-vprice">${esc(budgetLine())}</p>

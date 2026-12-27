@@ -10,7 +10,7 @@ import { abrirAvisos } from '../avisos.js';
 import { avisosSinRepetir, proximosPorDia, motivoAtencion, saludoDe, resumenHoy } from '../inicio-puro.js';
 
 const fechaHoy = () => new Date().toLocaleDateString('es', { weekday: 'long', day: 'numeric', month: 'short' }).replace(/^./, c => c.toUpperCase());
-const empresa = () => document.title.replace(/ — Agents Office$/, '').replace(/^Agents Office$/, '') || 'tu oficina';
+const empresa = () => document.title.replace(/ — Agents Office$/, '').replace(/^Agents Office$/, '') || 'Agents Office';
 const DIA = 864e5;
 
 const acciones = () => `<div class="mv-acc-fila" role="group" aria-label="Acciones rápidas">

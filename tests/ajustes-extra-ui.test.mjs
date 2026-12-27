@@ -62,7 +62,7 @@ for (const [ancho, alto, tema] of [[1280, 800, 'light'], [390, 844, 'dark']]) {
     await p.click('label.ax-modo:has(input[value=vacia])');
     assert.deepEqual(await p.$$eval('.ax-ck input:checked', (l) => l.length), 10, 'en «Vacía» todo viene marcado');
     await p.click('label.ax-modo:has(input[value=panaclaw])');
-    assert.deepEqual(await p.$$eval('.ax-ck input:checked', (l) => l.map((x) => x.value)), ['cerebro', 'habilidades'], 'en «PanaClaw por defecto» solo Cerebro y Habilidades');
+    assert.deepEqual(await p.$$eval('.ax-ck input:checked', (l) => l.map((x) => x.value)), ['cerebro', 'habilidades'], 'en «Agents Office por defecto» solo Cerebro y Habilidades');
     assert.match(await p.textContent('.ax-conserva'), /Nunca se toca:.*llaves y secretos.*conectores.*auditoría/);
     await p.screenshot({ path: path.join(OUT, `restablecer-modos-${ancho}-${tema}.png`) });
     await axe(p, 'local · modos'); const m1 = await medir(p); assert.deepEqual([m1.desborda, m1.pagina, m1.letra, m1.chicos], [false, false, [], []], JSON.stringify(m1));

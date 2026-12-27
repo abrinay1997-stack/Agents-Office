@@ -1,6 +1,6 @@
 // «Restablecer oficina» en la oficina LOCAL (serve.mjs). La misma regla que la nube (restablecer-core.mjs), con archivos:
 //  · antes de tocar nada, lo que el pedido toca SE MUEVE (no se borra) a data/respaldos/<id>/, con un meta.json que dice de dónde vino cada cosa; restaurar lo devuelve (7 días; después se borra);
-//  · «PanaClaw por defecto» copia el Cerebro de fábrica: si tu Cerebro ES brain-panaclaw/ del repositorio, la fábrica es lo que Git tiene guardado (HEAD), no tus cambios sin subir; si es otra carpeta, la copia
+//  · «Agents Office por defecto» copia el Cerebro de fábrica: si tu Cerebro ES brain-panaclaw/ del repositorio, la fábrica es lo que Git tiene guardado (HEAD), no tus cambios sin subir; si es otra carpeta, la copia
 //    de brain-panaclaw/ del repositorio. Las 50 habilidades de marketing son del producto (biblioteca/): no se tocan;
 //  · nunca toca: costos, auditoría, copias diarias, avisos, disparadores, Anuncios y Bandeja, ajustes (office.config*.json), llaves (viven en variables de Windows) ni los respaldos.
 import fs from 'node:fs';
@@ -96,7 +96,7 @@ export function crearRestablecerLocal({ root, brain, data, hayTareasEnMarcha = (
     } catch { return null; }
   };
 
-  /** Lo que «PanaClaw por defecto» pone en cada ámbito (se copia desde la fábrica). */
+  /** Lo que «Agents Office por defecto» pone en cada ámbito (se copia desde la fábrica). */
   function cargarFabrica(ambitos) {
     const f = fabrica().dir, ao = path.join(f, AO), copiar = (de, a) => { if (existe(de)) { fs.mkdirSync(path.dirname(a), { recursive: true }); fs.cpSync(de, a, { recursive: true }); } };
     if (ambitos.includes('cerebro')) for (const rel of notasDe(f)) copiar(path.join(f, rel), path.join(brain, rel));
@@ -153,7 +153,7 @@ export function crearRestablecerLocal({ root, brain, data, hayTareasEnMarcha = (
   function pedir(pedido, ahora = Date.now()) {
     const v = validarPedido(pedido); if (!v.ok) return { error: v.error, status: 400 };
     const m = manifiestoFabrica();
-    if (v.modo === 'panaclaw' && !m) return { error: 'No encuentro el Cerebro de fábrica (brain-panaclaw/) en esta computadora: «PanaClaw por defecto» no está disponible.', status: 409 };
+    if (v.modo === 'panaclaw' && !m) return { error: 'No encuentro el Cerebro de fábrica (brain-panaclaw/) en esta computadora: «Agents Office por defecto» no está disponible.', status: 409 };
     paso = nuevoPaso(v, ahora);
     return { pendiente: { token: paso.token, vence: paso.vence, modo: v.modo, ambitos: v.ambitos, resumen: resumenDePedido({ modo: v.modo, ambitos: v.ambitos, cuentas: cuentas(), semilla: m }) } };
   }

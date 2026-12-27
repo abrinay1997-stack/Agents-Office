@@ -6,7 +6,7 @@
 // DECISIONES (explicadas al dueño en la pantalla):
 //  · Las habilidades de MARKETING de la Biblioteca (50) son del PRODUCTO, no de la empresa: viven en el despliegue, no en el Cerebro. Por eso «Vacía» NO las quita (los agentes siguen sabiendo hacer marketing;
 //    lo que queda vacío es lo que sabe de TU empresa). Las que tú hayas añadido a tu Biblioteca sí son tuyas y entran en la casilla «Habilidades».
-//  · «Vacía» marca TODO por defecto; «PanaClaw por defecto» marca solo «Cerebro» y «Habilidades» (el dueño decide si también el equipo y las rutinas de fábrica).
+//  · «Vacía» marca TODO por defecto; «Agents Office por defecto» marca solo «Cerebro» y «Habilidades» (el dueño decide si también el equipo y las rutinas de fábrica).
 //  · NUNCA se toca: las personas del equipo y sus accesos, las sesiones, las llaves y secretos, los conectores, el registro de auditoría, los respaldos y lo que viene de Meta (Anuncios, Bandeja).
 //  · Dos pasos: se pide (devuelve qué va a pasar y una clave de un solo uso de 2 minutos) y se confirma escribiendo RESTABLECER. Antes de tocar nada se guarda un RESPALDO que se puede restaurar 7 días.
 export const PALABRA = 'RESTABLECER';
@@ -16,15 +16,15 @@ export const TOPE_RESPALDOS = 10;
 
 export const MODOS = [
   { id: 'vacia', nombre: 'Vacía', descripcion: 'El Cerebro, las tareas y lo demás quedan en blanco, para que lo llenes con la información de tu empresa (puedes empezar por «Preparar desde mi web»). Las 50 habilidades de marketing siguen disponibles: son del producto, no de tu empresa.' },
-  { id: 'panaclaw', nombre: 'PanaClaw por defecto', descripcion: 'Carga el Cerebro de fábrica de PanaClaw (sus 59 notas) y las habilidades de fábrica. Si lo marcas, también el equipo, las rutinas y las skills de fábrica. Todas las habilidades de marketing están incluidas.' },
+  { id: 'panaclaw', nombre: 'Agents Office por defecto', descripcion: 'Carga el Cerebro de fábrica (sus 59 notas) y las habilidades de fábrica. Si lo marcas, también el equipo, las rutinas y las skills de fábrica. Todas las habilidades de marketing están incluidas.' },
 ];
 
-/** Qué se puede restablecer. `fabrica`: ¿«PanaClaw por defecto» trae algo para esto? (si no, queda en blanco en los dos modos) */
+/** Qué se puede restablecer. `fabrica`: ¿«Agents Office por defecto» trae algo para esto? (si no, queda en blanco en los dos modos) */
 export const AMBITOS = [
-  { id: 'cerebro', nombre: 'Cerebro', ayuda: 'Todas las notas de la empresa, su mapa y lo que los agentes aprendieron de ellas (las sinapsis).', ayudaFabrica: 'Reemplaza todas tus notas por las 59 de fábrica de PanaClaw y su mapa.', fabrica: true },
+  { id: 'cerebro', nombre: 'Cerebro', ayuda: 'Todas las notas de la empresa, su mapa y lo que los agentes aprendieron de ellas (las sinapsis).', ayudaFabrica: 'Reemplaza todas tus notas por las 59 de fábrica y su mapa.', fabrica: true },
   { id: 'habilidades', nombre: 'Habilidades', ayuda: 'Tus skills (cómo se hace cada trabajo aquí) y las habilidades que hayas añadido a tu Biblioteca. Las 50 de marketing de fábrica se quedan.', ayudaFabrica: 'Reemplaza tus skills por las de fábrica (y quita las habilidades que hayas añadido). Las 50 de marketing de fábrica están siempre.', fabrica: true },
-  { id: 'equipo', nombre: 'Equipo de agentes', ayuda: 'Los nombres, funciones e instrucciones que le pusiste a cada puesto. Vuelven a los de fábrica del producto.', ayudaFabrica: 'Vuelve a los puestos, nombres e instrucciones de fábrica de PanaClaw.', fabrica: true },
-  { id: 'rutinas', nombre: 'Rutinas', ayuda: 'Las tareas programadas (cada lunes, cada mañana…) y su historial de ejecuciones.', ayudaFabrica: 'Reemplaza tus rutinas por las de fábrica de PanaClaw.', fabrica: true },
+  { id: 'equipo', nombre: 'Equipo de agentes', ayuda: 'Los nombres, funciones e instrucciones que le pusiste a cada puesto. Vuelven a los de fábrica del producto.', ayudaFabrica: 'Vuelve a los puestos, nombres e instrucciones de fábrica.', fabrica: true },
+  { id: 'rutinas', nombre: 'Rutinas', ayuda: 'Las tareas programadas (cada lunes, cada mañana…) y su historial de ejecuciones.', ayudaFabrica: 'Reemplaza tus rutinas por las de fábrica.', fabrica: true },
   { id: 'cifras', nombre: 'Cifras de la empresa', ayuda: 'Precios, comisiones y metas que los agentes usan tal cual, y las que esperan tu confirmación.', fabrica: false },
   { id: 'kpis', nombre: 'Cómo va el negocio', ayuda: 'Los indicadores que definiste y sus valores.', fabrica: false },
   { id: 'tareas', nombre: 'Tareas e historial', ayuda: 'Todas las tareas (las tuyas y las de los agentes), su bitácora, las corridas, y lo que los agentes aprendieron de tus correcciones.', fabrica: false },
@@ -39,7 +39,7 @@ export const CONSERVA = ['las personas del equipo y sus accesos', 'las sesiones 
 /** Valida el pedido de la página. → { ok, modo, ambitos } o { ok:false, error } */
 export function validarPedido(p) {
   const modo = String(p?.modo ?? '');
-  if (!MODOS.some((m) => m.id === modo)) return { ok: false, error: 'Elige a qué punto volver: «Vacía» o «PanaClaw por defecto».' };
+  if (!MODOS.some((m) => m.id === modo)) return { ok: false, error: 'Elige a qué punto volver: «Vacía» o «Agents Office por defecto».' };
   if (!Array.isArray(p?.ambitos) || !p.ambitos.length) return { ok: false, error: 'Marca al menos una cosa para restablecer.' };
   const malos = p.ambitos.filter((a) => !IDS_AMBITOS.includes(a));
   if (malos.length) return { ok: false, error: `Eso no se puede restablecer: ${malos.slice(0, 3).map((x) => String(x).slice(0, 30)).join(', ')}.` };

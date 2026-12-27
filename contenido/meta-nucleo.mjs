@@ -307,7 +307,7 @@ export function crearMetaNucleo({ env = {}, fetchFn = (...a) => fetch(...a), aho
       const token = await inspeccionar();
       const cuentas = aCuentas(await paginas());
       const faltan = permisosQueFaltan(token.permisos), faltanPor = faltanPorFuncion(token.permisos);
-      const sinCuentas = cuentas.length ? null : 'El token no ve ninguna página. En Business Manager, asígnale al usuario del sistema las páginas de PanaClaw (con acceso a su Instagram).';
+      const sinCuentas = cuentas.length ? null : 'El token no ve ninguna página. En Business Manager, asígnale al usuario del sistema las páginas de tu negocio (con acceso a su Instagram).';
       escribirGuardado({ cuentas, token: { ...token, faltan, faltanPor, verificadoAt: new Date(ahora()).toJSON() }, sincronizadaAt: new Date(ahora()).toJSON(), error: sinCuentas });
     } catch (e) {
       // Un fallo no borra lo que ya se sabía: se apunta el motivo y las cuentas de antes siguen ahí.

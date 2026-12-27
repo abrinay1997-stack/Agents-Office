@@ -54,7 +54,7 @@ export async function leerCfg(db) {
       historiasAuto: c.historiasAuto, historiasHora: c.historiasHora, historiasPorDia: c.historiasPorDia, historiasSinOk: c.historiasSinOk },
     media: Object.fromEntries(['dailyLimit', 'dailyBudget', 'monthlyBudget', 'maxPerRequest', 'concurrency'].filter((k) => e[k] !== undefined).map((k) => [k, e[k]])),
   });
-  if (!cfg.name) cfg.name = 'PanaClaw'; // el nombre de la oficina que se ve mientras nadie ponga otro
+  if (!cfg.name) cfg.name = 'Agents Office'; // el nombre de la oficina que se ve mientras nadie ponga otro
   return cfg;
 }
 

@@ -118,7 +118,7 @@ export function presetsBlock({ presets = [], canales = [], grupos = [], ask = ''
   const cab = 'PRESETS DEL BANCO (usa SOLO estos ids; los del dueño mandan sobre los de fábrica):';
   const partes = {
     top: top.length ? 'Para este pedido: ' + top.map(p => `${presetLinea(p)} — ${String(p.frase || '').slice(0, 90)}`).join(' · ') : '',
-    propios: propios.length ? 'De PanaClaw (del dueño): ' + propios.slice(0, 8).map(presetLinea).join(', ') : '',
+    propios: propios.length ? 'De Agents Office (del dueño): ' + propios.slice(0, 8).map(presetLinea).join(', ') : '',
     canales: canales.length ? 'CANALES: ' + canales.map(c => `${c.id} (${c.nombre}${c.ocupacion ? ` ${Math.round(c.ocupacion * 100)} %` : ''})`).join(', ') : '',
     ejes: 'REFERENCIA por ejes (0–3): estilo, color, composicion, luz, fondo, pose, producto (producto nunca encendido sin que lo pida).',
     lotes: lotesText(lotes),

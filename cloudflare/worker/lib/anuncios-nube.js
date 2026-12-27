@@ -222,14 +222,14 @@ export async function construirAnuncios({ db, env, esp, cfg, fetchFn = undefined
   const mejorar = async ({ borrador, creativo, campo, pide }) => {
     const a = agenteDeAnuncios(agentes()); if (!a) throw Object.assign(new Error('no hay ningún puesto de Marketing'), { status: 409 });
     const nota = async (n) => (await db.prepare('select texto from notas where nombre = ?').bind(n).first())?.texto || '';
-    const { system, user } = promptMejorarAnuncio({ empresa: cfg.name || 'PanaClaw', agente: a, instrucciones: a.brief ? [].concat(a.brief).join('\n') : '', voz: await nota('voice'), contexto: await nota('contexto-marketing'), cifras: '', metodos: '', borrador, creativo, campo, pide });
+    const { system, user } = promptMejorarAnuncio({ empresa: cfg.negocio || 'PanaClaw', agente: a, instrucciones: a.brief ? [].concat(a.brief).join('\n') : '', voz: await nota('voice'), contexto: await nota('contexto-marketing'), cifras: '', metodos: '', borrador, creativo, campo, pide });
     const r = await textoIA(env, { sistema: system, usuario: user, maxTokens: 1500, fetchFn: elFetch(fetchFn) });
     return { ...leerPropuesta(r.texto), agente: a.name, campo };
   };
   const bandejaLect = construirBandeja({ esp, cfg, meta, ahora, avisos, abiertaAt: bandejaAbiertaAt, tokens, tabla });
   const hookOk = (req) => { const t = String(env.AO_HOOK_TOKEN || ''); if (!t) return false; const dado = req.headers['x-office-token'] || String(req.headers.authorization || '').replace(/^Bearer\s+/i, ''); return igualSeguro(String(dado), t); }; // solo cabecera: una dirección con el token queda en los registros
   const marcasDimitri = []; // el segundo clic del dueño sobre un gasto que propuso Dimitri: su tarjeta queda hecha al cerrar la petición (fase 6)
-  const metodo = crearMetodo({ dir: dirAn, sync, ads, meta, empresa: () => cfg.name || 'PanaClaw', ahora }); // 11 nov 2026: números del negocio, revisión 3Q y ciclo de ventas
+  const metodo = crearMetodo({ dir: dirAn, sync, ads, meta, empresa: () => cfg.negocio || 'PanaClaw', ahora }); // 11 nov 2026: números del negocio, revisión 3Q y ciclo de ventas
   const competencia = crearCompetencia({ dir: dirAn, llave: () => String(env.SCRAPECREATORS_API_KEY || ''), ajustes: aj, fetchFn: elFetch(fetchFn), ahora, auditar: auditar('competencia') });
   const rutas = (syncRuta, json, body) => crearRutasAnuncios({ sync: syncRuta, meta, json, body, metodo, competencia, acciones: acc, alHacer: (x) => { marcasDimitri.push(x); }, ahora, borradores: borr, creador, mejorar, sugerencias: sug, aplicador, impulsor, informe, indicadores: ind, conversiones: conv, bandeja: bandejaLect, hookOk });
 

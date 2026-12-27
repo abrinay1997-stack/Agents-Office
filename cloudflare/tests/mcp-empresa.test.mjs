@@ -161,7 +161,7 @@ test('LECTURA: todas las acciones contestan, no escriben nada y ningún secreto 
   assert.ok(!todo.includes(CENTINELA), 'ningún centinela de secreto sale');
   assert.doesNotMatch(todo, /\b123456789:/); assert.doesNotMatch(todo, /act_\d/, 'el id de la cuenta publicitaria no sale');
   assert.match(todo, /zap-prueba/, 'el conector sí se ve'); assert.match(todo, /list_zaps/); assert.match(todo, /send_message/);
-  assert.match(salida[1 + 0], /name — Nombre de la empresa/);
+  assert.match(salida[1 + 0], /name — Nombre de la oficina/);
   assert.equal(JSON.stringify(m.d1._db.prepare("select * from docs where clave not like 'mcp.%' order by clave").all()), antes, 'una lectura no escribe en los documentos');
   assert.equal(m.d1._db.prepare('select count(*) n from conectores').get().n, filas0);
   const aud = texto(await llamar(t.lectura, 'ajustes', { accion: 'auditoria', limite: 20 }));

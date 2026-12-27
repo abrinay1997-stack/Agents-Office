@@ -144,7 +144,7 @@ test('el bloque de presets: compacto (≤ 2.500), con los ids del banco y lo que
   const ids = new Set(FAB.presets.map(p => p.id));
   for (const m of t.matchAll(/\b([a-z]+-[a-z0-9-]+) «/g)) assert.ok(ids.has(m[1]), `«${m[1]}» no es un id del banco`);
   const mio = { id: 'mio-camas', nombre: 'Camas PanaClaw', medios: ['image'], modos: ['foto'], categoria: 'mios', propio: {}, buscar: ['camas'] };
-  assert.match(plan.presetsBlock({ presets: [...FAB.presets, mio], canales: FAB.canales, ask: 'camas' }), /De PanaClaw \(del dueño\): mio-camas «Camas PanaClaw»/);
+  assert.match(plan.presetsBlock({ presets: [...FAB.presets, mio], canales: FAB.canales, ask: 'camas' }), /De Agents Office \(del dueño\): mio-camas «Camas PanaClaw»/);
   assert.equal(plan.presetsBlock({ presets: [] }), '');
   assert.match(plan.LOTE_REGLAS, /UNA pregunta de 2 a 4 opciones/);
   // los lotes recientes nunca se cortan: sus ids son lo que Dimitri usa para «aprueba las listas»

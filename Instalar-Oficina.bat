@@ -67,7 +67,7 @@ if errorlevel 1 (
   exit /b 1
 )
 echo [5/5] Creando el acceso directo en el escritorio...
-powershell -NoProfile -Command "$s=(New-Object -ComObject WScript.Shell).CreateShortcut([Environment]::GetFolderPath('Desktop')+'\Agents Office.lnk');$s.TargetPath='%CD%\Agents-Office-Abrinay.bat';$s.WorkingDirectory='%CD%';$s.Save()"
+powershell -NoProfile -Command "$s=(New-Object -ComObject WScript.Shell).CreateShortcut([Environment]::GetFolderPath('Desktop')+'\Agents Office.lnk');$s.TargetPath='%CD%\Agents-Office-Abrinay.bat';$s.WorkingDirectory='%CD%';$s.IconLocation='%CD%\assets\agents-office.ico';$s.Save()"
 echo.
 echo Listo. Falta un paso que solo tu puedes hacer: entrar a Claude Code con tu cuenta.
 echo Se abre ahora; escribe /login, sigue los pasos y luego cierra esa ventana.

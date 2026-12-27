@@ -24,7 +24,7 @@ test('la marca de la tarjeta dice en texto cómo se hace (§7.4)', () => {
 test('la portada: favoritos, de PanaClaw, recientes y las estrella que encajan con la puerta', () => {
   const ps = [...fab.presets, { id: 'mio-x', nombre: 'Mío', categoria: 'mios', modos: ['foto'] }];
   const s = B.portada(ps, { fav: ['luz-mas-clara', 'no-existe'], rec: ['color-blancos'], puerta: 'foto' });
-  assert.deepEqual(s.map(x => x.titulo), ['Favoritos', 'De PanaClaw', 'Recientes', 'Para empezar']);
+  assert.deepEqual(s.map(x => x.titulo), ['Favoritos', 'De Agents Office', 'Recientes', 'Para empezar']);
   assert.deepEqual(s[0].ids, ['luz-mas-clara'], 'un id que no existe no sale');
   assert.ok(s[3].ids.every(id => core.modoAdmite(byId.get(id), 'foto')));
   const cero = B.portada(fab.presets, { puerta: 'cero' }).find(x => x.titulo === 'Para empezar');

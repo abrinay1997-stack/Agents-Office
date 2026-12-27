@@ -52,7 +52,7 @@ export async function prepararEmpresa({ env, db, cfg, C, url, about, fetchFn }) 
       web = await leerWeb(url, { fetchFn: env.__pruebas?.fetchWeb || fetchFn || ((...a) => fetch(...a)) });
       if (!web.ok) { if (!about) { const motivo = limpiarSecretos(web.motivo || 'No pude leer la web.'); await soltarTurno(db, motivo); await avisar(db, { kind: 'onboard', level: 'error', text: motivo }); return { error: motivo }; } avisos.push({ nivel: 'medio', texto: `${web.motivo} Usé solo lo que me contaste.` }); web = null; }
     }
-    const { text } = await preguntar({ env, db, cfg, fetchFn }, sistemaArranque(cfg.name || 'PanaClaw'), pedidoArranque(url, about, web ? textoParaModelo(web.paginas) : ''), { maxTokens: 6000, tipo: 'arranque', model: 'sonnet' });
+    const { text } = await preguntar({ env, db, cfg, fetchFn }, sistemaArranque(cfg.negocio || 'PanaClaw'), pedidoArranque(url, about, web ? textoParaModelo(web.paginas) : ''), { maxTokens: 6000, tipo: 'arranque', model: 'sonnet' });
     const j = pickJSON(text).j || {};
     const propuesta = armarPropuesta({ j, url, about, web, notasActuales: await notasActuales(db), lideres: lideresDe(C), cifrasActuales: await leerCifras(db), porConfirmar: await leerPorConfirmar(db), ahora: hoy });
     propuesta.avisos.unshift(...avisos);

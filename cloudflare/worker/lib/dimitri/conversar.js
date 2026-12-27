@@ -117,7 +117,7 @@ export async function conversar({ env: env0, db: db0, usuario, modulos, req: p, 
   const [skillsAll, lib] = await Promise.all([listarFilas(db, 'skills', { limite: 200 }).catch(() => []), cargarBibliotecaNube({ env, db, agentes: C2.agents }).catch(() => null)]);
   const skillsOf = (a) => skillsAll.filter((x) => x && x.text && (x.everyone || (x.agents || []).includes(a.id) || (x.departments || []).includes(a.department))).map((x) => x.name);
   const habilidadesOf = (a) => (lib && a.lead ? listarHabilidades(lib.b, a, '').map((h) => h.id) : []);
-  const partes = sub.systemPromptParts({ name: nombre, business: cfg2.name || 'PanaClaw', depts: C2.depts, agents: C2.agents, skillsOf, habilidadesOf, routineDepts: rutDepts,
+  const partes = sub.systemPromptParts({ name: nombre, business: cfg2.name || 'Agents Office', depts: C2.depts, agents: C2.agents, skillsOf, habilidadesOf, routineDepts: rutDepts,
     status: sub.statusText(lista2, C2.agents, C2.depts), office: await oficinaTexto({ db, office, C: C2, lista: lista2, cfg: cfg2, yo: yoDe(usuario) }), recent, notes, studio: estudioDeptos(cfg2, C2), studioBlock, viewing, hilo: sub.hiloText(st.messages, hilo0, { depts: C2.depts, shown: win.shown }),
     equipo: equipoTxt, guia: guiaPara(text, { historia, vista: context?.view }), modelo: descripcionModelo(resuelto), herramientas: conConsultas });
   const system = partes;

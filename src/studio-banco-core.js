@@ -8,7 +8,7 @@
 //   · un eje exclusivo (fondo, sombra, encuadre…) lo gana el último preset elegido, también contra lo que trae una receta,
 //     y se avisa con DESHACER; como mucho una receta por pila (la última gana, igual que en el compilador);
 //   · la referencia se separa por ejes (0 apagado · 1 suave · 2 normal · 3 fuerte); Producto nunca viene encendido;
-//   · la portada: Favoritos, De PanaClaw, Recientes y de 6 a 8 «Para empezar» SEGÚN LA PUERTA (si no hay tantas estrella,
+//   · la portada: Favoritos, De Agents Office, Recientes y de 6 a 8 «Para empezar» SEGÚN LA PUERTA (si no hay tantas estrella,
 //     se rellena con las recetas y después los ajustes que encajan: «Desde cero» ya no queda con una sola).
 // Injerto (1 oct 2026): lo mejor de la hoja de la rama lane/presets-banco2 (commit 1f2b5b4) sobre el estado del compositor
 // integrado { puerta, foto: id|null, refs: [{ id, ejes }], pila: [{ id, params }], canal, escena, modelo, idea, n }.
@@ -69,14 +69,14 @@ export function tipoMarca(p, { sharp = true, sirve = null } = {}) {
 export const modoDePuerta = (puerta, { foto = null } = {}) => (puerta === 'ref' ? (foto ? 'foto+ref' : 'ref') : puerta === 'foto' ? 'foto' : 'cero');
 /**
  * Lo que se ve al abrir el banco sin buscar → [{ titulo, ids }] (solo las secciones con algo):
- * Favoritos, De PanaClaw, Recientes y «Para empezar»: de `min` a `max` — las estrella que encajan con la puerta y, si no
+ * Favoritos, De Agents Office, Recientes y «Para empezar»: de `min` a `max` — las estrella que encajan con la puerta y, si no
  * llegan a `min`, las recetas que encajan y después los ajustes; nunca una que ya salga arriba.
  */
 export function portada(presets, { fav = [], rec = [], puerta = 'foto', foto = null, min = 6, max = 8 } = {}) {
   const by = new Map(presets.map(p => [p.id, p])), modo = modoDePuerta(puerta, { foto });
   const ok = p => p && core.modoAdmite(p, modo);
   const sec = (titulo, ids) => ({ titulo, ids: ids.filter(id => by.has(id)).slice(0, max) });
-  const s = [sec('Favoritos', fav), sec('De PanaClaw', presets.filter(p => p.categoria === 'mios').map(p => p.id)), sec('Recientes', rec)];
+  const s = [sec('Favoritos', fav), sec('De Agents Office', presets.filter(p => p.categoria === 'mios').map(p => p.id)), sec('Recientes', rec)];
   const ya = new Set(s.flatMap(x => x.ids));
   const cand = presets.filter(p => ok(p) && !ya.has(p.id) && p.categoria !== 'mios');
   const fase = p => (typeof p.fase === 'number' ? p.fase : 9), receta = p => (p.capa === 'receta' ? 0 : 1);

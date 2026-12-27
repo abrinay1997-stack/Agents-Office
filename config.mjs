@@ -1,5 +1,5 @@
 // Agents Office — configuration (Beta).
-// office.config.json is the shipped default; office.config.equipo.json (in the repo: the TEAM's office — PanaClaw's name,
+// office.config.json is the shipped default; office.config.equipo.json (in the repo: the TEAM's office — its name (`name`), the business it writes for (`negocio`),
 // brain and connector wiring, so a teammate who clones sees the same office) overrides it; office.config.local.json
 // (gitignored: this machine only) overrides both; environment variables override everything: AO_NAME, AO_BRAIN, PORT, AO_MODEL.
 // V3.1 keys: mcp { allow, deny, departments } · tools { web } · timeout (seconds per agent run) — see mcp.mjs.

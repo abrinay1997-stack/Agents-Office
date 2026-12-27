@@ -21,7 +21,7 @@ test('charla: Dimitri contesta, el chat queda en D1 y su gasto en la tabla de co
   const c = filas(o.d1, "select tipo, usd, modelo from costos where tipo = 'dimitri'"); assert.equal(c.length, 1); assert.ok(c[0].usd > 0);
   // el prompt que recibió el modelo es el de la oficina local: identidad, contrato, los seis departamentos, datos entre etiquetas
   const p = o.m.registro.anthropic[0];
-  assert.match(p.system, /Eres Dimitri, la mano derecha del dueño de PanaClaw/); assert.match(p.system, /CÓMO RESPONDES/); assert.match(p.system, /<departamentos>/); assert.match(p.system, /<estado>/);
+  assert.match(p.system, /Eres Dimitri, la mano derecha del dueño de Agents Office/); assert.match(p.system, /CÓMO RESPONDES/); assert.match(p.system, /<departamentos>/); assert.match(p.system, /<estado>/);
   for (const k of ['emails', 'sales', 'marketing', 'ops', 'fin', 'delivery']) assert.match(p.system, new RegExp(`key: ${k}\\)`));
   assert.ok(p.system.length < 30000, 'el prompt de una charla se mantiene corto (' + p.system.length + ')');
   // 27 oct 2026: Dimitri CONSULTA (herramientas de lectura) pero no ejecuta: ninguna de sus herramientas suena a escribir, enviar, aprobar, pagar ni borrar

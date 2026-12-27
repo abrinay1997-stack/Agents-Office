@@ -119,7 +119,7 @@ function sentenciasInsertar(db, tabla, filas) {
   return trozos(filas).map((lote) => db.prepare(`insert or replace into ${tabla} (${cols.join(',')}) select ${cols.map((c) => `json_extract(value, '$.${c}')`).join(',')} from json_each(?)`).bind(JSON.stringify(lote)));
 }
 
-/** Lo que carga «PanaClaw por defecto» en cada ámbito que trae algo de fábrica. → sentencias */
+/** Lo que carga «Agents Office por defecto» en cada ámbito que trae algo de fábrica. → sentencias */
 async function sentenciasDeFabrica(env, db, modo, ambitos, ahora) {
   const s = [];
   if (!traeFabrica(modo, 'cerebro') || !ambitos.includes('cerebro')) { /* nada */ } else {
@@ -182,7 +182,7 @@ export async function pedirRestablecer(env, db, pedido, { ahora = Date.now() } =
   const v = validarPedido(pedido); if (!v.ok) return { error: v.error, status: 400 };
   const gen = await guardiaSeries(db, v.ambitos); if (gen) return gen; // una serie generando no se borra: se pausa primero
   const m = await manifiesto(env);
-  if (v.modo === 'panaclaw' && !m) return { error: 'Esta instalación no trae la semilla de fábrica: «PanaClaw por defecto» no está disponible aquí.', status: 409 };
+  if (v.modo === 'panaclaw' && !m) return { error: 'Esta instalación no trae la semilla de fábrica: «Agents Office por defecto» no está disponible aquí.', status: 409 };
   const cuentas = await cuentasDe(db), paso = nuevoPaso(v, ahora);
   await guardarDoc(db, DOC_PASO, paso);
   return { pendiente: { token: paso.token, vence: paso.vence, modo: v.modo, ambitos: v.ambitos, resumen: resumenDePedido({ modo: v.modo, ambitos: v.ambitos, cuentas, semilla: m }) } };

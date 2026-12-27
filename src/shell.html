@@ -2,14 +2,14 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<title>Agents Office v3 (Beta)</title>
+<title>Agents Office</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<link rel="icon" type="image/png" href="/web/icono-192.png">
-<link rel="apple-touch-icon" href="/web/icono-180.png">
+<link rel="icon" type="image/png" href="/web/icono-seda-192.png">
+<link rel="apple-touch-icon" href="/web/icono-seda-180.png">
 <link rel="manifest" href="/web/manifest.webmanifest">
 <link rel="preload" href="/web/inter-5.3.2.woff2" as="font" type="font/woff2" crossorigin>
 <meta name="theme-color" content="#FDFFF8">
-<meta name="apple-mobile-web-app-title" content="Oficina">
+<meta name="apple-mobile-web-app-title" content="Agents Office">
 <style>
 @font-face { font-family: Inter; src: url(/web/inter-5.3.2.woff2) format("woff2"); font-weight: 100 900; font-style: normal; font-display: swap; }
 @font-face { font-family: "Instrument Serif"; src: url(/web/instrument-serif-5.3.1.woff2) format("woff2"); font-weight: 400; font-style: normal; font-display: swap; }
@@ -58,7 +58,6 @@
     position: fixed; left: 18px; bottom: 9px; z-index: 23; display: inline-flex; align-items: center; gap: 7px; text-decoration: none; padding: 5px 11px 5px 10px; border-radius: 9px;
     background: #040406; border: 1px solid #2a2a33; overflow: hidden; box-shadow: 0 10px 26px rgba(21,20,20,.18); transition: border-color .3s var(--ease), transform .3s var(--ease); }
   #sahniMark::after { content: ''; position: absolute; inset: 0; pointer-events: none; opacity: .35; background: repeating-linear-gradient(to bottom, rgba(255,255,255,.08) 0 1px, transparent 1px 3px); }
-  #sahniMark:hover { border-color: #2B6BEB; transform: translateY(-1px); }
   #sahniMark .by { font-family: var(--ui); font-size: 10.5px; letter-spacing: .2em; font-weight: 700; color: #8a8a94; }
   #sahniMark .wm { font-size: 14px; }
   body.railLeft #sahniMark { left: calc(min(400px, 92vw) + 18px); bottom: auto; top: 64px; } /* a department in focus docks its chat rail on the left and the licence line sits centred: the mark moves to the top-left of the scene, under the bar (OVERVIEW has moved right) */
@@ -2429,7 +2428,7 @@
 </div>
 <div id="vignette"></div>
 <!-- Sahni.ai mark + licence line (17 Sep 2026): stays on every view; the PolyForm licence asks that notices be kept, so leave it in place -->
-<div id="cornerBL" role="region" aria-label="Marca y uso del plan"><a class="PanaClaw" id="sahniMark" href="https://panaclaw.com" target="_blank" rel="noopener" title="Agents Office by Abrinay"><span class="by">BY</span><span class="wm">panaclaw.com<i>_</i></span></a><div id="usageDock" hidden></div></div>
+<div id="cornerBL" role="region" aria-label="Marca y uso del plan"><div id="sahniMark" title="Agents Office by Abrinay"><span class="by">BY</span><span class="wm">agentsoffice<i>_</i></span></div><div id="usageDock" hidden></div></div>
 <div id="licence" role="contentinfo" aria-label="Licencia"><span class="wm">1.1.1<i>_</i></span><span>© 2026 · Agents Office by Abrinay</span></div>
 <div id="rail" style="display:none" role="region" aria-label="Chat del departamento">
   <div id="railDept" class="rview">

@@ -65,7 +65,7 @@ test('invitacion.js: lo que dice el servidor va como texto; el testigo sale de l
     return null;
   });
   await p.goto(`https://oficina.test/invitacion/${t}`); await p.waitForSelector('#f:not(.oculto)');
-  const r = await p.evaluate(() => ({ pwn: window.__pwn ?? null, imgs: document.querySelectorAll('img').length, quien: document.getElementById('quien').textContent, email: document.getElementById('email').value, ruta: location.pathname }));
+  const r = await p.evaluate(() => ({ pwn: window.__pwn ?? null, imgs: document.querySelectorAll('img:not(.logo)').length, quien: document.getElementById('quien').textContent, email: document.getElementById('email').value, ruta: location.pathname }));
   assert.equal(r.pwn, null); assert.equal(r.imgs, 0); assert.ok(r.quien.includes('<img src=x')); assert.equal(r.email, MALO);
   assert.equal(r.ruta, '/invitacion', 'el testigo ya no está en la barra de direcciones');
   const ver = vistos.find((v) => v.ruta === '/api/invitacion/ver'); assert.equal(ver.metodo, 'POST'); assert.equal(JSON.parse(ver.cuerpo).testigo, t);

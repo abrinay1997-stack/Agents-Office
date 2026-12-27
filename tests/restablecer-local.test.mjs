@@ -1,4 +1,4 @@
-// «Restablecer oficina» en la oficina local (parte C): lo que se quita se MUEVE a data/respaldos/ y vuelve idéntico; «PanaClaw por defecto» copia el Cerebro de fábrica; nunca toca costos, auditoría, avisos, Anuncios ni ajustes.
+// «Restablecer oficina» en la oficina local (parte C): lo que se quita se MUEVE a data/respaldos/ y vuelve idéntico; «Agents Office por defecto» copia el Cerebro de fábrica; nunca toca costos, auditoría, avisos, Anuncios ni ajustes.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
