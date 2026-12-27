@@ -13,7 +13,7 @@
 .pz-fsel, .pz-fstat { display: inline-flex; align-items: center; gap: 4px; font-family: var(--ui); font-size: 11.5px; font-weight: 700; letter-spacing: .04em; color: var(--ink); background: var(--cv-card); border: 0; border-left: 1px solid var(--hairline); padding: 0 10px; min-height: 30px; }
 .pz-fsel { cursor: pointer; border-radius: 0 99px 99px 0; padding-right: 6px; }
 .pz-fsel:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
-.pz-fstat { color: var(--grey); } body.dark .pz-fstat { color: #C2C0B9; }
+.pz-fstat { color: var(--grey); } body.dark .pz-fstat { color: #BFC3C8; }
 .pz-avchip { display: inline-flex; align-items: center; gap: 6px; min-height: 28px; padding: 3px 11px; border-radius: 99px; border: 1px solid currentColor; background: none; font-family: var(--ui); font-size: 11.5px; font-weight: 700; letter-spacing: .02em; cursor: pointer; }
 .pz-avchip.bad { color: #B4391E; } .pz-avchip.warn { color: #7A5810; background: #FBF3DF; } .pz-avchip.ok { color: #13705A; }
 body.dark .pz-avchip.bad { color: #FF8A73; } body.dark .pz-avchip.warn { color: #E8B44A; background: #3A2F14; } body.dark .pz-avchip.ok { color: #4FD1A5; }
@@ -47,7 +47,7 @@ body.dark .pz-avchip.bad { color: #FF8A73; } body.dark .pz-avchip.warn { color: 
 .pz-scroll .pz-medios { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 4px; grid-template-columns: none; }
 .pz-m { position: relative; width: 76px; cursor: grab; }
 .pz-m .pz-mt { width: 76px; height: 76px; aspect-ratio: auto; border-radius: 10px; }
-.pz-mi { position: absolute; top: 4px; left: 4px; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 99px; display: grid; place-items: center; background: rgba(21,20,20,.72); color: #fff; font-size: 10.5px; font-weight: 800; }
+.pz-mi { position: absolute; top: 4px; left: 4px; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 99px; display: grid; place-items: center; background: rgba(30,32,35,.72); color: #fff; font-size: 10.5px; font-weight: 800; }
 .pz-m .pz-ma { display: flex; gap: 2px; margin-top: 3px; }
 .pz-m .pz-ma button { flex: 1; min-width: 24px; min-height: 24px; padding: 0; font-size: 13px; }
 .pz-m .pz-ma button:disabled { visibility: hidden; } /* el primero no va antes ni el último después: no se ofrece */
@@ -71,7 +71,7 @@ body.dark .pz-avchip.bad { color: #FF8A73; } body.dark .pz-avchip.warn { color: 
 .pz-cc { display: inline-flex; align-items: center; gap: 4px; min-height: 22px; padding: 1px 7px 1px 3px; border: 1px solid var(--hairline); border-radius: 99px; font-family: var(--ui); font-size: 11px; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--ink); }
 .pz-cc[data-cc="hashtags"] { padding-left: 7px; }
 .pz-cc .pz-nb { width: 16px; height: 16px; }
-.pz-cc.dim { color: var(--grey); border-style: dashed; } body.dark .pz-cc.dim { color: #C2C0B9; }
+.pz-cc.dim { color: var(--grey); border-style: dashed; } body.dark .pz-cc.dim { color: #BFC3C8; }
 .pz-cc.over { color: #B4391E; border-color: #B4391E; font-weight: 800; } body.dark .pz-cc.over { color: #FF8A73; border-color: #FF8A73; }
 
 /* lo que se despliega bajo la barra */
@@ -89,7 +89,7 @@ body.dark .pz-avchip.bad { color: #FF8A73; } body.dark .pz-avchip.warn { color: 
 .pz-glist li { display: flex; align-items: stretch; gap: 4px; }
 .pz-gi { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 1px; min-height: 36px; padding: 5px 10px; text-align: left; background: var(--cv-card); border: 1px solid var(--hairline); border-radius: 10px; color: var(--ink); cursor: pointer; font-family: var(--ui); }
 .pz-gi b { font-size: 12px; } .pz-gi span { font-size: 11px; color: var(--grey); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-body.dark .pz-gi span { color: #C2C0B9; }
+body.dark .pz-gi span { color: #BFC3C8; }
 .pz-gi:hover { border-color: var(--ink); }
 .pz-gdel { flex: none; min-width: 36px; padding: 0 8px; background: none; border: 1px solid var(--hairline); border-radius: 10px; color: #B4391E; font-family: var(--ui); font-size: 11.5px; font-weight: 700; cursor: pointer; }
 body.dark .pz-gdel { color: #FF8A73; }
@@ -123,11 +123,11 @@ body.dark .pz-gdel { color: #FF8A73; }
 .pz-split .pz-gomas { border-radius: 0 99px 99px 0; padding: 8px 11px; letter-spacing: 0; margin-left: -1px; border-style: solid; }
 .pz-split .pz-go.locked + .pz-gomas { background: var(--ink); color: var(--cream); border: 1px solid var(--ink); }
 .pz-split { position: relative; }
-.pz-menu { position: absolute; right: 0; bottom: calc(100% + 6px); z-index: 6; display: flex; flex-direction: column; width: max-content; max-width: min(380px, 86vw); padding: 4px; border: 1px solid var(--hairline); border-radius: 12px; background: var(--cv-card); box-shadow: 0 12px 30px rgba(21,20,20,.12); }
+.pz-menu { position: absolute; right: 0; bottom: calc(100% + 6px); z-index: 6; display: flex; flex-direction: column; width: max-content; max-width: min(380px, 86vw); padding: 4px; border: 1px solid var(--hairline); border-radius: 12px; background: var(--cv-card); box-shadow: 0 12px 30px rgba(30,32,35,.12); }
 .pz-menu[hidden] { display: none; }
 .pz-menu [role="menuitem"] { min-height: 36px; padding: 6px 12px; text-align: left; background: none; border: 0; border-radius: 8px; color: var(--ink); font-family: var(--ui); font-size: 12.5px; font-weight: 600; cursor: pointer; }
 .pz-menu [role="menuitem"]:hover, .pz-menu [role="menuitem"]:focus { background: var(--cv-soft); }
-.pz-menu [role="menuitem"][aria-disabled="true"] { color: var(--grey); cursor: help; } body.dark .pz-menu [role="menuitem"][aria-disabled="true"] { color: #C2C0B9; }
+.pz-menu [role="menuitem"][aria-disabled="true"] { color: var(--grey); cursor: help; } body.dark .pz-menu [role="menuitem"][aria-disabled="true"] { color: #BFC3C8; }
 .pz-links { display: flex; justify-content: flex-end; gap: 14px; margin-top: 6px; }
 
 /* ---------- la vista previa: teléfono o computadora ---------- */
@@ -151,7 +151,7 @@ body.dark .pz-gdel { color: #FF8A73; }
 /* C2 (8 oct 2026): las mejores horas de UNA red, o de todas las de la pieza juntas */
 .pz-hred { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin: 6px 0 2px; font-size: 11.5px; color: var(--grey); }
 .pz-hred .pz-sel { min-height: 30px; padding: 4px 10px; font-size: 12px; }
-body.dark .pz-hred { color: #C2C0B9; }
+body.dark .pz-hred { color: #BFC3C8; }
 /* A4 (9 oct 2026): «Impulsar» en una pieza publicada */
 .pz-imp { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: 0 0 8px; }
 .pz-imp .pz-hn { flex: 1 1 220px; }
@@ -170,7 +170,7 @@ button.pz-ctbtn:hover { border-color: var(--ink); }
 .pz-ctmal { display: block; font-style: normal; font-size: 11px; color: #8A3A10; }
 .pz-ctt .pz-ctmal { display: inline; }
 body.dark .pz-ctmal { color: #FFB27A; }
-body.dark :is(.pz-ctt small, .pz-cto small, .pz-ctc) { color: #C2C0B9; }
+body.dark :is(.pz-ctt small, .pz-cto small, .pz-ctc) { color: #BFC3C8; }
 .pz-cav { display: inline-grid; place-items: center; flex: none; width: 26px; height: 26px; border-radius: 50%; overflow: hidden; background: #4A4A4A; color: #fff; font-size: 11px; font-weight: 800; }
 .pz-cav img { width: 100%; height: 100%; object-fit: cover; }
 .pz-ctl { display: grid; gap: 2px; margin: 4px 0 2px; padding: 4px; border: 1px solid var(--hairline); border-radius: 12px; background: var(--cv-card); }

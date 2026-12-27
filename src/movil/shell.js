@@ -27,6 +27,7 @@
 //     ctx.esc · ctx.svg · ctx.vacio · ctx.esqueleto · ctx.falla         (ui.js)
 // Reglas: objetivos ≥ 44 px, campos ≥ 16 px, nada de :hover, solo clases `mv-*`, colores de las variables `--mv-*` (claro y oscuro).
 // ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+import { pintarTema } from '../tema-estudio.js';
 import { TABS, RAIZ, leerHash, aHash, pestanaDe, crearPila, esGestoVolver, tiraRefrescar } from './nav.js';
 import { crearHojas } from './hoja.js';
 import { crearApi, crearStore } from './datos.js';
@@ -151,6 +152,7 @@ export function crearShell() {
     document.body.classList.toggle('mv-esc', enEsc);
     if (enEsc) previa = 'esc:' + fondo.item.id; else if (id !== 'dimitri') previa = id;
     document.body.classList.toggle('mv-ventana', enEsc && !!fondo.item.ventana);
+    document.body.classList.toggle('mv-estudio', !enEsc && id === 'estudio'); pintarTema(); // el Estudio, siempre en oscuro
     if (!enEsc) {
       const r = montar(id);
       if (r) {
@@ -164,6 +166,7 @@ export function crearShell() {
       for (const o of registro.values()) if (o.montada && !o.el.hidden) { o.el.hidden = true; o.def.alOcultar?.(o.el, o.ctx); }
       ultima = null;
     }
+    raiz.dataset.zona = enEsc ? fondo.item.id : id; // el tono de cada zona (src/css/movil-marca.css)
     pintarCabecera();
     for (const b of raiz.querySelectorAll('.mv-tab')) { const on = b.dataset.tab === (enEsc ? 'mas' : pestanaDe(id)); b.setAttribute('aria-current', on ? 'page' : 'false'); b.classList.toggle('on', on); }
   }
@@ -318,7 +321,7 @@ export function crearShell() {
     if (!activo) return; activo = false; cerrarTodas(); store?.detener(); removeEventListener('popstate', alPopState);
     for (const r of registro.values()) { if (r.montada) { r.def.desmontar?.(r.el, r.ctx); r.el.remove(); r.montada = false; r.el = null; } }
     const mv = document.querySelector('meta[name=viewport][data-antes]'); if (mv) { mv.content = mv.dataset.antes; delete mv.dataset.antes; }
-    raiz?.remove(); raiz = null; hojas = null; document.body.classList.remove('movil', 'mv-esc', 'mv-ventana', 'mv-teclado'); pantalla = null; tab = RAIZ; ultima = null;
+    raiz?.remove(); raiz = null; hojas = null; document.body.classList.remove('movil', 'mv-esc', 'mv-ventana', 'mv-teclado', 'mv-estudio'); pintarTema(); pantalla = null; tab = RAIZ; ultima = null;
   }
   return {
     registrarVista, iniciar, apagar, capaExterna, navegar, volver, abrirEscritorio, toast, entradasEscritorio, GRUPOS,

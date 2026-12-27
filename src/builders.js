@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 
 export const PLINTH_H = 2.6;
-const WHITE = '#F7F7F2';
+const WHITE = '#F7F7F8';
 
 const matCache = new Map();
 export function mat(color, opts = {}) {
@@ -99,12 +99,12 @@ export function makeDeskScreenTexture(chip) {
   const x = c.getContext('2d');
   const draw = (lines) => {
     // live cream screen (v1 rule: wood desks with live cream/mint screens)
-    x.fillStyle = '#FDFFF8'; x.fillRect(0, 0, 256, 160);
+    x.fillStyle = '#F7F7F6'; x.fillRect(0, 0, 256, 160);
     x.fillStyle = chip; x.fillRect(0, 0, 256, 26);
-    x.fillStyle = '#151414'; x.font = 'bold 15px Menlo, monospace'; x.fillText('● working', 10, 18);
+    x.fillStyle = '#1E2023'; x.font = 'bold 15px Menlo, monospace'; x.fillText('● working', 10, 18);
     x.font = '13px Menlo, monospace';
     lines.forEach((l, i) => {
-      x.fillStyle = i === lines.length - 1 ? '#1E9070' : 'rgba(21,20,20,.78)';
+      x.fillStyle = i === lines.length - 1 ? '#1E9070' : 'rgba(30,32,35,.78)';
       x.fillText(l, 10, 48 + i * 22);
     });
   };
@@ -294,25 +294,25 @@ export function makeHolo(agentName, chip, lines) {
   const draw = (ls) => {
     x.clearRect(0, 0, W, H);
     // glass card
-    x.fillStyle = 'rgba(253,255,248,0.93)';
+    x.fillStyle = 'rgba(247,247,246,0.93)';
     roundRect(x, 6, 6, W - 12, H - 12, 26); x.fill();
     x.strokeStyle = chip; x.lineWidth = 5;
     roundRect(x, 6, 6, W - 12, H - 12, 26); x.stroke();
     // header
     x.fillStyle = chip;
     x.beginPath(); x.arc(40, 44, 11, 0, 7); x.fill();
-    x.fillStyle = '#151414'; x.font = '700 27px Georgia, serif';
+    x.fillStyle = '#1E2023'; x.font = '700 27px Georgia, serif';
     x.fillText(agentName, 62, 54);
-    x.strokeStyle = 'rgba(21,20,20,0.12)'; x.lineWidth = 2;
+    x.strokeStyle = 'rgba(30,32,35,0.12)'; x.lineWidth = 2;
     x.beginPath(); x.moveTo(28, 76); x.lineTo(W - 28, 76); x.stroke();
     // terminal lines
     x.font = '20px Menlo, monospace';
     ls.forEach((l, i) => {
-      x.fillStyle = i === ls.length - 1 ? '#1E9070' : 'rgba(21,20,20,0.72)';
+      x.fillStyle = i === ls.length - 1 ? '#1E9070' : 'rgba(30,32,35,0.72)';
       x.fillText(l.length > 40 ? l.slice(0, 40) + '…' : l, 30, 116 + i * 36);
     });
     // blinking caret line
-    x.fillStyle = '#151414';
+    x.fillStyle = '#1E2023';
     x.fillRect(30, 116 + ls.length * 36 - 16, 12, 20);
   };
   draw(lines);
@@ -381,8 +381,8 @@ export function makeWarnSprite() {
   const x = c.getContext('2d');
   x.beginPath(); x.moveTo(64, 12); x.lineTo(120, 112); x.lineTo(8, 112); x.closePath();
   x.fillStyle = '#F2B84B'; x.fill();
-  x.lineWidth = 7; x.strokeStyle = '#151414'; x.lineJoin = 'round'; x.stroke();
-  x.fillStyle = '#151414'; x.font = '900 64px Inter, sans-serif';
+  x.lineWidth = 7; x.strokeStyle = '#1E2023'; x.lineJoin = 'round'; x.stroke();
+  x.fillStyle = '#1E2023'; x.font = '900 64px Inter, sans-serif';
   x.textAlign = 'center'; x.fillText('!', 64, 98);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
   const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, depthTest: false }));
@@ -394,7 +394,7 @@ export function makeWarnSprite() {
 export function makeWalkway(from, to) {
   const dx = to[0] - from[0], dz = to[1] - from[1];
   const len = Math.hypot(dx, dz);
-  const g = rbox(len, 3.2, 0.35, '#EFEFE8', 0.16);
+  const g = rbox(len, 3.2, 0.35, '#E9EBEE', 0.16);
   g.position.set((from[0] + to[0]) / 2, -0.35, (from[1] + to[1]) / 2);
   g.rotation.y = -Math.atan2(dz, dx);
   return g;

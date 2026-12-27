@@ -3,7 +3,7 @@
 /* Fase 3 (29 oct 2026): UNA fuente del ancho. `--sub-w` (px) lo escribe src/dimitri-ancho.js al arrastrar el borde; sin él, el de siempre. Plegado: la pestaña. */
 body { --subW: var(--sub-w, max(340px, min(440px, 34vw))); }
 body.subFold { --subW: 44px; }
-#subOv { top: 52px; left: 0; bottom: 0; width: var(--subW); min-width: 0; border: 0; border-right: 1px solid var(--hairline); border-radius: 0; box-shadow: 8px 0 30px rgba(21,20,20,.08); transform: translateX(-12px); }
+#subOv { top: 52px; left: 0; bottom: 0; width: var(--subW); min-width: 0; border: 0; border-right: 1px solid var(--hairline); border-radius: 0; box-shadow: 8px 0 30px rgba(30,32,35,.08); transform: translateX(-12px); }
 #subOv.on { transform: none; }
 @media (min-width: 900px) {
   body.subOpen :is(#studioOv, #calOv, #ctOv, #anOv, #brainOv, #tvOv, #anuOv) { left: var(--subW); }
@@ -42,7 +42,7 @@ body.subFold { --subW: 44px; }
 .sb-uctx { font-size: 11px; color: color-mix(in srgb, var(--cream) 78%, var(--ink)); margin-bottom: 4px; }
 .sb-u .sc-strip { margin: 0 0 6px; }
 .sb-shield { margin: 0 0 8px; padding: 8px 10px; border-radius: 10px; border: 1px solid #B3261E; background: rgba(179,38,30,.06); color: #8C1D16; font-size: 12.5px; line-height: 1.45; }
-.sb-mode.estudio { color: #9A3412; border-color: rgba(196,62,0,.45); }
+.sb-mode.estudio { color: var(--grey); border-color: color-mix(in srgb, var(--acento) 45%, transparent); }
 
 /* el plan de creativos */
 .sc-plan { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
@@ -83,19 +83,19 @@ body.subFold { --subW: 44px; }
 .sc-act.ok span { color: #13705A; } .sc-act.bad { color: #8C1D16; }
 .sc-foot { display: flex; flex-direction: column; gap: 6px; }
 .sc-total { font-size: 12.5px; color: #13705A; } .sc-total b { color: var(--ink); } .sc-total.bad { color: #8C1D16; font-weight: 600; }
-.sc-go { font: 700 11.5px var(--ui); letter-spacing: .1em; min-height: 36px; padding: 0 14px; border-radius: 99px; border: 1px solid #C43E00; background: #C43E00; color: #fff; cursor: pointer; }
+.sc-go { font: 700 11.5px var(--ui); letter-spacing: .1em; min-height: 36px; padding: 0 14px; border-radius: 99px; border: 1px solid var(--acento); background: var(--acento); color: var(--acento-tinta); cursor: pointer; }
 .sc-go:disabled { background: none; color: var(--grey); border-color: var(--hairline); cursor: default; }
 .sc-skip { font: 12px var(--ui); min-height: 28px; background: none; border: 0; color: var(--grey); cursor: pointer; text-decoration: underline; }
 .sc-note { font-size: 11px; color: var(--grey); }
 
 body.dark #subOv { box-shadow: 8px 0 30px rgba(0,0,0,.35); }
-body.dark .sc-model, body.dark .sc-set, body.dark .sc-folder, body.dark .sc-prompt { background: #1E1F24; color-scheme: dark; }
+body.dark .sc-model, body.dark .sc-set, body.dark .sc-folder, body.dark .sc-prompt { background: #1E2023; color-scheme: dark; }
 body.dark .sb-shield { color: #FFB4AB; border-color: #FFB4AB; background: rgba(255,180,171,.08); }
 body.dark .sc-total, body.dark .sc-act.ok span { color: #6FD3B4; } body.dark .sc-total.bad, body.dark .sc-act.bad { color: #FFB4AB; }
 body.dark .sb-att.failed, body.dark .sb-att.failed .sb-atts-st { color: #FFB4AB; border-color: #FFB4AB; }
 body.dark .sb-attn { color: #E8B44A; }
 body.dark .sb-mode.estudio { color: #FFA36B; border-color: rgba(255,163,107,.5); }
-body.dark .sc-go:not(:disabled) { background: #FF8A4C; border-color: #FF8A4C; color: #15161A; }
+body.dark .sc-go:not(:disabled) { background: var(--acento); border-color: var(--acento); color: var(--acento-tinta); }
 body.dark .sc-card.sent.run { border-color: rgba(143,176,255,.55); }
 
 /* V4.11 — preguntas con opciones (DIM-06): chips de 32 px, la elegida rellena y con ✓ (no solo color) */
@@ -105,7 +105,7 @@ body.dark .sc-card.sent.run { border-color: rgba(143,176,255,.55); }
 .sb-qm { font-weight: 400; font-size: 12px; color: var(--grey); }
 .sb-opts { display: flex; flex-wrap: wrap; gap: 6px; }
 .sb-opt { font: 600 12.5px var(--ui); min-height: 32px; padding: 4px 12px; border-radius: 99px; border: 1px solid var(--ink); background: var(--cream); color: var(--ink); cursor: pointer; text-align: left; line-height: 1.25; max-width: 100%; }
-.sb-opt:hover { background: rgba(21,20,20,.06); }
+.sb-opt:hover { background: rgba(30,32,35,.06); }
 .sb-opt[aria-checked="true"] { background: var(--ink); color: var(--cream); }
 .sb-opt[aria-checked="true"]::before { content: '✓ '; }
 .sb-opt[aria-disabled="true"] { cursor: default; border-style: dashed; }
@@ -179,10 +179,10 @@ body.dark .sc-card.sent.run { border-color: rgba(143,176,255,.55); }
 #subOv .sb-chips button { min-height: 32px; }
 
 body.dark #subOv .sb-q { background: rgba(232,180,74,.08); border-color: rgba(232,180,74,.4); }
-body.dark .sb-otherin, body.dark .so-in:not(textarea):not([type="checkbox"]), body.dark .so-text { background: #1E1F24; color-scheme: dark; }
+body.dark .sb-otherin, body.dark .so-in:not(textarea):not([type="checkbox"]), body.dark .so-text { background: #1E2023; color-scheme: dark; }
 body.dark .sb-past { color: #FFB4AB; border-color: rgba(255,180,171,.5); background: rgba(255,180,171,.06); }
 body.dark .so-card { border-left-color: #B9A6F5; } body.dark .so-card.sent.done { border-left-color: #6FD3B4; } body.dark .so-card.sent.failed { border-left-color: #FFB4AB; }
-body.dark .sb-opt:hover { background: rgba(236,234,227,.08); }
+body.dark .sb-opt:hover { background: rgba(240,241,242,.08); }
 
 /* la respuesta mientras se escribe y «Detener» (DIM-14) */
 .sb-livem { display: flex; flex-direction: column; }
@@ -212,10 +212,10 @@ body.dark .sb-mode.stopped { color: #FFB4AB; border-color: rgba(255,180,171,.5);
 #subOv .sb-proy { display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: baseline; padding: 8px 10px; margin-bottom: 8px; border-radius: 10px; background: rgba(43,107,235,.08); font-size: 13px; }
 #subOv .sb-proy span { width: 100%; color: var(--grey); font-size: 12px; }
 #subOv .sb-org { display: flex; flex-wrap: wrap; gap: 4px 6px; margin-top: 4px; font-size: 12px; }
-#subOv .sb-org span { padding: 1px 8px; border-radius: 99px; background: rgba(21,20,20,.06); min-height: 22px; display: inline-flex; align-items: center; }
+#subOv .sb-org span { padding: 1px 8px; border-radius: 99px; background: rgba(30,32,35,.06); min-height: 22px; display: inline-flex; align-items: center; }
 #subOv .sb-org .sb-alta { color: #B42318; background: rgba(180,35,24,.1); font-weight: 600; }
 #subOv .sb-pasos { margin: 6px 0 0; padding-left: 20px; font-size: 12.5px; line-height: 1.45; } #subOv .sb-pasos li { margin: 1px 0; } /* 26 oct 2026: los pasos de una pieza para una persona */
-body.dark #subOv .sb-proy { background: rgba(143,176,255,.12); } body.dark #subOv .sb-org span { background: rgba(236,234,227,.08); } body.dark #subOv .sb-org .sb-alta { color: #FF8A80; background: rgba(255,138,128,.12); }
+body.dark #subOv .sb-proy { background: rgba(143,176,255,.12); } body.dark #subOv .sb-org span { background: rgba(240,241,242,.08); } body.dark #subOv .sb-org .sb-alta { color: #FF8A80; background: rgba(255,138,128,.12); }
 
 /* historial de conversaciones */
 .sb-hist { flex: 1; min-height: 0; overflow: auto; padding: 8px 18px 14px; }
@@ -261,7 +261,7 @@ body.subFold #subOv .sb-rsz, body.subMax #subOv .sb-rsz { display: none; }
 #subOv :is(.sb-fold, .sb-max) { flex: none; width: 32px; min-width: 32px; min-height: 32px; border-radius: 50%; border: 1px solid var(--hairline); background: none; color: var(--ink); cursor: pointer; font-size: 15px; padding: 0; }
 #subOv :is(.sb-fold, .sb-max):hover { border-color: var(--ink); }
 #subOv .sb-ftab { display: none; }
-body.subFold #subOv { box-shadow: 4px 0 14px rgba(21,20,20,.06); }
+body.subFold #subOv { box-shadow: 4px 0 14px rgba(30,32,35,.06); }
 body.subFold #subOv > :not(.sb-ftab) { display: none; }
 body.subFold #subOv .sb-ftab { display: flex; flex-direction: column; align-items: center; gap: 10px; width: 100%; height: 100%; padding: 16px 0; border: 0; background: none; color: var(--ink); cursor: pointer; font: 700 12px var(--ui); letter-spacing: .14em; text-transform: uppercase; }
 body.subFold #subOv .sb-ftab span { writing-mode: vertical-rl; }

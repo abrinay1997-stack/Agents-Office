@@ -25,14 +25,14 @@
 .tp-rows:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 
 /* A11-21: el Cerebro — las etiquetas lejanas se agrisan (color), no se vuelven transparentes; la leyenda y los filtros, legibles y grandes */
-.bv3-lab { opacity: 1 !important; color: color-mix(in srgb, #E8E6DF var(--near, 100%), #8E8C85); }
+.bv3-lab { opacity: 1 !important; color: color-mix(in srgb, #E6E8EA var(--near, 100%), #898E94); }
 .bv-sec h3 small { font-size: 11px; }
 .bv-leg input, .bv-tg input { width: 18px; height: 18px; }
 label.bv-leg, label.bv-tg { min-height: 26px; }
 
 /* A11-22: el pie de versión y firma — color sólido a 4,5:1 sobre un fondo propio, sin opacity ni mezcla con lo de debajo */
 #licence { opacity: 1; mix-blend-mode: normal; color: var(--grey); background: color-mix(in srgb, var(--cream) 88%, transparent); padding: 2px 9px; border-radius: 99px; }
-body.dark #licence { color: #B4B1A9; background: rgba(21,22,26,.86); }
+body.dark #licence { color: #AEB1B5; background: rgba(19,20,22,.86); }
 #licence .wm { color: inherit; }
 
 /* INF-13: con una vista encima, la oficina tapada no anima nada (16 animaciones infinitas seguían corriendo debajo) */
@@ -42,6 +42,6 @@ body:is(.studioOpen, .calOpen, .ctOpen, .anOpen, .brainOpen) :is(#hud, #hud *) {
 html body [data-view]:focus-visible { outline: 0 !important; } /* el foco al abrir solo mueve al lector de pantalla: un aro alrededor de toda la vista parecía un error */
 /* 24 dic 2026 (nube): «Contesta con…», Muse o Claude solo para la conversación abierta con ese agente */
 #mModelo { display: flex; align-items: center; gap: 8px; padding: 8px 18px; font-size: 12px; color: var(--grey); } #mModelo[hidden] { display: none; }
-#mModelo select { min-height: 28px; padding: 0 8px; border: 1px solid var(--hairline); border-radius: 8px; background: transparent; color: var(--ink); font: inherit; } #mModelo select option { color: #151414; background: #fff; }
+#mModelo select { min-height: 28px; padding: 0 8px; border: 1px solid var(--hairline); border-radius: 8px; background: transparent; color: var(--ink); font: inherit; } #mModelo select option { color: #1E2023; background: #fff; }
 /* «MUSE SPARK» entero en el selector del panel */
 #tpanel .tp-model { letter-spacing: .02em; min-width: 112px; }

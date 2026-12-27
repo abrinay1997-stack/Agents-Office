@@ -96,7 +96,7 @@
 .mv-intro { margin: 10px 16px; }
 
 /* ---- el visor ---- */
-.mv-hoja.mv-visor { --mv-bg: #0B0B0C; --mv-ink: #F5F4EF; --mv-grey: #B9B6AE; --mv-surf: #1B1B1E; --mv-surf2: #26262A; --mv-line: rgba(255,255,255,.2); --mv-foco: #8FB0FF; --mv-rojo: #FF9A92; background: var(--mv-bg); color: var(--mv-ink); }
+.mv-hoja.mv-visor { --mv-bg: #0B0B0C; --mv-ink: #F1F4F8; --mv-grey: #B3B6BA; --mv-surf: #1B1B1E; --mv-surf2: #26262A; --mv-line: rgba(255,255,255,.2); --mv-foco: #DEE0E2; --mv-rojo: #FF9A92; background: var(--mv-bg); color: var(--mv-ink); }
 .mv-visor .mv-asa { display: none; } .mv-visor .mv-hoja-cab { min-height: 48px; }
 .mv-visor .mv-hoja-cuerpo { padding: 0; display: flex; overflow: hidden; }
 .mv-vis { flex: 1; min-width: 0; display: flex; flex-direction: column; }

@@ -8,8 +8,8 @@ html:root body :is(button, [role="button"]:not(.md-wiki)):is(:disabled, [aria-di
 }
 html:root body :is(button, [role="button"]:not(.md-wiki)):is(:disabled, [aria-disabled="true"]) * { opacity: 1; }
 /* sobre un fondo oscuro (la barra negra de las vistas, la vista ampliada del Estudio, la barra de selección, el Cerebro entero,
-   que es oscuro también en el tema claro) el gris no llega (2,5:1): allí, un claro (7:1 sobre #181B24) */
-html:root body :is(.st-mv, .cv-band button, #brainOv button):is(:disabled, [aria-disabled="true"]) { color: #B8B6AE; border-color: #B8B6AE; }
+   que es oscuro también en el tema claro) el gris no llega (2,5:1): allí, un claro (7:1 sobre #1A1C1F) */
+html:root body :is(.st-mv, .cv-band button, #brainOv button):is(:disabled, [aria-disabled="true"]) { color: #B3B6BA; border-color: #B3B6BA; }
 /* un [[enlace]] a una nota que falta (.md-wiki.missing, role=button y aria-disabled) sigue siendo un enlace que explica por qué falta:
    conserva su subrayado de trazos y su cursor de ayuda (shell.html), sin caja ni cursor de prohibido. Sin opacity: 4,5:1 también. */
 html:root body .md .md-wiki.missing { opacity: 1; }

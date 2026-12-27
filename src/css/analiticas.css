@@ -9,12 +9,12 @@ body.anOpen #cornerBL, body.anOpen #sahniMark, body.anOpen #licence { display: n
 /* ---------- la banda ---------- */
 #anOv .an-dias, #anOv .an-redes { margin-left: 14px; }
 #anOv .an-redes { margin-left: 4px; }
-#anOv .cv-seg button[aria-pressed="true"] { background: #FDFFF8; color: #151414; }
-#anOv .an-band-btn { font-family: var(--ui); font-size: 10.5px; letter-spacing: .16em; font-weight: 700; color: #FDFFF8; background: none; border: 1px solid rgba(253,255,248,.32); border-radius: 99px; padding: 8px 14px; min-height: 30px; cursor: pointer; transition: all .3s var(--ease); }
-#anOv .an-band-btn:hover:not(:disabled) { background: #FDFFF8; color: #151414; border-color: #FDFFF8; }
-#anOv .an-band-btn:disabled { color: rgba(253,255,248,.6); border-color: rgba(253,255,248,.2); cursor: default; }
-#anClose { width: 30px; height: 30px; border-radius: 50%; border: 1px solid rgba(253,255,248,.22); background: none; color: #FDFFF8; cursor: pointer; font-size: 13px; flex: none; }
-#anClose:hover { background: #FDFFF8; color: #151414; }
+#anOv .cv-seg button[aria-pressed="true"] { background: #F7F7F6; color: #1E2023; }
+#anOv .an-band-btn { font-family: var(--ui); font-size: 10.5px; letter-spacing: .16em; font-weight: 700; color: #F7F7F6; background: none; border: 1px solid rgba(247,247,246,.32); border-radius: 99px; padding: 8px 14px; min-height: 30px; cursor: pointer; transition: all .3s var(--ease); }
+#anOv .an-band-btn:hover:not(:disabled) { background: #F7F7F6; color: #1E2023; border-color: #F7F7F6; }
+#anOv .an-band-btn:disabled { color: rgba(247,247,246,.6); border-color: rgba(247,247,246,.2); cursor: default; }
+#anClose { width: 30px; height: 30px; border-radius: 50%; border: 1px solid rgba(247,247,246,.22); background: none; color: #F7F7F6; cursor: pointer; font-size: 13px; flex: none; }
+#anClose:hover { background: #F7F7F6; color: #1E2023; }
 #anOv button:focus-visible, #anOv summary:focus-visible, #anOv a:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 
 /* ---------- el cuerpo ---------- */
@@ -63,7 +63,7 @@ body.anOpen #cornerBL, body.anOpen #sahniMark, body.anOpen #licence { display: n
 #anOv .an-accts { list-style: none; margin: 0; padding: 0; display: flex; gap: 8px; flex-wrap: wrap; }
 #anOv .an-accts li { display: inline-flex; align-items: center; gap: 8px; border: 1px solid var(--cv-line); background: var(--cv-card); border-radius: 99px; padding: 5px 12px 5px 6px; font-size: 12px; min-height: 28px; }
 #anOv .an-net { display: inline-grid; place-items: center; width: 18px; height: 18px; line-height: 0; vertical-align: -4px; color: var(--ink); flex: none; } #anOv .an-net .ao-red { width: 100%; height: 100%; }
-body.dark #anOv .an-net { color: #ECEAE3; }
+body.dark #anOv .an-net { color: #F0F1F2; }
 #anOv .an-an { font-weight: 600; }
 #anOv .an-av { color: var(--grey); }
 
@@ -110,7 +110,7 @@ body.dark #anOv .an-line-c { stroke: #7FA5FF; } body.dark #anOv .an-area { fill:
 #anOv .an-heat tbody th, #anOv .an-heat thead td { width: 38px; }
 #anOv .an-heat tbody th { text-align: left; padding: 0 4px 0 0; }
 #anOv .an-heat td { height: 30px; text-align: center; font-size: 11px; font-weight: 600; border: 2px solid var(--cv-card); border-radius: 6px; background: color-mix(in srgb, #2B6BEB calc(var(--v, 0) * 42%), var(--cv-soft)); color: var(--ink); }
-body.dark #anOv .an-heat td { background: color-mix(in srgb, #4C7DEB calc(var(--v, 0) * 55%), var(--cv-soft)); color: #ECEAE3; }
+body.dark #anOv .an-heat td { background: color-mix(in srgb, #4C7DEB calc(var(--v, 0) * 55%), var(--cv-soft)); color: #F0F1F2; }
 #anOv .an-heat td.an-nil { background: var(--cv-soft); color: var(--grey); font-weight: 400; }
 #anOv .an-hint { margin-top: 12px; display: grid; gap: 2px; border: 1px solid var(--cv-line); border-left: 3px solid #13705A; border-radius: 10px; padding: 10px 14px; font-size: 12.5px; line-height: 1.5; }
 body.dark #anOv .an-hint { border-left-color: #5CD1AE; }
@@ -149,7 +149,7 @@ body.dark #anOv .an-hint { border-left-color: #5CD1AE; }
   #anOv .an-bars li { grid-template-columns: minmax(84px, 34%) 1fr auto; }
 }
 /* plan M5 · U10 (6 oct 2026): el informe del mes */
-#anOv .an-band-btn[aria-pressed="true"] { background: #FDFFF8; color: #151414; border-color: #FDFFF8; }
+#anOv .an-band-btn[aria-pressed="true"] { background: #F7F7F6; color: #1E2023; border-color: #F7F7F6; }
 #anOv .an-inf-h { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 12px; }
 #anOv .an-inf-h label { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; }
 #anOv .an-inf-h select { min-height: 32px; border-radius: 8px; border: 1px solid var(--hairline); background: var(--cream); color: var(--ink); font: 500 13px var(--ui); padding: 0 8px; }

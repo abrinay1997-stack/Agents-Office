@@ -2,14 +2,14 @@
    Reglas: objetivos de 44 px o más, campos de 16 px o más, nada de :hover, colores de las variables --mv-* (claro y oscuro, AA),
    safe-area, dvh, y sin animación con «reducir movimiento». El escritorio no carga nada de esto. */
 #mvRoot {
-  --mv-bg: #FDFFF8; --mv-surf: #FFFFFF; --mv-surf2: #F1F3E9; --mv-ink: #151414; --mv-grey: #55554F; --mv-line: rgba(21,20,20,.14);
-  --mv-acc: #1E7B4F; --mv-acc-bg: #E3F3EA; --mv-rojo: #B3261E; --mv-rojo-bg: #FBE9E7; --mv-ambar: #7A4F00; --mv-ambar-bg: #FFF1CF; --mv-foco: #2B6BEB; --mv-azul: #1F5FD1;
+  --mv-bg: #F7F7F6; --mv-surf: #FFFFFF; --mv-surf2: #EDEEEF; --mv-ink: #1E2023; --mv-grey: #52575D; --mv-line: rgba(30,32,35,.14);
+  --mv-acc: #1E7B4F; --mv-acc-bg: #E3F3EA; --mv-rojo: #B3261E; --mv-rojo-bg: #FBE9E7; --mv-ambar: #7A4F00; --mv-ambar-bg: #FFF1CF; --mv-foco: #1E2023; --mv-azul: #1F5FD1;
   --mv-bar: 52px; --mv-tab: 62px; --mv-radio: 16px;
 }
 body.dark #mvRoot {
   color-scheme: dark;
-  --mv-bg: #15161A; --mv-surf: #1E1F24; --mv-surf2: #26272D; --mv-ink: #ECEAE3; --mv-grey: #A8A59D; --mv-line: rgba(236,234,227,.17);
-  --mv-acc: #5FD39A; --mv-acc-bg: #16301F; --mv-rojo: #FF9A92; --mv-rojo-bg: #3A1D1B; --mv-ambar: #F2C25B; --mv-ambar-bg: #33270C; --mv-foco: #8FB0FF; --mv-azul: #8FB0FF;
+  --mv-bg: #131416; --mv-surf: #1E2023; --mv-surf2: #272A2D; --mv-ink: #F0F1F2; --mv-grey: #A2A5A9; --mv-line: rgba(240,241,242,.17);
+  --mv-acc: #5FD39A; --mv-acc-bg: #16301F; --mv-rojo: #FF9A92; --mv-rojo-bg: #3A1D1B; --mv-ambar: #F2C25B; --mv-ambar-bg: #33270C; --mv-foco: #DEE0E2; --mv-azul: #8FB0FF;
 }
 body.movil { --mv-top: calc(52px + env(safe-area-inset-top)); --mv-bot: calc(62px + env(safe-area-inset-bottom)); overscroll-behavior: none; }
 html.mv-pre body > *:not(#mvRoot) { visibility: hidden; }

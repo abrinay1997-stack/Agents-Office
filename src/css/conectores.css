@@ -36,7 +36,7 @@
 .cp-fold > summary::-webkit-details-marker { display: none; }
 .cp-fold > summary::before { content: '▸'; font-size: 11px; }
 .cp-fold[open] > summary::before { content: '▾'; }
-body.dark .cp-det { background: #1B1C21; }
+body.dark .cp-det { background: #1A1C1F; }
 body.dark .cp-t.k-write b { background: #5A2A14; color: #FFD9C2; }
 body.dark .cp-t.k-cost b { background: #4D3D0A; color: #F7E2A0; }
 @media (max-width: 440px) {

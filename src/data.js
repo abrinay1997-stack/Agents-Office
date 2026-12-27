@@ -3,10 +3,10 @@ import { applyData } from './profile.js';
 
 // Nominal.so tokens (locked design language, 30 Jul 2026)
 export const TOKENS = {
-  cream: '#FDFFF8',
-  ink: '#151414',
-  grey: '#5A5A5A',
-  hairline: 'rgba(21,20,20,0.12)',
+  cream: '#F7F7F6',
+  ink: '#1E2023',
+  grey: '#565B61',
+  hairline: 'rgba(30,32,35,0.12)',
 };
 
 // Dept mapping: Support→mint, Sales→butter, Marketing→coral, Finance→periwinkle,
@@ -23,7 +23,7 @@ export const DEPTS = {
   marketing: { name: 'MARKETING',        short: 'MARKETING', chip: '#E69393', ink: '#C46060', floor: '#FAE9E7' },
   fin:       { name: 'FINANZAS',         short: 'FINANZAS', chip: '#98A5EF', ink: '#5B66CE', floor: '#EAEDFA' },
   ops:       { name: 'OPERACIONES',      short: 'OPERACIONES', chip: '#BFA2E3', ink: '#7449A9', floor: '#F2ECFA' },
-  brain:     { name: 'EL CEREBRO',       short: 'EL CEREBRO', chip: '#D1DECD', ink: '#4C7A57', floor: '#E9EFE4' },
+  brain:     { name: 'EL CEREBRO',       short: 'EL CEREBRO', chip: '#DEE0E2', ink: '#565B61', floor: '#2A2C30' },
 };
 
 // 35 agents (V3.4, 7 Sep 2026: every department has a lead). grid = [col,row] desk slot on the department plinth.
