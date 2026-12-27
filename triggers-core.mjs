@@ -18,7 +18,7 @@
 import { injectionIn } from './safety.mjs';
 
 export const SOURCES = ['form', 'stripe', 'whatsapp', 'email', 'generic'];
-const DEPTS = ['emails', 'sales', 'marketing', 'ops', 'fin', 'delivery'];
+const DEPTS = ['emails', 'ops', 'sales', 'marketing', 'delivery', 'fin'];
 
 export function validate(list, agents) {
   const out = [], problems = [], ids = new Set();

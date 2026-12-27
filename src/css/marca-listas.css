@@ -1,0 +1,14 @@
+/* El símbolo de cada departamento donde antes había un punto de color: panel de tareas, editor grande, detalle y Dimitri.
+   La placa (.md-ficha) es de marca-deptos.css; las de Tareas van en tareas.css (viaja con dist/tareas-vista.js). */
+.tp-marca { display: inline-grid; place-items: center; flex: none; min-width: 20px; height: 20px; }
+.tp-yo-dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; flex: none; }
+.tp-menu .tp-yo-dot { margin: 0 5.5px; } /* en columna con las placas de 20 px */
+.tb-head .tp-marca .md-ficha { width: 24px; height: 24px; padding: 3px; border-radius: 7px; }
+.sb-item > .md-ficha { width: 22px; height: 22px; }
+.sb-item > .sb-dot { margin: 6px 6px 0; } /* lo de una persona, en columna con las placas */
+/* en oscuro la placa se confunde con el fondo: un filo muy tenue de su propio color */
+body.dark .md-ficha { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--dl) 30%, transparent); }
+/* los filtros del calendario, todos de la misma altura; apagado se dice con el color del texto y el borde, no con transparencia */
+.cv-chip { min-height: 30px; }
+.cv-chip i, .cv-chip.on i { opacity: 1; }
+@media (hover: hover) { .cv-chip:not(.on):hover { color: var(--ink); border-color: color-mix(in srgb, var(--ink) 30%, transparent); } }

@@ -57,6 +57,9 @@ export const ICONO = {
 };
 export const svg = (k, cls = '') => `<svg viewBox="0 0 24 24" aria-hidden="true"${cls ? ` class="${cls}"` : ''}>${ICONO[k] || ''}</svg>`;
 
+/** El departamento: su símbolo (llega por ctx, no se empaqueta aquí) y su nombre. */
+export const chipDepto = (k, ctx) => { const d = ctx.depto(k); return d ? `<span class="tv-c tv-c-dept">${ctx.ficha?.(k) || ''}${esc(d.short || d.name)}</span>` : ''; };
+
 // la FILA: el título es el botón que la abre (un botón nunca dentro de otro); la casilla elige; los chips dicen lo justo
 export function filaHTML(t, ctx, { elegir = false, elegida = false, arrastrar = false, mostrarDept = true, mia = false } = {}) {
   const v = visible(t, ctx.porId), V = VISIBLES[v] || {}, a = ctx.agente(t.agent);
@@ -80,7 +83,7 @@ export function filaHTML(t, ctx, { elegir = false, elegida = false, arrastrar = 
     ...ets.slice(0, 2).map(e => `<span class="tv-c tv-et c-${esc(e.color)}">#${esc(e.nombre)}</span>`),
     ets.length > 2 ? `<span class="tv-c" title="${esc(ets.slice(2).map(e => '#' + e.nombre).join(' '))}">+${ets.length - 2}</span>` : '',
     ...mias,
-    mostrarDept && ctx.depto(t.dept) ? `<span class="tv-c tv-c-dept"><i style="background:${ctx.depto(t.dept).chip}"></i>${esc(ctx.depto(t.dept).short || ctx.depto(t.dept).name)}</span>` : '',
+    mostrarDept ? chipDepto(t.dept, ctx) : '',
     quien,
   ].filter(Boolean).join('');
   const hechaCk = mia && deMi && t.state !== 'idea'; // la casilla redonda de TaskView: hacerla (o reabrirla) con un clic

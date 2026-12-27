@@ -8,7 +8,7 @@
 // says what each model is good at), 3 the idea, 4 starting material, 5 format as shapes + «más ajustes» folded — with the
 // quantity and GENERAR fixed at the bottom; card actions as icons over the picture; clear names everywhere.
 import { pintarTema } from './tema-estudio.js';
-import { nombreDepto } from './deptos-nombre.js';
+import { listaDeptos } from './deptos-nombre.js';
 import { modal } from './modal.js'; // V4.1: the page outside an open window is inert
 import { views } from './views.js'; // V4.5: the Estudio, the calendar and the Brain take turns under the top bar
 import { textoFalloPapelera, sePuedeQuitar, textoQuitar, textoCarpeta, vaciarTodo, soltarCopia, huecoDeBorradas } from './estudio-papelera.js'; // EST-08: el motivo del 409 de la papelera
@@ -152,7 +152,7 @@ export function initStudio(ctx) {
   const PAGE = 120; let total = 0, counts = null, nextCur = null, loadedKey = null, moreBusy = false, audioPool = []; const known = new Map(), gone = new Set(), jumped = new Map(); // jumped (file → its place in the view): an old file opened from afar (Ctrl+K), placed at the end before the pages between reach it
   const remember = l => { for (const it of l) if (it && it.file) known.set(it.file, it); return l; };
   let voices = { mine: [], system: [] }; // V5.0: the owner's MiniMax voices and the system's, for the voice picker (from /api/media, refreshed by the Voces panel)
-  let editModels = [], editBlock = null, depts = []; // V4.9: the models that edit a picture (on), the engines to switch on when none is (a 409 says which), the departments a picture can be sent to
+  let editModels = [], editBlock = null, deptIni = '', depts = []; // V4.9: the models that edit a picture (on), the engines to switch on when none is (a 409 says which), the departments a picture can be sent to
   // V4.6 (27 Sep 2026, the owner): folders — labels on each file (nothing moves on disk); drag pictures onto one, rename it, remove it
   let folders = [], folderF = store.get('folder', 'all'), dragFiles = null, fdEdit = null, fdNewFor = null; // fdEdit: 'new' or a folder id being renamed · fdNewFor: files waiting for the new folder
   const folderName = id => (folders.find(f => f.id === id) || {}).name || '';
@@ -656,7 +656,8 @@ export function initStudio(ctx) {
         if (j.hit && j.hit.file && !items.some(x => x.file === j.hit.file)) { items.push(remember([j.hit])[0]); jumped.set(j.hit.file, +j.hitAt || 0); } // revisión INF-03: a file further than a page, alone at the end — never the whole gallery down to it
         total = j.total ?? items.length; counts = j.counts || null; loadedKey = key;
         budget = j.budget || null; jobs = j.jobs || []; folders = j.folders || []; loadErr = '';
-        depts = ctx.studioDepts && ctx.studioDepts.length ? ctx.studioDepts : (j.departments || []).map(k => ({ key: k, name: nombreDepto(k) })); // V4.9
+        depts = ctx.studioDepts && ctx.studioDepts.length ? ctx.studioDepts : listaDeptos().filter(([k]) => (j.departments || []).includes(k)).map(([key, name]) => ({ key, name })); // V4.9
+        deptIni = (j.departments || [])[0] || ''; // el que sale elegido la primera vez: el primero de la configuración
         if (folderF !== 'all' && folderF !== 'none' && !folders.some(f => f.id === folderF)) { folderF = 'all'; store.set('folder', 'all'); } // a folder removed elsewhere
         const sig = JSON.stringify((j.models || []).map(m => m.id + (m.on ? 1 : 0)));
         if (full || sig !== catalogSig) { models = j.models || []; engines = j.engines || []; def = j.default || {}; catalogSig = sig; full = true; banco.setModels(models); banco.refrescar(); } // the bank: which presets a model that is on can serve
@@ -1667,7 +1668,7 @@ export function initStudio(ctx) {
         <div class="st-edmsg" role="status" aria-live="polite"></div></section>`;
     }
     if (lPanel === 'dept') {
-      const last = store.get('dept', '');
+      const last = store.get('dept', '') || deptIni;
       return `<section class="st-lpanel" aria-labelledby="stDpT"><h3 id="stDpT">${svg('send')} Mandar a un departamento</h3>
         ${depts.length ? `<label class="st-plab">Departamento<select class="st-dpd">${depts.map(d => `<option value="${esc(d.key)}"${d.key === last ? ' selected' : ''}>${esc(d.name)}</option>`).join('')}</select></label>
         <label class="st-plab" for="stDpQ">Qué hacer con ${it.kind === 'video' ? 'este video' : 'esta imagen'}</label><input id="stDpQ" class="st-dpq" maxlength="300" placeholder="Ej.: úsala en el post del lanzamiento del viernes">

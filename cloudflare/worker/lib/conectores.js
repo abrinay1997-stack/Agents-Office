@@ -18,7 +18,7 @@ export const SECRETO_CONECTOR = /^MCP_[A-Z0-9_]{2,60}$/;
 export const secretoPermitido = (nombre) => typeof nombre === 'string' && SECRETO_CONECTOR.test(nombre);
 export const AVISO_SECRETO = (n) => `El secreto «${n}» no sirve para un conector: debe llamarse MCP_ seguido de MAYÚSCULAS y guiones bajos (por ejemplo MCP_GMAIL_TOKEN). Renómbralo en el conector y guarda el token con ese nombre en GitHub.`;
 const NOMBRE_CONECTOR = /^[a-z][a-z0-9-]{1,39}$/;
-const DEPARTAMENTOS = ['emails', 'sales', 'marketing', 'ops', 'fin', 'delivery'];
+const DEPARTAMENTOS = ['emails', 'ops', 'sales', 'marketing', 'delivery', 'fin'];
 
 const PUERTOS_INTERNOS = new Set([21, 22, 23, 25, 53, 110, 111, 135, 139, 143, 389, 445, 465, 587, 993, 995, 1433, 1521, 2375, 2376, 3306, 3389, 5432, 5900, 6379, 9200, 11211, 27017]);
 /** Una URL pública https. Nada de localhost, redes privadas ni direcciones IP sueltas (un conector no es un túnel interno). */

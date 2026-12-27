@@ -8,7 +8,7 @@ import { cargarBiblioteca, AREAS } from '../biblioteca.mjs';
 
 const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const roster = JSON.parse(fs.readFileSync(path.join(ROOT, 'office.agents.json'), 'utf8')).agents;
-const b = cargarBiblioteca({ raiz: ROOT, brainPath: null, agentes: roster, deptos: ['emails', 'sales', 'marketing', 'ops', 'fin', 'delivery'] });
+const b = cargarBiblioteca({ raiz: ROOT, brainPath: null, agentes: roster, deptos: ['emails', 'ops', 'sales', 'marketing', 'delivery', 'fin'] });
 const nombre = Object.fromEntries(roster.map(a => [a.id, a.name]));
 const filas = Object.keys(AREAS).flatMap(k => {
   const l = b.todas.filter(h => h.area === k); if (!l.length) return [];

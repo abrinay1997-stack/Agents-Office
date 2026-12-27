@@ -124,6 +124,7 @@ export function initSettings({ served, esc, keys = [], runKey, theme, health = n
       const o = data.values[p] ?? (f.type === 'checks' ? f.default : undefined);
       const same = f.type === 'number' ? v === '' || (o != null && +v === +o)
         : f.type === 'bool' ? (o == null ? !v : !!o === v)
+        : f.type === 'depts' ? [...v].sort().join() === [...(o || [])].sort().join() // el orden en pantalla no es un cambio
         : Array.isArray(v) ? (o == null && !v.length) || JSON.stringify(v) === JSON.stringify(o)
         : String(v) === String(o ?? (f.type === 'select' ? f.options.find(([k]) => k === '')?.[0] ?? f.options[0]?.[0] : '') ?? ''); // sin valor guardado, el select enseña su primera opción: eso no es un cambio
       if (same) delete dirty[p]; else dirty[p] = v;

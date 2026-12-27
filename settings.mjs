@@ -4,7 +4,7 @@
 export const GROUPS = [
   ['general', 'General'], ['seguridad', 'Seguridad'], ['aprobaciones', 'Aprobaciones'], ['costos', 'Costos'], ['estudio', 'Estudio'], ['contenido', 'Contenido'], ['anuncios', 'Anuncios'], ['avisos', 'Avisos y Telegram'], ['conectores', 'Conectores'], ['calidad', 'Calidad'], ['equipo', 'Equipo'],
 ];
-const DEPTS = ['emails', 'sales', 'marketing', 'ops', 'fin', 'delivery'];
+const DEPTS = ['emails', 'ops', 'sales', 'marketing', 'delivery', 'fin'];
 // type: text · number · bool · select · list (strings) · depts (departments) · time (HH:MM or empty) · people
 export const FIELDS = [
   { path: 'name', group: 'general', type: 'text', label: 'Nombre de la oficina', max: 60 },

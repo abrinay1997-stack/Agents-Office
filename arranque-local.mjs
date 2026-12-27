@@ -27,7 +27,7 @@ export function crearArranqueLocal(d) {
     for (const [nombre, n] of notes) { let mt = 0; try { mt = fs.statSync(n.path).mtimeMs; } catch { /* sin fecha */ } out.push({ nombre, grupo: n.group, texto: n.text, actualizado: mt, archivo: n.path }); }
     return out;
   };
-  const lideres = () => { const o = {}; for (const dept of ['emails', 'sales', 'marketing', 'ops', 'fin', 'delivery']) { const L = d.lider(dept); if (L) o[dept] = { id: L.id, nombre: L.name, brief: L.brief || '' }; } return o; };
+  const lideres = () => { const o = {}; for (const dept of ['emails', 'ops', 'sales', 'marketing', 'delivery', 'fin']) { const L = d.lider(dept); if (L) o[dept] = { id: L.id, nombre: L.name, brief: L.brief || '' }; } return o; };
 
   /** ¿se puede empezar otra lectura? Una a la vez y como mucho MAX_POR_HORA por hora. */
   function turno(ahora = Date.now()) {

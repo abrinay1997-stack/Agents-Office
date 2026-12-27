@@ -13,7 +13,7 @@
     ['revision', 'Revisión del jefe', 'El jefe revisa lo delicado antes de que te llegue.', false],
     ['cerebro', 'Conectar notas del Cerebro', 'El botón «Actualizar conexiones»: propone con qué notas enlazar una nota nueva.', false],
   ];
-  const deFabrica = [['emails', 'Emails'], ['sales', 'Ventas'], ['marketing', 'Marketing'], ['ops', 'Operaciones'], ['fin', 'Contabilidad'], ['delivery', 'Entregas']];
+  const deFabrica = [['emails', 'Emails'], ['ops', 'Operaciones'], ['sales', 'Ventas'], ['marketing', 'Marketing'], ['delivery', 'Entregas'], ['fin', 'Contabilidad']];
   const deptos = () => deFabrica.map(([k, n]) => [k, (window.AO_DEPTOS || {})[k] || n]); // al pintar: el nombre que el dueño le puso llega después que este archivo
   const ROSTER = { sonnet: 'Sonnet', opus: 'Opus', fable: 'Fable' };
   let D = null, B = null, pruebas = {};

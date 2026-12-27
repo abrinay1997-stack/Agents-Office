@@ -13,6 +13,7 @@
 //        getContext() → {view, label, kind, id, ids?, folder?} | null · openStudioFile(file)
 import { mdToHtml } from './md.js';
 import { modal } from './modal.js';
+import { fichaDepto } from './marca-deptos.js';
 import { creativesHTML, stripHTML, studioBody, discardBody, applyDiscards, outgoing, MAX_ATTACH, DIMITRI_FOLDER, fitWithin, shrinkStep, b64Bytes, loteVivo, esHoja } from './sub-studio.js'; // F3: the lote's live card and a sheet attached
 import { opsHTML, opsBody, undoneNote, questionsHTML, pickBody, pastChoices, UNDO_MS, gastoBody, gastoHecho } from './sub-ops.js'; // V4.11: the calendar's ops, questions with options, a time that already went
 import { alertasIa, avisosParaHilo, popoverHTML } from './dimitri-ia.js';
@@ -251,7 +252,7 @@ export function initSub(ctx) {
       const task = t.taskId ? findBySid(t.taskId) : null;
       const st = task ? (task.state === 'done' && task.error ? 'con error' : STATE[task.state] || task.state) : t.state === 'sent' ? 'enviada' : t.state === 'skipped' ? 'descartada' : t.state === 'failed' ? 'no se pudo enviar' : '';
       return `<div class="sb-item sent ${t.state}${task ? ' st-' + task.state + (task.error ? ' err' : '') : ''}"${task ? ` data-sid="${esc(t.taskId)}" role="button" tabindex="0"` : ''}>
-          <span class="sb-dot" style="background:${deptOf(t.dept === 'persona' ? 'dueno' : t.dept).chip}"></span>
+          ${fichaDepto(t.dept) || `<span class="sb-dot" style="background:${deptOf(t.dept === 'persona' ? 'dueno' : t.dept).chip}"></span>`}
           <div class="sb-body"><div class="sb-t">${esc(t.title)}</div><div class="sb-meta">${esc(destName(t))}${task ? ' · ' + esc(ctx.agentName(task.agent)) : ''} · <b>${esc(st)}</b>${t.error ? ' — ' + esc(t.error) : ''}</div></div></div>`;
     }).join('');
     const n = p.tasks.filter(t => t.state === 'proposed' && (ed.get(t.i)?.include !== false)).length, blocked = p.tasks.some(unresolved);

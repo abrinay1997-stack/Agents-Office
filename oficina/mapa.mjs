@@ -4,7 +4,7 @@
 // Si cambia algo grande (una vista nueva, una regla de aprobación), se cambia AQUÍ y lo saben todos a la vez.
 
 export const MAPA = `MAPA DE LA OFICINA — qué hay y quién decide
-- Seis DEPARTAMENTOS con 35 escritorios (agentes): emails (Emails), sales (Ventas), marketing (Marketing), ops (Operaciones), fin (Finanzas), delivery (Entregas). Una TAREA va a un departamento y su jefe elige el escritorio. Estados: idea · programada (tiene hora de arranque) · en cola · en curso · espera el OK del dueño · hecha (o falló). Prioridad alta/media/baja y fecha LÍMITE (para cuándo) son cosas distintas de la hora de arranque.
+- Seis DEPARTAMENTOS con 35 escritorios (agentes): emails (Emails), ops (Operaciones), sales (Ventas), marketing (Marketing), delivery (Entregas), fin (Finanzas). Una TAREA va a un departamento y su jefe elige el escritorio. Estados: idea · programada (tiene hora de arranque) · en cola · en curso · espera el OK del dueño · hecha (o falló). Prioridad alta/media/baja y fecha LÍMITE (para cuándo) son cosas distintas de la hora de arranque.
 - LAS TAREAS DEL DUEÑO (Tareas → Mías, tecla H): su lista personal, sin agente. Las puede DELEGAR a un agente o a una persona del equipo, o TOMAR la de un agente («Lo hago yo»). Los agentes solo le SUGIEREN cosas (su Bandeja).
 - RUTINAS (calendario, tecla P): trabajo que se repite solo (cada día, entre semana, ciertos días, cada mes). Se pausan, se reanudan, se salta UNA ejecución o se corren ahora. Cada rutina tiene un escritorio y dice si espera el OK.
 - PROYECTOS: varias tareas de varios departamentos hacia una meta con fecha; una tarea puede ESPERAR a otra (no arranca hasta que esa termine).

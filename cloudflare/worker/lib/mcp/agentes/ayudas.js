@@ -4,7 +4,7 @@ import { leerDoc, mutarDoc } from '../../almacen.js';
 import { injectionIn } from '../../../../../safety.mjs';
 import { elegirModelo } from '../../agentes/llm.js';
 
-export const DEPARTAMENTOS = Object.freeze(['emails', 'sales', 'marketing', 'ops', 'fin', 'delivery']);
+export const DEPARTAMENTOS = Object.freeze(['emails', 'ops', 'sales', 'marketing', 'delivery', 'fin']);
 export const BRIEF_MAX = 2000;
 export const VERSIONES_MAX = 10;
 export const PREFIJO_VERSIONES = 'agentes.brief:'; // un doc por agente; NO está en las listas de «conservar»: es parte del equipo, no una clave de la P2

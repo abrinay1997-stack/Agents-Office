@@ -303,7 +303,7 @@ export function initTasks(ctx) {
   /* ---------- the TASK STATUS panel (always on, right side) ---------- */
   const panel = document.getElementById('tpanel');
   const P_ = {
-    dd: panel.querySelector('.tp-dd'), ddName: panel.querySelector('.tp-dd .tp-ddn'), ddDot: panel.querySelector('.tp-dd .dot'),
+    dd: panel.querySelector('.tp-dd'), ddName: panel.querySelector('.tp-dd .tp-ddn'), ddMarca: panel.querySelector('.tp-dd .tp-marca'),
     menu: panel.querySelector('.tp-menu'), input: panel.querySelector('.tp-in'), add: panel.querySelector('.tp-add'),
     hint: panel.querySelector('.tp-hint'), chips: panel.querySelector('.tp-chips'), rows: panel.querySelector('.tp-rows'),
     scope: panel.querySelector('.tp-scope'),
@@ -366,7 +366,7 @@ export function initTasks(ctx) {
   }
   // V3.7: the box grows with the text (one line at rest, six at most) and the big editor mirrors it
   const big = document.getElementById('tpBig');
-  const B_ = { in: big.querySelector('.tb-in'), dept: big.querySelector('.tb-dept'), dot: big.querySelector('.tb-head .dot'), hint: big.querySelector('.tb-hint'), add: big.querySelector('.tb-add'), close: big.querySelector('.tb-close') };
+  const B_ = { in: big.querySelector('.tb-in'), dept: big.querySelector('.tb-dept'), marca: big.querySelector('.tb-head .tp-marca'), hint: big.querySelector('.tb-hint'), add: big.querySelector('.tb-add'), close: big.querySelector('.tb-close') };
   function grow() { P_.input.style.height = '30px'; if (!P_.input.value) return; P_.input.style.height = Math.min(118, Math.max(30, P_.input.scrollHeight)) + 'px'; } // empty: one line, even if the placeholder wraps
   function openBig() { B_.in.value = P_.input.value; B_.in.placeholder = P_.input.placeholder; big.classList.add('on'); modal.open(big); mirrorHint(); B_.in.focus(); B_.in.setSelectionRange(B_.in.value.length, B_.in.value.length); }
   function closeBig() { if (!big.classList.contains('on')) return; big.classList.remove('on'); modal.close(big); grow(); if (P_.input.value) P_.input.focus(); }
@@ -424,9 +424,17 @@ export function initTasks(ctx) {
   // V4.1 (audit 92): the department menu is a real menu — aria-expanded, ↑ ↓ Home End to move, Enter to pick, Esc or Tab to leave
   P_.dd.type = 'button'; P_.dd.setAttribute('aria-haspopup', 'menu'); P_.dd.setAttribute('aria-expanded', 'false'); P_.dd.setAttribute('aria-controls', 'tpMenu');
   P_.menu.id = 'tpMenu'; P_.menu.setAttribute('role', 'menu'); P_.menu.setAttribute('aria-label', 'Departamento de la tarea');
-  P_.menu.innerHTML = (MINE_ON ? '<button type="button" role="menuitemradio" aria-checked="false" tabindex="-1" data-k="yo" class="tp-yo-item"><span class="dot tp-yo-dot"></span>PARA MÍ</button>' : '') + DEPT_KEYS.map(k => `<button type="button" role="menuitemradio" aria-checked="false" tabindex="-1" data-k="${k}">${fichaDepto(k)}${DEPTS[k].name}</button>`).join('');
+  P_.menu.innerHTML = (MINE_ON ? '<button type="button" role="menuitemradio" aria-checked="false" tabindex="-1" data-k="yo" class="tp-yo-item"><span class="dot tp-yo-dot"></span>PARA MÍ</button>' : '') + DEPT_KEYS.map(k => `<button type="button" role="menuitemradio" aria-checked="false" tabindex="-1" data-k="${k}">${fichaDepto(k)}<span>${esc(DEPTS[k].name)}</span></button>`).join('');
   const menuItems = () => [...P_.menu.querySelectorAll('button')];
+  let nombresVistos = '';
+  /** El nombre del dueño llega después de pintar el menú (applyDeptos): se vuelve a poner al abrirlo y al refrescar. */
+  function renombrar() {
+    const n = DEPT_KEYS.map(k => DEPTS[k].name).join('|'); if (n === nombresVistos) return; nombresVistos = n;
+    for (const k of DEPT_KEYS) P_.menu.querySelector(`[data-k="${k}"] > span:last-child`).textContent = DEPTS[k].name;
+    if (!mine) setDept(dept);
+  }
   function menuOpen(on, focusWhich) {
+    renombrar();
     P_.menu.classList.toggle('on', on); P_.dd.setAttribute('aria-expanded', on);
     if (!on) return;
     const on_ = mine ? (aPersona ? 'p:' + aPersona : 'yo') : dept, items = menuItems(), cur = items.findIndex(b => b.dataset.k === on_);
@@ -458,22 +466,24 @@ export function initTasks(ctx) {
     else if (e.key === 'Tab') menuOpen(false);
   });
   document.addEventListener('click', () => { if (P_.menu.classList.contains('on')) menuOpen(false); });
+  /** El símbolo del departamento en el botón y en el editor grande; lo que es de una persona lleva su punto morado. */
+  function marcar(k) { P_.ddMarca.innerHTML = B_.marca.innerHTML = fichaDepto(k) || '<span class="dot tp-yo-dot"></span>'; }
   function setMine(persona = null) { // 8 oct 2026: «Para mí» — no router, agent, model, effort, REPETIR or team: a task of yours, like Tareas → Mías · 26 oct 2026: or of a person of the team
     mine = true; aPersona = persona || null; panel.classList.add('tp-yo');
     if (repeat) P_.rep.click(); if (teamOn) resetTeam();
     const quien = aPersona ? aPersona.slice(0, 16).toUpperCase() : 'PARA MÍ';
-    P_.ddName.textContent = quien; P_.ddDot.style.background = '';
+    P_.ddName.textContent = quien; marcar('');
     P_.dd.setAttribute('aria-label', `Para quién: ${aPersona ? aPersona : 'para mí'}. Cambiar`); P_.dd.title = 'Elige para quién es (↓ abre la lista)';
-    B_.dept.textContent = quien; B_.dot.style.background = '';
+    B_.dept.textContent = quien;
     P_.input.placeholder = aPersona ? `Algo para ${aPersona}… («para el viernes», «!alta»)` : 'Algo tuyo… («para el viernes», «!alta»)'; P_.input.setAttribute('aria-label', aPersona ? `Nueva tarea para ${aPersona}: Enter se la asigna; le sale en su lista de Mías` : 'Nueva tarea tuya: Enter la apunta en Tareas → Mías; «para el viernes» le pone fecha');
     updateHint();
   }
   function setDept(k) {
     dept = k; mine = false; aPersona = null; panel.classList.remove('tp-yo');
     P_.ddName.textContent = DEPTS[k].short;
-    P_.ddDot.style.background = DEPTS[k].chip;
+    marcar(k);
     P_.dd.setAttribute('aria-label', `Departamento: ${DEPTS[k].name}. Cambiar`); P_.dd.title = 'Elige el departamento de la tarea (↓ abre la lista)';
-    B_.dept.textContent = DEPTS[k].name.toUpperCase(); B_.dot.style.background = DEPTS[k].chip;
+    B_.dept.textContent = DEPTS[k].name.toUpperCase();
     P_.input.placeholder = `Nueva tarea para ${DEPTS[k].short.charAt(0) + DEPTS[k].short.slice(1).toLowerCase()}…`; P_.input.setAttribute('aria-label', `Nueva tarea para ${DEPTS[k].name}`);
     updateHint();
   }
@@ -742,7 +752,7 @@ export function initTasks(ctx) {
     try { const u = await fetch(API + '/usage' + (force ? '?refresh=1' : '')).then(r => r.json()); if (onUsage) onUsage(u); } catch {}
   }
   async function poll() {
-    if (!live || polling) return; polling = true;
+    if (!live || polling) return; polling = true; renombrar();
     if (usageDue || ++pollN % 5 === 0) { usageDue = false; pollUsage(); }
     try {
       // Auditoría 1 oct 2026 (INF-04): the light list (archived tasks without their work), revalidated by ETag — when nothing

@@ -24,7 +24,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
-export const DEPT_KEYS = ['emails', 'sales', 'marketing', 'ops', 'fin', 'delivery'];
+export const DEPT_KEYS = ['emails', 'ops', 'sales', 'marketing', 'delivery', 'fin'];
 
 // the Claude Code executable. On Windows an npm install puts `claude.cmd` on PATH, which Node's spawn
 // cannot run without a shell (ENOENT) — and a shell would mangle the prompts we pass as arguments —
@@ -124,8 +124,8 @@ const denied = s => isOffice(s) || cfgMcp.deny.some(x => matches(s, x)) || defau
 const allowed = s => !denied(s) && (!cfgMcp.allow.length || cfgMcp.allow.some(x => matches(s, x)));
 
 function deptsFor(s) {
-  for (const [k, v] of Object.entries(cfgMcp.departments || {})) if (matches(s, k)) return (Array.isArray(v) ? v : []).filter(d => DEPT_KEYS.includes(d));
-  return DEPTS_BY_KEY[s.key || norm(s.name)] || []; // unknown → no desk until the owner wires it (MCP-03)
+  for (const [k, v] of Object.entries(cfgMcp.departments || {})) if (matches(s, k)) return DEPT_KEYS.filter(d => Array.isArray(v) && v.includes(d));
+  return DEPT_KEYS.filter(d => DEPTS_BY_KEY[s.key || norm(s.name)]?.includes(d)); // unknown → no desk until the owner wires it (MCP-03)
 }
 function make(name, target, status, detail = '') {
   const key = logoKey(name);
