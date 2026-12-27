@@ -21,6 +21,7 @@
 // with the combined deliverable. Live: the server does it (serve.mjs runTeam, one Claude process per
 // desk); this page reads `task.team` off /api/tasks. Demo: the same theatre on a timer.
 import { DEPTS, AGENTS, DEPT_KEYS } from './data.js';
+import { fichaDepto } from './marca-deptos.js';
 import { P, rnd, ri } from './v1base.js';
 import { applyTasks, PROFILE, titleCase } from './profile.js';
 import { parseWhen, parseOnce, describe, nextRun, fromPicker, untilText } from './when.js';
@@ -149,7 +150,7 @@ export function initTasks(ctx) {
   const deleting = new Set(); // sids deleted on this page whose DELETE waits behind DESHACER: the poll must not bring them back
   // V3.5 routines. Live: the server's list (polled). Demo: session-only, fired by this tick.
   const routines = []; let rseq = 1, polling = false, railAgent = null, railExp = false;
-  const RT_DEPTS = ['emails', 'fin', 'sales', 'marketing', 'ops', 'delivery']; // every department has routines (24 Sep 2026)
+  const RT_DEPTS = DEPT_KEYS; // every department has routines (24 Sep 2026)
   const RT_NAMES = PROFILE ? Object.fromEntries(Object.entries(PROFILE.pods).map(([k, v]) => [k, titleCase(v)])) : { emails: 'Emails', fin: 'Accounting', sales: 'Sales', marketing: 'Marketing', ops: 'Operations', delivery: 'Delivery' };
   const rtRefuse = k => `${RT_NAMES[k] || k} todavía no tiene rutinas en esta oficina.`; // every department has them since 24 Sep 2026: only an unknown one lands here
   const deptRoutines = k => routines.filter(r => r.dept === k);
@@ -423,7 +424,7 @@ export function initTasks(ctx) {
   // V4.1 (audit 92): the department menu is a real menu — aria-expanded, ↑ ↓ Home End to move, Enter to pick, Esc or Tab to leave
   P_.dd.type = 'button'; P_.dd.setAttribute('aria-haspopup', 'menu'); P_.dd.setAttribute('aria-expanded', 'false'); P_.dd.setAttribute('aria-controls', 'tpMenu');
   P_.menu.id = 'tpMenu'; P_.menu.setAttribute('role', 'menu'); P_.menu.setAttribute('aria-label', 'Departamento de la tarea');
-  P_.menu.innerHTML = (MINE_ON ? '<button type="button" role="menuitemradio" aria-checked="false" tabindex="-1" data-k="yo" class="tp-yo-item"><span class="dot tp-yo-dot"></span>PARA MÍ</button>' : '') + DEPT_KEYS.map(k => `<button type="button" role="menuitemradio" aria-checked="false" tabindex="-1" data-k="${k}"><span class="dot" style="background:${DEPTS[k].chip}"></span>${DEPTS[k].name}</button>`).join('');
+  P_.menu.innerHTML = (MINE_ON ? '<button type="button" role="menuitemradio" aria-checked="false" tabindex="-1" data-k="yo" class="tp-yo-item"><span class="dot tp-yo-dot"></span>PARA MÍ</button>' : '') + DEPT_KEYS.map(k => `<button type="button" role="menuitemradio" aria-checked="false" tabindex="-1" data-k="${k}">${fichaDepto(k)}${DEPTS[k].name}</button>`).join('');
   const menuItems = () => [...P_.menu.querySelectorAll('button')];
   function menuOpen(on, focusWhich) {
     P_.menu.classList.toggle('on', on); P_.dd.setAttribute('aria-expanded', on);
@@ -1118,7 +1119,7 @@ export function initTasks(ctx) {
       <div class="bd-lanes"><div class="lh"></div>${COLS.map(([, lab]) => `<div class="lh">${lab}</div>`).join('')}
       ${DEPT_KEYS.map(k => {
         const d = DEPTS[k], n = AGENTS.filter(a => a.dept === k).length;
-        return `<div class="ld"><span><span class="dot" style="background:${d.chip}"></span>${d.short}</span><b>${n} agentes</b></div>` +
+        return `<div class="ld"><span>${fichaDepto(k)} ${d.short}</span><b>${n} agentes</b></div>` +
           COLS.map(([st]) => {
             const list = st === 'sched' ? [...deptRoutines(k).sort(byNext), ...byState(k, 'scheduled').sort((a, b) => a.dueAt - b.dueAt)] : byState(k, st), open = expanded.has(k + ':' + st), show = list.slice(0, open ? 40 : 2);
             return `<div class="lc" data-dept="${k}" data-col="${st}">${show.map(x => x.state ? cardHTML(x) : cardHTMLr(x)).join('')}${list.length > 2 ? `<button type="button" class="more" data-lane="${k}:${st}">${open ? 'ver menos' : `+${list.length - 2} más`}</button>` : ''}</div>`;

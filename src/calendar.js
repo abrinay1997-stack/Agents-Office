@@ -17,6 +17,7 @@ import { views } from './views.js'; // V4.5: the Estudio, the calendar and the B
 // V4.7: the grids and the dates are the shared engine (calendar-core.js) and the drag is shared too (calendar-dnd.js): the content calendar uses both
 import { DOW, MONTHS, DOW_LONG, DAY, pad, ymd, hm, startOfDay, fmtDay, fmtLong, weekStart, rangeOf, stepAnchor, titleHTML, dowHTML, monthHTML, timeGridHTML, agendaHTML, fitMonth, timeOpts, dateOpts } from './calendar-core.js';
 import { attachDnd } from './calendar-dnd.js';
+import { fichaDepto } from './marca-deptos.js';
 import { ESTADO as PIEZA_ESTADO } from './pieza-base.js'; // V4.7: the «Contenido» layer paints the pieces with their own colours
 import { esMia } from '../tareas/identidad.mjs';
 const LIVE = ['doing', 'waiting', 'next']; // work under way: it has no hour, it sits in the «en marcha» row
@@ -258,12 +259,12 @@ export function initCalendar(ctx) {
     if (!E.rq) { E.rq = document.createElement('input'); E.rq.type = 'search'; E.rq.className = 'cv-rq'; E.rq.placeholder = 'Buscar rutina…'; E.rq.setAttribute('aria-label', 'Buscar rutina'); E.rail.parentElement.insertBefore(E.rq, E.rail); E.rq.addEventListener('input', () => { railQ = E.rq.value.trim(); renderRail(); }); E.rq.addEventListener('keydown', e => e.stopPropagation()); E.rq.hidden = true; }
     E.rq.hidden = list.length < 6; // a search box only once there is something to search
     const depts = DEPT_KEYS.filter(k => shownR.some(r => r.dept === k));
-    E.rail.innerHTML = list.length ? (shownR.length ? depts.map(k => `<details class="cv-rg" data-dept="${k}"${railFold.has(k) ? '' : ' open'}><summary><i style="background:${DEPTS[k].chip}"></i>${esc(DEPTS[k].name)} <b>${shownR.filter(r => r.dept === k).length}</b></summary>${shownR.filter(r => r.dept === k).map(cardW).join('')}</details>`).join('') : '<div class="cv-empty">Ninguna rutina con eso.</div>')
+    E.rail.innerHTML = list.length ? (shownR.length ? depts.map(k => `<details class="cv-rg" data-dept="${k}"${railFold.has(k) ? '' : ' open'}><summary>${fichaDepto(k)}${esc(DEPTS[k].name)} <b>${shownR.filter(r => r.dept === k).length}</b></summary>${shownR.filter(r => r.dept === k).map(cardW).join('')}</details>`).join('') : '<div class="cv-empty">Ninguna rutina con eso.</div>')
       : `<div class="cv-empty">Sin rutinas todavía.<br>Haz clic en un día, escribe lo que debe pasar, activa REPETIR.</div>`;
   }
   function renderChips() {
     const all = deptOn.size === DEPT_KEYS.length;
-    E.chips.innerHTML = `<button type="button" class="cv-chip${all ? ' on' : ''}" data-dept="*" aria-pressed="${all}" title="Todos los departamentos">TODOS</button>` + DEPT_KEYS.map(k => `<button type="button" class="cv-chip${!all && deptOn.has(k) ? ' on' : ''}" data-dept="${k}" aria-pressed="${!all && deptOn.has(k)}" title="Ver solo ${attr(DEPTS[k].name)} (Mayús + clic: sumarlo a los que ya ves)"><i style="background:${DEPTS[k].chip}"></i>${DEPTS[k].short}</button>`).join('') +
+    E.chips.innerHTML = `<button type="button" class="cv-chip${all ? ' on' : ''}" data-dept="*" aria-pressed="${all}" title="Todos los departamentos">TODOS</button>` + DEPT_KEYS.map(k => `<button type="button" class="cv-chip${!all && deptOn.has(k) ? ' on' : ''}" data-dept="${k}" aria-pressed="${!all && deptOn.has(k)}" title="Ver solo ${attr(DEPTS[k].name)} (Mayús + clic: sumarlo a los que ya ves)">${fichaDepto(k)}${DEPTS[k].short}</button>`).join('') +
       `<span class="cv-sep"></span><button type="button" class="cv-chip${showRoutines ? ' on' : ''}" data-tog="routines" aria-pressed="${showRoutines}"><i class="rt" aria-hidden="true">⏱</i>RUTINAS</button><button type="button" class="cv-chip${showDone ? ' on' : ''}" data-tog="done" aria-pressed="${showDone}"><i class="tick" aria-hidden="true">✓</i>LISTAS</button>` + (contenido ? `<button type="button" class="cv-chip${showContent ? ' on' : ''}" data-tog="content" aria-pressed="${showContent}" title="Las piezas de contenido en sus días (se editan en Contenido, K)"><i class="rt" aria-hidden="true">▣</i>CONTENIDO</button>` : '') +
       (mias ? `<button type="button" class="cv-chip${showMias ? ' on' : ''}" data-tog="mias" aria-pressed="${showMias}" title="Tus tareas, en el día que vencen (se hacen en Tareas → Mías, H)"><i class="rt" aria-hidden="true">☐</i>TUYAS</button>` : '') +
       (onlyRoutine ? `<button class="cv-chip only on" data-tog="only">SOLO ESTA RUTINA ✕</button>` : '') +

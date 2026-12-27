@@ -23,6 +23,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import './i18n.js'; // FASE 1 (20 Sep 2026): sistema i18n central (es por defecto); los textos visibles ya están traducidos directo al español, el wiring total a t() queda para fase 2
 import { TOKENS, DEPTS, DEPT_KEYS, AGENTS, LAYOUT, WORKLINES, APPROVAL_ASKS, APPROVAL_BY_AGENT } from './data.js';
+import { MARCA, montarMarcas, simbolo, numeroDepto } from './marca-deptos.js';
 import { hasScreens, makeScreen } from './screens.js'; // live screens (14 Sep): no-op without window.SCREENS
 import { P, rnd, ri, person, money } from './v1base.js';
 // Fase 0.0 (29 oct 2026): los personajes, archivos de muestra y cifras de ejemplo (~135 KB) son SOLO de la demo file://: los trae dist/v1demo.js
@@ -168,6 +169,7 @@ scene.add(ground);
 
 /* ---------- build the office ---------- */
 const hud = document.getElementById('hud');
+montarMarcas(); // los símbolos y colores de los departamentos, antes de la primera tarjeta
 const clickTargets = [];   // plinth meshes -> dept key
 const personTargets = [];  // person meshes -> agent id
 const R = {};              // runtime per agent
@@ -181,7 +183,7 @@ for (const [key_, L] of Object.entries(LAYOUT)) {
   const plinth = makePlinth(L.w, L.d, dept.floor);
   g.add(plinth);
   plinth.traverse(o => { if (o.isMesh) { o.userData.dept = key_; clickTargets.push(o); } });
-  plinth.children[0].userData.part = 'plinth'; plinth.children[1].userData.part = 'floor'; plinth.children[1].userData.chip = dept.chip; // dark mode re-tints these
+  plinth.children[0].userData.part = 'plinth'; plinth.children[1].userData.part = 'floor'; plinth.children[1].userData.chip = key_ === 'brain' ? dept.chip : dept.floor; // dark mode re-tints these
 
   // no floor titles — the billboards name each department (AJ's call, M2.3)
   scene.add(g);
@@ -355,7 +357,7 @@ loadConnectors().then(c => { mcpImpl = initMcp({ scene, hud, LAYOUT, DEPTS, FR, 
 applyTopbar(); // INDUSTRY PROFILE (12 Sep 2026): the demo company's name beside the brand
 
 // plants on outer corners
-for (const k of ['emails', 'sales', 'marketing', 'ops', 'delivery']) {
+for (const k of DEPT_KEYS.filter(k => LAYOUT[k].hueco !== 'abajo')) {
   const L = LAYOUT[k];
   const sx = Math.sign(L.pos[0]), sz = Math.sign(L.pos[1]);
   const p = makePlant();
@@ -440,8 +442,9 @@ for (const k of [...DEPT_KEYS, 'brain']) {
   const n = AGENTS.filter(a => a.dept === k).length;
   const b = document.createElement('div');
   b.className = 'badge';
-  b.innerHTML = `
-    <div class="b-name"><span class="dot" style="background:${dept.chip}"></span>${dept.short}<span class="live"></span></div>
+  if (k !== 'brain') b.dataset.md = k;
+  b.innerHTML = `<span class="b-sim">${simbolo(k)}</span>
+    <div class="b-name"><span class="b-tit">${dept.short}</span><span class="live"></span></div><span class="b-ord" aria-hidden="true">${numeroDepto(k)}</span>
     <div class="b-count">${k === 'brain' ? '<span class="b-num">∞</span><span class="b-lab">CONOCIMIENTO</span>' : `<span class="b-num">${n}</span><span class="b-lab">AGENTES</span>`}</div>
     <div class="b-metrics">${BB_ROWS[k].map((row, i) => `
       <div class="m-row"><span class="m-lab">${row[0]}</span><span class="m-val" data-m="${k}-${i}">${row[1]()}</span></div>`).join('')}
@@ -473,18 +476,19 @@ for (const k of [...DEPT_KEYS, 'brain']) {
   // 0.84 overview. Standard = centred above the anchor (back corner, y clears the pills);
   // side = hangs off the pod's edge, vertically centred (fin: its back corner is the Brain;
   // ops: its back corner is the marketing pod's front row).
-  const ANCHOR = {
-    marketing: [-36, 8.6, 13.4],
-    emails:    [-30, 8.6, -32.6],
-    delivery:  [0, 10.6, -57.6],   // y 10.6: the top-bar clamp otherwise lands it on the back-row pills
-    sales:     [48, 8.6, -32],     // over the pod's right corner — past the DELIVERY pod's desks and the Sales Lead pill
-    ops:       [-13.5, 4, 54],     // side LEFT
-    fin:       [43.5, 4, 17],      // side RIGHT
+  const ANCHOR = { // by PLACE (LAYOUT.hueco), not by department
+    izq:       [-36, 8.6, 13.4],
+    arriba:    [-30, 8.6, -32.6],
+    arribaDer: [0, 10.6, -57.6],   // y 10.6: the top-bar clamp otherwise lands it on the back-row pills
+    der:       [48, 8.6, -32],     // over the pod's right corner — past the DELIVERY pod's desks and the Sales Lead pill
+    abajoIzq:  [-13.5, 4, 54],     // side LEFT
+    abajo:     [43.5, 4, 17],      // side RIGHT
     brain:     [0, 0.6, 0],        // V4.1: centred ON the centre pod — the graph that stood there is gone
   };
-  deptRT[k].badgeAnchor = new THREE.Vector3(...ANCHOR[k]);
-  if (k === 'fin') deptRT[k].sideBadge = true;
-  if (k === 'ops') { deptRT[k].sideBadge = true; deptRT[k].sideLeft = true; }
+  const hueco = LAYOUT[k].hueco || 'brain';
+  deptRT[k].badgeAnchor = new THREE.Vector3(...ANCHOR[hueco]);
+  if (hueco === 'abajo') deptRT[k].sideBadge = true;
+  if (hueco === 'abajoIzq') { deptRT[k].sideBadge = true; deptRT[k].sideLeft = true; }
 }
 if (SERVED) setInterval(() => { if (!document.hidden) updateBillboards(); }, 1500); // V4.3: a hidden tab does not repaint cards nobody sees; // V4.1: the real office's card counts follow the list (they froze at page load)
 function updateBillboards() {
@@ -643,7 +647,7 @@ addEventListener('keydown', (e) => {
   else if (e.key === '0') zoomOut();
   else if (key === 'x' && !SERVED) { if (!meeting) planMeeting(performance.now()); } // demo theatre: two agents walk to a meeting — never in the owner's real office
   else if (e.key >= '1' && e.key <= '6') { // jump straight to a department
-    const dept = ['marketing', 'emails', 'sales', 'ops', 'fin', 'delivery'][+e.key - 1];
+    const dept = DEPT_KEYS[+e.key - 1];
     if (focused !== dept) enterFocus(dept);
   }
   else if (key === 'c') { // in a department: open its (lead) agent's chat
@@ -667,7 +671,7 @@ addEventListener('keydown', (e) => {
    could discover. V4.5 (27 Sep 2026, the owner): the list lives in Ajustes → «Atajos de teclado» (? opens it there) and the
    dark mode left it for Ajustes → Apariencia. Each line with a key is also a button that does it. A new key goes here too. ---------- */
 const KEYS = (() => {
-  const DEPT_NAMES = ['marketing', 'emails', 'sales', 'ops', 'fin', 'delivery'].map((k, i) => `${i + 1} ${DEPTS[k].name}`).join(' · ');
+  const DEPT_NAMES = DEPT_KEYS.map((k, i) => `${i + 1} ${DEPTS[k].name}`).join(' · ');
   const G = [
     ['Ventanas', [['E', 'El Estudio: imágenes y video', 'e'], ['P', 'El calendario', 'p'], ['H', 'Tareas: hoy, lista, tablero, proyectos y medidas', 'h'], ['K', 'Contenido: lo que se publica en Instagram y Facebook', 'k'], ['R', 'Analíticas: cómo rinden Instagram y Facebook', 'r'], ['J', 'Anuncios: cómo van tus campañas de Meta', 'j'], ['G', 'El Cerebro: tus notas', 'g'], ['O', 'Estado de la oficina (Ajustes → Estado): conexiones, fallos y avisos', 'o'], ['U', 'Costos, calidad y retorno: cuánto cuesta, cómo trabaja cada agente, cuánto ahorra', 'u'], ['N', 'Cómo va el negocio: tus indicadores', 'n'], [',', 'Ajustes de la oficina', ','], ['?', 'Esta lista de atajos'], ['Ctrl+K', 'Buscar en toda la oficina: tareas, notas, agentes, rutinas, imágenes', 'ctrl+k'], ['S', 'Dimitri, tu mano derecha', 's'], ['B', 'El tablero de toda la empresa', 'b'], ['T', 'Mostrar u ocultar el panel de tareas', 't'], ['Esc', 'Cerrar la ventana de arriba; sin ventanas, volver a la vista general']]],
     ['Tareas abierta', [['/', 'Ir al campo de arriba: añadir o buscar'], ['← →', 'Sobre las pestañas: Inicio, Lista, Tablero, Proyectos, Medidas'], ['Arrastrar una tarjeta', 'Cambiarla de estado, de turno o de departamento (con DESHACER)'], ['Esc', 'Cerrar el detalle; luego, Tareas']]],
@@ -725,7 +729,7 @@ function setDark(on) {
     const m = o.material; if (!m.userData.base) m.userData.base = m.color.clone();
     if (o.userData.part === 'plinth') m.color.set(darkOn ? DARK.plinth : m.userData.base);
     else if (o.userData.part === 'walkway') m.color.set(darkOn ? DARK.walkway : m.userData.base);
-    else if (o.userData.part === 'floor') m.color.copy(darkOn ? mix(o.userData.chip, '#1a1c1f', o.userData.dept === 'brain' ? 0.07 : 0.22) : m.userData.base); // the Brain's pale sage needs a lighter touch
+    else if (o.userData.part === 'floor') m.color.copy(darkOn ? mix(o.userData.chip, '#1a1c1f', o.userData.dept === 'brain' ? 0.07 : 0.8) : m.userData.base); // the Brain's pale sage needs a lighter touch
   });
   hemi.color.set(darkOn ? 0x8e95a3 : 0xf9fafb); hemi.groundColor.set(darkOn ? 0x14151a : 0xd2d4d8); hemi.intensity = darkOn ? 0.75 : 0.85;
   key.color.set(darkOn ? 0xe4e9f2 : 0xfff9f1); key.intensity = darkOn ? 1.5 : 2.2;
@@ -1010,9 +1014,10 @@ function buildDeptRail(k) {
   const dept = DEPTS[k];
   const n = AGENTS.filter(a => a.dept === k).length;
   const rh = document.getElementById('railHeader');
-  rh.classList.remove('show');
+  rh.classList.remove('show'); rh.dataset.md = k;
   rh.innerHTML = `
-    <div class="b-name"><span class="dot" style="background:${dept.chip}"></span>${dept.name}<span class="live"></span><span class="rh-sum">${n} agentes</span><button type="button" class="rh-tog" aria-expanded="false" aria-label="Mostrar u ocultar el resumen del departamento" title="Resumen del departamento">▾</button><button type="button" class="rh-x" aria-label="Cerrar ${dept.name} y volver a la vista general" title="Cerrar (Esc)">✕</button></div>
+    <div class="b-name"><span class="b-sim">${simbolo(k)}</span>${dept.name}<span class="live"></span><span class="rh-sum">${n} agentes</span><button type="button" class="rh-tog" aria-expanded="false" aria-label="Mostrar u ocultar el resumen del departamento" title="Resumen del departamento">▾</button><button type="button" class="rh-x" aria-label="Cerrar ${dept.name} y volver a la vista general" title="Cerrar (Esc)">✕</button></div>
+    <p class="rh-frase">${MARCA[k].frase}</p>
     <div class="b-count"><span class="b-num">${n}</span><span class="b-lab">AGENTES</span></div>
     <div class="b-metrics">${BB_ROWS[k].map((row, i) => `
       <div class="m-row"><span class="m-lab">${row[0]}</span><span class="m-val" data-rm="${k}-${i}">${row[1]()}</span></div>`).join('')}</div>
@@ -1066,7 +1071,7 @@ function openAgentRail(id, tab = 'chat', fly = true) {
   ensureChat(id);
   modalOpen = id;
   const dept = DEPTS[r.a.dept];
-  document.querySelector('#railAgent .mh-dot').style.background = dept.chip;
+  { const p = document.querySelector('#railAgent .mh-dot'); p.dataset.md = r.a.dept; p.innerHTML = simbolo(r.a.dept); }
   document.querySelector('#railAgent .mh-name').innerHTML =
     (r.a.lead ? '<span class="star">★ </span>' : '') + r.a.name;
   document.querySelector('#railAgent .mh-role').textContent = `${r.v1.role} · ${dept.name}`;
@@ -1727,8 +1732,8 @@ function applyDeptos(nombres) {
   for (const k of DEPT_KEYS) {
     const n = nombres && nombres[k]; if (!n) continue;
     DEPTS[k].name = DEPTS[k].short = String(n).toUpperCase();
-    const b = deptRT[k] && deptRT[k].badge, dot = b && b.querySelector('.b-name .dot'); if (!dot) continue;
-    dot.nextSibling.textContent = DEPTS[k].short;
+    const b = deptRT[k] && deptRT[k].badge, tit = b && b.querySelector('.b-tit'); if (!tit) continue;
+    tit.textContent = DEPTS[k].short;
     b.title = b.title.replace(/^[^·]+·/, `${DEPTS[k].name} ·`); b.setAttribute('aria-label', `${DEPTS[k].name}: abrir el departamento`);
   }
   if (tasks && tasks.refresh) tasks.refresh();

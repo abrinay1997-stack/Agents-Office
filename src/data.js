@@ -1,5 +1,6 @@
 // Agents Office v2 — roster + design tokens (ported from v1 command-centre.html)
 import { applyData } from './profile.js';
+import { MARCA, ORDEN_DEPTOS } from './marca-deptos.js';
 
 // Nominal.so tokens (locked design language, 30 Jul 2026)
 export const TOKENS = {
@@ -9,21 +10,18 @@ export const TOKENS = {
   hairline: 'rgba(30,32,35,0.12)',
 };
 
-// Dept mapping: Support→mint, Sales→butter, Marketing→coral, Finance→periwinkle,
-// Operations→violet, Brain→sage.
-// NOTE (17 Aug 2026): the old 'ops' pod split in two. The accounting half kept the pod,
-// the periwinkle palette and the key 'fin' (now FINANCE); Proposals + Intel moved out into
-// a new 'ops' pod (OPERATIONS) alongside Legal Review, Compliance and Internal Reporting.
-// V3.1 (5 Sep 2026, AJ): SUPPORT → EMAILS (same mint slot), new DELIVERY pod (sky) on the top axis.
-export const DEPT_KEYS = ['emails', 'sales', 'marketing', 'ops', 'fin', 'delivery'];
+// The six departments: order, colours and symbol come from src/marca-deptos.js (27 Dec 2026, the owner's brand for each one).
+// 17 Aug 2026: the old 'ops' pod split in two ('fin' kept the accounting half). V3.1 (5 Sep 2026): SUPPORT → EMAILS, new DELIVERY pod.
+export const DEPT_KEYS = ORDEN_DEPTOS;
+const depto = (k, name) => ({ name, short: name, chip: MARCA[k].luz, floor: MARCA[k].piso });
 export const DEPTS = {
-  emails:    { name: 'CORREOS',          short: 'CORREOS',  chip: '#5ADEB7', ink: '#1E9070', floor: '#E9F6EF' },
-  delivery:  { name: 'ENTREGAS',         short: 'ENTREGAS', chip: '#8FD3F4', ink: '#2E86AB', floor: '#E6F4FB' },
-  sales:     { name: 'VENTAS',           short: 'VENTAS',   chip: '#EADC8F', ink: '#A08A1E', floor: '#F6F1DA' },
-  marketing: { name: 'MARKETING',        short: 'MARKETING', chip: '#E69393', ink: '#C46060', floor: '#FAE9E7' },
-  fin:       { name: 'FINANZAS',         short: 'FINANZAS', chip: '#98A5EF', ink: '#5B66CE', floor: '#EAEDFA' },
-  ops:       { name: 'OPERACIONES',      short: 'OPERACIONES', chip: '#BFA2E3', ink: '#7449A9', floor: '#F2ECFA' },
-  brain:     { name: 'EL CEREBRO',       short: 'EL CEREBRO', chip: '#DEE0E2', ink: '#565B61', floor: '#2A2C30' },
+  emails: depto('emails', 'CORREOS'),
+  ops: depto('ops', 'OPERACIONES'),
+  sales: depto('sales', 'VENTAS'),
+  marketing: depto('marketing', 'MARKETING'),
+  delivery: depto('delivery', 'ENTREGAS'),
+  fin: depto('fin', 'FINANZAS'),
+  brain: { name: 'EL CEREBRO', short: 'EL CEREBRO', chip: '#DEE0E2', floor: '#2A2C30' },
 };
 
 // 35 agents (V3.4, 7 Sep 2026: every department has a lead). grid = [col,row] desk slot on the department plinth.
@@ -72,14 +70,16 @@ export const AGENTS = [
 ];
 
 // Plinth placement in world XZ. Brain central; departments well separated (AJ: not too close at zoom-out).
+// 27 Dec 2026: the pods read on screen in the departments' order, left to right and top to bottom: 1 2 / 3 4 / 5 6.
+// `hueco` names the place; what depends on the PLACE (card anchor, dock, wiring corner) hangs from it, not from the department.
 export const LAYOUT = {
   brain:     { pos: [0, 0],     w: 16, d: 16 },
-  emails:    { pos: [-30, -23], w: 20, d: 30 },
-  delivery:  { pos: [0, -48],   w: 20, d: 30 },   // 6th pod mirrors ops on the top axis
-  sales:     { pos: [30, -23],  w: 20, d: 30 },
-  marketing: { pos: [-30, 23],  w: 20, d: 30 },
-  fin:       { pos: [30, 23],   w: 20, d: 26 },
-  ops:       { pos: [0, 48],    w: 20, d: 26 },   // the 5th pod fills the empty bottom-left gap
+  emails:    { pos: [-30, -23], w: 20, d: 30, hueco: 'arriba' },
+  ops:       { pos: [0, -48],   w: 20, d: 26, hueco: 'arribaDer' },
+  sales:     { pos: [-30, 23],  w: 20, d: 30, hueco: 'izq' },
+  marketing: { pos: [30, -23],  w: 20, d: 30, hueco: 'der' },
+  delivery:  { pos: [0, 48],    w: 20, d: 30, hueco: 'abajoIzq' },
+  fin:       { pos: [30, 23],   w: 20, d: 26, hueco: 'abajo' },
 };
 
 // Department billboard metrics (v1 rule #5: live metrics float above each dept,

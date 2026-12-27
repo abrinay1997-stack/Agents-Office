@@ -8,7 +8,7 @@ import { etiquetaDia } from '../agenda.js';
 import { DIAS, CADENCIAS, NTH, formDe, whenDeForm, resumenForm, validarForm, cambiosDe, moverEjecucion } from '../rutinas-puro.js';
 import { DEPTS, hacer, hacerYa, recorte, interruptor, alternar } from './tareas-comun.js';
 
-const RT_DEPTS = ['marketing', 'sales', 'emails', 'ops', 'fin', 'delivery'];
+const RT_DEPTS = Object.keys(DEPTS);
 const UNDO_MS = 8000;
 
 async function equiposActivos(ctx) { if (ctx._eq !== undefined) return ctx._eq; try { const h = await ctx.api('/api/health'); ctx._eq = !h.teams || h.teams.enabled !== false; } catch { ctx._eq = true; } return ctx._eq; }
