@@ -1,0 +1,59 @@
+// La página de inicio en 3D (27 dic 2026, src/inicio/): lo puro, que cada personaje sea un puesto de verdad y que el paquete vaya aparte.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { build } from 'esbuild';
+import { construirInicio } from '../build-inicio.mjs';
+import { DEPTO, ID, bonito, saludo, resumenTareas } from '../src/inicio/nombres.js';
+import { secciones } from '../src/inicio/chat.js';
+
+const lee = f => readFileSync(new URL('../' + f, import.meta.url), 'utf8');
+
+test('cada personaje es un puesto del roster, sin faltar ni repetir ninguno, y cada isla un departamento', () => {
+  const { agents } = JSON.parse(lee('office.agents.json')), ids = Object.values(ID);
+  assert.equal(new Set(ids).size, ids.length, 'un puesto tiene dos personajes');
+  assert.deepEqual([...ids].sort(), agents.map(a => a.id).sort());
+  assert.deepEqual(Object.values(DEPTO).sort(), [...new Set(agents.map(a => a.department))].sort());
+});
+
+test('el saludo cambia con la hora y usa solo el primer nombre; sin cuenta, no inventa uno', () => {
+  const a = h => saludo(new Date(2026, 11, 27, h, 30), 'Ana Pérez');
+  assert.deepEqual(a(9), { fecha: 'Domingo, 27 de diciembre', saludo: 'Buenos días, Ana' });
+  assert.equal(a(12).saludo, 'Buenas tardes, Ana'); assert.equal(a(19).saludo, 'Buenas noches, Ana'); assert.equal(a(3).saludo, 'Buenas noches, Ana');
+  assert.equal(saludo(new Date(2026, 11, 27, 9), '').saludo, 'Buenos días');
+});
+
+test('los nombres se leen como se escriben', () => {
+  assert.equal(bonito('DIRECCIÓN'), 'Dirección'); assert.equal(bonito('PANACLAW'), 'PanaClaw'); assert.equal(bonito('BukoFlow'), 'BukoFlow'); assert.equal(bonito(''), '');
+});
+
+test('lo tuyo de hoy: la primera y cuántas más; sin tareas no sale nada', () => {
+  assert.equal(resumenTareas(null), null); assert.equal(resumenTareas({ pendientes: [] }), null);
+  assert.deepEqual(resumenTareas({ pendientes: [{ title: 'Llamar' }] }), { titulo: 'Llamar', detalle: 'Para hoy' });
+  assert.equal(resumenTareas({ pendientes: [{ title: 'A' }, { title: 'B' }, { title: 'C' }] }).detalle, 'Para hoy · y 2 más');
+});
+
+test('la ficha se arma con lo que hay y dice cuando no hay nada', () => {
+  const v = secciones({ agent: {} });
+  assert.deepEqual(v.map(x => x.titulo), ['Instrucciones', 'Habilidades', 'Modelo y conexiones', 'Historial']);
+  assert.ok(v.every(x => x.lineas.length), 'ninguna sección queda en blanco');
+  const s = secciones({ agent: { does: 'Contesta.', brief: '- Uno\n- Dos', model: 'opus' }, skills: [{ name: 'ventas' }], lessons: { rules: ['Sin guiones'] }, stats: { done: 1 }, recent: [{ title: 'Carta', state: 'done', id: 'x' }] });
+  assert.deepEqual(s[0].lineas, ['Contesta.', 'Uno', 'Dos']);
+  assert.deepEqual(s.find(x => x.titulo === 'Lo que le has enseñado').lineas, ['Sin guiones']);
+  assert.equal(s.at(-1).lineas[0], '1 trabajo hecho');
+});
+
+test('el paquete va aparte: lleva la escena, no lleva three.js, y la página no lleva nada de src/inicio/', async () => {
+  const x = await construirInicio();
+  assert.match(x.js, /AO_INICIO=\{/);
+  assert.ok(x.js.length < 150 * 1024, `el paquete pesa ${Math.round(x.js.length / 1024)} KB: ¿se coló three.js?`);
+  const r = await build({ entryPoints: ['src/main.js'], bundle: true, format: 'iife', write: false, target: 'es2020', metafile: true, logLevel: 'silent' });
+  const f = Object.keys(Object.values(r.metafile.outputs)[0].inputs);
+  assert.deepEqual(f.filter(n => n.startsWith('src/inicio/')), []);
+  assert.ok(f.includes('src/inicio-carga.js'));
+});
+
+test('sin conversación, la atenuación del chat nace apagada (la pantalla no abre a oscuras)', () => {
+  const s = lee('src/inicio/escena.js');
+  assert.match(s, /uHab/); assert.doesNotMatch(s, /uHab:\s*\{\s*value:\s*new THREE\.Vector4\(\)/, 'new Vector4() nace con w = 1');
+});

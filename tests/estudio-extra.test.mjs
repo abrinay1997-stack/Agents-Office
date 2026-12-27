@@ -45,7 +45,7 @@ test('el estilo del escenario y de los lotes viaja con el paquete, con la marca 
 
 test('three.js compartido: cada THREE.X del paquete aparte lo da la página (src/three-compartido.js)', () => {
   const dado = threeCompartido(), nombres = threeQueSeComparte();
-  for (const n of nombres) assert.ok(dado[n], `threeCompartido() no da ${n}`);
+  for (const n of nombres) assert.ok(dado[n] !== undefined, /* hay constantes que valen 0 */ `threeCompartido() no da ${n}`);
   assert.equal(typeof dado.OrbitControls, 'function');
   const usados = new Set(['src/escena3d.js', 'src/escena3d-core.js'].flatMap(f => [...readFileSync(f, 'utf8').matchAll(/\bTHREE\.([A-Za-z_]\w*)/g)].map(m => m[1])));
   for (const n of usados) assert.ok(nombres.has(n), `el escenario 3D usa THREE.${n} y la página no lo comparte`);
