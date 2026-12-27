@@ -52,7 +52,7 @@ Por eso quien clona ve la misma oficina y el mismo cerebro, pero con el historia
 Pedido del dueño: la oficina se llama **solo «Agents Office»**, con un logo propio, **La seda** (hilos blancos `#FAFAF9` sobre negro `#0B0C0D`).
 - **Dos nombres distintos:** `name` es la oficina (barra, título, acceso, manifiesto, Dimitri); `negocio` es para quién se escribe (Contenido, Anuncios, Estudio, «Preparar desde mi web»; hoy PanaClaw). No poner PanaClaw en un texto que nombra la oficina, ni «Agents Office» como el negocio de un anuncio.
 - **El logo:** `src/logo-seda.js` (barra), `cloudflare/public/web/icono-seda-{180,192,512}.png` (app y pestaña) y `assets/agents-office.ico` (acceso directo). Si cambia el dibujo, cambia también el nombre del archivo: los PNG se guardan 7 días en el navegador.
-- **No se tocan:** `oficina.panaclaw.com` y la carpeta `brain-panaclaw/` (son direcciones: cambiarlas rompe conexiones), ni la línea de licencia y el crédito de la esquina.
+- **No se tocan:** `oficina.panaclaw.com` y la carpeta `brain-panaclaw/` (son direcciones: cambiarlas rompe conexiones), ni la línea de licencia. La esquina dice «by agentsoffice» por decisión del dueño (sin enlace: no hay dominio propio).
 
 ## Agents Office en Cloudflare (fase 1, 25 oct 2026)
 

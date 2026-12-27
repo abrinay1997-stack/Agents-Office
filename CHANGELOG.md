@@ -2,8 +2,8 @@
 
 ## La oficina se llama «Agents Office» y estrena logo — 26 dic 2026
 
-- **Nombre:** la barra, la pestaña, el acceso, la invitación, el panel, Dimitri y el conector dicen solo «Agents Office».
-  PanaClaw queda como el negocio del que se escribe en Contenido, Anuncios y Estudio (`negocio`, aparte de `name`).
+- **Nombre:** la barra, la pestaña, el acceso, la invitación, el panel, Dimitri y el conector dicen solo «Agents Office»,
+  y la esquina, «by agentsoffice». PanaClaw queda como el negocio del que se escribe en Contenido, Anuncios y Estudio (`negocio`, aparte de `name`).
 - **Logo:** La seda, blanco sobre negro, en el icono del teléfono, la pestaña, el acceso, la barra superior y el acceso
   directo de Windows. En un teléfono donde ya estaba instalada, el icono se renueva al quitarla y volver a añadirla.
 
