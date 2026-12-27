@@ -13,7 +13,7 @@ test('sin sesión solo se ve el acceso; con sesión, la oficina real y sus paque
   const t = async (ruta, cookie) => { const r = await pedir(manejar, env, ruta, { cookie }); return { s: r.status, t: await r.text(), loc: r.headers.get('location') }; };
   assert.equal((await t('/')).t, 'ASSET:/login.html');
   assert.equal((await t('/login.js')).t, 'ASSET:/login.js');
-  for (const ruta of ['/estudio-extra.js', '/tareas-vista.js', '/anuncios-vista.js', '/pieza-editor.js', '/movil.js', '/movil-d.js']) assert.equal((await t(ruta)).s, 401, ruta); // 25 oct 2026: la versión móvil es otro paquete que exige sesión
+  for (const ruta of ['/estudio-extra.js', '/tareas-vista.js', '/anuncios-vista.js', '/pieza-editor.js', '/inicio.js', '/inicio-datos.bin', '/movil.js', '/movil-d.js']) assert.equal((await t(ruta)).s, 401, ruta); // 25 oct 2026: la versión móvil es otro paquete que exige sesión
   const p = await t('/panel'); assert.equal(p.s, 302); assert.match(p.loc, /\/$/);
   assert.equal((await t('/oficina/index.html')).s, 404); // el archivo de la oficina no se pide directo
 

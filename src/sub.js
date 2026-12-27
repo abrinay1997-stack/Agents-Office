@@ -708,5 +708,6 @@ export function initSub(ctx) {
     if (opener && document.contains(opener) && opener.focus) opener.focus({ preventScroll: true });
   }
   renderChips();
-  return { open, close, toggle: () => (isOn() ? close() : open()), isOpen: isOn, isWindow: () => isOn() && (narrow.matches || ancho.ampliado()) };
+  const envia = async () => { for (let i = 0; i < 60 && (!loaded || busy); i++) await new Promise(r => setTimeout(r, 100)); if (isOn()) sendBtn.click(); }; // la barra de la página de inicio: lo escrito allí se manda al abrir
+  return { open, close, envia, toggle: () => (isOn() ? close() : open()), isOpen: isOn, isWindow: () => isOn() && (narrow.matches || ancho.ampliado()) };
 }

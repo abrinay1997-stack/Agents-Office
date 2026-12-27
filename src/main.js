@@ -1,11 +1,12 @@
 // Agents Office v2 — Three.js isometric office with zoom-driven LOD
 // Far: clean pods + agent counts (Image 1 read). Near: diorama with 3D people + holo screens (Image 2 read).
-import { elegirTema } from './tema-estudio.js';
+import { elegirTema, pintarTema } from './tema-estudio.js';
 import { initSheet } from './agentsheet.js'; // the agent sheet: edit who an agent is from the office
 import { opcionesModelo, MODEL_KEYS as SHEET_MODELS, modelName as sheetModelName, EFFORT_KEYS as SHEET_EFFORTS } from './models.js';
 import { initStudio } from './studio.js'; // the Estudio: images and video, by hand and by the agents
 import { initAnaliticas } from './analiticas.js'; // V4.7 (F2): Analíticas — how Instagram and Facebook are doing, read only (R)
 import { initAnunciosCarga } from './anuncios-carga.js'; // Fase A1 (9 oct 2026): la vista Anuncios (J) — Resumen, Campañas, Historial; solo lectura, se descarga al abrirla
+import { initInicio } from './inicio-carga.js'; // 27 dic 2026: la página de inicio en 3D (dist/inicio.js), en computadora
 import { initMovil } from './movil-carga.js'; // 25 oct 2026: la versión móvil (dist/movil.js), solo en un teléfono
 import { initTareasCarga } from './tareas-carga.js'; // plan T2 (6 oct 2026): la vista Tareas (H) — Inicio, Lista, Tablero, Proyectos, Medidas; se descarga al abrirla
 import { initContenido } from './contenido.js'; // V4.7: Contenido — the calendar of what is published, its schedule, the piece panel (K)
@@ -47,6 +48,7 @@ import { initHero, HERO } from './hero.js';
 import { cargarDictado } from './dictado-carga.js'; // fase 10 (25 oct 2026): dictar con el micrófono; el paquete suelto dist/dictado.js solo se pide si el navegador sabe dictar
 import { ignorar as ignorarTecla } from './teclas1.js'; // IMG-26 (6 Oct 2026): single-key shortcuts can be turned off (Ajustes → Atajos de teclado)
 if (HERO) document.body.classList.add('hero'); // the website hero: no Sahni.ai mark or licence line on top of the page that already carries them // sahni.ai/custom hero mode (16 Sep 2026): opt-in via window.HERO, no-op otherwise
+const ini = initInicio({ hero: !!HERO }); // con ella puesta, la oficina clásica sigue debajo sin dibujarse
 let tasks = null; // V3 task boards — initialised after the rail constants exist
 const SERVED = location.protocol.startsWith('http'); // opened as a file = the demo showcase; served = the owner's real office
 
@@ -748,6 +750,7 @@ canvas.addEventListener('dblclick', (e) => {
 
 // on-screen zoom controls
 function zoomStep(f) {
+  if (ini.on()) return;
   flyTo([view.target.x, 0, view.target.z], clamp(view.zoom * f, Math.min(0.72, overviewZoom()), 5.2), 350);
   if (view.zoom * f < 1.6 && focused) {
     if (focused === 'brain') focused = null; else exitFocus(false);
@@ -760,6 +763,7 @@ document.getElementById('zHome').addEventListener('click', zoomOut);
 
 function zoomToDept(k) { enterFocus(k); }
 function zoomOut() {
+  if (ini.on()) { ini.casa(); return; }
   if (focused && focused !== 'brain') { exitFocus(true); return; }
   focused = null;
   flyTo(overviewPos(), overviewZoom(), 550);
@@ -934,6 +938,7 @@ function focusTarget(k, atPos) {
   return { pos: [base[0] + SCREEN_RIGHT.x * dir, 0, base[2] + SCREEN_RIGHT.z * dir], zoom };
 }
 function enterFocus(k, pendingAgentId) {
+  if (ini.on()) { ini.entra(k, pendingAgentId); return; }
   pillTabs(k === 'brain' ? null : k);
   if (k === 'brain') { // the Brain keeps its plain fly-in (AJ's call)
     if (focused && focused !== 'brain') exitFocus(false); // V4.5: from a department to the centre, its chat closes (it used to stay open behind)
@@ -1103,6 +1108,7 @@ document.getElementById('railBack').addEventListener('click', railBack);
 let pendingTab = 'chat';
 // compat entry point (person clicks, pills, CC export): route through focus mode
 function openAgent(id, tab = 'chat') {
+  if (ini.on()) { ini.habla(id, tab); return; }
   const dept = R[id].a.dept;
   if (focused === dept) { openAgentRail(id, tab); return; }
   pendingTab = tab;
@@ -1739,6 +1745,7 @@ function applyDeptos(nombres) {
     tit.textContent = DEPTS[k].short;
     b.title = b.title.replace(/^[^·]+·/, `${DEPTS[k].name} ·`); b.setAttribute('aria-label', `${DEPTS[k].name}: abrir el departamento`);
   }
+  ini.refresca();
   if (tasks && tasks.refresh) tasks.refresh();
 }
 function applyRoster(agents) {
@@ -1749,13 +1756,14 @@ function applyRoster(agents) {
     r.pill.innerHTML = (r.a.lead ? '<span class="star">★</span>' : '') + esc(a.name); r.pill.setAttribute('aria-label', `${a.name}${r.a.lead ? ', jefe' : ''}: abrir su chat`);
     r.v1 = r.v1 || {};
     r.v1.role = a.role || r.v1.role || ''; r.v1.tagline = a.does || r.v1.tagline || '';
-    r.v1.greeting = `${a.does || 'Soy ' + a.name + '.'} Dame una tarea en la barra de la derecha, o pregúntame algo aquí.` +
+    r.v1.greeting = `${a.does || 'Soy ' + a.name + '.'} Dame una tarea en el panel de tareas (T), o pregúntame algo aquí.` +
       (a.interviewer && a.setUp === false ? ` Aún nada de este departamento es tuyo: escribe "configurar" y te haré cinco preguntas sobre cómo funciona aquí, luego lo anotaré para el equipo.` : '');
     r.v1.chips = a.interviewer && a.setUp === false ? ['configurar','¿Qué puedes hacer por mí?', '¿Qué herramientas puedes usar?'] : ['¿En qué estás trabajando?', '¿Qué puedes hacer por mí?', '¿Qué herramientas puedes usar?'];
     if (chatHist[a.id] && chatHist[a.id][0] && chatHist[a.id][0].who === 'agent') chatHist[a.id][0].text = r.v1.greeting;
     if (modalOpen === a.id) openAgentRail(a.id, modalTab, false);
   }
   if (tasks && tasks.syncPills) tasks.syncPills(); // the pills were rebuilt — put the clock chips back
+  ini.refresca();
 }
 tasks = initTasks({ contenido: { between: (a, b) => contenido.between(a, b), openPiece: id => contenido.openPiece(id) }, // V4.7: the calendar's «Contenido» layer (contenido is defined further down; these run on a click)
   mias: SERVED ? { between: (a, b) => fetch(`/api/tareas/mias?desde=${a}&hasta=${b}`).then(r => r.json()).then(j => j.tareas || []), open: id => tareasV.open({ tab: 'mias', tarea: id }), lista: k => tareasV.open({ tab: 'mias', lista: k || 'hoy' }), // plan D: the calendar's «Tuyas» layer (the owner's own tasks) · 8 oct 2026: the panel opens a list
@@ -1871,7 +1879,9 @@ window.CC = { hero, flyTo, zoomToDept, zoomOut, zoomToApproval, requestApproval,
 
 let last = performance.now(), lastFrame = 0, frameN = 0, lastInput = performance.now();
 for (const ev of ['pointermove', 'pointerdown', 'wheel', 'keydown']) addEventListener(ev, () => { lastInput = performance.now(); }, { passive: true });
-const covered = () => (brain && brain.isOpen()) || (tasks && tasks.calendar && tasks.calendar.isOpen()) || document.body.classList.contains('studioOpen') || document.body.classList.contains('ctOpen') || document.body.classList.contains('anOpen') || document.body.classList.contains('tvOpen') || document.body.classList.contains('anuOpen') || document.body.classList.contains('movil'); // a full-screen view hides the office (Tareas too, 6 Oct 2026: it drew the 3D office behind it at full rate)
+// a full-screen view hides the office (Tareas too, 6 Oct 2026: it drew the 3D office behind it at full rate) · con la página de inicio en 3D la escena clásica tampoco se dibuja
+const covered = (soloVistas) => (!soloVistas && ini.on()) || (brain && brain.isOpen()) || (tasks && tasks.calendar && tasks.calendar.isOpen()) || document.body.classList.contains('tvOpen')
+  || ['studioOpen', 'ctOpen', 'anOpen', 'anuOpen', 'movil'].some(c => document.body.classList.contains(c));
 // Frame budget: full rate while the camera flies or the owner is moving the pointer; 30 fps when the office just lives;
 // 5 fps of simulation and NO drawing while the Brain or the calendar covers it. The tab hidden → the browser stops rAF.
 function loop(now) {
@@ -1894,3 +1904,33 @@ function loop(now) {
   renderer.render(scene, camera);
 }
 requestAnimationFrame(loop);
+
+// La página de inicio en 3D (src/inicio/): lo que necesita de la oficina. Sus conversaciones, fichas, tareas y avisos son los de siempre.
+{
+  const chatEl = document.getElementById('mChat'), sitio = chatEl.nextSibling, casaChat = chatEl.parentNode;
+  const suelta = () => { if (chatEl.parentNode !== casaChat) casaChat.insertBefore(chatEl, sitio); modalOpen = null; };
+  const pide = async (ruta) => { const r = await fetch(ruta), j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || `el servidor contestó ${r.status}`); return j; };
+  addEventListener('ao:yo', () => ini.refresca());
+  if (ini.on() && tasks.setPanel) tasks.setPanel(false); // el panel de tareas empieza plegado (T lo abre)
+  ini.conecta({
+    agente: id => { const r = R[id]; return { name: r.a.name, role: (r.v1 && r.v1.role) || r.a.role || '' }; },
+    depto: k => ({ name: DEPTS[k].name, frase: MARCA[k].frase }),
+    nombre: () => { const y = window.AO_NUBE && window.AO_NUBE.yo && window.AO_NUBE.yo(); return (y && y.nombre) || ''; },
+    visible: () => !covered(true),
+    tema: () => pintarTema(),
+    panel: on => { if (tasks && tasks.setPanel) tasks.setPanel(on); },
+    hoy: async () => ((await pide('/api/tareas/mias')).listas || {}).hoy,
+    misTareas: () => tareasV.open({ tab: 'mias', lista: 'hoy' }),
+    ficha: id => pide('/api/agents/' + encodeURIComponent(id)),
+    abreTarea: sid => { const t = tasks.findBySid(sid); if (t) tasks.openTask(t); },
+    editaFicha: id => { document.body.classList.add('ini-ficha'); agentSheet.open(id); const t = setInterval(() => { if (!agentSheet.isOpen()) { clearInterval(t); document.body.classList.remove('ini-ficha'); } }, 200); },
+    pensando: id => { const m = (chatHist[id] || []).at(-1); return !!m && m.who === 'work' && /pensando/.test(m.text || ''); },
+    chat: { toma: id => { openAgentRail(id, 'chat', false); return chatEl; }, suelta },
+    dimitri: {
+      nombre: () => (document.querySelector('#subOv .sb-name') || {}).textContent || 'DIMITRI',
+      abierto: () => subger.isOpen(), cierra: () => subger.close(), pensando: () => subger.isOpen() && !!document.querySelector('#subOv .sb-busy'),
+      abre: texto => { subger.open(texto ? { text: texto } : undefined); if (texto) subger.envia(); },
+    },
+    clasica: { entra: enterFocus, casa: zoomOut, habla: openAgent },
+  }, () => { suelta(); applyCamera(); });
+}

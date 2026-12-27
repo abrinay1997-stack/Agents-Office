@@ -1,0 +1,98 @@
+/* La página de inicio en 3D (27 dic 2026, elegida por Abrinay: «La seda»). Viaja en dist/inicio.js, no en la página. Siempre oscura (src/tema-estudio.js). */
+#inicio { --t: #FAFAF9; --s: #A7ACB2; --l: rgba(222,224,226,.17); --g: rgba(16,18,21,.62); --b: #0B0C0D; --i: Inter, system-ui, sans-serif; --f: "Instrument Serif", Georgia, serif; --curva: cubic-bezier(.2,.7,.2,1);
+  position: fixed; inset: 0; z-index: 2; background: #050607; color: var(--t); font: 400 14px/1.45 var(--i); overflow: hidden; user-select: none; -webkit-user-select: none; }
+#inicio button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+#inicio h1, #inicio h2, #inicio p { margin: 0; font-weight: 400; }
+#inicio :focus-visible { outline: 1px solid var(--ac, #DEE0E2); outline-offset: 4px; border-radius: 3px; }
+#inicio > canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; opacity: 0; transition: opacity 1.6s; }
+#inicio > canvas.mano { cursor: pointer; } #inicio > canvas.ag { cursor: grabbing; } #inicio.lista > canvas { opacity: 1; }
+#inicio .ini-carga { transition: opacity .9s; } #inicio.lista .ini-carga { opacity: 0; }
+
+/* lo que va encima de la escena */
+.ini-ui { position: absolute; inset: 0; pointer-events: none; }
+.ini-ui > * { position: absolute; transition: opacity .7s, transform .7s var(--curva); }
+#inicio .sal { left: 40px; top: 92px; opacity: 0; } #inicio .sal .f { font-size: 14px; color: var(--s); }
+#inicio .sal h1 { margin-top: 6px; font: 400 clamp(30px, 2.7vw, 46px)/1.04 var(--f); letter-spacing: -.005em; }
+#inicio .tar { right: 40px; top: 88px; width: 246px; display: flex; gap: 12px; padding: 9px 0; text-align: left; font-size: 13px; line-height: 1.45; opacity: 0; }
+#inicio .tar[hidden] { display: none; }
+#inicio .tar u { flex: none; width: 15px; height: 15px; margin-top: 3px; border-radius: 50%; border: 1.3px solid var(--s); } #inicio .tar b { font-weight: 400; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; } #inicio .tar small {
+  display: block; margin-top: 1px; font-size: 12px; color: var(--s); }
+#inicio.lista:not(.cerca) :is(.sal, .tar), #inicio.lista .q { opacity: 1; transition-delay: .5s; } #inicio.lista:not(.cerca) .tar { pointer-events: auto; }
+#inicio.cerca :is(.sal, .tar) { transform: translateY(-8px); } #inicio.lista.cerca .ini-ui > * { transition-delay: 0s; }
+#inicio .card { left: 40px; top: 96px; width: min(330px, 30vw); opacity: 0; transform: translateX(-14px); }
+#inicio .card::before { content: ""; position: absolute; inset: -110px -160px -120px -60px; z-index: -1; background: radial-gradient(60% 60% at 34% 46%, rgba(5,6,7,.86), rgba(5,6,7,.55) 55%, transparent); }
+#inicio .card h1 { font: 400 clamp(38px, 3.5vw, 58px)/1.04 var(--f); letter-spacing: .01em; } #inicio .card p { margin-top: 10px; font-size: 15px; line-height: 1.5; color: #DEE0E2; }
+#inicio .back { display: inline-flex; gap: 8px; align-items: center; margin-bottom: 12px; padding: 6px 8px 6px 0; font-size: 12.5px; font-weight: 500; color: var(--s); visibility: hidden; } #inicio .back:hover { color: var(--t); }
+#inicio.cerca .card { opacity: 1; transform: none; } #inicio.lista.cerca .card { transition-delay: .35s; } #inicio.cerca .back { pointer-events: auto; visibility: visible; }
+#inicio .q { left: 50%; bottom: 30px; transform: translateX(-50%); width: min(440px, 60vw); height: 54px; display: flex; align-items: center; gap: 13px; padding: 0 8px 0 9px; border-radius: 27px; background: var(--g); border: 1px solid var(--l); backdrop-filter: blur(14px); opacity: 0; }
+#inicio.lista .q { pointer-events: auto; } #inicio .q:focus-within { border-color: rgba(222,224,226,.45); }
+#inicio .q .dv, #inicio .q .go { flex: none; width: 36px; height: 36px; display: grid; place-items: center; border-radius: 50%; } #inicio .q .dv { background: var(--t); color: var(--b); font: 400 19px var(--f); } #inicio .q .go { border: 1px solid var(--l); }
+#inicio .q input { flex: 1; min-width: 0; height: 40px; background: none; border: 0; outline: 0; font: 400 14.5px var(--i); color: var(--t); user-select: text; -webkit-user-select: text; } #inicio .q input::placeholder { color: var(--s); opacity: 1; }
+.ini-pista { left: 50%; bottom: 98px; transform: translateX(-50%); font-size: 13px; color: var(--s); white-space: nowrap; opacity: 0; } #inicio.lista .ini-pista { opacity: 1; transition-delay: 2.6s; } #inicio .ini-pista.no { opacity: 0; transition-delay: 0s; }
+/* los botones de los departamentos: solo con el teclado (Tab) */
+.ini-nav { left: 40px; bottom: 30px; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; opacity: 0; } .ini-nav:focus-within { opacity: 1; pointer-events: auto; } #inicio .ini-nav button { padding: 4px 0; font-size: 14px; }
+
+/* los nombres que siguen a cada personaje */
+.ini-ets::before { content: ""; position: absolute; inset: 0 0 auto; height: 96px; background: linear-gradient(rgba(5,6,7,.8), rgba(5,6,7,.42) 55%, transparent); } .ini-ets { position: absolute; inset: 0; pointer-events: none; }
+#inicio .et { position: fixed; left: 0; top: 0; font: 400 15px var(--f); letter-spacing: .09em; color: #DEE0E2; opacity: 0; transition: opacity .45s; white-space: nowrap; text-shadow: 0 1px 6px #000, 0 0 3px #000; }
+#inicio .et.on { opacity: .62; } #inicio .et.jefe { font-size: 19px; } #inicio .et.on.jefe { opacity: .95; } #inicio .et.on.luz { opacity: 1; color: var(--ac); }
+#inicio .et::after { content: "Toca otra vez para hablar"; position: absolute; left: 50%; bottom: 100%; transform: translateX(-50%); margin-bottom: 3px; font: 400 12px var(--i); letter-spacing: 0; color: #C5CAD0; opacity: 0; transition: opacity .5s; } #inicio .et.inv::after {
+  opacity: 1; transition-delay: 1.1s; }
+
+/* hablar con un agente, al lado de su personaje */
+#inicio .ini-ch { left: 53%; top: clamp(92px, 15vh, 170px); width: min(500px, 41vw); max-height: calc(100vh - clamp(92px, 15vh, 170px) - 44px); display: flex; flex-direction: column; opacity: 0; transform: translateX(18px); visibility: hidden;
+  transition: opacity .45s, transform .6s var(--curva), visibility 0s .45s; }
+#inicio .ini-ch.on { opacity: 1; transform: none; visibility: visible; pointer-events: auto; transition: opacity .9s .55s, transform 1.1s .55s var(--curva), visibility 0s; }
+#inicio .ini-ch::before { content: ""; position: absolute; inset: -14vh -20vw -14vh -7vw; z-index: -1; background: radial-gradient(closest-side, rgba(6,7,8,.66), rgba(6,7,8,.38) 60%, transparent); pointer-events: none; }
+#inicio .ini-ch h2 { font: 400 clamp(38px, 3.5vw, 58px)/1.02 var(--f); letter-spacing: .01em; color: var(--ac); }
+#inicio .cab { display: flex; align-items: baseline; gap: 20px; margin-top: 9px; color: var(--s); } #inicio .cab .pu { flex: 1; } #inicio .cab button { padding: 6px 0; margin: -6px 0; transition: color .25s; } #inicio .cab button:hover { color: var(--t); }
+#inicio .cu { display: grid; margin-top: clamp(20px, 3.6vh, 36px); min-height: 0; flex: 0 1 auto; }
+#inicio .co, #inicio .fi { grid-area: 1/1; min-height: 0; min-width: 0; transition: opacity .45s, transform .55s var(--curva), visibility 0s; } #inicio .co { display: flex; flex-direction: column; }
+#inicio .fi { opacity: 0; visibility: hidden; transform: translateY(8px); overflow: auto; scrollbar-width: none; height: 0; }
+#inicio .ini-ch.f .fi { opacity: 1; visibility: visible; transform: none; height: auto; transition-delay: .18s; } #inicio .ini-ch.f .co { opacity: 0; visibility: hidden; transform: translateY(-8px); height: 0; overflow: hidden; }
+/* la conversación es #mChat, la de siempre, sin cajas */
+#inicio #mChat { display: flex !important; flex-direction: column; min-height: 0; }
+#inicio #mMsgs { flex: 0 1 auto; min-height: 0; padding: 0 0 6px; margin: 0; gap: 18px; border: 0; overflow: auto; scrollbar-width: none; user-select: text; -webkit-user-select: text; } #inicio :is(#mMsgs, .fi)::-webkit-scrollbar { display: none; }
+#inicio #mMsgs > * { flex: none; animation: iniSube .6s both var(--curva); } @keyframes iniSube { from { opacity: 0; transform: translateY(8px); } }
+#inicio .m-agent { max-width: 100%; padding: 0; background: none; border: 0; border-radius: 0; font: 400 15.5px/1.62 var(--i); color: var(--t); } #inicio .m-agent .md { font-size: 15.5px; line-height: 1.62; }
+#inicio .m-user { max-width: 34ch; padding: 0; background: none; text-align: right; font: 400 15.5px/1.62 var(--i); color: var(--s); } #inicio .m-work { font: 400 13px var(--i); color: var(--s); padding: 0; }
+#inicio .m-copy { margin-top: 6px; padding: 4px 0; border: 0; font-size: 12px; color: var(--s); } #inicio .m-copy:hover { color: var(--t); }
+#inicio :is(.m-file, .m-appr) { width: 100%; padding: 14px 0; background: none; border: 0; border-top: 1px solid var(--l); border-radius: 0; } #inicio .m-file:hover { box-shadow: none; } #inicio .m-appr .a-who { color: var(--ac); }
+#inicio .m-appr button { padding: 9px 12px; border-radius: 99px; border: 1px solid var(--l); font-size: 12px; letter-spacing: .02em; } #inicio .m-appr :is(.a-yes, .a-send) { background: var(--t); color: var(--b); }
+#inicio #mChips { padding: 16px 0 0; border: 0; gap: 8px 18px; } #inicio #mChips:empty { display: none; } #inicio #mChips button { padding: 4px 0; border: 0; font-size: 13px; color: var(--s); } #inicio #mChips button:hover { background: none; color: var(--t); }
+#inicio .mInput { display: flex; align-items: flex-end; gap: 8px; margin-top: 18px; padding: 0; border: 0; border-bottom: 1px solid rgba(222,224,226,.24); transition: border-color .3s; } #inicio .mInput:focus-within { border-color: var(--ac); }
+#inicio .mInput textarea { flex: 1; min-width: 0; min-height: 44px; max-height: 140px; padding: 11px 0; resize: none; background: none; border: 0; border-radius: 0; outline: 0; font: 400 15.5px/1.45 var(--i); color: var(--t); user-select: text; -webkit-user-select: text; }
+  #inicio .mInput textarea::placeholder { color: var(--s); opacity: 1; }
+#inicio .mInput button { height: 44px; padding: 0 0 0 10px; font-size: 13px; font-weight: 400; letter-spacing: 0; color: var(--s); } #inicio .mInput:focus-within button { color: var(--ac); }
+#inicio #mModelo { margin-top: 12px; font-size: 12px; color: var(--s); } #inicio #mModelo select { background: transparent; border: 0; color: var(--s); font: 400 12px var(--i); } #inicio #mModelo option { background: #17181B; color: var(--t); }
+/* su ficha */
+#inicio .fi section { border-top: 1px solid rgba(222,224,226,.13); } #inicio .fi section:first-child { border: 0; }
+#inicio .fi section > button { width: 100%; padding: 13px 0; text-align: left; font: 400 20px var(--f); color: var(--s); } #inicio .fi :is(section.ab > button, button:hover) { color: var(--t); }
+#inicio .fi section > div { display: grid; grid-template-rows: 0fr; opacity: 0; transition: grid-template-rows .5s var(--curva), opacity .4s; } #inicio .fi .ab > div { grid-template-rows: 1fr; opacity: 1; } #inicio .fi section > div > div { overflow: hidden; min-height: 0; }
+#inicio .fi :is(p, .tr) { display: block; max-width: 46ch; padding: 0 0 9px; text-align: left; font: 400 14.5px/1.6 var(--i); color: #C5CAD0; overflow-wrap: anywhere; } #inicio .fi div > :last-child { padding-bottom: 17px; }
+#inicio .fi .otra { margin-top: 14px; padding: 6px 0; font-size: 14px; color: var(--ac); }
+/* mientras se habla, lo demás se aparta */
+#inicio.habla :is(.q, .card, .sal, .tar, .ini-pista) { opacity: 0; pointer-events: none; transition-delay: 0s; } #inicio.habla :is(.q *, .back, .tar) { pointer-events: none; visibility: hidden; } #inicio.habla .card { transform: translateX(-14px); }
+
+/* la oficina clásica, debajo */
+body.inicio :is(#scene, #hud, #vignette, #zoomCtl, #overviewBtn, #tpTab, .brainTag) { display: none !important; } body.inicio:not(.ini-ficha) #rail { display: none !important; }
+body.ini-ficha #rail { display: flex !important; left: auto; right: 0; z-index: 60; } body.ini-ficha #railBack { display: none; }
+body.ini-ve #topbar, body.ini-ve.dark #topbar { background: transparent; border-color: transparent; backdrop-filter: none; box-shadow: none; transition: opacity .7s; }
+body.ini-ve #topdock button.tb-ic, body.ini-ve.dark #topdock button.tb-ic { background: transparent; border-color: transparent; } body.ini-ve #topdock button.tb-ic:hover { background: rgba(247,247,246,.08); } body.ini-ve #topdock button.tb-ic[aria-pressed="true"]:not(#topPanel) {
+  background: rgba(247,247,246,.12); color: var(--ink); }
+body.ini-ve #licence { left: auto; right: 26px; bottom: 20px; transform: none; background: none; border: 0; box-shadow: none; padding: 0; color: var(--grey); }
+body.ini-ve #cornerBL > * { background: none; border-color: transparent; box-shadow: none; color: var(--grey); }
+
+/* Dimitri, al lado de su figura: el mismo chat, sin caja (solo aquí; con una vista abierta es el panel de siempre) */
+@media (min-width: 900px) {
+  body.ini-ve.subOpen:not(.subMax):not(.subFold) #subOv { left: 53%; right: auto; top: clamp(76px, 12vh, 150px); bottom: 34px; width: min(540px, 43vw); max-width: none; background: transparent; border: 0; box-shadow: none; }
+  body.ini-ve:not(.subMax) #subOv::before { content: ""; position: absolute; inset: -14vh -20vw -14vh -7vw; z-index: -1; background: radial-gradient(closest-side, rgba(6,7,8,.66), rgba(6,7,8,.38) 60%, transparent); pointer-events: none; }
+  body.ini-ve:not(.subMax) #subOv :is(.sb-fold, .sb-max, .sb-rsz, .sb-av:not(.sm), .sb-sub) { display: none; } body.ini-ve:not(.subMax) #subOv :is(.sb-head) { border: 0; padding-bottom: 6px; } body.ini-ve:not(.subMax) #subOv .sb-name {
+    font: 400 clamp(34px, 3.2vw, 52px)/1.04 "Instrument Serif", Georgia, serif; letter-spacing: .01em; }
+  body.ini-ve:not(.subMax) #subOv .sb-a { background: transparent; border: 0; padding: 0 0 8px; font-size: 15px; } body.ini-ve:not(.subMax) #subOv .sb-u { background: transparent; color: var(--grey); padding: 0; text-align: right; font-size: 15px; }
+  body.ini-ve:not(.subMax) #subOv .sb-in textarea { background: rgba(16,18,21,.5); }
+}
+@media (max-width: 1000px) { #inicio .ini-ch { width: 45vw; } }
+@media (prefers-reduced-motion: reduce) { #inicio *, #inicio { animation: none !important; transition-duration: .01s !important; } }
+body.ini-ve:not(.tpMin) #licence { display: none; }
+body.ini-ficha #inicio .ini-ch { opacity: 0; }

@@ -20,7 +20,7 @@ export function threeQueSeComparte() {
 }
 
 /** three.js no viaja dos veces: en el paquete aparte `three` es window.AO_THREE, lo que la página ya lleva. */
-const threeDeLaPagina = {
+export const threeDeLaPagina = {
   name: 'three-de-la-pagina',
   setup(b) {
     b.onResolve({ filter: /^three(\/.*)?$/ }, a => ({ path: a.path, namespace: 'three-de-la-pagina' }));

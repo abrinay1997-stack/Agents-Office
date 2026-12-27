@@ -80,7 +80,7 @@ export function applyV1({ P, V1, FILE_GEN, clockStr }) {
     v.stats = [['Hecho esta semana', () => 8 + sr(1) % 30], ['En curso', () => 1 + sr(2) % 3], ['En espera de ti', () => sr(3) % 3], ['Tiempo prom. de respuesta', () => (9 + sr(4) % 40) + ' min']];
     v.chartLbl = 'Tareas hechas — últimos 7 días';
     v.chart = [0, 1, 2, 3, 4, 5, 6].map(i => 4 + sr(i + 5) % 14);
-    v.greeting = p.greeting || `${p.name ? titleCase(p.name) : 'Yo'} aquí. ${does} Pregúntame qué tengo en mi escritorio, o dame una tarea en la barra de la derecha.`;
+    v.greeting = p.greeting || `${p.name ? titleCase(p.name) : 'Yo'} aquí. ${does} Pregúntame qué tengo en mi escritorio, o dame una tarea en el panel de tareas (T).`;
     v.chat = [
       { k: ['desk', 'today', 'working', 'doing', 'on', 'what', 'escritorio', 'hoy', 'haciendo', 'trabajando', 'qué'], r: [`En mi escritorio ahora mismo: ${tasks.map(t => fillVars(t, W)).join('; ')}.`] },
       { k: ['waiting', 'need', 'approve', 'ok', 'sign', 'espera', 'necesito', 'aprueba', 'firma'], r: [`${sr(3) % 3 || 'Nada'} en espera de ti de mi parte${sr(3) % 3 ? ': ' + fillVars(tasks[0], W) + '. Está en el panel de la derecha.' : ' por el momento.'}`] },
