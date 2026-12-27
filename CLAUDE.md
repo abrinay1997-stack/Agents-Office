@@ -56,7 +56,7 @@ Subproyecto `cloudflare/` (Worker + D1 + R2 + cron; guía en `docs/cloudflare.md
 Pedido del dueño: revisar toda la oficina y corregir por orden de importancia. Pruebas: `cloudflare/tests/auditoria-dic.test.mjs`, `agentes-saldo.test.mjs` y las de cada área.
 - **Contenido:** lo que ya salió (entero o en parte) no se vuelve a aprobar ni a mandar; apagar la publicación retira lo programado; un Instagram elegido sin su página **no** manda el Facebook a la página de Ajustes (cada pieza va a su marca, o falla y lo dice).
 - **Sin saldo de IA** (`worker/lib/agentes/saldo.js`): los agentes quedan en pausa, con un solo aviso; se prueba cada media hora. La cola, un OK ya dado y una corrección sobreviven.
-- **Aprobar lo que no tiene nada que enviar no llama al modelo** (`agente-core.mjs → nadaQueEnviar`: lee la última línea del borrador; ante la duda corre como siempre).
+- **Aprobar lo que no tiene nada que enviar no llama al modelo** (`agente-core.mjs → nadaQueEnviar`: lee la última línea del borrador sin contar el pie «Skill:», «Used:», «Fuentes:»; ante la duda corre como siempre).
 - **Telegram** (`worker/lib/telegram.js`): un fallo pasajero (sin contestar, 429, 5xx) deja el mensaje en `porEnviar` y sale solo cuando vuelve (12 h, 40 como mucho); un rechazo definitivo no se repite.
 - **Avisos:** el número sin leer es `contarSinLeer` (todos, no los 30 que se ven); decidir una tarea deja leídos sus «espera tu OK» (`cerrarAvisosDeTarea`, en el mismo lote que el cambio).
 - **Permisos:** al dejar de administrar mueren las invitaciones y los enlaces de contraseña que esa cuenta creó, y se cierran sus conexiones en vivo; `/api/tareas/lote/deshacer` valida cada campo y un editor no toca lo que espera el OK.
