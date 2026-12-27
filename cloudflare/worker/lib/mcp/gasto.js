@@ -5,13 +5,13 @@
 //  · La tarjeta es de UN solo uso: aprobar la pasa de «espera» a «ejecutando» con una condición (compare-and-set); dos clics a la vez ejecutan una vez.
 //  · Al aprobar se RECALCULA: si ya no cabe en los topes o la cifra SUBIÓ, no se ejecuta y se rechaza con el motivo (nunca se gasta más de lo que la persona vio).
 //  · Vence a las 24 h. Si la conexión que la pidió se cortó (o se restableció la oficina), se descarta sola.
-//  · Topes de tarjetas: 5 abiertas por conexión y 20 por conexión y día; la misma petición (mismo hash) no abre una segunda tarjeta.
+//  · Topes de tarjetas: 5 abiertas por conexión y 40 por conexión y día; la misma petición (mismo hash) no abre una segunda tarjeta.
 import { sha256, testigo } from '../ids.js';
 import { emitirAviso } from '../avisos.js';
 import { restringir } from './capa1/restringir.js';
 
 export const VENCE_MS = 24 * 3600e3;
-export const MAX_ABIERTAS = 5, MAX_POR_DIA = 20;
+export const MAX_ABIERTAS = 5, MAX_POR_DIA = 40; // 20 → 40 a pedido del dueño (27 dic 2026): cuenta PEDIDOS, no dinero; los topes del Estudio y el OK de una persona siguen igual
 export const ESTADOS_FINALES = ['ejecutada', 'rechazada', 'vencida', 'descartada', 'incierta'];
 export const INTERRUMPIDA_MS = 10 * 60e3, REABRIR_MS = 30 * 60e3; // un «ejecutando» que lleva 10 min se da por interrumpido; el mismo pedido no se reabre en 30 min si quedó dudoso
 const clip = (t, n) => String(t ?? '').replace(/\s+/g, ' ').trim().slice(0, n);

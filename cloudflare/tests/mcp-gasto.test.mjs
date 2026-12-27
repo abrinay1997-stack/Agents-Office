@@ -132,14 +132,14 @@ test('IDEMPOTENCIA: la misma clave, o la misma petición, no abren dos tarjetas'
   const d = await o.pedir({ ...IMG, cantidad: 3 }); assert.equal(o.tarjetas().length, 2, 'otra cantidad es otro pedido'); assert.equal(d.j.result.isError, false);
 });
 
-test('LÍMITES: 5 abiertas por conexión y 20 por conexión y día; una conexión no agota la de otra', { skip: SALTAR }, async () => {
+test('LÍMITES: 5 abiertas por conexión y 40 por conexión y día; una conexión no agota la de otra', { skip: SALTAR }, async () => {
   const o = await oficina();
   for (let i = 0; i < MAX_ABIERTAS; i++) assert.match(texto(await o.pedir({ prompt: 'pedido ' + i })), /tarjeta «espera tu OK»/);
   const sexta = texto(await o.pedir({ prompt: 'pedido 6' })); assert.match(sexta, new RegExp(`el máximo es ${MAX_ABIERTAS}`)); assert.match(sexta, /No se abrió ninguna tarjeta/);
   assert.equal(o.tarjetas().length, MAX_ABIERTAS);
   // otra conexión del mismo dueño tiene su propio cupo
   const otra = await o.m.conectar({ alcance: 'gasto' }); assert.match(texto(await o.m.llamar(otra.tokens.access_token, 'generar_imagen', { prompt: 'de otra conexión' })), /tarjeta «espera tu OK»/);
-  // el tope por día: se rechazan para liberar el cupo de «abiertas» y se llega a 20 en 24 h
+  // el tope por día: se rechazan para liberar el cupo de «abiertas» y se llega al máximo en 24 h
   let n = o.tarjetas().filter((x) => x.familia === o.tarjetas()[0].familia).length;
   while (n < MAX_POR_DIA) {
     for (const f of o.tarjetas().filter((x) => x.estado === 'espera' && x.familia === o.tarjetas()[0].familia)) await o.m.admin('POST', `/api/conectar-claude/solicitudes/${f.id}/rechazar`, {});
