@@ -19,7 +19,7 @@ export const REGLAS_CONECTOR = `ESTE CONECTOR (Agents Office por MCP)
 function conNombres(texto, deptos) {
   if (!deptos) return texto;
   const nombre = (k) => deptos[k]?.name || DEPTS[k].name;
-  const deFabrica = ['Emails', 'Ventas', 'Marketing', 'Operaciones', 'Finanzas', 'Entregas'];
+  const deFabrica = ['Emails', 'Operaciones', 'Ventas', 'Marketing', 'Entregas', 'Finanzas'];
   const nombres = CLAVES_DEPTO.map(nombre);
   return texto
     .replace(CLAVES_DEPTO.map((k, i) => `${k} (${deFabrica[i]})`).join(', '), CLAVES_DEPTO.map((k) => `${k} (${nombre(k)})`).join(', '))

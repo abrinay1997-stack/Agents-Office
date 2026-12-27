@@ -3,6 +3,7 @@
 // Si no llega, lo dice y ofrece «Reintentar». En file:// va junto a la página; servida, en /tareas-vista.js.
 import { views } from './views.js';
 import { modal } from './modal.js';
+import { fichaDepto } from './marca-deptos.js'; // la vista va en otro archivo: recibe el símbolo por ctx
 
 /* global __AO_TAREAS_VERSION__ */
 export const VERSION = typeof __AO_TAREAS_VERSION__ === 'string' ? __AO_TAREAS_VERSION__ : '';
@@ -37,7 +38,7 @@ export function initTareasCarga(ctx) {
     try {
       const m = await cargar();
       if (!abierta) return;
-      if (!api) api = m.init(ov, { ...ctx, cerrar: () => close() });
+      if (!api) api = m.init(ov, { ...ctx, fichaDepto, cerrar: () => close() });
       api.open(o);
     } catch (e) {
       ov.innerHTML = `<div class="tv-cargando-fuera" role="alert" style="padding:32px;max-width:560px"><p style="margin-bottom:12px">${String(e.message).replace(/</g, '&lt;')}</p><button type="button" class="tv-btn" data-reintentar style="min-height:34px;padding:0 14px;border-radius:10px;border:1px solid currentColor;background:none;color:inherit;cursor:pointer">Reintentar</button></div>`;

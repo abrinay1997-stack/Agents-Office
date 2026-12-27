@@ -17,7 +17,9 @@ export const ORDEN_DEPTOS = Object.keys(MARCA);
 export const numeroDepto = k => ORDEN_DEPTOS.indexOf(k) + 1;
 
 /** El símbolo, por referencia al dibujo único de la página. Adorna: el nombre va siempre escrito al lado. */
-export const simbolo = k => (SIMBOLOS[k] ? `<svg class="md-svg" viewBox="${SIMBOLOS[k][0]}" aria-hidden="true" focusable="false"><use href="#md-${k}"></use></svg>` : '');
+// el <use> ya encuadra el dibujo con el viewBox de su <symbol>: aquí se empieza en 0 0 o saldría corrido
+const caja0 = k => `0 0 ${SIMBOLOS[k][0].split(' ').slice(2).join(' ')}`;
+export const simbolo = k => (SIMBOLOS[k] ? `<svg class="md-svg" viewBox="${caja0(k)}" aria-hidden="true" focusable="false"><use href="#md-${k}"></use></svg>` : '');
 /** El símbolo sobre su propia placa oscura, para listas y fichas (en fondo claro el platino no se ve). */
 export const fichaDepto = k => (SIMBOLOS[k] ? `<span class="md-ficha" data-md="${k}">${simbolo(k)}</span>` : '');
 /** El símbolo como archivo, para pintarlo en un lienzo (la escena). */

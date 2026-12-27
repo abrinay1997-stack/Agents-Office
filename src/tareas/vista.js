@@ -31,7 +31,7 @@ function init(ov, ctx) {
     carriles: guarda.get('carriles', false), colMovil: 'cola', proyecto: null, mapa: false, cerrados: false, dias: 30, kpi: null, resumen: null, detalle: null, modo: 'anadir', dept: guarda.get('dept', ctx.DEPT_KEYS[0]), personas: [], gente: [], abierta: false, cargado: false, error: '' };
   const agentes = new Map(ctx.AGENTS.map(a => [a.id, a]));
   const c = {
-    porId: new Map(), agente: id => agentes.get(id), depto: k => ctx.DEPTS[k], deptKeys: ctx.DEPT_KEYS,
+    porId: new Map(), agente: id => agentes.get(id), depto: k => ctx.DEPTS[k], ficha: k => ctx.fichaDepto?.(k) || '', deptKeys: ctx.DEPT_KEYS,
     proyecto: id => S.cat.proyectos.find(p => p.id === id), etiqueta: id => S.cat.etiquetas.find(e => e.id === id),
     proyectos: () => S.cat.proyectos.filter(p => p.estado !== 'archivado'), etiquetas: () => S.cat.etiquetas, tareas: () => S.tareas,
     agentesDe: d => ctx.AGENTS.filter(a => a.dept === d), personas: () => S.personas.filter(n => !esNombreMio(n)), gente: () => S.gente.filter(p => !esNombreMio(p.name)), enOficina: !!ctx.abrirEnOficina,

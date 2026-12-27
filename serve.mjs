@@ -1000,7 +1000,7 @@ async function subChatRun(text, { attach, images, context, answers, onText, run,
   const equipoTxt = sub.equipoText({ people: PEOPLE(), yo: quien?.nombre ? { nombre: quien.nombre } : null, tasks: list, via: quien?.via, depts: DEPTS });
   const system = sub.systemPrompt({ name: DEPUTY, business: cfg.name, depts: DEPTS, agents: AGENTS, skillsOf: a => skills.names(a), routineDepts: routines.ALLOWED.map(k => `${DEPTS[k].name} (${k})`),
     status: sub.statusText(list, AGENTS, DEPTS), office: dimitriOffice(list), recent, notes,
-    studio: STUDIO_DEPTS.map(k => DEPTS[k]?.name).filter(Boolean).join(', '), studioBlock, viewing, hilo: sub.hiloText(st.messages, st.hilo, { depts: DEPTS, shown: win.shown }),
+    studio: DEPT_KEYS.filter(k => STUDIO_DEPTS.includes(k)).map(k => DEPTS[k].name).join(', '), studioBlock, viewing, hilo: sub.hiloText(st.messages, st.hilo, { depts: DEPTS, shown: win.shown }),
     equipo: equipoTxt, guia: guiaPara(text, { historia: st.messages.slice(-4).map(m => m.text).join(' '), vista: context?.view }), herramientas: false, // 26 oct 2026: las personas del equipo y quién escribe · 27 oct: la guía que toca, los métodos de la Biblioteca de cada jefe y con qué IA corre
     habilidadesOf: a => (a.lead ? biblio.todas.filter(h => h.agents.includes(a.id)).map(h => h.id) : []),
     modelo: `Claude (${cfg.model || 'sonnet'}) por Claude Code en esta computadora — el «Modelo por defecto» de la oficina, que se cambia en Ajustes (,) → La oficina; una tarea, una rutina o un agente puede traer el suyo` });

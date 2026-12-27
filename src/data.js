@@ -33,6 +33,12 @@ export const AGENTS = [
   { id: 'vmail', name: 'CORREOS DE PROVEEDORES', dept: 'emails', grid: [0, 2], hair: '#7a3b12', skin: '#F5D5B0' },
   { id: 'kmail', name: 'CORREOS DE CONTRATISTAS', dept: 'emails', grid: [1, 2], hair: '#4a2a10', skin: '#D89F70' },
   { id: 'comply', name: 'REVISOR DE CUMPLIMIENTO', dept: 'emails', grid: [0.5, 3], hair: '#5a3a1a', skin: '#C68B59' },
+  // OPERATIONS (5) — Operations Lead at the head since 7 Sep 2026; Internal Dashboards joins; Proposals moved to Sales
+  { id: 'olead', name: 'LÍDER DE OPERACIONES', dept: 'ops',      lead: true,  grid: [0.5, 0], hair: '#111111', skin: '#F0C9A0' },
+  { id: 'scout', name: 'INTELIGENCIA',        dept: 'ops',       grid: [0, 1], hair: '#101820', skin: '#B07850' },
+  { id: 'legal', name: 'REVISIÓN LEGAL',      dept: 'ops',       grid: [1, 1], hair: '#20242e', skin: '#F0C9A0' },
+  { id: 'report', name: 'INFORMES INTERNOS',  dept: 'ops',       grid: [0, 2], hair: '#2e2118', skin: '#E8B98E' },
+  { id: 'dash',  name: 'TABLEROS INTERNOS',   dept: 'ops',       grid: [1, 2], hair: '#0d0d0d', skin: '#9C6B43' },
   // SALES (6) — Sales Lead at the head; Proposals moved in from Operations, Outreach retired
   { id: 'lexi',  name: 'LÍDER DE VENTAS',     dept: 'sales',     lead: true,  grid: [0.5, 0], hair: '#5a2d0c', skin: '#F0C9A0' },
   { id: 'enzo',  name: 'ENRIQUECEDOR DE PROSPECTOS', dept: 'sales', grid: [0, 1], hair: '#1c1c2e', skin: '#E0A878' },
@@ -48,17 +54,6 @@ export const AGENTS = [
   { id: 'ada',   name: 'ANUNCIOS DE META',    dept: 'marketing', grid: [1, 2], hair: '#3d2814', skin: '#C68B59' },
   { id: 'iggy',  name: 'INSTAGRAM ORGÁNICO',  dept: 'marketing', grid: [0, 3], hair: '#552200', skin: '#E8B98E' },
   { id: 'vid',   name: 'EDITOR DE VIDEO',     dept: 'marketing', grid: [1, 3], hair: '#1b1b24', skin: '#D9A97E' },
-  // OPERATIONS (5) — Operations Lead at the head since 7 Sep 2026; Internal Dashboards joins; Proposals moved to Sales
-  { id: 'olead', name: 'LÍDER DE OPERACIONES', dept: 'ops',      lead: true,  grid: [0.5, 0], hair: '#111111', skin: '#F0C9A0' },
-  { id: 'scout', name: 'INTELIGENCIA',        dept: 'ops',       grid: [0, 1], hair: '#101820', skin: '#B07850' },
-  { id: 'legal', name: 'REVISIÓN LEGAL',      dept: 'ops',       grid: [1, 1], hair: '#20242e', skin: '#F0C9A0' },
-  { id: 'report', name: 'INFORMES INTERNOS',  dept: 'ops',       grid: [0, 2], hair: '#2e2118', skin: '#E8B98E' },
-  { id: 'dash',  name: 'TABLEROS INTERNOS',   dept: 'ops',       grid: [1, 2], hair: '#0d0d0d', skin: '#9C6B43' },
-  // FINANCE (4) — the accounting team; Accounting Lead at the head
-  { id: 'alead', name: 'LÍDER DE CONTABILIDAD', dept: 'fin',     lead: true,  grid: [0.5, 0], hair: '#1f1f1f', skin: '#E0A878' },
-  { id: 'invo',  name: 'FACTURACIÓN',         dept: 'fin',       grid: [0, 1], hair: '#4a2a10', skin: '#F5D5B0' },
-  { id: 'apay',  name: 'CUENTAS POR PAGAR',   dept: 'fin',       grid: [1, 1], hair: '#0a0a0a', skin: '#8A5A32' },
-  { id: 'recon', name: 'CONCILIACIÓN',        dept: 'fin',       grid: [0.5, 2], hair: '#33221a', skin: '#E8B98E' },
   // DELIVERY (7) — new pod, 5 Sep 2026; Onboarder moved in from Sales
   { id: 'dlead', name: 'LÍDER DE ENTREGAS',   dept: 'delivery',  lead: true,  grid: [0.5, 0], hair: '#1f1f1f', skin: '#F0C9A0' },
   { id: 'pco',   name: 'COORDINADOR DE PROYECTOS', dept: 'delivery', grid: [0, 1], hair: '#3d2814', skin: '#E8B98E' },
@@ -67,6 +62,11 @@ export const AGENTS = [
   { id: 'cass',  name: 'RECURSOS DE CLIENTES', dept: 'delivery', grid: [1, 2], hair: '#141414', skin: '#D9A97E' },
   { id: 'dasst', name: 'ASISTENTE DE DISEÑO', dept: 'delivery',  grid: [0, 3], hair: '#552200', skin: '#F0C9A0' },
   { id: 'ona',   name: 'RESPONSABLE DE INCORPORACIÓN', dept: 'delivery', grid: [1, 3], hair: '#0d0d0d', skin: '#9C6B43' },
+  // FINANCE (4) — the accounting team; Accounting Lead at the head
+  { id: 'alead', name: 'LÍDER DE CONTABILIDAD', dept: 'fin',     lead: true,  grid: [0.5, 0], hair: '#1f1f1f', skin: '#E0A878' },
+  { id: 'invo',  name: 'FACTURACIÓN',         dept: 'fin',       grid: [0, 1], hair: '#4a2a10', skin: '#F5D5B0' },
+  { id: 'apay',  name: 'CUENTAS POR PAGAR',   dept: 'fin',       grid: [1, 1], hair: '#0a0a0a', skin: '#8A5A32' },
+  { id: 'recon', name: 'CONCILIACIÓN',        dept: 'fin',       grid: [0.5, 2], hair: '#33221a', skin: '#E8B98E' },
 ];
 
 // Plinth placement in world XZ. Brain central; departments well separated (AJ: not too close at zoom-out).

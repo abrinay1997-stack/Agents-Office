@@ -14,7 +14,7 @@ test('el mapa usa los nombres de departamento del dueño', () => {
 
 test('el tema «departamentos» también los usa', () => {
   const t = textoComoFunciona('departamentos y agentes', deptos);
-  assert.ok(t.includes('DIRECCIÓN, BUKOFLOW, PANACLAW, CLIENTES, PATRIMONIO y ATELIER'), t.slice(0, 600));
+  assert.ok(t.includes('DIRECCIÓN, CLIENTES, BUKOFLOW, PANACLAW, ATELIER y PATRIMONIO'), t.slice(0, 600));
 });
 
 test('sin nombres propios sale la guía de fábrica', () => {

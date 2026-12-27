@@ -4,7 +4,7 @@
 // (en el stdio, un fetch a /api/...; en el Worker, en proceso). Qué puede y qué no (nunca aprobar, enviar, publicar, pagar ni borrar): ver oficina-mcp.mjs y tests/control-oficina.test.mjs.
 import { tareasTexto, agendaTexto, rutinasTexto, publicadasTexto, huecosTexto, contenidoTexto, lineaTarea, ESTADO_TAREA, anunciosTexto } from './oficina/lecturas.mjs';
 
-const DEPTS = ['emails', 'sales', 'marketing', 'ops', 'fin', 'delivery'];
+const DEPTS = ['emails', 'ops', 'sales', 'marketing', 'delivery', 'fin'];
 const TIPOS = ['rutina_crear', 'rutina_saltar', 'rutina_pausar', 'rutina_reanudar', 'rutina_editar', 'rutina_ahora', 'tarea_mover', 'tarea_cancelar', 'tarea_editar', 'tarea_repetir', 'mia_delegar', 'mia_hecha', 'pieza_crear', 'pieza_mover', 'contenido_llenar',
   'anuncio_pausar', 'anuncio_bajar_presupuesto', 'anuncio_borrador', 'nota_crear', 'nota_agregar'];
 // 27 oct 2026: el Cerebro (nota nueva o añadir a una; nunca reemplazar ni borrar) · A3: un borrador de campaña en la oficina (nada en Meta)

@@ -648,7 +648,6 @@
     font-family: var(--ui); font-size: 10px; letter-spacing: .14em; font-weight: 600; color: var(--ink);
     padding: 5px 8px 5px 8px; border-right: 1px solid var(--hairline); border-radius: 0;
   }
-  .tp-dd .dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
   .tp-dd::after { content: '\25BE'; color: var(--grey); font-size: 11px; margin-left: 2px; }
   .tp-menu {
     position: absolute; left: 6px; top: calc(100% + 6px); z-index: 3; display: none; min-width: 200px;
@@ -680,7 +679,6 @@
     display: flex; flex-direction: column; padding: 14px 16px 12px; gap: 8px; animation: tbin .35s var(--ease); }
   @keyframes tbin { from { opacity: 0; transform: translateY(10px) scale(.985); } }
   .tb-head { display: flex; align-items: center; gap: 8px; font-family: var(--ui); font-size: 10px; letter-spacing: .14em; font-weight: 600; color: var(--ink); }
-  .tb-head .dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
   .tb-head .lab { color: var(--grey); font-weight: 700; }
   .tb-head .sp { flex: 1; }
   .tb-close { border: 0; background: none; color: var(--grey); cursor: pointer; font-size: 15px; width: 26px; height: 26px; border-radius: 7px; display: grid; place-items: center; }
@@ -1187,7 +1185,6 @@
   .td-x { width: 32px; height: 32px; border-radius: 9px; border: 1px solid var(--hairline); background: none; cursor: pointer; font-size: 15px; color: var(--ink); }
   .td-title { font-family: var(--serif); font-weight: 400; font-size: 23px; line-height: 1.2; margin: 12px 0 6px; }
   .td-who { font-size: 12.5px; color: var(--grey); display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-  .td-dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
   .td-hist { list-style: none; padding: 10px 0 0; margin: 10px 0 4px; border-top: 1px solid var(--hairline); font-size: 12.5px; line-height: 1.55; color: var(--grey); }
   .td-hist b { color: var(--ink); font-weight: 600; } .td-hist span { font-style: italic; }
   .td-lab { display: block; font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: var(--grey); margin: 14px 0 5px; }
@@ -2510,7 +2507,7 @@
 <div id="tpanel" role="complementary" aria-label="Panel de tareas">
   <div class="tp-cmd">
     <div class="tp-r1">
-      <button class="tp-dd" title="departamento"><span class="dot"></span><span class="tp-ddn">MARKETING</span></button>
+      <button class="tp-dd" title="departamento"><span class="tp-marca"></span><span class="tp-ddn">MARKETING</span></button>
       <div class="tp-menu"></div>
       <textarea class="tp-in" rows="1" placeholder="Escribe una tarea…" autocomplete="off" spellcheck="false" aria-label="Nueva tarea (Enter la agrega; di «el viernes a las 10, …» para programarla o «cada lunes…» para una rutina)"></textarea>
       <button class="tp-big-btn" type="button" aria-label="Abrir el editor grande" title="abrir el editor grande (⌘⇧E)">⤢</button>
@@ -2538,7 +2535,7 @@
 <!-- V3.7: the big editor — the task box with room for a brief -->
 <div id="tpBig" role="dialog" aria-modal="true" aria-label="Editor grande de tareas">
   <div class="tb-box">
-    <div class="tb-head"><span class="lab">TAREA PARA</span><span class="dot"></span><span class="tb-dept">MARKETING</span><span class="sp"></span><button class="tb-close" type="button" aria-label="Cerrar" title="cerrar (Esc)">✕</button></div>
+    <div class="tb-head"><span class="lab">TAREA PARA</span><span class="tp-marca"></span><span class="tb-dept">MARKETING</span><span class="sp"></span><button class="tb-close" type="button" aria-label="Cerrar" title="cerrar (Esc)">✕</button></div>
     <textarea class="tb-in" placeholder="Escribe la tarea, o un informe completo…" autocomplete="off" spellcheck="false" aria-label="Tarea (editor grande)"></textarea>
     <div class="tb-foot"><div class="tp-hint tb-hint"></div><span class="kb"><b>⌘↵</b> agrega · <b>Esc</b> cierra</span><button class="tp-add tb-add">AGREGAR</button></div>
   </div>

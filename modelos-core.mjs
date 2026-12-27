@@ -41,7 +41,7 @@ export const FUNCIONES = [
   { id: 'video', nombre: 'Entender video y audio', ayuda: 'Lo hace Muse Spark por una ruta propia (understand.mjs) y todavía no se puede cambiar aquí.', cableado: false },
 ];
 export const FUNCION_IDS = FUNCIONES.filter(f => f.cableado !== false).map(f => f.id);
-export const DEPARTAMENTOS = ['emails', 'sales', 'marketing', 'ops', 'fin', 'delivery'];
+export const DEPARTAMENTOS = ['emails', 'ops', 'sales', 'marketing', 'delivery', 'fin'];
 
 const ID_PERSONALIZADO = /^[a-z][a-z0-9._-]{2,63}$/;
 const MAX_PERSONALIZADOS = 12;

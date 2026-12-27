@@ -123,7 +123,7 @@ export async function guardarCambios(db, cambios, { quien = 'alguien' } = {}) {
   return { ok: true, errors, restart: false, guardados: rutas };
 }
 
-const DEPTS_APROBADOR = ['emails', 'sales', 'marketing', 'ops', 'fin', 'delivery'];
+const DEPTS_APROBADOR = ['emails', 'ops', 'sales', 'marketing', 'delivery', 'fin'];
 /** Quién aprueba por Telegram solo lo de algunos departamentos: { "<id numérico de Telegram>": ["emails","sales"] }. No es un campo del formulario (es una lista corta de ids), pero se guarda igual que los demás. */
 export async function guardarAprobadores(db, aprobadores, { quien = 'alguien' } = {}) {
   if (!aprobadores || typeof aprobadores !== 'object' || Array.isArray(aprobadores)) return { error: 'manda { approvers: { "<id de Telegram>": ["emails", "sales"] } }' };

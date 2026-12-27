@@ -3,7 +3,7 @@
 // panel solo necesita saber si el token está puesto), y el servidor que se ve es solo el host de la URL.
 import { tieneAcceso } from './conectores.js';
 import { iconoUri } from './iconos-conectores.js';
-const DEPT_KEYS = ['emails', 'sales', 'marketing', 'ops', 'fin', 'delivery'];
+const DEPT_KEYS = ['emails', 'ops', 'sales', 'marketing', 'delivery', 'fin'];
 const norm = (s) => String(s || '').toLowerCase().replace(/^plugin:[^:]+:/, '').replace(/^claude\.ai\s+/, '').replace(/\s+mcp$/, '').replace(/[^a-z0-9]/g, '');
 const nombreBonito = (n) => String(n).replace(/[-_]+/g, ' ').trim().replace(/\b[a-z]/g, (c) => c.toUpperCase());
 const coincide = (c, x) => { const n = norm(x); return !!n && (norm(c.nombre) === n || String(c.nombre) === String(x)); };
@@ -24,7 +24,7 @@ export function resumenMcp({ filas = [], env = {}, cfg = {}, ahora = Date.now() 
     const denied = oficina || deny.some((x) => coincide(c, x));
     const permitido = !denied && (!allow.length || allow.some((x) => coincide(c, x)));
     const propio = Object.entries(porDept).find(([k]) => coincide(c, k));
-    const depts = (propio ? (Array.isArray(propio[1]) ? propio[1] : []) : lista(f.departamentos)).filter((d) => DEPT_KEYS.includes(d));
+    const suyos = propio ? (Array.isArray(propio[1]) ? propio[1] : []) : lista(f.departamentos), depts = DEPT_KEYS.filter((d) => suyos.includes(d));
     const conToken = tieneAcceso(f, env);
     const lectura = lista(f.herramientas_lectura), envio = lista(f.herramientas_envio);
     const status = !f.activo ? 'disabled' : conToken ? 'connected' : 'needs-auth';

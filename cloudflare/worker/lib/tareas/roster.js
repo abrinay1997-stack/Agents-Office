@@ -9,7 +9,7 @@ import { leerDoc, mutarDoc } from '../almacen.js';
 export const DOC_CEREBRO = 'agentes.cerebro';
 export const DOC_LOCAL = 'agentes.local';
 export const DOC_DEPTOS = 'departamentos'; // { nombres: { emails: 'DIRECCIÓN', … } }: solo el nombre que se ve; la clave, los puestos y los permisos no cambian
-export const CLAVES_DEPTO = Object.freeze(['emails', 'sales', 'marketing', 'ops', 'fin', 'delivery']);
+export const CLAVES_DEPTO = Object.freeze(['emails', 'ops', 'sales', 'marketing', 'delivery', 'fin']);
 export const NOMBRE_DEPTO_MAX = 20; // lo que cabe en la tarjeta de la oficina 3D
 export { DEPTS };
 

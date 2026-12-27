@@ -17,8 +17,8 @@
 import { describe, nextRun, valid } from './src/when.js';
 import { missedRuns } from './reliability.mjs';
 
-export const ALLOWED = ['emails', 'fin', 'sales', 'marketing', 'ops', 'delivery']; // 24 Sep 2026: every department (was emails/fin/sales) — the owner's content work runs on a timetable too
-export const NAMES = { emails: 'Emails', fin: 'Accounting', sales: 'Sales', marketing: 'Marketing', ops: 'Operations', delivery: 'Delivery' };
+export const ALLOWED = ['emails', 'ops', 'sales', 'marketing', 'delivery', 'fin']; // 24 Sep 2026: every department (was emails/fin/sales) — the owner's content work runs on a timetable too
+export const NAMES = { emails: 'Emails', ops: 'Operations', sales: 'Sales', marketing: 'Marketing', delivery: 'Delivery', fin: 'Accounting' };
 export const LATE_AFTER = 90 * 1000; // a run more than 90 s past its minute was missed (asleep, or the office was off) → runs once, marked LATE
 
 const slug = t => String(t).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40);

@@ -13,7 +13,7 @@ import { restringirRutas, ID } from '../tareas/acceso.js';
 import { filtrar, pagina, fichaTarea, entrega, lineaRutina, corta, ESTADOS } from '../tareas/formato.js';
 import { revisarCuando, horarioNuevo } from '../tareas/cadencia.js';
 
-const DEPTS = ['emails', 'sales', 'marketing', 'ops', 'fin', 'delivery'];
+const DEPTS = ['emails', 'ops', 'sales', 'marketing', 'delivery', 'fin'];
 const PRIO = ['alta', 'media', 'baja'];
 const FECHA = /^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2})?$/;
 
