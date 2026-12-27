@@ -60,14 +60,39 @@ export function fichaTarea(r, lineas = []) {
 }
 
 const dias = (d) => (Array.isArray(d) && d.length ? d.map((x) => 'DLMXJVS'[x] ?? x).join('') : '');
+const SEMANA = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
+const ORDEN = { 1: 'primer', 2: 'segundo', 3: 'tercer', 4: 'cuarto', 5: 'quinto', '-1': 'último' };
 /** «lunes y jueves 09:00» a partir del `when` de una rutina. */
 export function cuando(w = {}) {
   const hora = w.at ? ` ${w.at}` : '';
   switch (w.kind) {
     case 'daily': return `cada día${hora}`; case 'weekdays': return `de lunes a viernes${hora}`; case 'weekly': return `semanal ${dias(w.days)}${hora}`;
-    case 'monthly': return w.nth ? `mensual (${w.nth}.º, día ${w.weekday})${hora}` : `mensual, día ${w.day}${hora}`;
+    case 'monthly': return `mensual, ${w.nth ? `el ${ORDEN[w.nth] || `${w.nth}.º`} ${SEMANA[w.weekday] || '(día sin definir)'}` : +w.day === -1 ? 'el último día' : `el día ${w.day}`}${hora}`;
     case 'hourly': return `cada ${w.every || 1} h${w.from ? ` de ${w.from} a ${w.to}` : ''}`; case 'minutes': return `cada ${w.every} min`; default: return una(JSON.stringify(w), 80);
   }
+}
+const EN_ESTADO = { idea: 'idea', scheduled: 'programada', next: 'en cola', doing: 'en curso', waiting: 'esperando el OK', done: 'hecha' };
+/** Minutos en palabras: «45 min», «3 h 20 min», «2 d 4 h». Sin dato no es cero. */
+function rato(min) {
+  if (min === null || min === undefined || !Number.isFinite(+min)) return 'sin datos';
+  const n = Math.round(+min), y = (v, u) => (v ? ` ${v} ${u}` : '');
+  if (n < 60) return `${n} min`;
+  return n < 1440 ? `${Math.floor(n / 60)} h${y(n % 60, 'min')}` : `${Math.floor(n / 1440)} d${y(Math.floor((n % 1440) / 60), 'h')}`;
+}
+/** Las medidas de GET /api/tareas/resumen, en palabras. Los ids van solo donde hay algo que atender. */
+export function resumenTexto(r = {}) {
+  const n = (c) => c?.valor ?? 0, usd = (v) => (v ? ` · US$${Number(v).toFixed(2)}` : '');
+  const atender = (que, c) => { const ids = c?.ids || []; return `${que}: ${n(c)}${ids.length ? ` (${ids.slice(0, 10).join(', ')}${ids.length > 10 ? ` y ${ids.length - 10} más` : ''})` : ''}`; };
+  const lista = (titulo, l, linea) => (l?.length ? `${titulo}:\n${l.slice(0, 40).map((x) => `- ${linea(x)}`).join('\n')}` : '');
+  const conLimite = n(r.aTiempo) + n(r.tarde);
+  return corta([`Resumen de tareas, del ${f(r.desde)} al ${f(r.hasta)}:`,
+    `Hechas: ${n(r.hechas)}${conLimite ? ` · con fecha límite: ${n(r.aTiempo)} a tiempo y ${n(r.tarde)} tarde` : ''} · devueltas: ${n(r.devueltas)}`,
+    atender('Fallidas', r.fallidas), atender('Esperan el OK', r.esperanOk), atender('Bloqueadas', r.bloqueadas), atender('Vencidas', r.vencidas),
+    `De crearla a terminarla (mediana): ${rato(r.cicloMin?.valor)} · esperando el OK (mediana): ${rato(r.esperaOkMin?.valor)}`,
+    lista('Tiempo en cada estado (mediana)', Object.entries(r.tiempoEnEstado || {}), ([k, v]) => `${EN_ESTADO[k] || una(k, 20)}: ${rato(v?.mediana)} (${v?.n ?? 0} casos)`),
+    lista('Abiertas, por quien las tiene', r.carga, (x) => `${una(x.quien, 60) || 'sin asignar'}${x.persona ? ' (persona)' : ''}: ${x.abiertas}`),
+    lista('Terminadas, por departamento', r.porDept, (d) => `${una(d.nombre || d.dept, 40) || 'sin departamento'}: ${d.hechas} hechas${d.fallidas ? `, ${d.fallidas} fallidas` : ''}${usd(d.costo)}`),
+    lista('Por proyecto', r.porProyecto, (p) => `${una(p.proyecto, 60)}: ${p.hechas} de ${p.tareas} hechas${usd(p.costo)}`)].filter(Boolean).join('\n'));
 }
 export function lineaRutina(r) {
   const e = [r.paused ? 'EN PAUSA' : '', r.autonomous ? 'AUTÓNOMA' : '', r.needsOk === false ? 'sin OK' : 'pide OK', r.team ? 'en equipo' : '', r.terminada ? 'terminada' : ''].filter(Boolean).join(' · ');

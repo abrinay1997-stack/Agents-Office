@@ -1,5 +1,13 @@
 # Changelog
 
+## Rutinas mensuales y medidas de tareas, legibles por el conector — 27 dic 2026
+
+Reportado por Dimitri (Grok) al operar la oficina por el conector.
+
+- **Rutinas:** una mensual dice «mensual, el primer lunes 09:00», no «(1.º, día 1)».
+- **Resumen de tareas:** llega en palabras (fechas, tiempos y dólares), no como datos en bruto, y lo que terminan las
+  personas sin área sale como «sin departamento».
+
 ## La oficina, en grafito y platino — 27 dic 2026
 
 - **Página principal y lo demás:** la barra de arriba en grafito, fondos y textos en grises fríos en vez de crema, y el
