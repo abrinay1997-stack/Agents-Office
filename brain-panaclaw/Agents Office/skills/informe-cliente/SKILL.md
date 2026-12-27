@@ -1,7 +1,7 @@
 ---
 name: informe-cliente
 description: Cómo se escribe el informe del Diagnóstico de Ventas, de la Auditoría de Seguridad o el mensual de Care
-agents: [crep]
+agents: [ona]
 ---
 # Informes para el cliente
 Úsalo para «el informe del Diagnóstico de Ventas de X», «el informe de la auditoría», «el informe mensual de Care», «prepara lo que vamos a explicar en la llamada».

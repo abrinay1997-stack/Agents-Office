@@ -137,9 +137,9 @@ await step('safety: office.config → safety is valid (who may send, sites, caps
 await step('roster: office.agents.json validates', async () => {
   const { loadRoster } = await import('./roster.mjs');
   const r = loadRoster();
-  if (r.agents.length !== 35) throw new Error('agents: ' + r.agents.length);
+  if (r.agents.length !== 30) throw new Error('agents: ' + r.agents.length);
   if (r.problems.length) throw new Error(r.problems.join(' | '));
-  return `35 agents · ${r.customised} customised${r.files.length ? ' · ' + r.files.join(' + ') : ''}`;
+  return `30 agents · ${r.customised} customised${r.files.length ? ' · ' + r.files.join(' + ') : ''}`;
 });
 await step('roster: bad edits are refused, not applied', async () => {
   const { validate } = await import('./roster.mjs');
@@ -301,7 +301,7 @@ await step('routines: every department can have them (marketing too), bad ones n
 await step('routines: due fires once, a missed run catches up marked LATE, then the clock moves on', async () => {
   const rt = await import('./routines.mjs'); const { loadRoster } = await import('./roster.mjs'); const os = await import('node:os');
   const agents = loadRoster().agents; const brain = fs.mkdtempSync(path.join(os.tmpdir(), 'ao-routines-')); const data = path.join(brain, 'data');
-  rt.save(brain, [{ id: 'a', dept: 'emails', agent: 'elead', title: 'A', text: 'triage', when: { kind: 'weekdays', at: '08:00' } }, { id: 'p', dept: 'sales', agent: 'folo', title: 'P', text: 'chase', when: { kind: 'daily', at: '10:00' }, paused: true, needsOk: false }]);
+  rt.save(brain, [{ id: 'a', dept: 'emails', agent: 'elead', title: 'A', text: 'triage', when: { kind: 'weekdays', at: '08:00' } }, { id: 'p', dept: 'sales', agent: 'piper', title: 'P', text: 'chase', when: { kind: 'daily', at: '10:00' }, paused: true, needsOk: false }]);
   const l = rt.load(brain, agents); if (l.problems.length || l.routines.length !== 2) throw new Error('load: ' + l.problems);
   const st = rt.loadState(data); const now = Date.now();
   const { list } = rt.withState(l.routines, st, now); if (!(st.a.nextAt > now) || list.find(r => r.id === 'p').nextAt !== null) throw new Error('nextAt not set / paused not null');
@@ -450,7 +450,7 @@ else {
     page.on('console', m => { if (m.type() === 'error' && !sinServidor(m)) errors.push(m.text().slice(0, 120)); });
     await page.goto('file://' + path.join(ROOT, 'dist', 'command-centre-v2.html') + '?s=check'); await page.waitForTimeout(3000);
     await step('smoke: loads without page errors', async () => { if (errors.length) throw new Error(errors[0]); });
-    await step('smoke: 35 agents at their desks', async () => { const n = await page.evaluate(() => Object.keys(window.CC.R).length); if (n !== 35) throw new Error('agents: ' + n); return n + ' agents'; });
+    await step('smoke: 30 agents at their desks', async () => { const n = await page.evaluate(() => Object.keys(window.CC.R).length); if (n !== 30) throw new Error('agents: ' + n); return n + ' agents'; });
     await step('smoke: six department cards + the Brain and Dimitri at the centre', async () => {
       const t = await page.evaluate(() => [...document.querySelectorAll('.badge .b-name, .brainTag .bt-t')].map(e => e.textContent.trim()));
       for (const k of ['CORREOS', 'VENTAS', 'MARKETING', 'OPERACIONES', 'FINANZAS', 'ENTREGAS', 'EL CEREBRO', 'DIMITRI']) if (!t.some(x => x.startsWith(k))) throw new Error('missing card ' + k);
@@ -997,7 +997,7 @@ await step('estudio: Higgsfield and fal.ai through their queues (a local stand-i
   const HOOK = 'check-' + 'x'.repeat(24);
   { const now = Date.now(); fs.mkdirSync(path.join(sandbox, 'data'), { recursive: true }); fs.writeFileSync(path.join(sandbox, 'data', 'tasks.json'), JSON.stringify([ // V4.4: two drafts waiting and a finished task, for the approvals step
     { id: 'wait1', dept: 'sales', agent: 'piper', title: 'Propuesta para Sol', text: 'Propuesta', state: 'waiting', needsOk: true, draft: 'Para: sol@cliente.com\nAsunto: Propuesta\nTotal: $150', result: 'Para: sol@cliente.com\nAsunto: Propuesta\nTotal: $150', addedAt: now, waitingAt: now },
-    { id: 'wait2', dept: 'sales', agent: 'folo', title: 'Seguimiento a Luna', text: 'Seguimiento', state: 'waiting', needsOk: true, draft: 'Hola Luna', result: 'Hola Luna', addedAt: now, waitingAt: now },
+    { id: 'wait2', dept: 'sales', agent: 'lexi', title: 'Seguimiento a Luna', text: 'Seguimiento', state: 'waiting', needsOk: true, draft: 'Hola Luna', result: 'Hola Luna', addedAt: now, waitingAt: now },
     { id: 'done1', dept: 'fin', agent: 'invo', title: 'Lista de facturas', text: 'Lista', state: 'done', result: 'Tres facturas', addedAt: now, doneAt: now }])); }
   // V4.7 (F2): un Graph DE MENTIRA en esta máquina. El servidor de pruebas habla con él y con un token falso: nunca con Meta ni con el token del dueño.
   // Fase 0 de Anuncios (8 oct 2026): es el Meta de mentira compartido de los tests (tests/meta-stand.mjs), servido por HTTP.
@@ -1110,7 +1110,7 @@ await step('estudio: Higgsfield and fal.ai through their queues (a local stand-i
       const c = m.servers.filter(s => s.status === 'connected').length;
       return `${m.servers.length} servers · ${c} connected · agents get tools: ${m.tools ? 'yes' : 'no (API backend)'}${m.web ? ' + web' : ''}`;
     });
-    await step('server: /api/health carries the roster', async () => { if (!Array.isArray(up.agents) || up.agents.length !== 35) throw new Error('agents: ' + (up.agents && up.agents.length)); if (!up.agents[0].does) throw new Error('no job description'); });
+    await step('server: /api/health carries the roster', async () => { if (!Array.isArray(up.agents) || up.agents.length !== 30) throw new Error('agents: ' + (up.agents && up.agents.length)); if (!up.agents[0].does) throw new Error('no job description'); });
     await step('server: the office default is Sonnet and /api/usage always answers', async () => {
       if (up.model !== 'sonnet' || JSON.stringify(up.models) !== '["sonnet","opus","fable"]') throw new Error('health model: ' + up.model);
       if (up.effort !== '' || JSON.stringify(up.efforts) !== '["low","medium","high","xhigh","max"]') throw new Error('health effort: ' + up.effort);

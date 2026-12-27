@@ -4,7 +4,7 @@ titulo: SMS y WhatsApp
 description: Úsala cuando haya que planear, escribir o mejorar mensajes de texto o de WhatsApp a clientes: bienvenida, carrito abandonado, posventa, reactivación, promociones, avisos de pedido o cita, y cuando haya dudas de permisos y normas.
 area: canales
 departments: [marketing, sales, emails]
-agents: [mlead, newt, folo]
+agents: [mlead, newt]
 origen: marketingskills/sms (MIT, Corey Haines)
 palabras: [WhatsApp, SMS, mensajes de texto, difusión, carrito abandonado]
 ---

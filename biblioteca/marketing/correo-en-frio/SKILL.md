@@ -4,7 +4,7 @@ titulo: Correo en frío
 description: Úsala cuando haya que escribir correos de prospección a gente que no te conoce, con sus seguimientos: asuntos, primera línea, cuerpo, llamado a la acción, personalización, o cuando «nadie responde mis correos».
 area: ventas-y-gtm
 departments: [sales, marketing]
-agents: [lexi, folo, enzo, pros]
+agents: [lexi, enzo, pros]
 origen: marketingskills/cold-email (MIT, Corey Haines)
 palabras: [correo en frío, prospección, outbound, seguimiento, asunto, nadie responde]
 ---

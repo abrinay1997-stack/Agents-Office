@@ -1,4 +1,4 @@
-// Agents Office — the roster (Beta). Who sits where is fixed (six pods, 35 seats); what each
+// Agents Office — the roster (Beta). Who sits where is fixed (six pods, 30 seats); what each
 // agent is called, does and uses is yours to change in office.agents.json.
 //   built-in defaults  ← office.agents.json  ← <brain>/Agents Office/agents.json  ← office.agents.local.json (gitignored)
 // Departments, leads and seats cannot be changed from these files; the office ignores such
@@ -27,7 +27,7 @@ export function loadRoster(brainPath = loadConfig().brainPath) {
  *  this agent with the highest precedence (office.agents.local.json, else <brain>/Agents Office/agents.json, created if
  *  needed); only the editable fields; validated with the same rules as a hand edit. → { agent, problems, file } */
 export function saveAgent(brainPath, id, patch) {
-  const base = defaults(); if (!base.some(a => a.id === id)) return { problems: [`"${id}" is not one of the 35 seats`] };
+  const base = defaults(); if (!base.some(a => a.id === id)) return { problems: [`"${id}" is not one of the office's seats`] };
   const has = p => { const d = read(p); return d && !d.__error && Array.isArray(d.agents) && d.agents.some(a => a && a.id === id); };
   const target = has(LOCAL) ? LOCAL : brainFile(brainPath);
   const doc = read(target); if (doc && doc.__error) return { problems: [`${path.basename(target)} is not valid JSON — fix it before editing here`] };

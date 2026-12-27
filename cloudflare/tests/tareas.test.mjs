@@ -300,10 +300,10 @@ test('proyectos, etiquetas y el lote deshacible por la API de tareas; la bitáco
   const res = (await o.api('GET', '/api/tareas/resumen?dias=30')).j; assert.ok(res && typeof res === 'object');
 });
 
-test('/api/agents: los 35 puestos como la local, y lo que el dueño edita se guarda validado y solo el administrador lo cambia', { skip: SALTAR }, async () => {
+test('/api/agents: los 30 puestos como la local, y lo que el dueño edita se guarda validado y solo el administrador lo cambia', { skip: SALTAR }, async () => {
   const o = await oficina();
   const g = (await o.api('GET', '/api/agents')).j;
-  assert.equal(g.agents.length, 35); assert.deepEqual(g.agents.filter(a => a.lead).map(a => a.department).sort(), ['delivery', 'emails', 'fin', 'marketing', 'ops', 'sales']);
+  assert.equal(g.agents.length, 30); assert.deepEqual(g.agents.filter(a => a.lead).map(a => a.department).sort(), ['delivery', 'emails', 'fin', 'marketing', 'ops', 'sales']);
   assert.ok(g.agents.find(a => a.id === 'elead').interviewer);
   assert.equal((await o.api('PATCH', '/api/agents/nadie', { name: 'x' })).status, 404);
   const largo = await o.api('PATCH', '/api/agents/elead', { brief: 'x'.repeat(2500) }); assert.equal(largo.status, 400); assert.match(largo.j.error, /2000/);

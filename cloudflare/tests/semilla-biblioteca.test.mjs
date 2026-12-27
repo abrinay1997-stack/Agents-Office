@@ -23,7 +23,7 @@ test('SEMILLA: lleva las 59 notas del Cerebro de PanaClaw con su grupo, el mapa,
   assert.equal(semilla.notas.length, 59);
   assert.ok(semilla.notas.every((n) => n.grupo && n.texto && !n.nombre.includes('/')));
   assert.equal(semilla.grafo.notes, 59); assert.ok(semilla.grafo.links.length > 100, 'el mapa se calcula aquí porque el Worker no puede');
-  assert.equal(manifest.agentes, 35); assert.ok(manifest.rutinas >= 2); assert.ok(manifest.skills >= 15);
+  assert.equal(manifest.agentes, 30); assert.ok(manifest.rutinas >= 2); assert.ok(manifest.skills >= 15);
   assert.equal(manifest.habilidades, 50); assert.ok(manifest.referencias > 200);
   for (const [k, v] of Object.entries(manifest.bytes)) if (k !== 'biblioteca') assert.ok(v < TOPE_ARCHIVO, k);
   assert.match(manifest.huella, /^[0-9a-f]{64}$/);

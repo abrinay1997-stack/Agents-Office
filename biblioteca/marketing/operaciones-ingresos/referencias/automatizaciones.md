@@ -119,7 +119,7 @@ Recetas por plataforma para HubSpot, Salesforce, herramientas de agenda y automa
 **Resultado:** cada vendedor empieza el día sabiendo quién está activo.
 **Notas:** solo actividad con sentido (sin visitas sueltas a la portada).
 
-En la oficina, este resumen puede ser una **rutina** diaria de Ventas (por ejemplo `ilm` o `folo`, días hábiles a las 8:00, que solo lee y reporta, sin esperar OK) si la empresa tiene el CRM conectado.
+En la oficina, este resumen puede ser una **rutina** diaria de Ventas (por ejemplo `ilm` o `lexi`, días hábiles a las 8:00, que solo lee y reporta, sin esperar OK) si la empresa tiene el CRM conectado.
 
 ---
 

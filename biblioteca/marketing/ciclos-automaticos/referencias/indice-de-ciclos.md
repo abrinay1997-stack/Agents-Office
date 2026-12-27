@@ -66,10 +66,10 @@ Varios ciclos recaen en el mismo puesto (`iggy`, `riley`, `mlead`): no los encie
 | Empujón de referidos (`empujon-de-referidos`) | `cmail` | jue 10:00 | sí |
 | Cosecha de reseñas y contenido de clientes (`cosecha-de-resenas-y-contenido`) | `iggy` | vie 10:30 | sí |
 | Gestión de sitios de reseñas (`gestion-de-sitios-de-resenas`) | `cmail` | lun 11:00 | sí |
-| Búsqueda de casos de éxito (`busqueda-de-casos-de-exito`) | `crep` | día 14, 09:30 | sí |
+| Búsqueda de casos de éxito (`busqueda-de-casos-de-exito`) | `ona` | día 14, 09:30 | sí |
 | Revisión semanal de marketing (`revision-semanal-de-marketing`) | `mlead` | lun 08:30 | no |
 | Cajón de experimentos (`cajon-de-experimentos`) | `mlead` | vie 11:00 | no |
 | Anomalías de medición (`anomalias-de-medicion`) | `report` | lun–vie 08:00 | no |
 | Menciones de la marca y reputación (`menciones-y-reputacion`) | `iggy` | lun–vie 08:30 | sí |
-| Control de la medición (`control-de-la-medicion`) | `dash` | lun 07:30 | no |
+| Control de la medición (`control-de-la-medicion`) | `report` | lun 07:30 | no |
 | Balance de campañas (`balance-de-campanas`) | `mlead` | día 1, 10:00 | no |

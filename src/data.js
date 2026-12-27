@@ -26,7 +26,7 @@ export const DEPTS = {
   brain:     { name: 'EL CEREBRO',       short: 'EL CEREBRO', chip: '#DEE0E2', ink: '#565B61', floor: '#2A2C30' },
 };
 
-// 35 agents (V3.4, 7 Sep 2026: every department has a lead). grid = [col,row] desk slot on the department plinth.
+// 30 agents (every department has a lead; 27 Dec 2026: folo, legal, dash, pco and crep left at the owner's request, see RETIRADOS in roster-core.mjs). grid = [col,row] desk slot on the department plinth.
 export const AGENTS = [
   // EMAILS (6) — replaced Customer Support, 5 Sep 2026; comply moved in from Operations, 22 Dec 2026 (it serves every project)
   { id: 'elead', name: 'LÍDER DE CORREOS',    dept: 'emails',    lead: true,  grid: [0.5, 0], hair: '#2b2b2b', skin: '#E8B98E' },
@@ -35,13 +35,12 @@ export const AGENTS = [
   { id: 'vmail', name: 'CORREOS DE PROVEEDORES', dept: 'emails', grid: [0, 2], hair: '#7a3b12', skin: '#F5D5B0' },
   { id: 'kmail', name: 'CORREOS DE CONTRATISTAS', dept: 'emails', grid: [1, 2], hair: '#4a2a10', skin: '#D89F70' },
   { id: 'comply', name: 'REVISOR DE CUMPLIMIENTO', dept: 'emails', grid: [0.5, 3], hair: '#5a3a1a', skin: '#C68B59' },
-  // SALES (6) — Sales Lead at the head; Proposals moved in from Operations, Outreach retired
+  // SALES (5) — Sales Lead at the head; Proposals moved in from Operations, Outreach retired
   { id: 'lexi',  name: 'LÍDER DE VENTAS',     dept: 'sales',     lead: true,  grid: [0.5, 0], hair: '#5a2d0c', skin: '#F0C9A0' },
   { id: 'enzo',  name: 'ENRIQUECEDOR DE PROSPECTOS', dept: 'sales', grid: [0, 1], hair: '#1c1c2e', skin: '#E0A878' },
   { id: 'ilm',   name: 'GERENTE DE PROSPECTOS ENTRANTES', dept: 'sales', grid: [1, 1], hair: '#26140a', skin: '#F5D5B0' },
   { id: 'pros',  name: 'PROSPECTADOR',        dept: 'sales',     grid: [0, 2], hair: '#2a1a0e', skin: '#E8B98E' },
   { id: 'piper', name: 'PROPUESTAS',          dept: 'sales',     grid: [1, 2], hair: '#2d1a0a', skin: '#F0C9A0' },
-  { id: 'folo',  name: 'SEGUIMIENTOS',        dept: 'sales',     grid: [0.5, 3], hair: '#171717', skin: '#F5D5B0' },
   // MARKETING (7) — Marketing Lead at the head since 7 Sep 2026
   { id: 'mlead', name: 'LÍDER DE MARKETING',  dept: 'marketing', lead: true,  grid: [0.5, 0], hair: '#2a1a0e', skin: '#E0A878' },
   { id: 'riley', name: 'INVESTIGACIÓN',       dept: 'marketing', grid: [0, 1], hair: '#8a4a1f', skin: '#F5D5B0' },
@@ -50,25 +49,21 @@ export const AGENTS = [
   { id: 'ada',   name: 'ANUNCIOS DE META',    dept: 'marketing', grid: [1, 2], hair: '#3d2814', skin: '#C68B59' },
   { id: 'iggy',  name: 'INSTAGRAM ORGÁNICO',  dept: 'marketing', grid: [0, 3], hair: '#552200', skin: '#E8B98E' },
   { id: 'vid',   name: 'EDITOR DE VIDEO',     dept: 'marketing', grid: [1, 3], hair: '#1b1b24', skin: '#D9A97E' },
-  // OPERATIONS (5) — Operations Lead at the head since 7 Sep 2026; Internal Dashboards joins; Proposals moved to Sales
+  // OPERATIONS (3) — Operations Lead at the head since 7 Sep 2026; Proposals moved to Sales
   { id: 'olead', name: 'LÍDER DE OPERACIONES', dept: 'ops',      lead: true,  grid: [0.5, 0], hair: '#111111', skin: '#F0C9A0' },
   { id: 'scout', name: 'INTELIGENCIA',        dept: 'ops',       grid: [0, 1], hair: '#101820', skin: '#B07850' },
-  { id: 'legal', name: 'REVISIÓN LEGAL',      dept: 'ops',       grid: [1, 1], hair: '#20242e', skin: '#F0C9A0' },
-  { id: 'report', name: 'INFORMES INTERNOS',  dept: 'ops',       grid: [0, 2], hair: '#2e2118', skin: '#E8B98E' },
-  { id: 'dash',  name: 'TABLEROS INTERNOS',   dept: 'ops',       grid: [1, 2], hair: '#0d0d0d', skin: '#9C6B43' },
+  { id: 'report', name: 'INFORMES INTERNOS',  dept: 'ops',       grid: [1, 1], hair: '#2e2118', skin: '#E8B98E' },
   // FINANCE (4) — the accounting team; Accounting Lead at the head
   { id: 'alead', name: 'LÍDER DE CONTABILIDAD', dept: 'fin',     lead: true,  grid: [0.5, 0], hair: '#1f1f1f', skin: '#E0A878' },
   { id: 'invo',  name: 'FACTURACIÓN',         dept: 'fin',       grid: [0, 1], hair: '#4a2a10', skin: '#F5D5B0' },
   { id: 'apay',  name: 'CUENTAS POR PAGAR',   dept: 'fin',       grid: [1, 1], hair: '#0a0a0a', skin: '#8A5A32' },
   { id: 'recon', name: 'CONCILIACIÓN',        dept: 'fin',       grid: [0.5, 2], hair: '#33221a', skin: '#E8B98E' },
-  // DELIVERY (7) — new pod, 5 Sep 2026; Onboarder moved in from Sales
+  // DELIVERY (5) — new pod, 5 Sep 2026; Onboarder moved in from Sales
   { id: 'dlead', name: 'LÍDER DE ENTREGAS',   dept: 'delivery',  lead: true,  grid: [0.5, 0], hair: '#1f1f1f', skin: '#F0C9A0' },
-  { id: 'pco',   name: 'COORDINADOR DE PROYECTOS', dept: 'delivery', grid: [0, 1], hair: '#3d2814', skin: '#E8B98E' },
-  { id: 'qa',    name: 'REVISOR DE CALIDAD',  dept: 'delivery', grid: [1, 1], hair: '#101820', skin: '#C68B59' },
-  { id: 'crep',  name: 'INFORMES DE CLIENTES', dept: 'delivery', grid: [0, 2], hair: '#6b3410', skin: '#F5D5B0' },
-  { id: 'cass',  name: 'RECURSOS DE CLIENTES', dept: 'delivery', grid: [1, 2], hair: '#141414', skin: '#D9A97E' },
-  { id: 'dasst', name: 'ASISTENTE DE DISEÑO', dept: 'delivery',  grid: [0, 3], hair: '#552200', skin: '#F0C9A0' },
-  { id: 'ona',   name: 'RESPONSABLE DE INCORPORACIÓN', dept: 'delivery', grid: [1, 3], hair: '#0d0d0d', skin: '#9C6B43' },
+  { id: 'qa',    name: 'REVISOR DE CALIDAD',  dept: 'delivery', grid: [0, 1], hair: '#101820', skin: '#C68B59' },
+  { id: 'cass',  name: 'RECURSOS DE CLIENTES', dept: 'delivery', grid: [1, 1], hair: '#141414', skin: '#D9A97E' },
+  { id: 'dasst', name: 'ASISTENTE DE DISEÑO', dept: 'delivery',  grid: [0, 2], hair: '#552200', skin: '#F0C9A0' },
+  { id: 'ona',   name: 'RESPONSABLE DE INCORPORACIÓN', dept: 'delivery', grid: [1, 2], hair: '#0d0d0d', skin: '#9C6B43' },
 ];
 
 // Plinth placement in world XZ. Brain central; departments well separated (AJ: not too close at zoom-out).
@@ -108,7 +103,6 @@ export const APPROVAL_ASKS = {
 export const APPROVAL_BY_AGENT = {
   cmail: 'Enviar el aviso de aumento de precios a 120 clientes — borrador adjunto',
   vmail: 'Aceptar el SLA revisado del proveedor — 2 cambios marcados',
-  crep:  'Enviar el paquete de informes de septiembre a 14 clientes — 2 marcados para una llamada',
   qa:    'Aprobar la entrega del sitio web — 2 detalles menores detectados',
   dlead: 'Extender el proyecto de Ridgeline una semana — lo pidió el cliente',
   apay:  'La factura #218 del contratista supera la tarifa del contrato por $350 — ¿retener el pago y consultar?',

@@ -4,7 +4,7 @@ titulo: Pruebas A/B y experimentos
 description: Úsala cuando haya que planear, diseñar o leer una prueba A/B (dos versiones de una página, un anuncio, un correo o un mensaje), calcular cuánto debe durar, o montar un programa continuo de experimentos con su lista priorizada.
 area: conversion
 departments: [marketing, ops]
-agents: [mlead, ada, newt, dash]
+agents: [mlead, ada, newt]
 origen: marketingskills/ab-testing (MIT, Corey Haines)
 palabras: [prueba A/B, experimento, variante, test, hipótesis, significancia]
 ---

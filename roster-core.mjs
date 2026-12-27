@@ -4,6 +4,8 @@ import { AGENTS, DEPTS } from './src/data.js';
 import { V1 } from './src/v1data.js';
 
 export const EDITABLE = ['name', 'role', 'does', 'tools', 'brief', 'model', 'effort'];
+/** Puestos que el dueño eliminó (27 dic 2026). Los roster guardados (el del Cerebro, el de D1, el local) pueden nombrarlos todavía: se saltan sin contarlos como problema. */
+export const RETIRADOS = Object.freeze(['folo', 'legal', 'dash', 'pco', 'crep']);
 const BRIEF_MAX = 2000;
 const MODELS = ['sonnet', 'opus', 'fable']; // V3.6: an agent's model, by name; empty = the office default
 const EFFORTS = ['low', 'medium', 'high', 'xhigh', 'max']; // V3.6.1: an agent's effort; empty = the office's, then the model's own
@@ -20,8 +22,9 @@ export function validate(doc, base = defaults()) {
   const seen = new Set();
   for (const e of list) {
     if (!e || typeof e !== 'object' || !e.id) { problems.push('an entry has no "id" — skipped'); continue; }
+    if (RETIRADOS.includes(e.id)) continue;
     const a = out.find(x => x.id === e.id);
-    if (!a) { problems.push(`"${e.id}" is not one of the 35 seats — skipped (new agents are not supported; rename a seat instead)`); continue; }
+    if (!a) { problems.push(`"${e.id}" is not one of the office's seats — skipped (new agents are not supported; rename a seat instead)`); continue; }
     if (seen.has(e.id)) problems.push(`"${e.id}" appears twice — the later entry wins`);
     seen.add(e.id);
     if (e.department !== undefined && e.department !== a.department) problems.push(`"${e.id}": department cannot change (${a.department} → ${e.department}) — ignored`);

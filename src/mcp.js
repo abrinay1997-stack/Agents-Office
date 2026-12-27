@@ -32,14 +32,14 @@ export const AGENT_MCP = {
   elead: ['gmail', 'notion'], cmail: ['gmail'], imail: ['gmail', 'notion'], vmail: ['gmail'], kmail: ['gmail'],
   // sales
   enzo: ['fullenrich'], lexi: ['notion', 'gmail'], ilm: ['gmail', 'imessage', 'fullenrich'], pros: ['apollo', 'gmail'],
-  piper: ['notion', 'gmail'], folo: ['gmail', 'imessage'],
+  piper: ['notion', 'gmail'],
   // operations
-  olead: ['notion', 'gmail', 'pandadoc'], scout: ['notion'], legal: ['pandadoc', 'gmail'], comply: ['notion', 'gmail'], report: ['gmail', 'notion'], dash: ['notion'],
+  olead: ['notion', 'gmail', 'pandadoc'], scout: ['notion'], comply: ['notion', 'gmail'], report: ['gmail', 'notion'],
   // finance
   alead: ['xero', 'gmail'],
   invo: ['xero', 'stripe'], apay: ['xero'], recon: ['stripe', 'xero'],
   // delivery
-  dlead: ['notion', 'gmail'], pco: ['notion'], qa: ['notion'], crep: ['pandadoc', 'notion'], cass: ['canva', 'notion'],
+  dlead: ['notion', 'gmail'], qa: ['notion'], cass: ['canva', 'notion'],
   dasst: ['canva'], ona: ['gmail', 'notion'],
 };
 applyAgentTools(AGENT_MCP); // INDUSTRY PROFILE (12 Sep 2026): per-industry demo file; no-op otherwise
