@@ -140,15 +140,15 @@ export function esCampoDictable(el) {
 }
 
 const ICONO = '<svg viewBox="0 0 24 24" aria-hidden="true" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>';
-const CSS = `.ao-dic{position:fixed;z-index:140;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;border:1px solid var(--hairline,rgba(21,20,20,.25));background:var(--cream,#FDFFF8);color:var(--ink,#151414);cursor:pointer;padding:0;font:inherit;box-shadow:0 1px 4px rgba(0,0,0,.12)}
+const CSS = `.ao-dic{position:fixed;z-index:140;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;border:1px solid var(--hairline,rgba(30,32,35,.25));background:var(--cream,#F7F7F6);color:var(--ink,#1E2023);cursor:pointer;padding:0;font:inherit;box-shadow:0 1px 4px rgba(0,0,0,.12)}
 .ao-dic[hidden],.ao-dic-est[hidden]{display:none}
-.ao-dic:hover{border-color:var(--ink,#151414)}
+.ao-dic:hover{border-color:var(--ink,#1E2023)}
 .ao-dic:focus-visible{outline:2px solid var(--focus,#2B6BEB);outline-offset:2px}
 .ao-dic[aria-pressed="true"]{background:#B3261E;border-color:#B3261E;color:#fff}
 .ao-dic[aria-pressed="true"]::after{content:"";position:absolute;inset:-4px;border-radius:50%;border:2px solid #B3261E;opacity:.5;animation:aodic 1.4s ease-out infinite}
 @keyframes aodic{from{transform:scale(.85);opacity:.6}to{transform:scale(1.25);opacity:0}}
 @media (prefers-reduced-motion:reduce){.ao-dic[aria-pressed="true"]::after{animation:none}}
-.ao-dic-est{position:fixed;z-index:140;max-width:min(92vw,420px);padding:6px 12px;border-radius:12px;background:var(--ink,#151414);color:var(--cream,#FDFFF8);font:13px/1.35 var(--ui,system-ui,sans-serif);box-shadow:0 4px 16px rgba(0,0,0,.25);pointer-events:none}
+.ao-dic-est{position:fixed;z-index:140;max-width:min(92vw,420px);padding:6px 12px;border-radius:12px;background:var(--ink,#1E2023);color:var(--cream,#F7F7F6);font:13px/1.35 var(--ui,system-ui,sans-serif);box-shadow:0 4px 16px rgba(0,0,0,.25);pointer-events:none}
 .ao-dic-est i{font-style:normal;opacity:.75}
 .ao-dic-est.mal{background:#B3261E;color:#fff}`;
 

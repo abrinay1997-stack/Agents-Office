@@ -1,5 +1,6 @@
 // Agents Office v2 — Three.js isometric office with zoom-driven LOD
 // Far: clean pods + agent counts (Image 1 read). Near: diorama with 3D people + holo screens (Image 2 read).
+import { elegirTema } from './tema-estudio.js';
 import { initSheet } from './agentsheet.js'; // the agent sheet: edit who an agent is from the office
 import { opcionesModelo, MODEL_KEYS as SHEET_MODELS, modelName as sheetModelName, EFFORT_KEYS as SHEET_EFFORTS } from './models.js';
 import { initStudio } from './studio.js'; // the Estudio: images and video, by hand and by the agents
@@ -142,9 +143,9 @@ function tickTween(now) {
 }
 
 /* ---------- lights: one warm key top-left + soft fill ---------- */
-const hemi = new THREE.HemisphereLight(0xfdfff8, 0xd8d4c8, 0.85);
+const hemi = new THREE.HemisphereLight(0xf9fafb, 0xd2d4d8, 0.85);
 scene.add(hemi);
-const key = new THREE.DirectionalLight(0xfff1dd, 2.2);
+const key = new THREE.DirectionalLight(0xfff9f1, 2.2);
 key.position.set(-60, 90, 20);
 key.castShadow = true;
 key.shadow.mapSize.set(2048, 2048);
@@ -713,21 +714,21 @@ function themePref() { try { const v = localStorage.getItem(THEME_KEY); return v
 function applyTheme(pref = themePref()) { setDark(pref === 'dark' || (pref === 'auto' && sysDark.matches)); }
 function setTheme(pref) { pref = pref === 'dark' || pref === 'auto' ? pref : 'light'; try { localStorage.setItem(THEME_KEY, pref); } catch {} themeForced = false; applyTheme(pref); }
 sysDark.addEventListener?.('change', () => { if (!themeForced && themePref() === 'auto') applyTheme('auto'); });
-const DARK = { plinth: 0x2c2d2b, walkway: 0x303230, ground: 0x1b1c1a };
+const DARK = { plinth: 0x2b2d30, walkway: 0x303236, ground: 0x1a1c1f };
 function mix(hex, base, k) { const a = new THREE.Color(hex), b = new THREE.Color(base); return b.lerp(a, k); }
 function setDark(on) {
   darkOn = !!on;
-  document.body.classList.toggle('dark', darkOn);
+  elegirTema(darkOn); // con el Estudio abierto se queda en oscuro
   restoreSceneDim(); for (const m of dimCache.values()) if (m && m.dispose) m.dispose(); dimCache.clear(); // the dim twins cache base colours — rebuild them for the new palette
   scene.traverse(o => {
     if (!o.isMesh || !o.userData.part) return;
     const m = o.material; if (!m.userData.base) m.userData.base = m.color.clone();
     if (o.userData.part === 'plinth') m.color.set(darkOn ? DARK.plinth : m.userData.base);
     else if (o.userData.part === 'walkway') m.color.set(darkOn ? DARK.walkway : m.userData.base);
-    else if (o.userData.part === 'floor') m.color.copy(darkOn ? mix(o.userData.chip, '#1b1c1a', o.userData.dept === 'brain' ? 0.07 : 0.22) : m.userData.base); // the Brain's pale sage needs a lighter touch
+    else if (o.userData.part === 'floor') m.color.copy(darkOn ? mix(o.userData.chip, '#1a1c1f', o.userData.dept === 'brain' ? 0.07 : 0.22) : m.userData.base); // the Brain's pale sage needs a lighter touch
   });
-  hemi.color.set(darkOn ? 0x8e95a3 : 0xfdfff8); hemi.groundColor.set(darkOn ? 0x14151a : 0xd8d4c8); hemi.intensity = darkOn ? 0.75 : 0.85;
-  key.color.set(darkOn ? 0xe4e9f2 : 0xfff1dd); key.intensity = darkOn ? 1.5 : 2.2;
+  hemi.color.set(darkOn ? 0x8e95a3 : 0xf9fafb); hemi.groundColor.set(darkOn ? 0x14151a : 0xd2d4d8); hemi.intensity = darkOn ? 0.75 : 0.85;
+  key.color.set(darkOn ? 0xe4e9f2 : 0xfff9f1); key.intensity = darkOn ? 1.5 : 2.2;
   ground.material.opacity = darkOn ? 0.35 : 0.13;
   if (focused && focused !== 'brain') applySceneDim(focused);
   if (brain) brain.setTheme(darkOn);
@@ -1480,12 +1481,12 @@ function getEmoteTex(icon) {
     const x = c.getContext('2d');
     // cream bubble disc so the icon reads at any zoom
     x.beginPath(); x.arc(64, 60, 52, 0, 7);
-    x.fillStyle = 'rgba(253,255,248,0.97)'; x.fill();
-    x.lineWidth = 3; x.strokeStyle = 'rgba(21,20,20,0.25)'; x.stroke();
+    x.fillStyle = 'rgba(247,247,246,0.97)'; x.fill();
+    x.lineWidth = 3; x.strokeStyle = 'rgba(30,32,35,0.25)'; x.stroke();
     x.beginPath(); x.moveTo(50, 106); x.lineTo(64, 124); x.lineTo(74, 104); x.closePath();
-    x.fillStyle = 'rgba(253,255,248,0.97)'; x.fill();
+    x.fillStyle = 'rgba(247,247,246,0.97)'; x.fill();
     x.font = '58px "Apple Color Emoji", serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
-    x.fillStyle = '#151414';
+    x.fillStyle = '#1E2023';
     x.fillText(icon, 64, 64);
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
     emoteTex[icon] = t;

@@ -1,10 +1,10 @@
 /* La vista TAREAS (plan T2, 6 oct 2026). Viaja con dist/tareas-vista.js (build-tareas.mjs), no con la página. Todo lleva #tvOv delante.
    El orden viene de repetir lo mismo: una fila, un chip, un campo, una sección. Colores por tono (no hex sueltos): cada tono pasa 4,5:1
    como texto sobre la tarjeta, en claro y en oscuro. Objetivos de 24 px o más; nada por debajo de 11,5 px. */
-#tvOv { container: tvview / inline-size; --tv-card: #fff; --tv-soft: rgba(21,20,20,.04); --tv-line: rgba(21,20,20,.1); --tv-mut: #5A5A5A;
-  --t-azul: #1F5FD0; --t-verde: #176638; --t-ambar: #8A5A00; --t-rojo: #B42318; --t-violeta: #6B3FB5; --t-cian: #0B6E80; --t-rosa: #A3266B; --t-gris: #5A5A5A; }
-body.dark #tvOv { --tv-card: #1E1F24; --tv-soft: rgba(236,234,227,.05); --tv-line: rgba(236,234,227,.12); --tv-mut: #B5B2AA;
-  --t-azul: #8FB0FF; --t-verde: #6FD39A; --t-ambar: #F2B84B; --t-rojo: #FF8A80; --t-violeta: #C3A6FF; --t-cian: #6ED3E6; --t-rosa: #F59AC8; --t-gris: #B5B2AA; }
+#tvOv { container: tvview / inline-size; --tv-card: #fff; --tv-soft: rgba(30,32,35,.04); --tv-line: rgba(30,32,35,.1); --tv-mut: #565B61;
+  --t-azul: #1F5FD0; --t-verde: #176638; --t-ambar: #8A5A00; --t-rojo: #B42318; --t-violeta: #6B3FB5; --t-cian: #0B6E80; --t-rosa: #A3266B; --t-gris: #565B61; }
+body.dark #tvOv { --tv-card: #1E2023; --tv-soft: rgba(240,241,242,.05); --tv-line: rgba(240,241,242,.12); --tv-mut: #AFB4BA;
+  --t-azul: #8FB0FF; --t-verde: #6FD39A; --t-ambar: #F2B84B; --t-rojo: #FF8A80; --t-violeta: #C3A6FF; --t-cian: #6ED3E6; --t-rosa: #F59AC8; --t-gris: #AFB4BA; }
 #tvOv :where(button, input, select, textarea) { font-family: var(--ui); color: inherit; }
 #tvOv :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 #tvOv :is(input, select, textarea):focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
@@ -15,16 +15,16 @@ body.dark #tvOv { --tv-card: #1E1F24; --tv-soft: rgba(236,234,227,.05); --tv-lin
 #tvOv svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none; }
 
 /* la banda de arriba: como el calendario y Contenido (tinta, también en oscuro) */
-#tvOv .tv-top { display: flex; align-items: center; gap: 16px; min-height: 60px; padding: 8px 18px; background: #151414; color: #FDFFF8; flex: none; flex-wrap: wrap; }
+#tvOv .tv-top { display: flex; align-items: center; gap: 16px; min-height: 60px; padding: 8px 18px; background: #1E2023; color: #F7F7F6; flex: none; flex-wrap: wrap; }
 #tvOv .tv-h1 { font-family: var(--serif); font-weight: 400; font-size: 24px; letter-spacing: .03em; }
 #tvOv .tv-tabs { display: flex; gap: 4px; flex-wrap: wrap; }
-#tvOv .tv-tabs button { display: inline-flex; align-items: center; gap: 7px; min-height: 36px; padding: 0 14px; border-radius: 99px; border: 1px solid rgba(253,255,248,.22); background: transparent; color: #FDFFF8; font-size: 13.5px; cursor: pointer; }
-#tvOv .tv-tabs button:hover { background: rgba(253,255,248,.1); }
-#tvOv .tv-tabs button[aria-selected="true"] { background: #FDFFF8; color: #151414; border-color: #FDFFF8; font-weight: 600; }
-#tvOv .tv-tabs :focus-visible { outline-color: #8FB0FF; }
-#tvOv .tv-n { background: #F2B84B; color: #151414; border-radius: 99px; font-size: 11.5px; min-width: 20px; height: 20px; display: inline-grid; place-items: center; padding: 0 5px; font-weight: 700; }
-#tvOv .tv-x { margin-left: auto; color: #FDFFF8; border-color: rgba(253,255,248,.3); }
-#tvOv .tv-x:focus-visible { outline-color: #8FB0FF; }
+#tvOv .tv-tabs button { display: inline-flex; align-items: center; gap: 7px; min-height: 36px; padding: 0 14px; border-radius: 99px; border: 1px solid rgba(247,247,246,.22); background: transparent; color: #F7F7F6; font-size: 13.5px; cursor: pointer; }
+#tvOv .tv-tabs button:hover { background: rgba(247,247,246,.1); }
+#tvOv .tv-tabs button[aria-selected="true"] { background: #F7F7F6; color: #1E2023; border-color: #F7F7F6; font-weight: 600; }
+#tvOv .tv-tabs :focus-visible { outline-color: #DEE0E2; }
+#tvOv .tv-n { background: #F2B84B; color: #1E2023; border-radius: 99px; font-size: 11.5px; min-width: 20px; height: 20px; display: inline-grid; place-items: center; padding: 0 5px; font-weight: 700; }
+#tvOv .tv-x { margin-left: auto; color: #F7F7F6; border-color: rgba(247,247,246,.3); }
+#tvOv .tv-x:focus-visible { outline-color: #DEE0E2; }
 
 /* el campo que añade o busca */
 #tvOv .tv-rapida { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; padding: 12px 18px 8px; border-bottom: 1px solid var(--tv-line); flex: none; }
@@ -237,7 +237,7 @@ body.dark #tvOv { --tv-card: #1E1F24; --tv-soft: rgba(236,234,227,.05); --tv-lin
 #tvOv .tv-seg button { min-height: 30px; padding: 0 14px; border: 0; border-radius: 99px; background: none; cursor: pointer; font-size: 13px; }
 #tvOv .tv-seg button[aria-pressed="true"] { background: var(--ink); color: var(--cream); font-weight: 600; }
 #tvOv .tv-seg button[data-prio="alta"][aria-pressed="true"] { background: var(--t-rojo); color: #fff; }
-body.dark #tvOv .tv-seg button[data-prio="alta"][aria-pressed="true"] { color: #151414; }
+body.dark #tvOv .tv-seg button[data-prio="alta"][aria-pressed="true"] { color: #1E2023; }
 #tvOv .tv-fl { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 #tvOv .tv-rapidos { display: flex; flex-wrap: wrap; gap: 4px; width: 100%; }
 #tvOv .tv-rapidos button { min-height: 26px; padding: 0 10px; border-radius: 99px; border: 1px solid var(--tv-line); background: none; cursor: pointer; font-size: 12px; }
@@ -271,11 +271,11 @@ body.dark #tvOv .tv-seg button[data-prio="alta"][aria-pressed="true"] { color: #
 #tvOv .tv-dpie small { margin-left: auto; color: var(--tv-mut); font-size: 12px; }
 
 /* el aviso con DESHACER */
-#tvOv .tv-toast { position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%); display: flex; align-items: center; gap: 10px; max-width: calc(100% - 32px); padding: 8px 8px 8px 16px; border-radius: 14px; background: #151414; color: #FDFFF8; box-shadow: 0 10px 30px rgba(0,0,0,.25); z-index: 5; font-size: 13.5px; }
-#tvOv .tv-toast [data-deshacer] { min-height: 32px; padding: 0 12px; border-radius: 10px; border: 1px solid rgba(253,255,248,.4); background: none; color: #F2B84B; font-weight: 700; letter-spacing: .05em; cursor: pointer; }
-#tvOv .tv-toast .tv-icb { color: #FDFFF8; border-color: transparent; }
-#tvOv .tv-toast :focus-visible { outline-color: #8FB0FF; }
-body.dark #tvOv .tv-toast { background: #ECEAE3; color: #151414; } body.dark #tvOv .tv-toast [data-deshacer] { color: #7A4B00; border-color: rgba(21,20,20,.35); } body.dark #tvOv .tv-toast .tv-icb { color: #151414; } body.dark #tvOv .tv-toast :focus-visible { outline-color: #2B6BEB; }
+#tvOv .tv-toast { position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%); display: flex; align-items: center; gap: 10px; max-width: calc(100% - 32px); padding: 8px 8px 8px 16px; border-radius: 14px; background: #1E2023; color: #F7F7F6; box-shadow: 0 10px 30px rgba(0,0,0,.25); z-index: 5; font-size: 13.5px; }
+#tvOv .tv-toast [data-deshacer] { min-height: 32px; padding: 0 12px; border-radius: 10px; border: 1px solid rgba(247,247,246,.4); background: none; color: #F2B84B; font-weight: 700; letter-spacing: .05em; cursor: pointer; }
+#tvOv .tv-toast .tv-icb { color: #F7F7F6; border-color: transparent; }
+#tvOv .tv-toast :focus-visible { outline-color: #DEE0E2; }
+body.dark #tvOv .tv-toast { background: #F0F1F2; color: #1E2023; } body.dark #tvOv .tv-toast [data-deshacer] { color: #7A4B00; border-color: rgba(30,32,35,.35); } body.dark #tvOv .tv-toast .tv-icb { color: #1E2023; } body.dark #tvOv .tv-toast :focus-visible { outline-color: #2B6BEB; }
 
 /* MÍAS (plan D, 7 oct 2026): la lista personal del dueño, como TaskView — sus listas a la izquierda, la elegida a la derecha */
 #tvOv .tv-mias { display: grid; grid-template-columns: 236px minmax(0, 1fr); gap: 20px; max-width: 1180px; margin: 0 auto; align-items: start; }

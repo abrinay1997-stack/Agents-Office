@@ -1,0 +1,30 @@
+/* La marca «Grafito y platino» por zonas (Abrinay, 26 dic 2026). Principal #1E2023, segundo #565B61, acento #A7ACB2, líneas #DEE0E2, fondo #F7F7F6.
+   · Página principal y todo lo demás: la marca completa, con la barra de arriba en grafito.
+   · Calendario: blanco, líneas finas y texto; se lee por horas.
+   · Contenido: gris platino con tarjetas blancas; se lee por imagen. Los dos sobrios, pero que no se confundan.
+   · Estudio: oscuro siempre (src/tema-estudio.js pone el tema oscuro mientras está abierto).
+   Los colores de los departamentos no se tocan aquí: su identidad viene después. */
+
+/* ---------- la barra de arriba, en grafito ---------- */
+#topbar, body.dark #topbar { --cream: #1E2023; --ink: #F7F7F6; --grey: #A7ACB2; --hairline: rgba(247,247,246,.18); --focus: #F7F7F6; --acento: #DEE0E2; --acento-tinta: #1E2023; color: var(--ink); background: #1E2023; border-bottom-color: #1E2023; }
+body.dark #topbar { --cream: #17181B; background: #17181B; border-bottom-color: rgba(247,247,246,.12); }
+#topbar .tb-ic, body.dark #topbar .tb-ic { background: rgba(247,247,246,.06); }
+#topbar .tb-ic:is(:hover, [aria-pressed="true"]:not(#topPanel)), body.dark #topbar .tb-ic:is(:hover, [aria-pressed="true"]:not(#topPanel)) { background: #F7F7F6; color: #1E2023; border-color: #F7F7F6; }
+#topContenido.ct-news::after { background: #DEE0E2; color: #1E2023; }
+
+/* ---------- Calendario: blanco ---------- */
+#calOv { --cream: #FFFFFF; --cv-card: #FFFFFF; --cv-line: #DEE0E2; --cv-soft: #F7F7F6; --bd-fondo: #FFFFFF; --bd-tinta: #1E2023; --bd-gris: #565B61; --bd-linea: #DEE0E2; --bd-suave: #F0F1F2; }
+/* ---------- Contenido: gris platino con tarjetas ---------- */
+#ctOv { --cream: #E9EBEC; --cv-card: #FFFFFF; --cv-line: #D3D6D9; --cv-soft: #E1E4E6; --grey: #4E5359; --bd-fondo: #DEE0E2; --bd-tinta: #1E2023; --bd-gris: #4A4F55; --bd-linea: #C3C7CB; --bd-suave: #CFD2D5; }
+body.dark #calOv { --cream: #131416; --cv-card: #1A1C1F; --cv-line: rgba(240,241,242,.12); --cv-soft: rgba(240,241,242,.045); --bd-fondo: #131416; --bd-tinta: #F0F1F2; --bd-gris: #A7ACB2; --bd-linea: rgba(240,241,242,.18); --bd-suave: rgba(240,241,242,.09); }
+body.dark #ctOv { --cream: #202225; --cv-card: #2A2C30; --cv-line: rgba(240,241,242,.14); --cv-soft: rgba(240,241,242,.05); --grey: #AFB4BA; --bd-fondo: #2A2C30; --bd-tinta: #F0F1F2; --bd-gris: #B4B9BE; --bd-linea: rgba(240,241,242,.2); --bd-suave: rgba(240,241,242,.1); }
+
+/* la banda de esos dos calendarios deja de ser negra: toma el tono de su zona */
+:is(#calOv, #ctOv) .cv-band, body.dark :is(#calOv, #ctOv) .cv-band { background: var(--bd-fondo); color: var(--bd-tinta); border-bottom: 1px solid var(--bd-linea); }
+:is(#calOv, #ctOv) .cv-band :is(.cv-brand small, .cv-keys, #cvTitle small, #ctTitle small) { color: var(--bd-gris); }
+:is(#calOv, #ctOv) .cv-band .cv-keys b { color: var(--bd-tinta); border-color: var(--bd-linea); }
+:is(#calOv, #ctOv) .cv-band .cv-seg { background: var(--bd-suave); }
+:is(#calOv, #ctOv) .cv-band .cv-seg button { color: var(--bd-gris); }
+:is(#calOv, #ctOv) .cv-band .cv-seg button:is(.on, [aria-pressed="true"]) { background: var(--bd-tinta); color: var(--bd-fondo); }
+:is(#calOv, #ctOv) .cv-band :is(.cv-nav button, #cvClose, #ctClose, #cvKeys, #ctKeys) { color: var(--bd-tinta); border-color: var(--bd-linea); }
+:is(#calOv, #ctOv) .cv-band :is(.cv-nav button, #cvClose, #ctClose, #cvKeys, #ctKeys):hover { background: var(--bd-tinta); color: var(--bd-fondo); border-color: var(--bd-tinta); }

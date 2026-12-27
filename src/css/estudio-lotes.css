@@ -6,7 +6,7 @@
 
 .lt { container: lt / inline-size; position: relative; display: flex; flex-direction: column; min-width: 0; min-height: 0; font: 13px/1.45 var(--ui); color: var(--ink); --lt-card: #fff;
   --lt-ok: #1B6B36; --lt-okb: #E3F3E7; --lt-rev: #8A3B00; --lt-revb: #FCEBDD; --lt-mal: #A1261B; --lt-malb: #FBE4E1; --lt-run: #1F4FB8; --lt-runb: #E4ECFB; --lt-apr: #4A2F8F; --lt-aprb: #ECE6F8; }
-body.dark .lt { --lt-card: #1E1F24; --lt-ok: #9BE2B1; --lt-okb: #183224; --lt-rev: #FFC08F; --lt-revb: #3A2414; --lt-mal: #FF9A8C; --lt-malb: #3A1A17; --lt-run: #A9C2FF; --lt-runb: #1B2640; --lt-apr: #CDB8FF; --lt-aprb: #2A2140; }
+body.dark .lt { --lt-card: #1E2023; --lt-ok: #9BE2B1; --lt-okb: #183224; --lt-rev: #FFC08F; --lt-revb: #3A2414; --lt-mal: #FF9A8C; --lt-malb: #3A1A17; --lt-run: #A9C2FF; --lt-runb: #1B2640; --lt-apr: #CDB8FF; --lt-aprb: #2A2140; }
 .lt .lt-cuerpo { display: flex; flex-direction: column; gap: 12px; min-width: 0; padding: 4px 2px 12px; }
 .lt .lt-vh { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; margin: 0; }
 .lt :is(button, a, input, select, textarea, summary):focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }

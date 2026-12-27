@@ -4,17 +4,17 @@
 @font-face { font-family: "Instrument Serif"; src: url(/web/instrument-serif-5.3.1.woff2) format("woff2"); font-weight: 400; font-style: normal; font-display: swap; }
 :root {
   color-scheme: light;
-  --cream: #FDFFF8; --ink: #151414; --grey: #5A5A5A; --focus: #2B6BEB; --hairline: rgba(21,20,20,.18);
+  --cream: #F7F7F6; --ink: #1E2023; --grey: #565B61; --focus: #1E2023; --hairline: rgba(30,32,35,.18);
   --field: #FFFFFF; --bad: #B3261E; --ok: #1B6E3A;
   --serif: "Instrument Serif", Georgia, "Times New Roman", serif;
   --ui: Inter, -apple-system, "Helvetica Neue", "Segoe UI", sans-serif;
-  --fondo: radial-gradient(120% 90% at 50% 30%, #FDFFF8 55%, #F2F3EA 100%);
+  --fondo: radial-gradient(120% 90% at 50% 30%, #F7F7F6 55%, #E9EAEB 100%);
 }
 :root[data-tema="dark"] {
   color-scheme: dark;
-  --cream: #15161A; --ink: #ECEAE3; --grey: #A3A098; --focus: #8FB0FF; --hairline: rgba(236,234,227,.22);
-  --field: #1E1F24; --bad: #FF9A8F; --ok: #7FD39B;
-  --fondo: radial-gradient(120% 90% at 50% 30%, #1B1C20 45%, #0F1013 100%);
+  --cream: #131416; --ink: #F0F1F2; --grey: #9EA3A9; --focus: #DEE0E2; --hairline: rgba(240,241,242,.22);
+  --field: #1E2023; --bad: #FF9A8F; --ok: #7FD39B;
+  --fondo: radial-gradient(120% 90% at 50% 30%, #1A1C1F 45%, #0E0F11 100%);
 }
 * { box-sizing: border-box; margin: 0; padding: 0; }
 html, body { min-height: 100%; }

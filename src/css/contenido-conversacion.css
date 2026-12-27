@@ -4,7 +4,7 @@
 body.dark .bj-vent { background: #12332A; color: #7FE0BE; }
 body.dark .bj-vent.cerr { background: #3B1715; color: #FFB4AB; }
 .bj-hilo { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
-.bj-msg { max-width: min(78%, 520px); padding: 8px 12px; border-radius: 14px; background: var(--cv-soft, rgba(21,20,20,.05)); border: 1px solid var(--hairline); color: var(--ink); font-size: 13.5px; line-height: 1.45; align-self: flex-start; border-bottom-left-radius: 4px; }
+.bj-msg { max-width: min(78%, 520px); padding: 8px 12px; border-radius: 14px; background: var(--cv-soft, rgba(30,32,35,.05)); border: 1px solid var(--hairline); color: var(--ink); font-size: 13.5px; line-height: 1.45; align-self: flex-start; border-bottom-left-radius: 4px; }
 .bj-msg.tu { align-self: flex-end; background: #E8EEFC; border-color: #B9C9F2; border-bottom-left-radius: 14px; border-bottom-right-radius: 4px; }
 body.dark .bj-msg.tu { background: #1C2A4A; border-color: #3A5288; }
 .bj-msg p { margin: 2px 0 0; white-space: pre-wrap; word-break: break-word; }

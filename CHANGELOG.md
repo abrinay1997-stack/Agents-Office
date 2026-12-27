@@ -1,5 +1,13 @@
 # Changelog
 
+## La oficina, en grafito y platino — 27 dic 2026
+
+- **Página principal y lo demás:** la barra de arriba en grafito, fondos y textos en grises fríos en vez de crema, y el
+  centro del Cerebro en grafito. Los colores de los departamentos no cambian: su identidad viene después.
+- **Calendario:** blanco, con líneas finas. **Contenido:** gris platino con las casillas blancas. Los dos se leen fácil y no se confunden.
+- **Estudio:** siempre en oscuro, aunque la oficina esté en claro, en la computadora y en el teléfono. Al salir vuelve tu tema.
+- El naranja sale de los botones de la oficina: es de PanaClaw. El rojo, el ámbar y el verde siguen avisando igual.
+
 ## La oficina se llama «Agents Office» y estrena logo — 26 dic 2026
 
 - **Nombre:** la barra, la pestaña, el acceso, la invitación, el panel, Dimitri y el conector dicen solo «Agents Office»,

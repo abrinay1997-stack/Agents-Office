@@ -24,8 +24,8 @@
 .e3d .e3d-mini[aria-pressed="true"] { background: var(--ink); color: var(--cream); border-color: var(--ink); }
 
 /* el lienzo del escenario: el arrastre es del lienzo, no de la página */
-.e3d .e3d-canvas { position: relative; height: clamp(280px, 46vh, 480px); border-radius: 12px; overflow: hidden; border: 1px solid var(--hairline); background: #F4F3EE; touch-action: none; user-select: none; -webkit-user-select: none; }
-body.dark .e3d .e3d-canvas { background: #1E1F24; }
+.e3d .e3d-canvas { position: relative; height: clamp(280px, 46vh, 480px); border-radius: 12px; overflow: hidden; border: 1px solid var(--hairline); background: #F0F3F7; touch-action: none; user-select: none; -webkit-user-select: none; }
+body.dark .e3d .e3d-canvas { background: #1E2023; }
 .e3d .e3d-canvas:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .e3d .e3d-gl { display: block; width: 100%; height: 100%; cursor: move; }
 .e3d .e3d-canvas[data-sobre="camara"] .e3d-gl, .e3d .e3d-canvas[data-sobre="producto"] .e3d-gl { cursor: grab; }
@@ -67,7 +67,7 @@ body.dark .e3d .e3d-canvas { background: #1E1F24; }
 .e3d .e3d-num input:focus-visible { outline: none; } /* el anillo lo pone su caja (:focus-within) */
 .e3d .e3d-u { display: grid; place-items: center; padding: 0 9px 0 2px; font-size: 12px; color: var(--grey); }
 .e3d .e3d-f select, .e3d .e3d-f input[type="text"] { width: 100%; min-width: 0; min-height: 36px; padding: 6px 9px; border: 1px solid var(--grey); border-radius: 10px; background: #fff; }
-body.dark .e3d .e3d-num, body.dark .e3d .e3d-f select, body.dark .e3d .e3d-f input[type="text"] { background: #1E1F24; }
+body.dark .e3d .e3d-num, body.dark .e3d .e3d-f select, body.dark .e3d .e3d-f input[type="text"] { background: #1E2023; }
 body.dark .e3d .e3d-frame { background: #fff; } /* la guía es blanca y gris en los dos temas: es la imagen que va al modelo */
 
 /* ---- el texto del prompt, plegado ---- */
