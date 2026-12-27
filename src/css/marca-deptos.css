@@ -3,18 +3,18 @@
 .md-svg { width: 100%; height: 100%; display: block; }
 .md-ficha { display: inline-grid; place-items: center; flex: none; width: 20px; height: 20px; padding: 2.5px; border-radius: 6px; background: linear-gradient(155deg, var(--dt), var(--df)); vertical-align: middle; }
 
-.badge[data-md], #railHeader[data-md] {
+body .badge[data-md], body.dark .badge[data-md], #rail #railHeader[data-md], body.dark #rail #railHeader[data-md] {
   --cream: var(--df); --ink: #F1F3F5; --grey: #C5CAD0; --hairline: rgba(197,202,208,.2); color: var(--ink);
   background: radial-gradient(120% 130% at 12% 0%, var(--dt), var(--df) 74%);
   border: 1px solid color-mix(in srgb, var(--dl) 34%, transparent); box-shadow: 0 14px 34px rgba(11,12,14,.28), inset 0 1px 0 rgba(255,255,255,.09);
 }
 .badge[data-md] { display: grid; grid-template-columns: 36px 1fr auto; column-gap: 11px; align-items: center; min-width: 196px; padding: 11px 14px 10px 12px; border-radius: 14px; text-align: left; }
 .badge[data-md]:hover, .badge[data-md]:focus-visible { border-color: var(--dl); }
-.badge[data-md] .b-sim { grid-row: 1 / span 2; width: 36px; height: 36px; }
-.badge[data-md] .b-name { justify-content: flex-start; font-family: var(--serif); font-size: 19px; line-height: 1.1; letter-spacing: .05em; color: var(--ink); white-space: nowrap; }
+.badge[data-md] .b-sim { grid-area: 1 / 1 / span 2 / auto; width: 36px; height: 36px; }
+.badge[data-md] .b-name { grid-area: 1 / 2; justify-content: flex-start; font-family: var(--serif); font-size: 19px; line-height: 1.1; letter-spacing: .05em; color: var(--ink); white-space: nowrap; }
 .badge[data-md] .live, .badge[data-md] .b-metrics { display: none; }
-.badge[data-md] .b-ord { grid-row: 1 / span 2; align-self: start; font-family: var(--serif); font-size: 15px; line-height: 1.3; color: var(--dl); }
-.badge[data-md] .b-count { grid-column: 2; justify-content: flex-start; gap: 4px; margin-top: 1px; }
+.badge[data-md] .b-ord { grid-area: 1 / 3 / span 2 / auto; align-self: start; font-family: var(--serif); font-size: 15px; line-height: 1.3; color: var(--dl); }
+.badge[data-md] .b-count { grid-area: 2 / 2; justify-content: flex-start; gap: 4px; margin-top: 1px; }
 .badge[data-md] .b-num { font-family: var(--ui); font-size: 11.5px; line-height: 1.3; color: var(--grey); }
 .badge[data-md] .b-lab { font-size: 11.5px; letter-spacing: .02em; text-transform: lowercase; }
 .badge[data-md] .b-tasks, .badge[data-md] .b-appr { grid-column: 1 / -1; }
@@ -44,3 +44,5 @@ body.cardsCompact .badge[data-md] .b-ord { display: none; }
 
 /* listas y filtros */
 .cv-chip .md-ficha { width: 18px; height: 18px; padding: 2px; border-radius: 5px; }
+/* con el chat de un agente abierto la cabecera se pliega, pero la frase del departamento se queda */
+#rail.agentOpen #railHeader[data-md]:not(.expanded) > .rh-frase { display: block !important; margin: 5px 0 1px; font-size: 12px; line-height: 1.4; }

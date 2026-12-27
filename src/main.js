@@ -480,8 +480,8 @@ for (const k of [...DEPT_KEYS, 'brain']) {
     izq:       [-36, 8.6, 13.4],
     arriba:    [-30, 8.6, -32.6],
     arribaDer: [0, 10.6, -57.6],   // y 10.6: the top-bar clamp otherwise lands it on the back-row pills
-    der:       [48, 8.6, -32],     // over the pod's right corner — past the DELIVERY pod's desks and the Sales Lead pill
-    abajoIzq:  [-13.5, 4, 54],     // side LEFT
+    der:       [48, 15.6, -32],     // over the pod's right corner — past the DELIVERY pod's desks and the Sales Lead pill
+    abajoIzq:  [7.5, 4, 75],     // side LEFT
     abajo:     [43.5, 4, 17],      // side RIGHT
     brain:     [0, 0.6, 0],        // V4.1: centred ON the centre pod — the graph that stood there is gone
   };
@@ -1672,7 +1672,7 @@ function tickLOD() {
       if (d.sideLeft) { sx = clamp(sx, bw + 8, rightEdge); xf = 'translate(-100%,-50%)'; }
       else { sx = clamp(sx, 8, rightEdge - bw); xf = 'translate(0,-50%)'; }
     } else if (k === 'brain') { // the Brain and Dimitri sit centred on the centre pod
-      sy = clamp(sy, bh / 2 + 64, bottomEdge - bh / 2);
+      sy = clamp(sy, bh / 2 + (focused && focused !== 'brain' ? 110 : 64), bottomEdge - bh / 2); // dentro de un departamento, por debajo de «Vista general»
       sx = clamp(sx, leftEdge + bw / 2, rightEdge - bw / 2);
       xf = 'translate(-50%,-50%)';
     } else {
@@ -1689,7 +1689,10 @@ function tickLOD() {
   const dys = placedBadges.length > 1 ? spread(placedBadges, { top: 60, bottom: bottomEdge, gap: 3 }) : null;
   placedBadges.forEach(({ k, d, sx, sy, xf, sc }, i) => {
     setS(d.badge, 'transform', `translate(${px(sx)}px,${px(sy + (dys ? dys[i] : 0))}px) ${xf} scale(${sc.toFixed(3)})`);
-    setS(d.badge, 'opacity', k === 'brain' ? '1' : (1 - 0.75 * focusDim).toFixed(3)); // unfocused boards recede with the scene; V4.3: the Brain and Dimitri are reachable from every view, so they stay legible (at 33% their text fell to 1.1:1)
+    // 27 dic 2026: dentro de un departamento las otras placas se van del todo: a medias tapaban a los agentes
+    const op = k === 'brain' ? 1 : 1 - focusDim;
+    setS(d.badge, 'visibility', op < 0.02 ? 'hidden' : 'visible');
+    setS(d.badge, 'opacity', op.toFixed(3)); // unfocused boards recede with the scene; V4.3: the Brain and Dimitri are reachable from every view, so they stay legible (at 33% their text fell to 1.1:1)
     setS(d.badge, 'pointerEvents', 'auto');
   });
   placedBadges.length = 0;
