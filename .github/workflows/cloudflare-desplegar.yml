@@ -39,7 +39,7 @@ jobs:
         run: node --test cloudflare/tests/*.test.mjs
       - name: Tests de lo que el Worker comparte con la oficina (búsqueda, memoria, migración)
         run: node --test tests/cerebro-busqueda.test.mjs tests/migracion-nube.test.mjs
-      # La semilla «Agents Office por defecto» (59 notas, mapa, equipo y Biblioteca): rompe aquí, no en el despliegue, si algo no cabe o falta.
+      # La semilla «PanaClaw por defecto» (59 notas, mapa, equipo y Biblioteca): rompe aquí, no en el despliegue, si algo no cabe o falta.
       - name: Generar la semilla (sin publicar)
         run: node cloudflare/scripts/semilla.mjs /tmp/ao-semilla
       # Simulacro de empaquetado: rompe aquí, no en el despliegue, si el Worker importa algo que no cabe en Workers.
@@ -78,8 +78,8 @@ jobs:
           npm ci --ignore-scripts --no-audit --no-fund
           node build.mjs
           node cloudflare/scripts/copiar-oficina.mjs
-      # La semilla «Agents Office por defecto»: sale del repositorio de ESTE commit (notas, mapa, equipo y Biblioteca) y el Worker la sirve por dentro, detrás de la sesión, a quien pulse «Restablecer oficina».
-      - name: Generar la semilla «Agents Office por defecto»
+      # La semilla «PanaClaw por defecto»: sale del repositorio de ESTE commit (notas, mapa, equipo y Biblioteca) y el Worker la sirve por dentro, detrás de la sesión, a quien pulse «Restablecer oficina».
+      - name: Generar la semilla «PanaClaw por defecto»
         working-directory: .
         run: node cloudflare/scripts/semilla.mjs
       - name: Preparar la cuenta (D1 y R2, si no existen)
