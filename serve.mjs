@@ -2624,7 +2624,8 @@ const server = http.createServer(async (req, res) => {
     }
     if ((req.method === 'GET' || req.method === 'HEAD') && (url.pathname === '/inicio.js' || url.pathname === '/inicio-datos.bin')) { // la página de inicio en 3D (build-inicio.mjs): la pide solo una computadora
       const archivoI = url.pathname.slice(1);
-      let t; try { t = fs.readFileSync(path.join(ROOT, 'dist', archivoI)); } catch { await rebuildOffice(); try { t = fs.readFileSync(path.join(ROOT, 'dist', archivoI)); } catch { res.writeHead(404, { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store' }); return res.end('dist/' + archivoI + ' no está: node build.mjs'); } }
+      let t; try { t = fs.readFileSync(path.join(ROOT, 'dist', archivoI)); } catch { await rebuildOffice(); try { t = fs.readFileSync(path.join(ROOT, 'dist', archivoI)); } catch { res.writeHead(404, { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store' });
+        return res.end('dist/' + archivoI + ' no está: node build.mjs'); } }
       res.writeHead(200, { 'content-type': archivoI.endsWith('.js') ? 'text/javascript; charset=utf-8' : 'application/octet-stream', 'cache-control': 'no-cache', 'x-content-type-options': 'nosniff' });
       return res.end(req.method === 'HEAD' ? undefined : t);
     }

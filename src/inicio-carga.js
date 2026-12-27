@@ -14,7 +14,8 @@ export function initInicio({ hero } = {}) {
   if (quiere()) {
     viva = true; document.body.classList.add('inicio', 'ini-ve', 'tpMin'); // oscura y despejada desde el primer instante
     const d = document.createElement('div'); d.id = 'inicio'; d.style.cssText = 'position:fixed;inset:0;z-index:2;background:#050607;color:#FAFAF9';
-    d.innerHTML = `<div class="ini-carga" role="status" aria-label="Abriendo la oficina" style="position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:18px;pointer-events:none"><span style="width:64px;height:64px">${LOGO_SEDA}</span><b style="display:block;width:150px;height:1px;background:rgba(222,224,226,.16)"><i style="display:block;height:1px;background:#DEE0E2;transform-origin:0 0;transform:scaleX(.08);transition:transform .3s"></i></b></div>`;
+    d.innerHTML = `<div class="ini-carga" role="status" aria-label="Abriendo la oficina" style="position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:18px;pointer-events:none"><span style="width:64px;height:64px">${LOGO_SEDA}</span>
+      <b style="display:block;width:150px;height:1px;background:rgba(222,224,226,.16)"><i style="display:block;height:1px;background:#DEE0E2;transform-origin:0 0;transform:scaleX(.08);transition:transform .3s"></i></b></div>`;
     document.getElementById('office').append(d);
   }
   const ini = {
@@ -23,7 +24,8 @@ export function initInicio({ hero } = {}) {
     /** Al final de src/main.js, con la oficina ya en pie: trae la escena. `clasica()` rehace la vista de siempre si no se pudo. */
     conecta(api, clasica) {
       if (!viva) return;
-      const falla = e => { console.warn('[inicio] vuelve la oficina clásica:', e); viva = false; cara = null; document.body.classList.remove('inicio', 'ini-ve'); document.getElementById('inicio')?.remove(); api.tema(); clasica(); const c = cola; cola = []; for (const [m, a] of c) api.clasica[m]?.(...a); };
+      const falla = e => { console.warn('[inicio] vuelve la oficina clásica:', e); viva = false; cara = null; document.body.classList.remove('inicio', 'ini-ve'); document.getElementById('inicio')?.remove(); api.tema(); clasica(); const c = cola; cola = [];
+        for (const [m, a] of c) api.clasica[m]?.(...a); };
       window.AO_THREE = window.AO_THREE || threeCompartido();
       const s = document.createElement('script'); s.src = 'inicio.js?v=' + (typeof __AO_INICIO_VERSION__ === 'string' ? __AO_INICIO_VERSION__ : 'dev');
       s.onerror = () => falla(new Error('no llegó inicio.js'));

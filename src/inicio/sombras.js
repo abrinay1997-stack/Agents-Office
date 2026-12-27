@@ -62,8 +62,10 @@ void main(){
   float f=exp(-max(r-9.,0.)*.13); col*=f; o=vec4(col/(1.+max(col.r,max(col.g,col.b))),0.);
 }`;
 export const QV=`out vec2 v; void main(){v=uv; gl_Position=vec4(position.xy,0.,1.);}`;
-export const BR=`precision highp float; in vec2 v; uniform sampler2D t; uniform vec2 px; layout(location=0) out vec4 o; void main(){ vec3 s=vec3(0.); for(int i=0;i<4;i++){ vec4 q=texture(t,v+px*vec2(i%2==0?-1.:1.,i<2?-1.:1.)); vec3 c=min(q.rgb/max(1.-max(q.r,max(q.g,q.b)),.05),vec3(4.)); s+=c*q.a;} o=vec4(s*.25,1.);}`;
-export const BL=`precision highp float; in vec2 v; uniform sampler2D t; uniform vec2 d; layout(location=0) out vec4 o; void main(){ vec3 s=texture(t,v).rgb*.196; float w[5]=float[5](.175,.121,.065,.027,.014); for(int i=0;i<5;i++){vec2 q=d*(float(i)+1.)*1.35; s+=(texture(t,v+q).rgb+texture(t,v-q).rgb)*w[i];} o=vec4(s,1.);}`;
+export const BR=`precision highp float; in vec2 v; uniform sampler2D t; uniform vec2 px; layout(location=0) out vec4 o; void main(){ vec3 s=vec3(0.); for(int i=0;i<4;i++){ vec4 q=texture(t,v+px*vec2(i%2==0?-1.:1.,i<2?-1.:1.));
+  vec3 c=min(q.rgb/max(1.-max(q.r,max(q.g,q.b)),.05),vec3(4.)); s+=c*q.a;} o=vec4(s*.25,1.);}`;
+export const BL=`precision highp float; in vec2 v; uniform sampler2D t; uniform vec2 d; layout(location=0) out vec4 o; void main(){ vec3 s=texture(t,v).rgb*.196; float w[5]=float[5](.175,.121,.065,.027,.014); for(int i=0;i<5;i++){vec2 q=d*(float(i)+1.)*1.35;
+  s+=(texture(t,v+q).rgb+texture(t,v-q).rgb)*w[i];} o=vec4(s,1.);}`;
 export const CO=`precision highp float; in vec2 v; uniform sampler2D t,b1,b2; uniform float uT,uAsp,uG; layout(location=0) out vec4 o;
 #include <tonemapping_pars_fragment>
 vec3 srgb(vec3 c){return mix(c*12.92,1.055*pow(max(c,vec3(0.)),vec3(1./2.4))-.055,step(.0031308,c));}

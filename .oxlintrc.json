@@ -37,6 +37,8 @@
     "__AO_TAREAS_VERSION__": "readonly",
     "__AO_MOVIL_VERSION__": "readonly",
     "__AO_MOVIL_D_VERSION__": "readonly",
+    "__AO_INICIO_VERSION__": "readonly",
+    "__AO_INICIO_DATOS__": "readonly",
     "AO_MOVIL": "readonly"
   }
 }

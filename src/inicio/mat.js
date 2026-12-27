@@ -20,4 +20,5 @@ function base(d,h){d=nor(d);let u=nor(sub(h,[d[0]*dot(h,d),d[1]*dot(h,d),d[2]*do
 export function tramo(A,B,h,A2,B2,h2){const l=len(sub(B,A))||1,l2=len(sub(B2,A2)),k=l2/l,[d,u,w]=base(sub(B,A),h),[e,v,x]=base(sub(B2,A2),h2),m=new Array(12);
  for(let i=0;i<3;i++){for(let j=0;j<3;j++)m[i*4+j]=e[i]*d[j]*k+v[i]*u[j]+x[i]*w[j];m[i*4+3]=A2[i]-(m[i*4]*A[0]+m[i*4+1]*A[1]+m[i*4+2]*A[2])}return m}
 // codo o rodilla: de S a W con largos a,b; el codo sale hacia 'polo'
-export function ik(S,W,a,b,polo){let d=sub(W,S),l=len(d);const mx=(a+b)*.998;if(l>mx){d=d.map(x=>x*mx/l);l=mx;W=add(S,d)}const mn=Math.abs(a-b)*1.02+1e-4;if(l<mn){l=mn}const n=nor(d),x=(a*a-b*b+l*l)/(2*l),y=Math.sqrt(Math.max(a*a-x*x,0));let p=sub(polo,n.map(q=>q*dot(polo,n)));p=nor(p);return[add(add(S,n,x),p,y),W]}
+export function ik(S,W,a,b,polo){let d=sub(W,S),l=len(d);const mx=(a+b)*.998;if(l>mx){d=d.map(x=>x*mx/l);l=mx;W=add(S,d)}const mn=Math.abs(a-b)*1.02+1e-4;if(l<mn){l=mn}const n=nor(d),x=(a*a-b*b+l*l)/(2*l),y=Math.sqrt(Math.max(a*a-x*x,0));let p=sub(polo,n.map(q=>q*dot(polo,n)));
+  p=nor(p);return[add(add(S,n,x),p,y),W]}

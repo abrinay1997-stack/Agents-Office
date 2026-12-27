@@ -7,12 +7,14 @@ const U=[['A','B'],['B','F'],['F','C1'],['F','C2'],['A','R1'],['A','R2'],['R1','
 const V={};for(const[a,b]of U){(V[a]=V[a]||[]).push(b);(V[b]=V[b]||[]).push(a)}
 // a donde va y que mira en cada parada
 const PAR={A:[0,0],C1:[4.88,-6.47],C2:[-4.88,-6.47],S1:[7.9,2.47],S2:[-7.9,2.47],K:[0,9.4]},PESO={A:1.6,C1:2.2,C2:2.2,S1:1.3,S2:1.3,K:.5};
-function ruta(a,b){const D={[a]:0},A={},Q=[a],ds=(x,y)=>Math.hypot(P[x][0]-P[y][0],P[x][1]-P[y][1]);while(Q.length){Q.sort((x,y)=>D[x]-D[y]);const n=Q.shift();if(n==b)break;for(const m of V[n]){const d=D[n]+ds(n,m);if(D[m]===undefined||d<D[m]){D[m]=d;A[m]=n;Q.push(m)}}}const r=[b];while(r[0]!=a&&A[r[0]])r.unshift(A[r[0]]);return r}
+function ruta(a,b){const D={[a]:0},A={},Q=[a],ds=(x,y)=>Math.hypot(P[x][0]-P[y][0],P[x][1]-P[y][1]);while(Q.length){Q.sort((x,y)=>D[x]-D[y]);const n=Q.shift();if(n==b)break;for(const m of V[n]){const d=D[n]+ds(n,m);if(D[m]===undefined||d<D[m]){D[m]=d;A[m]=n;
+  Q.push(m)}}}const r=[b];while(r[0]!=a&&A[r[0]])r.unshift(A[r[0]]);return r}
 export class Dimitri{
  constructor(u,buf,W,fila){this.u=u;this.buf=buf;this.W=W;this.f=fila;this.h={};u.huesos.forEach((h,i)=>this.h[h.join('|')]=i);const r=u.ag[0].r;this.br=[r[0],r[1]];this.pi=[r[2],r[3]];
   this.p=[1.45,-3.95,0];this.v=[0,0,0];this.z=0;this.dir=0;this.modo='anda';this.nodo='A';this.cam=[];this.t=0;this.fas=0;this.vel=0;this.vu=0;this.quieto=3.0;this.parada='A';this.atras=1;this.lev=0;this.inc=0;this.ala=0;this.ult=['A'];this.mir=0;this.orb=0;this.saludo=0;this.g=0;this.levO=0}
  set(n,m){const b=this.h[n],o=(this.f*this.W+b*3)*4;for(let i=0;i<12;i++)this.buf[o+i]=m[i]}
- sigue(){let c=Object.keys(PAR).filter(x=>!this.ult.includes(x)),s=c.reduce((a,x)=>a+PESO[x],0)*Math.random(),d=c[0];for(const x of c){s-=PESO[x];if(s<=0){d=x;break}}this.ult=[...this.ult,d].slice(-2);this.cam=ruta(this.nodo,d).slice(1);this.dest=d;this.parada=null;this.flota_=Math.random()<.45&&this.cam.length>1;this.atras=Math.random()<.55?1:0}
+ sigue(){let c=Object.keys(PAR).filter(x=>!this.ult.includes(x)),s=c.reduce((a,x)=>a+PESO[x],0)*Math.random(),d=c[0];for(const x of c){s-=PESO[x];if(s<=0){d=x;break}}this.ult=[...this.ult,d].slice(-2);this.cam=ruta(this.nodo,d).slice(1);this.dest=d;this.parada=null;
+   this.flota_=Math.random()<.45&&this.cam.length>1;this.atras=Math.random()<.55?1:0}
  // e: {activo (la persona mueve algo), listo (carrusel en su sitio), w (velocidad de giro), sel, ojo (camara), z (acercamiento)}
  paso(dt,e){this.t+=dt;const t=this.t;
   const fondo=!!e.sel,H=e.habla,vuela=e.activo||fondo||!e.listo||!!H;
@@ -23,12 +25,16 @@ export class Dimitri{
   if(this.modo=='vuela'){
    if(H){obj=[H.pos[0],H.pos[1],H.pos[2]+Math.sin(t*.9)*.025];mirar=e.ojo;vmax=6;ac=2.3}
    else if(fondo){obj=e.fondo;mirar=e.foco;vmax=5.5;ac=2.0}
-   else{this.g=sua(this.g,e.w,dt,3);this.orb=ang(this.orb+this.g*dt*.92);this.orb=sua(this.orb,0,dt,Math.abs(e.w)>.12?.05:.75);const r=5.0+cl(Math.abs(this.g),0,1.6)*.75;obj=[Math.sin(this.orb)*r,-Math.cos(this.orb)*r*1.02,2.15+cl(Math.abs(this.g)*.9,0,1.5)+(1-Math.cos(this.orb))*.75+Math.sin(t*1.25)*.09];vmax=5.2;ac=2.1}
-  }else if(this.modo=='baja'){const n=P[this.nodo];const d=Math.hypot(n[0]-this.p[0],n[1]-this.p[1]);obj=[n[0],n[1],d>.7?Math.max(.55,Math.min(this.p[2],.4+d*.5)):0];vmax=2.3;ac=1.7;if(d<.12&&this.p[2]<.012){this.modo='anda';this.p[2]=0;this.v=[0,0,0];this.vel=0;this.parada=PAR[this.nodo]?this.nodo:null;this.quieto=this.parada?1.6:.5}}
+   else{this.g=sua(this.g,e.w,dt,3);this.orb=ang(this.orb+this.g*dt*.92);this.orb=sua(this.orb,0,dt,Math.abs(e.w)>.12?.05:.75);const r=5.0+cl(Math.abs(this.g),0,1.6)*.75;
+     obj=[Math.sin(this.orb)*r,-Math.cos(this.orb)*r*1.02,2.15+cl(Math.abs(this.g)*.9,0,1.5)+(1-Math.cos(this.orb))*.75+Math.sin(t*1.25)*.09];vmax=5.2;ac=2.1}
+  }else if(this.modo=='baja'){const n=P[this.nodo];const d=Math.hypot(n[0]-this.p[0],n[1]-this.p[1]);obj=[n[0],n[1],d>.7?Math.max(.55,Math.min(this.p[2],.4+d*.5)):0];vmax=2.3;ac=1.7;if(d<.12&&this.p[2]<.012){this.modo='anda';this.p[2]=0;this.v=[0,0,0];this.vel=0;
+    this.parada=PAR[this.nodo]?this.nodo:null;this.quieto=this.parada?1.6:.5}}
   if(this.modo!='anda'){
    const d=sub(obj,this.p),l=len(d),vq=Math.min(vmax,l*ac);const q=l>1e-4?d.map(x=>x/l*vq):[0,0,0];for(let i=0;i<3;i++)this.v[i]=sua(this.v[i],q[i],dt,i==2?2.2:2.6);this.p=add(this.p,this.v,dt);if(this.p[2]<0)this.p[2]=0;
    const h=Math.hypot(this.v[0],this.v[1]);let a=mirar?Math.atan2(mirar[0]-this.p[0],-(mirar[1]-this.p[1])):h>.55?Math.atan2(this.v[0],-this.v[1]):Math.atan2(e.ojo[0]-this.p[0],-(e.ojo[1]-this.p[1]));
-   const g=ang(a-this.dir);this.dir=ang(this.dir+cl(g*2.6,-2.6,2.6)*dt);this.ala=sua(this.ala,cl(-g*.35-0,-.30,.30)*cl(h/2),dt,3);this.inc=sua(this.inc,cl(h*.13,0,.62),dt,2.6);this.vu=sua(this.vu,(this.modo=='baja'&&this.p[2]<.5)||(H&&l<1.3)?(H?.16:0):1,dt,this.modo=='baja'?2.4:2.6);this.vel=sua(this.vel,0,dt,4);this.lev=sua(this.lev,0,dt,4);this.atrasV=sua(this.atrasV||0,H&&H.e!='oye'?0:1,dt,1.6);this.mir=sua(this.mir,H?(H.e=='piensa'?.42:H.e=='habla'?Math.sin(t*1.5)*.16:0):0,dt,2.4)
+   const g=ang(a-this.dir);this.dir=ang(this.dir+cl(g*2.6,-2.6,2.6)*dt);this.ala=sua(this.ala,cl(-g*.35-0,-.30,.30)*cl(h/2),dt,3);this.inc=sua(this.inc,cl(h*.13,0,.62),dt,2.6);
+     this.vu=sua(this.vu,(this.modo=='baja'&&this.p[2]<.5)||(H&&l<1.3)?(H?.16:0):1,dt,this.modo=='baja'?2.4:2.6);this.vel=sua(this.vel,0,dt,4);this.lev=sua(this.lev,0,dt,4);this.atrasV=sua(this.atrasV||0,H&&H.e!='oye'?0:1,dt,1.6);
+     this.mir=sua(this.mir,H?(H.e=='piensa'?.42:H.e=='habla'?Math.sin(t*1.5)*.16:0):0,dt,2.4)
   }else{ // camina, se detiene, levita un poco
    this.inc=sua(this.inc,0,dt,3);this.ala=sua(this.ala,0,dt,3);let vq=0,a=this.dir,lv=0;
    if(this.cam.length){let n=P[this.cam[0]],d=Math.hypot(n[0]-this.p[0],n[1]-this.p[1]);const fin=this.cam.length==1;if(d<(fin?.07:.75)){this.nodo=this.cam.shift();if(!this.cam.length){this.parada=this.nodo;this.quieto=rnd(4.2,7);this.gesto=Math.random()}}
