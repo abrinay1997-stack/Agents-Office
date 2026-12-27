@@ -9,21 +9,35 @@ export const HANDOFF = /^\s*(?:\*\*)?PASAR A UNA PERSONA\s*:?\s*(?:\*\*)?\s*/i;
 
 /** Las líneas de modo de una ejecución: borrador (espera el OK del dueño) o aprobada (el paso que envía). */
 /**
- * ¿El borrador dice, en su última línea, que al aprobarlo NO sale nada? (esa línea se la pide `modeLineFor`). Ante la duda, false y se ejecuta como siempre:
+ * ¿El borrador dice, en su última línea (sin contar el pie «Skill:», «Used:» y «Fuentes:», que se le pide poner al final), que al aprobarlo NO sale nada? (esa línea se la pide `modeLineFor`). Ante la duda, false y se ejecuta como siempre:
  * una excepción («salvo…»), un correo, un teléfono, un importe o cualquier otra acción anunciada en esa línea.
  */
 const NADA_SALE = new RegExp([
   /\b(nada|ning[úu]n[ao]?\s+\S+)\s+(que\s+|por\s+|para\s+)?(necesita\s+salir|tiene\s+que\s+salir|debe\s+salir|sale|saldr[áa]|se\s+env[íi]a|se\s+enviar[áa]|se\s+publica|enviar|publicar|salir)/,
   /\bno\s+(sale|saldr[áa]|se\s+env[íi]a|se\s+enviar[áa])\s+nada\b/,
   /\bno\s+(requiere|necesita)\s+(ning[úu]n\s+)?(env[íi]o|enviar)/,
+  /\b(sale|saldr[áa]|se\s+env[íi]a|se\s+enviar[áa])(\s+al\s+aprobar(lo|la)?)?\s*:\s*nada(?=\s*([.;]|$))/, // «Saldrá al aprobar: nada.»; «nada más que el correo» no vale
   /\bnothing\s+(needs?\s+to\s+go(\s+out)?|will\s+go\s+out|goes\s+out|to\s+send|(needs?\s+to\s+be|is|will\s+be)\s+sent)/,
 ].map(r => r.source).join('|'), 'i');
 const PIE_FUENTES = /\n\nPáginas consultadas:(?:\n- [^\n]*https?:\/\/\S+)+\s*$/; // lo pone la oficina (internet.js → pieDeFuentes), no el agente
+const PIE_AGENTE = /^(skills?( usadas?)?|used|fuentes|sources)\s*:/i; // lo que piden instruccionesBase y skillsLine al final de la entrega
+const NO_HAY = /(^|[^\p{L}])no\s+hay\s+(ning[úu]n[ao]?\s+)?\p{L}+(\s+(ni|o|y)\s+\p{L}+)*\s+(para|que|por)\s+(enviar|publicar|mandar)(?!\p{L})/giu; // «no hay correo ni mensaje para enviar» confirma que no sale nada
+const ACCION = /@|\d{4}[- ]?\d{4}|\$|(^|[^\p{L}])(salvo|excepto|pero|sino|a menos|except|but|unless|env[íi]|public|program|gener|cre[ao]|borr(?!ador)|elimin|pag|cobr|actualiz|cambi|mand|respond|agend|guard|mov|send|post|publish|schedul|creat|updat|delet|pay)/iu;
+/** Quita del final las líneas de pie del agente; una lista solo se salta si cuelga de «Fuentes:» y no anuncia ninguna acción. */
+function sinPie(lineas) {
+  const l = [...lineas];
+  for (;;) {
+    let i = l.length - 1;
+    while (i > 0 && /^[-•–]\s/.test(l[i]) && !ACCION.test(l[i])) i--;
+    if (i < 0 || !PIE_AGENTE.test(l[i]) || (i < l.length - 1 && !/:$/.test(l[i]))) return l;
+    l.length = i;
+  }
+}
 export function nadaQueEnviar(borrador) {
-  const l = String(borrador || '').replace(PIE_FUENTES, '').trim().split('\n').map(s => s.replace(/[*_#>`~]/g, '').trim()).filter(s => s && !/^[-–—]+$/.test(s)).pop() || '';
+  const lineas = String(borrador || '').replace(PIE_FUENTES, '').trim().split('\n').map(s => s.replace(/[*_#>`~]/g, '').trim()).filter(s => s && !/^[-–—]+$/.test(s));
+  const l = sinPie(lineas).pop() || '';
   if (l.length > 260 || !NADA_SALE.test(l)) return false;
-  const resto = l.replace(NADA_SALE, ' ');
-  return !/@|\d{4}[- ]?\d{4}|\$|(^|[^\p{L}])(salvo|excepto|pero|sino|a menos|except|but|unless|env[íi]|public|program|gener|cre[ao]|borr|elimin|pag|cobr|actualiz|cambi|mand|respond|agend|guard|mov|send|post|publish|schedul|creat|updat|delet|pay)/iu.test(resto);
+  return !ACCION.test(l.replace(NADA_SALE, ' ').replace(NO_HAY, ' '));
 }
 
 export const modeLineFor = (mode, task) => mode === 'draft' ? '\nPrepare everything, but send, post, pay or change NOTHING outside this machine: the owner reads this first and approves it. Name every recipient with the exact email address or phone number, and every amount: after the OK the office only lets a send reach the addresses written in this draft. End with one line saying exactly what will go out when approved (or that nothing needs to).'

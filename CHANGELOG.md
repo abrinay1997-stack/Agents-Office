@@ -7,6 +7,12 @@
 - **Logo:** La seda, blanco sobre negro, en el icono del teléfono, la pestaña, el acceso, la barra superior y el acceso
   directo de Windows. En un teléfono donde ya estaba instalada, el icono se renueva al quitarla y volver a añadirla.
 
+## Aprobar un informe con pie ya no gasta IA — 26 dic 2026
+
+- **Aprobar:** un informe que dice «Saldrá al aprobar: nada» se cierra sin llamar a la IA aunque después traiga las líneas
+  «Skill», «Used» y «Fuentes». Si anuncia cualquier envío o cambio, corre como siempre.
+- **Conector:** la fecha de Analíticas y el número de personas en Ajustes dicen lo que son.
+
 ## El conector ya no esconde las listas largas — 25 dic 2026
 
 Reportado por Dimitri (Grok) al operar la oficina por el conector.

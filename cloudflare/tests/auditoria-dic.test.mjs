@@ -66,13 +66,20 @@ test('Telegram caído un minuto: el aviso llega UNA vez cuando vuelve; un rechaz
   assert.ok(esperaEnvio(3) > esperaEnvio(2)); assert.equal(esperaEnvio(1, 300), 300e3);
 });
 
+test('el pie que se le pide al agente (Skill, Used, Fuentes) no tapa la línea que dice que no sale nada', () => {
+  const real = '**Saldrá al aprobar:** nada. Todo es borrador interno y no hay correo ni mensaje para enviar.', pie = '\n\nSkill: detectar-clientes.\nUsed: Scrape Creators (Instagram), web_search, bitácora.\nFuentes: enlaces en cada ficha; clientes-libreta y primer-mensaje.md.';
+  for (const b of [real, real + pie, 'Al aprobar no se envía nada.' + pie, 'Nada que enviar.\n\nFuentes:\n- clientes-libreta\n- https://example.com/a', 'Saldrá: nada']) assert.equal(nadaQueEnviar('Informe\n\n' + b), true, b);
+  for (const b of ['Se enviará el correo a ana@example.com.' + pie, 'Saldrá al aprobar: nada más que el correo a Ana.' + pie, 'Saldrá al aprobar: el correo a Ana.' + pie, 'Saldrá al aprobar: nada. Se publica el post.' + pie, 'Saldrá al aprobar: nada, solo el mensaje a Ana.',
+    'Nada que enviar.\n\nFuentes:\n- Enviar a Ana', 'Nada que enviar.\n- El correo a Ana', 'Nada que enviar.\n\nFuentes: notas\nEnviar a Ana.', pie, 'Fuentes: —']) assert.equal(nadaQueEnviar('Informe\n\n' + b), false, b);
+});
+
 test('aprobar un informe que no tiene nada que enviar lo cierra SIN llamar al modelo; con algo que enviar, corre como siempre', { skip: SALTAR }, async () => {
   assert.match(modeLineFor({ mode: 'draft' }) + modeLineFor.toString(), /nothing needs to|needs to/i);
   for (const l of ['Al aprobar no se envía nada.', 'Nada que enviar: es un informe.', '**No necesita salir nada**: nada sale.', 'Nothing needs to go out.']) assert.equal(nadaQueEnviar('Informe\n\n' + l), true, l);
   for (const l of ['Se envía el correo a ana@x.com', 'Nada sale, salvo el correo', 'No se envía nada; se publica el post', 'Nada que enviar, pero cambia el precio', 'Al aprobar se envía el mensaje', '', 'Nada que enviar al 6000-0000']) assert.equal(nadaQueEnviar('Informe\n\n' + l), false, l);
   const { d1, env } = await oficina({ env: { AGENTES_MAX_CONSULTAS: '5000', AGENTES_MAX_LLAMADAS: '500' }, ajustes: { approvals: { undoSeconds: 0 } } }), web = await pagina({ d1, env });
   const t = await tarea(env, { needsOk: true, title: 'Informe de clientes' });
-  await minutos(env, crearFetch({ guion: [texto('Encontré tres clientes.\n\nFuentes: —\n\nAl aprobar no se envía nada.')] }).fetchFn);
+  await minutos(env, crearFetch({ guion: [texto('Encontré tres clientes.\n\nSaldrá al aprobar: nada.\n\nSkill: detectar-clientes.\nFuentes: —')] }).fetchFn);
   assert.equal((await tareaEnDisco(d1, t.id)).state, 'waiting');
   assert.ok(await contarSinLeer(d1) >= 1); assert.equal((await web.admin('POST', `/api/tasks/${t.id}/approve`, {})).status, 200);
   assert.equal(filas(d1, "select count(*) n from filas where coleccion='avisos' and json_extract(json,'$.kind')='espera-ok' and json_extract(json,'$.read')=0")[0].n, 0, 'el aviso «espera tu OK» queda leído');
