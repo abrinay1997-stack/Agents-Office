@@ -57,7 +57,7 @@ const abrirAjustes = async (p, tab) => { await p.waitForSelector('#topSettings',
 const desborda = (p) => p.evaluate(() => { const a = document.querySelector('#setOv .sg-pane'); return a.scrollWidth > a.clientWidth + 1 || document.documentElement.scrollWidth > innerWidth + 1; });
 
 for (const [ancho, alto, tema] of [[1280, 800, 'light'], [390, 844, 'dark']]) {
-  test(`NUBE ${ancho}px (${tema}): «PanaClaw por defecto» desde Ajustes carga las 59 notas con su mapa; «Vacía» las quita; restaurar las devuelve`, { skip: SALTAR, timeout: 240000 }, async (t) => {
+  test(`NUBE ${ancho}px (${tema}): «Agents Office por defecto» desde Ajustes carga las 59 notas con su mapa; «Vacía» las quita; restaurar las devuelve`, { skip: SALTAR, timeout: 240000 }, async (t) => {
     const { o, abrir } = await nube(t), { ctx, p } = await abrir(ancho, alto, tema); const errores = []; p.on('pageerror', (e) => errores.push(e.message));
     await p.goto('https://oficina.test/'); await abrirAjustes(p, 'restablecer');
     assert.ok((await p.$$eval('#setOv .sg-tabs [role=tab]', (l) => l.map((x) => x.textContent.trim()))).includes('Revisar lo que leí'));

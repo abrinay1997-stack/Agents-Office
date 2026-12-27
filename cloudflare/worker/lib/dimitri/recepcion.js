@@ -24,7 +24,7 @@ export async function recibir(ctx, { C, texto, mensajes }) {
   try {
     const resuelto = await modeloRecepcion(ctx.db);
     const barato = resuelto.modelo.id === rc.MODELO_RECEPCION;
-    const sistema = rc.sistemaRecepcion({ nombre, negocio: ctx.cfg.name || 'PanaClaw', agents: C.agents, depts: C.depts });
+    const sistema = rc.sistemaRecepcion({ nombre, negocio: ctx.cfg.name || 'Agents Office', agents: C.agents, depts: C.depts });
     const r = await preguntar(ctx, sistema, rc.pedidoRecepcion({ nombre, mensajes, texto }), { maxTokens: barato ? 500 : 2000, tipo: 'dimitri', resuelto, sinPensar: barato });
     const referidos = rc.leerRecepcion(r.text, C.agents);
     if (!referidos) return null;

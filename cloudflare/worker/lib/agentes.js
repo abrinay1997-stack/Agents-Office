@@ -19,7 +19,7 @@ export const agentePorId = (id) => roster.agents.find((a) => a.id === id) ?? nul
 
 export function sistemaDe(a) {
   return [
-    `Eres ${a.name} (${a.role}) de la oficina de PanaClaw. ${a.does}`,
+    `Eres ${a.name} (${a.role}) de Agents Office. ${a.does}`,
     a.brief ? `Instrucciones fijas del dueño: ${[].concat(a.brief).join(' ')}` : '',
     'Respondes siempre en español.',
     'REGLA DE ORO: preparas, no ejecutas. No envías, publicas, pagas ni borras nada salvo que el dueño haya aprobado esta ejecución y la herramienta esté disponible.',

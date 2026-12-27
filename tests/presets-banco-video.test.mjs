@@ -191,7 +191,7 @@ test('servidor: compila y aplica kind video (al motor de prueba), y guarda una r
   assert.equal(g.preset.medio, 'video');
   const l = P.lista({ medio: 'video' });
   const mio = l.presets.find(x => x.id === g.preset.id);
-  assert.ok(mio && mio.medios.includes('video') && mio.categoria === 'mios', 'sale en el banco de video, en «De PanaClaw»');
+  assert.ok(mio && mio.medios.includes('video') && mio.categoria === 'mios', 'sale en el banco de video, en «De Agents Office»');
   assert.ok(!P.lista({ medio: 'image' }).presets.some(x => x.id === g.preset.id), 'y no en el de imagen');
   assert.throws(() => P.guardar({ nombre: 'Mezcla', receta: { kind: 'video', pila: [{ id: 'luz-mas-clara' }] } }), e => e.status === 400);
   const vc = P.compilar({ kind: 'video', pila: [g.preset.id], idea: 'una cafetera', model: 'prueba-video' }).plan;

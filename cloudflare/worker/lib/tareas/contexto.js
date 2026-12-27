@@ -39,7 +39,7 @@ export async function leerContexto(db) {
     persona: nombre => personas.find(p => p.name.toLowerCase() === String(nombre || '').toLowerCase()) || null,
     aprobaciones: approvals.config(ajustes.approvals),
     equipos: teams.settings(ajustes),
-    nombre: ajustes.name || 'PanaClaw',
+    nombre: ajustes.name || 'Agents Office',
     salida: () => agentesSalida(agents),
   };
 }

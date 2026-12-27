@@ -22,7 +22,7 @@ export const countOf = (k, n) => `${n} ${n === 1 ? words(k).one : words(k).many}
 
 /** Step 3's title and the field's hint. Music: lyrics, or a description when it is instrumental. */
 export function promptStep(k, instrumental) {
-  if (k === 'audio') return { title: 'Texto que se lee', label: 'Texto que se lee en voz alta', placeholder: 'Escribe lo que dirá la voz, tal cual. Ej.: «Hola, soy Panaclaw. Esta semana tenemos 20 % en todos los planes.»' };
+  if (k === 'audio') return { title: 'Texto que se lee', label: 'Texto que se lee en voz alta', placeholder: 'Escribe lo que dirá la voz, tal cual. Ej.: «Hola, te hablo desde la tienda. Esta semana tenemos 20 % en todos los planes.»' };
   if (k === 'music') return instrumental
     ? { title: 'Descripción', label: 'Descripción de la música', placeholder: 'Género, ánimo, instrumentos, tempo. Ej.: lo-fi relajado con piano y lluvia suave, 80 bpm, para un reel de producto.' }
     : { title: 'Letra', label: 'Letra de la canción', placeholder: '[Verse]\nLa primera estrofa…\n[Chorus]\nEl estribillo…' };

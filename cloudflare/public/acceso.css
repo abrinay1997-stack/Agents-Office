@@ -21,8 +21,7 @@ html, body { min-height: 100%; }
 body { background: var(--fondo) fixed; color: var(--ink); font: 16px/1.5 var(--ui); display: grid; place-items: center; min-height: 100vh; min-height: 100dvh; padding: 24px 16px; -webkit-font-smoothing: antialiased; }
 main { width: min(100%, 400px); }
 .marca { font-family: var(--serif); font-size: 21px; letter-spacing: .04em; white-space: nowrap; margin-bottom: 28px; }
-.marca .co { font-size: 15px; letter-spacing: .02em; color: var(--grey); margin-left: 12px; }
-.marca .co::before { content: '·'; margin-right: 12px; }
+.logo { display: block; width: 56px; height: 56px; border-radius: 13px; margin-bottom: 14px; }
 h1 { font-family: var(--serif); font-weight: 400; font-size: 34px; line-height: 1.1; margin-bottom: 6px; }
 .sub { color: var(--grey); font-size: 15px; margin-bottom: 22px; }
 .campo { margin-bottom: 14px; }

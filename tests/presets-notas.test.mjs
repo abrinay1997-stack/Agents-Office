@@ -122,7 +122,7 @@ test('nombres y rutas: el archivo lleva el nombre legible; el id, «mio-» y el 
   assert.equal(rutaDe('Sala cálida'), 'Estudio/Presets/Sala cálida.md');
 });
 
-test('en la lista del banco un preset propio tiene la forma de uno de fábrica (grupo «De PanaClaw», su pila en incluye)', () => {
+test('en la lista del banco un preset propio tiene la forma de uno de fábrica (grupo «De Agents Office», su pila en incluye)', () => {
   const b = aPresetDeBanco(PROPIO, { byId, iconos: fab.iconos });
   assert.equal(b.categoria, 'mios');
   assert.equal(b.capa, 'receta');

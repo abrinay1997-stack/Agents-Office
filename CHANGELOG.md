@@ -1,5 +1,12 @@
 # Changelog
 
+## La oficina se llama «Agents Office» y estrena logo — 26 dic 2026
+
+- **Nombre:** la barra, la pestaña, el acceso, la invitación, el panel, Dimitri y el conector dicen solo «Agents Office».
+  PanaClaw queda como el negocio del que se escribe en Contenido, Anuncios y Estudio (`negocio`, aparte de `name`).
+- **Logo:** La seda, blanco sobre negro, en el icono del teléfono, la pestaña, el acceso, la barra superior y el acceso
+  directo de Windows. En un teléfono donde ya estaba instalada, el icono se renueva al quitarla y volver a añadirla.
+
 ## El conector ya no esconde las listas largas — 25 dic 2026
 
 Reportado por Dimitri (Grok) al operar la oficina por el conector.

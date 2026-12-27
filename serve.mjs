@@ -165,6 +165,7 @@ import { rechazoDeEscritura } from './origen-core.mjs'; // SEG-03 (29 oct 2026)
 import { renombrar } from './fs-seguro.mjs'; // 9 oct 2026: renombrar con reintento (Windows: EPERM/EBUSY al pisar un archivo abierto)
 
 const cfg = loadConfig();
+const NEGOCIO = cfg.negocio || cfg.name; // el negocio del que se escribe (Contenido, Anuncios, Estudio); cfg.name es el nombre de la oficina
 const HTML = path.join(ROOT, 'dist', 'command-centre-v2.html'); // built by build.mjs; shipped so npm start works without a build
 const DATA = process.env.AO_DATA ? path.resolve(process.env.AO_DATA) : path.join(ROOT, 'data'); // AO_DATA: another data folder (npm run check uses a throwaway one, never the owner's)
 const FILE = path.join(DATA, 'tasks.json');
@@ -1985,7 +1986,7 @@ async function mejorarPieza({ pieza, red, pide, imagenes = [], sinLeer = [], omi
   const index = vaultIndex(), lim = red ? LIMITES_RED[red]?.caracteres : 0;
   // 28 oct 2026: el agente MIRA las fotos de la pieza (y unos cuadros de sus videos) que el navegador redujo; con un modelo que no ve (Meta, DeepSeek…) no se finge: se dice
   const ver = prepararVistas({ imagenes, sinLeer, omitidos, puedeVer: PUEDE_VER, motivo: `el modelo que usa esta oficina (${PROVIDER.name}) no mira imágenes (si el tuyo sí, pon AO_VISION=1 en las variables de entorno)` });
-  const { system, user } = promptMejorar({ empresa: cfg.name, agente: a, instrucciones: agentBrief(a), voz: index.get('voice') || '', contexto: index.get('contexto-marketing') || '', cifras: cifrasText(), pieza, red, formato: red ? formatoDeRed(pieza, red) : '', limite: lim || 0, pide, vistas: ver.vistas });
+  const { system, user } = promptMejorar({ empresa: NEGOCIO, agente: a, instrucciones: agentBrief(a), voz: index.get('voice') || '', contexto: index.get('contexto-marketing') || '', cifras: cifrasText(), pieza, red, formato: red ? formatoDeRed(pieza, red) : '', limite: lim || 0, pide, vistas: ver.vistas });
   const raw = await ask(system, user, { maxTokens: 2500, timeout: 120000, kind: 'contenido', agent: a, model: a.model || cfg.model, images: ver.enviar.length ? ver.enviar : null }); // sin herramientas (ask): solo escribe; el gasto, a su nombre
   return { ...leerPropuesta(raw), agente: a.name, red, ...ver.info };
 }
@@ -1993,7 +1994,7 @@ async function mejorarPieza({ pieza, red, pide, imagenes = [], sinLeer = [], omi
 async function mejorarAnuncio({ borrador, creativo, campo, pide }) {
   const a = agenteDeAnuncios(AGENTS); if (!a) throw Object.assign(new Error('no hay ningún puesto de Marketing'), { status: 409 });
   const index = vaultIndex(), metodos = ['campanas-pagadas', 'creatividad-anuncios'].map(id => biblio.leer(id)).filter(r => r && !r.error).map(r => r.texto.slice(0, 3000)).join('\n\n');
-  const { system, user } = promptMejorarAnuncio({ empresa: cfg.name, agente: a, instrucciones: agentBrief(a), voz: index.get('voice') || '', contexto: index.get('contexto-marketing') || '', cifras: cifrasText(), metodos, borrador, creativo, campo, pide });
+  const { system, user } = promptMejorarAnuncio({ empresa: NEGOCIO, agente: a, instrucciones: agentBrief(a), voz: index.get('voice') || '', contexto: index.get('contexto-marketing') || '', cifras: cifrasText(), metodos, borrador, creativo, campo, pide });
   const raw = await ask(system, user, { maxTokens: 1500, timeout: 120000, kind: 'anuncios', agent: a, model: a.model || cfg.model }); // el gasto del modelo, a su nombre (data/costs.jsonl, kind anuncios)
   return { ...leerPropuestaAnuncio(raw), agente: a.name, campo };
 }
@@ -2058,7 +2059,7 @@ function tickLimites() {
 }
 setInterval(tickLimites, 10 * 60e3); setTimeout(tickLimites, 40e3);
 const anunciosCompetencia = crearCompetenciaAnuncios({ dir: ANUNCIOS_DIR, llave: () => String(process.env.SCRAPECREATORS_API_KEY || ''), ajustes: () => cfg.anuncios || {} });
-const anunciosMetodo = crearMetodoAnuncios({ dir: ANUNCIOS_DIR, sync: anuncios, ads: anunciosAds, meta, empresa: () => cfg.name });
+const anunciosMetodo = crearMetodoAnuncios({ dir: ANUNCIOS_DIR, sync: anuncios, ads: anunciosAds, meta, empresa: () => NEGOCIO });
 const ANUNCIOS_MAS = { metodo: anunciosMetodo, competencia: anunciosCompetencia }; // 11 nov 2026: el método de campañas y la competencia
 const anunciosRoutes = crearRutasAnuncios({ sync: anuncios, meta, json, body, ...ANUNCIOS_MAS, acciones: anunciosAcc, alHacer: marcarOpAnuncio, borradores: anunciosBorr, creador: anunciosCrear, mejorar: mejorarAnuncio, sugerencias: anunciosSug, aplicador: anunciosAplicador, impulsor: anunciosImpulsor, informe: anunciosInforme, indicadores: anunciosInd, conversiones: anunciosConv, bandeja, hookOk: (req, url) => triggers.authorized(req.headers['x-office-token'] || url.searchParams.get('token') || String(req.headers.authorization || '').replace(/^Bearer\s+/i, '')) }); // A4: /impulsar · A3: /borradores (crear en Meta en pausa, solo el dueño) // Fase A1: /api/anuncios; A2: /accion y /deshacer
 /** A2: el segundo clic del dueño sobre un gasto que propuso Dimitri (`sub: { msg, k }`, o solo la `confirmacion`: se busca la tarjeta que
@@ -2234,8 +2235,8 @@ async function tickAnaliticas() {
 setInterval(tickAnaliticas, 10 * 60e3); setTimeout(tickAnaliticas, 30e3);
 // H9: set the whole office up from the company's website (or what the owner tells) — 25 oct 2026: it now reads the web itself (arranque-web.mjs, with SSRF protection) and leaves a PROPOSAL the owner reviews:
 // nothing is written to the Brain until they decide (arranque-core.mjs compares it with what the Brain already says; arranque-local.mjs keeps the files, the undo and the «por confirmar» figures)
-const arranque = crearArranqueLocal({ brain: BRAIN, data: DATA, nombre: cfg.name, lider: leadOf, ask: (system, user, o) => askX(system, user, o), notice, cifras: () => loadCifras(), guardarCifras: items => saveCifras(items), guardarBrief: (id, brief) => saveAgent(BRAIN, id, { brief: String(brief).slice(0, 2000) }), alCambiarNotas: async () => { refreshSkills(); await rebuildGraph(); } });
-// Ajustes → Restablecer oficina (restablecer-local.mjs): lo que se quita se MUEVE a data/respaldos/ (7 días); "PanaClaw por defecto" copia el Cerebro de fábrica; lo que la oficina tenía en memoria se vuelve a leer
+const arranque = crearArranqueLocal({ brain: BRAIN, data: DATA, nombre: NEGOCIO, lider: leadOf, ask: (system, user, o) => askX(system, user, o), notice, cifras: () => loadCifras(), guardarCifras: items => saveCifras(items), guardarBrief: (id, brief) => saveAgent(BRAIN, id, { brief: String(brief).slice(0, 2000) }), alCambiarNotas: async () => { refreshSkills(); await rebuildGraph(); } });
+// Ajustes → Restablecer oficina (restablecer-local.mjs): lo que se quita se MUEVE a data/respaldos/ (7 días); "Agents Office por defecto" copia el Cerebro de fábrica; lo que la oficina tenía en memoria se vuelve a leer
 const restablecer = crearRestablecerLocal({ root: ROOT, brain: BRAIN, data: DATA, hayTareasEnMarcha: () => load().some(t => t.state === 'doing'), alCambiar: async () => { MEM = memory.emptyMemory(); VEC.map = {}; refreshSkills(); await rebuildGraph(); }, avisar: (k, t) => notice(k, t, { level: 'warn' }) });
 setTimeout(() => { try { restablecer.purgar(); } catch (e) { console.warn('restablecer (purga):', e.message); } }, 20e3); setInterval(() => { try { restablecer.purgar(); } catch { /* otra vez en una hora */ } }, 3600e3);
 /* ---------- F4 de Contenido (9 oct 2026): aprender de lo publicado ---------- */
@@ -2824,7 +2825,7 @@ const server = http.createServer(async (req, res) => {
     if (url.pathname === '/api/onboard/descartar' && req.method === 'POST') { const b = await body(req); const r = arranque.descartar({ id: String(b.id || '') }); return r.error ? json(res, r.status || 400, { error: r.error }) : json(res, 200, r); }
     if (url.pathname === '/api/onboard/deshacer' && req.method === 'POST') { const b = await body(req); const r = await arranque.deshacer({ id: String(b.id || '') }); return r.error ? json(res, r.status || 400, { error: r.error }) : json(res, 200, r); }
     if (url.pathname === '/api/cifras/confirmar' && req.method === 'POST') { const b = await body(req); return json(res, 200, { ok: true, ...arranque.resolver(b.names, b.descartar !== true) }); }
-    if (url.pathname === '/api/restablecer' && req.method === 'GET') return json(res, 200, restablecer.estado()); // Ajustes → Restablecer oficina (25 oct 2026): vacía o PanaClaw por defecto, con respaldo de 7 días
+    if (url.pathname === '/api/restablecer' && req.method === 'GET') return json(res, 200, restablecer.estado()); // Ajustes → Restablecer oficina (25 oct 2026): vacía o Agents Office por defecto, con respaldo de 7 días
     if (url.pathname === '/api/restablecer' && req.method === 'POST') { const b = await body(req); const r = restablecer.pedir(b); return r.error ? json(res, r.status || 400, { error: r.error }) : json(res, 200, r); }
     if (url.pathname === '/api/restablecer/confirmar' && req.method === 'POST') { const b = await body(req); const r = await restablecer.confirmar({ token: String(b.token || ''), escribio: String(b.escribio || '') }); return r.error ? json(res, r.status || 400, { error: r.error }) : json(res, 200, r); }
     if (url.pathname === '/api/restablecer/deshacer' && req.method === 'POST') { const b = await body(req); const r = await restablecer.restaurar({ id: String(b.id || '') }); return r.error ? json(res, r.status || 400, { error: r.error }) : json(res, 200, r); }
@@ -3240,7 +3241,7 @@ const server = http.createServer(async (req, res) => {
     if (url.pathname === '/api/media/enhance' && req.method === 'POST') { // the owner's idea into a production prompt (Claude, no tools)
       const { prompt, kind, lang } = await body(req); const en = lang !== 'es';
       const idea = String(prompt || '').trim(); if (!idea) return json(res, 400, { error: 'escribe primero la idea' }); if (idea.length > 3000) return json(res, 400, { error: 'la idea es muy larga' });
-      const sys = `Eres director de arte de ${cfg.name}. Convierte la idea del dueño en UN prompt de producción para un motor de ${kind === 'video' ? 'VIDEO: sujeto, acción, movimiento de cámara, ritmo, luz, estilo, sonido si aplica' : 'IMAGEN: sujeto, composición y encuadre, lente, luz, paleta, estilo, fondo'}. ` +
+      const sys = `Eres director de arte de ${NEGOCIO}. Convierte la idea del dueño en UN prompt de producción para un motor de ${kind === 'video' ? 'VIDEO: sujeto, acción, movimiento de cámara, ritmo, luz, estilo, sonido si aplica' : 'IMAGEN: sujeto, composición y encuadre, lente, luz, paleta, estilo, fondo'}. ` +
         'Conserva todo lo que pidió (marca, colores, texto exacto entre comillas si lo pidió); no inventes texto, logos ni personas que no pidió. ' +
         (en ? 'Escríbelo en inglés (los motores lo entienden mejor), una sola línea, máximo 90 palabras. Devuelve SOLO un objeto JSON, sin bloque de código: {"prompt":"<el prompt en inglés>","es":"<el mismo prompt traducido al español, para que el dueño lo lea>"}.'
           : 'Escríbelo en español, una sola línea, máximo 90 palabras. Devuelve solo el prompt, sin comillas ni explicación.');

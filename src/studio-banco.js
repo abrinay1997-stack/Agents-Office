@@ -191,7 +191,7 @@ export function initBanco(ctx) {
   }
   function guardarHTML() {
     const g = guardarPara;
-    return `<form class="bk-guardar" data-form="guardar"><b>Guardar como preset</b><p>Queda como una nota del Cerebro (Estudio/Presets) y sale en el banco, en «De PanaClaw».</p>
+    return `<form class="bk-guardar" data-form="guardar"><b>Guardar como preset</b><p>Queda como una nota del Cerebro (Estudio/Presets) y sale en el banco, en «De Agents Office».</p>
       <label>Nombre <input name="nombre" maxlength="48" required value="${esc(g.nombre || '')}" autocomplete="off" data-f="g-nombre"></label>
       <label>Marca o campaña <small>opcional, se enlaza en el Cerebro</small><input name="marca" maxlength="60" autocomplete="off" data-f="g-marca"></label>
       <span class="bk-addrow"><button type="submit" class="bk-pri" data-f="g-ok">Guardar</button><button type="button" data-guardar="no" data-f="g-no">Cancelar</button></span><span class="bk-gmsg" role="status"></span></form>`;
@@ -412,7 +412,7 @@ export function initBanco(ctx) {
     try {
       const body = { nombre: nombreP, marca: String(fd.get('marca') || '').trim() || undefined, ...(guardarPara.desde ? { desde: guardarPara.desde } : { receta: { kind: kv(), pila: st.pila, ejes: kv() === 'image' ? st.refs[0]?.ejes || null : null, escena: st.escena, modelo: st.modelo } }) };
       const r = await api('POST', '/api/media/presets', body);
-      guardarPara = null; say?.(`Guardado: «${r.preset.nombre}» (v${r.preset.v}) en el Cerebro, ${r.archivo}. Ya sale en el banco, en «De PanaClaw».`);
+      guardarPara = null; say?.(`Guardado: «${r.preset.nombre}» (v${r.preset.v}) en el Cerebro, ${r.archivo}. Ya sale en el banco, en «De Agents Office».`);
       await refrescar(); pintar();
     } catch (e) { msg.textContent = e.message; }
   }

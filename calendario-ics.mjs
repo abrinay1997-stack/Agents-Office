@@ -28,5 +28,5 @@ export function icsFeed({ rutinas = [], tareas = [], agentes = [], depts = {}, n
       ev.push(['BEGIN:VEVENT', `UID:limite-${t.id}@agents-office`, `DTSTAMP:${stamp(now)}`, ...(s.length > 10 ? [`DTSTART:${stamp(new Date(s))}`, mia ? dur(t.estimacion) : 'DURATION:PT15M'] : [`DTSTART;VALUE=DATE:${d}`]), `SUMMARY:${txt((mia ? '☐ ' : '⚑ Vence: ') + t.title)}`, `DESCRIPTION:${txt(mia && t.text ? `${t.text}\n${quien}` : quien)}`, 'END:VEVENT']); // plan D: una tarea tuya es un pendiente tuyo («☐»)
     }
   }
-  return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Agents Office//Calendario//ES', 'CALSCALE:GREGORIAN', `X-WR-CALNAME:${txt(nombre + ' · oficina')}`, ...ev.flat(), 'END:VCALENDAR'].map(fold).join('\r\n') + '\r\n';
+  return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Agents Office//Calendario//ES', 'CALSCALE:GREGORIAN', `X-WR-CALNAME:${txt(nombre === 'Agents Office' ? nombre : nombre + ' · oficina')}`, ...ev.flat(), 'END:VCALENDAR'].map(fold).join('\r\n') + '\r\n';
 }

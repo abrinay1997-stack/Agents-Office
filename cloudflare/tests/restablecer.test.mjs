@@ -1,4 +1,4 @@
-// «Restablecer oficina» en la nube (parte C): vacía o PanaClaw por defecto, con confirmación en dos pasos, respaldo de 7 días, solo el administrador, sin tocar personas, llaves, conectores ni auditoría.
+// «Restablecer oficina» en la nube (parte C): vacía o Agents Office por defecto, con confirmación en dos pasos, respaldo de 7 días, solo el administrador, sin tocar personas, llaves, conectores ni auditoría.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
@@ -173,7 +173,7 @@ test('PANACLAW POR DEFECTO: carga las 59 notas con su mapa, las skills y la Bibl
   await restablecer(o, 'panaclaw', POR_DEFECTO.panaclaw); assert.equal(JSON.stringify(o.d1._db.prepare('select nombre, texto from notas order by nombre').all()), copia);
 });
 
-test('SIN SEMILLA no se quita nada: «PanaClaw por defecto» se dice no disponible y, si falta al confirmar, todo queda como estaba', { skip: SALTAR }, async () => {
+test('SIN SEMILLA no se quita nada: «Agents Office por defecto» se dice no disponible y, si falta al confirmar, todo queda como estaba', { skip: SALTAR }, async () => {
   const o = await oficinaLlena({ semilla: false }), antes = estadoDe(o.d1);
   const est = (await o.admin('GET', '/api/restablecer')).j; assert.equal(est.semilla, null); assert.equal(est.modos.find((m) => m.id === 'panaclaw').disponible, false); assert.equal(est.modos.find((m) => m.id === 'vacia').disponible, undefined);
   const p = await o.admin('POST', '/api/restablecer', { modo: 'panaclaw', ambitos: ['cerebro'] }); assert.equal(p.status, 409);

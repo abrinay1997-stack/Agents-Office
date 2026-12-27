@@ -33,7 +33,7 @@ const porGrupo = new Map();
 for (const p of cat.presets) { if (!porGrupo.has(p.categoria)) porGrupo.set(p.categoria, []); porGrupo.get(p.categoria).push(p); }
 for (const g of cat.grupos) {
   const lista = porGrupo.get(g.id) || [];
-  if (!lista.length) continue; // «De PanaClaw» (mios) no tiene presets de fábrica: son notas del Cerebro
+  if (!lista.length) continue; // «De Agents Office» (mios) no tiene presets de fábrica: son notas del Cerebro
   salida.set(rutaDeGrupo(g), { grupo: g.id, presets: lista });
 }
 const sueltos = [...porGrupo.keys()].filter(k => !cat.grupos.some(g => g.id === k));

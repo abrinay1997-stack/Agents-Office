@@ -1,4 +1,4 @@
-// La semilla «PanaClaw por defecto» en el Worker: la generó el despliegue (cloudflare/scripts/semilla.mjs) y vive como activo estático bajo /semilla/.
+// La semilla «Agents Office por defecto» en el Worker: la generó el despliegue (cloudflare/scripts/semilla.mjs) y vive como activo estático bajo /semilla/.
 // Un navegador NO la pide (lib/paginas.js solo sirve lo que lista): el Worker la lee por dentro con env.ASSETS, y solo para «Restablecer oficina» y la Biblioteca de habilidades.
 // No está en D1 ni en el paquete del Worker: no cuenta contra su tamaño y se actualiza sola con cada despliegue.
 const CACHE = new WeakMap(); // por binding ASSETS: lo ya leído y parseado (un isolate vive minutos; un despliegue nuevo trae uno nuevo)

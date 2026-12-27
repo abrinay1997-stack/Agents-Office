@@ -1,7 +1,7 @@
 #!/usr/bin/env node
-// La SEMILLA «PanaClaw por defecto» (25 oct 2026): lo que la nube necesita para empezar con la oficina de fábrica SIN depender de la computadora del dueño.
+// La SEMILLA «Agents Office por defecto» (25 oct 2026): lo que la nube necesita para empezar con la oficina de fábrica SIN depender de la computadora del dueño.
 // Se genera en cada despliegue (workflow «Cloudflare · desplegar») a partir del repositorio y se sirve como activo estático (public/semilla/), detrás de la sesión:
-// el Worker la lee con env.ASSETS (lib/semilla.js). No cuenta contra el tamaño del Worker ni se guarda en D1 hasta que el dueño pulsa «PanaClaw por defecto».
+// el Worker la lee con env.ASSETS (lib/semilla.js). No cuenta contra el tamaño del Worker ni se guarda en D1 hasta que el dueño pulsa «Agents Office por defecto».
 //
 //   semilla/manifest.json            qué lleva, cuánto pesa, de qué commit sale y su huella
 //   semilla/notas.json               las notas del Cerebro de PanaClaw (brain-panaclaw/, 59), cada una con su grupo
@@ -102,5 +102,5 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const s = await construirSemilla();
   const m = await escribirSemilla(s, destino);
   if (s.biblioteca?.problemas?.length) console.warn(`Biblioteca: ${s.biblioteca.problemas.length} aviso(s) (npm run check los lista).`);
-  console.log(`Semilla «PanaClaw por defecto»: ${m.notas} notas, ${m.agentes} agentes, ${m.rutinas} rutinas, ${m.skills} skills, ${m.habilidades} habilidades (${m.referencias} referencias) · ${(Object.values(m.bytes).reduce((a, b) => a + b, 0) / 1024).toFixed(0)} KB → ${destino}`);
+  console.log(`Semilla «Agents Office por defecto»: ${m.notas} notas, ${m.agentes} agentes, ${m.rutinas} rutinas, ${m.skills} skills, ${m.habilidades} habilidades (${m.referencias} referencias) · ${(Object.values(m.bytes).reduce((a, b) => a + b, 0) / 1024).toFixed(0)} KB → ${destino}`);
 }

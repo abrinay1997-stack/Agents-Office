@@ -51,7 +51,7 @@ export async function saludRica(ctx, modulos = []) {
   const n = safety.normalize(cfg.safety);
   const base = {
     ok: true, version: VERSION_OFICINA, backend: prov.backend, provider: { id: prov.id, name: prov.name, host: prov.host }, model, modelName: modelName(model), models: modelosElegibles(env), effort, efforts: EFFORT_KEYS,
-    name: String(cfg.name || 'PanaClaw'), deputy: nameOf(cfg), brain: 'la nube (D1)', notes: notas, depts: DEPT_KEYS, departamentos, agents, setup,
+    name: String(cfg.name || 'Agents Office'), deputy: nameOf(cfg), brain: 'la nube (D1)', notes: notas, depts: DEPT_KEYS, departamentos, agents, setup,
     routines: { count: rutinas.length, paused: rutinas.filter((r) => r?.paused).length, depts: DEPTS_RUTINAS },
     roster: { customised: roster.customised, briefed: roster.briefed, files: roster.files, problems: roster.problems },
     skills: { count: skills.length, shipped: 0, brain: skills.length, problems: [] },

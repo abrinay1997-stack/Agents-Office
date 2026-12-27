@@ -7,7 +7,7 @@ export const GROUPS = [
 const DEPTS = ['emails', 'sales', 'marketing', 'ops', 'fin', 'delivery'];
 // type: text · number · bool · select · list (strings) · depts (departments) · time (HH:MM or empty) · people
 export const FIELDS = [
-  { path: 'name', group: 'general', type: 'text', label: 'Nombre de la empresa', max: 60 },
+  { path: 'name', group: 'general', type: 'text', label: 'Nombre de la oficina', max: 60 },
   { path: 'model', group: 'general', type: 'select', label: 'Modelo por defecto', options: [['sonnet', 'Sonnet (equilibrado)'], ['opus', 'Opus (más capaz)'], ['fable', 'Fable (el más capaz, el más caro)']] },
   { path: 'concurrency', group: 'general', type: 'number', label: 'Agentes trabajando a la vez', min: 1, max: 8, default: 3, help: 'Más a la vez termina antes, pero gasta el plan más rápido.' },
   { path: 'timeout', group: 'general', type: 'number', label: 'Tiempo máximo por tarea (segundos)', min: 60, max: 3600, default: 300 },

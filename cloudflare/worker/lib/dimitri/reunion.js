@@ -47,7 +47,7 @@ export async function reunir(ctx, { C, ids, pregunta, lista, yo = null, office }
   const [cifras, notas, anuncios, ...instrucciones] = await Promise.all([cifrasDe(db), notasPara(ctx, pregunta), anunciosPara(agentes, office),
     ...agentes.map(async (a) => rn.instruccionesReunion(a, { skills: await skillsDe(db, a), rules: (await leccionesDe(db, a.id)).rules || [], pregunta }))]);
   const hoy = new Date().toLocaleDateString('es-PA', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
-  const sistema = rn.sistemaReunion({ nombre, negocio: cfg.name || 'PanaClaw', agentes: agentes.map((a, i) => ({ ...a, instrucciones: instrucciones[i] })), depts: C.depts, personas, hoy, cifras: cifrasLine(cifras) });
+  const sistema = rn.sistemaReunion({ nombre, negocio: cfg.name || 'Agents Office', agentes: agentes.map((a, i) => ({ ...a, instrucciones: instrucciones[i] })), depts: C.depts, personas, hoy, cifras: cifrasLine(cifras) });
   const pendientes = limpio(resumenDueno(lista, { nombre: C.nombreAgente, yo }));
   const r = await preguntar(ctx, sistema, rn.pedidoReunion({ pregunta, notas: notas.texto, pendientes, anuncios: limpio(anuncios) }), { maxTokens: rn.MAX_SALIDA, esfuerzo: rn.ESFUERZO, tipo: 'dimitri', resuelto });
   const junta = { reunion: { agentes: agentes.map(({ id, name }) => ({ id, name })), usd: r.usd } }, base = { ia: resuelto.nombre, mode: 'analisis', ...junta };

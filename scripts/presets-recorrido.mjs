@@ -169,7 +169,7 @@ try {
   const cerebro = await (await fetch(base + '/api/brain')).json();
   ok('«Guardar como preset»: el Cerebro la tiene como neurona', (cerebro.nodes || []).some(n => /Sala de PanaClaw/.test(n.id || n.name || n.label || '')));
   const lista = await (await fetch(base + '/api/media/presets?medio=image')).json();
-  ok('«Guardar como preset»: el banco la lista en «De PanaClaw»', lista.presets.some(p => p.categoria === 'mios' && p.nombre === 'Sala de PanaClaw'));
+  ok('«Guardar como preset»: el banco la lista en «De Agents Office»', lista.presets.some(p => p.categoria === 'mios' && p.nombre === 'Sala de PanaClaw'));
   await ctx.close();
 
   // 6. La demo file:// (sin servidor): la fábrica llega de dist/presets-fabrica.js; busca y arma el plan

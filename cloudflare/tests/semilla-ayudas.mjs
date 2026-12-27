@@ -1,4 +1,4 @@
-// Ayudas de las pruebas de la semilla («PanaClaw por defecto»): la genera el MISMO script del despliegue en una carpeta temporal y un ASSETS de mentira la sirve.
+// Ayudas de las pruebas de la semilla («Agents Office por defecto»): la genera el MISMO script del despliegue en una carpeta temporal y un ASSETS de mentira la sirve.
 import { mkdtempSync, readFileSync, existsSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';

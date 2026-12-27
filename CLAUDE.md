@@ -10,7 +10,7 @@ Esta copia es la oficina de **PanaClaw**. El dueño (Abrinay) y la gente de Pana
 
 **Qué viaja por GitHub:**
 - el código;
-- `office.config.equipo.json` (nombre PanaClaw, cerebro `brain-panaclaw`, qué conector usa cada departamento);
+- `office.config.equipo.json` (nombre «Agents Office», negocio PanaClaw, cerebro `brain-panaclaw`, qué conector usa cada departamento);
 - las notas de empresa de `brain-panaclaw/`;
 - el roster, las rutinas y las skills del cerebro (`brain-panaclaw/Agents Office/agents.json`, `routines.json`, `skills/`);
 - la auditoría y este plan.
@@ -44,8 +44,15 @@ Por eso quien clona ve la misma oficina y el mismo cerebro, pero con el historia
 1. El dueño le da acceso de colaborador en GitHub.
 2. Instala Node 20 o más nuevo, Git y Claude Code, y entra con su propia cuenta.
 3. `git clone https://github.com/abrinay1997-stack/Agents-Office.git`.
-4. Doble clic en `Agents-Office-Abrinay.bat`: instala las librerías la primera vez y abre la oficina ya como PanaClaw.
+4. Doble clic en `Agents-Office-Abrinay.bat`: instala las librerías la primera vez y abre la oficina ya con el equipo y el Cerebro.
 5. Para el Estudio usa sus propias keys (en variables de entorno de Windows) o el motor gratis «Prueba».
+
+## La marca de la oficina (26 dic 2026)
+
+Pedido del dueño: la oficina se llama **solo «Agents Office»**, con un logo propio, **La seda** (hilos blancos `#FAFAF9` sobre negro `#0B0C0D`).
+- **Dos nombres distintos:** `name` es la oficina (barra, título, acceso, manifiesto, Dimitri); `negocio` es para quién se escribe (Contenido, Anuncios, Estudio, «Preparar desde mi web»; hoy PanaClaw). No poner PanaClaw en un texto que nombra la oficina, ni «Agents Office» como el negocio de un anuncio.
+- **El logo:** `src/logo-seda.js` (barra), `cloudflare/public/web/icono-seda-{180,192,512}.png` (app y pestaña) y `assets/agents-office.ico` (acceso directo). Si cambia el dibujo, cambia también el nombre del archivo: los PNG se guardan 7 días en el navegador.
+- **No se tocan:** `oficina.panaclaw.com` y la carpeta `brain-panaclaw/` (son direcciones: cambiarlas rompe conexiones), ni la línea de licencia y el crédito de la esquina.
 
 ## Agents Office en Cloudflare (fase 1, 25 oct 2026)
 
@@ -482,7 +489,7 @@ Las reglas de envío son **candados, no ruegos**. Claude Code ejecuta `guard.mjs
 - **Ajustes** (tecla `,`, el engranaje del dock; `settings.mjs`, `src/settings.js`): lo que antes era JSON, en formularios que se explican. Guarda en `office.config.local.json` (en el check, `AO_LOCAL_CONFIG` lo apunta al sandbox). Los que llevan ↻ se aplican al reiniciar. Un campo nuevo es una línea en `settings.FIELDS`. Solo se envía lo que cambió (un número vacío conserva su valor por defecto). V4.5: dos pestañas del navegador, sin Guardar y también en la demo: **Apariencia** (tema) y **Atajos de teclado**.
 - **Cifras de la empresa** (Ajustes): `<cerebro>/Agents Office/cifras.json`. Todos los agentes las leen antes de cada trabajo y las usan tal cual. Un precio o una comisión va aquí, nunca en una skill.
 - **Voz de marca** (Ajustes): la nota `voice` del Cerebro; la leen todos.
-- **Preparar desde mi web** (25 oct 2026: ya no escribe; deja una PROPUESTA que se revisa y compara con el Cerebro dato a dato; ver `docs/cloudflare.md` → «Oficina por defecto…») y **Restablecer oficina** (Ajustes, solo administrador; «Vacía» o «PanaClaw por defecto», con respaldo 7 días). Antes: `POST /api/onboard/company`: el jefe de Operaciones lee la web y escribe `00-Empresa/{perfil,oferta,voz,faq,clientes,contexto-marketing}.md` (la última, desde el 7 oct 2026, es la base de la Biblioteca), instrucciones para cada jefe sin brief y cifras para confirmar.
+- **Preparar desde mi web** (25 oct 2026: ya no escribe; deja una PROPUESTA que se revisa y compara con el Cerebro dato a dato; ver `docs/cloudflare.md` → «Oficina por defecto…») y **Restablecer oficina** (Ajustes, solo administrador; «Vacía» o «Agents Office por defecto», con respaldo 7 días). Antes: `POST /api/onboard/company`: el jefe de Operaciones lee la web y escribe `00-Empresa/{perfil,oferta,voz,faq,clientes,contexto-marketing}.md` (la última, desde el 7 oct 2026, es la base de la Biblioteca), instrucciones para cada jefe sin brief y cifras para confirmar.
 - **Documentos al Cerebro** (`documents.mjs`): «⬆ Subir documento» en el Cerebro, o soltar el archivo encima. PDF, Word, Excel, CSV o texto (hasta 15 MB) se vuelven `<cerebro>/Documentos/<nombre>.md`. Se convierte en esta máquina. Un PDF escaneado se rechaza con la razón.
 - **Memoria del Cerebro** (V4.6, `memory.mjs`, sin llamadas extra a un modelo; probada en `tests/memory.test.mjs`):
   - **Menciones:** una nota que nombra a otra (dos palabras o una de 7+ letras) sin `[[enlace]]` queda conectada igual (peso 0,35). Se dibujan como sinapsis tenues (`graph.extra`).

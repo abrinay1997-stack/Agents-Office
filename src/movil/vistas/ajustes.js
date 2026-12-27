@@ -152,7 +152,7 @@ export function registrar(shell) {
       }
       function pintarEmpresa() {
         cuerpo.innerHTML = aviso('Dame tu web y la oficina la lee: escribe en el Cerebro el perfil de tu empresa, tu oferta, tu voz y tus preguntas frecuentes, y propone cifras para que las confirmes. Tarda unos minutos y te avisa al terminar.') +
-          '<div class="mv-cm"><label class="mv-lab" for="mvUrl">Tu web</label><input id="mvUrl" type="url" inputmode="url" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="https://panaclaw.com"></div><div class="mv-cm"><label class="mv-lab" for="mvAbout">Lo que la web no dice (opcional)</label><textarea id="mvAbout" rows="4" placeholder="A quién le vendes, qué te diferencia, qué nunca prometes…"></textarea></div>';
+          '<div class="mv-cm"><label class="mv-lab" for="mvUrl">Tu web</label><input id="mvUrl" type="url" inputmode="url" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="https://tuempresa.com"></div><div class="mv-cm"><label class="mv-lab" for="mvAbout">Lo que la web no dice (opcional)</label><textarea id="mvAbout" rows="4" placeholder="A quién le vendes, qué te diferencia, qué nunca prometes…"></textarea></div>';
         pie.hidden = false; btn.dataset.accion = 'empresa'; btn.textContent = 'Leer mi web y preparar la oficina'; btn.ac0 = btn.innerHTML;
       }
       function pintarApariencia() {

@@ -12,6 +12,9 @@ body.dark #topMore .hl-badge { border-color: #1B1C21; }
 #topMoreMenu button:focus-visible { box-shadow: 0 0 0 2px var(--focus); }
 #topMoreMenu kbd { font-family: var(--ui); font-size: 10.5px; letter-spacing: .08em; border: 1px solid currentColor; border-radius: 5px; padding: 1px 6px; opacity: .8; }
 body.dark #topMoreMenu { background: #1B1C21; }
+/* La seda, el logo, junto al nombre; en una barra estrecha manda el nombre. */
+#topbar .brand .bl { width: 30px; height: 22px; flex: none; align-self: center; }
+@media (max-width: 760px) { #topbar .brand .bl { display: none; } }
 @media (max-width: 440px) {
   #topMore { display: inline-grid; }
   #topTareas, #topAnaliticas, #topAnuncios, #topBrain, #topBiz, #topSettings { display: none; }
