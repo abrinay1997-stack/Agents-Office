@@ -1879,8 +1879,7 @@ window.CC = { hero, flyTo, zoomToDept, zoomOut, zoomToApproval, requestApproval,
 
 let last = performance.now(), lastFrame = 0, frameN = 0, lastInput = performance.now();
 for (const ev of ['pointermove', 'pointerdown', 'wheel', 'keydown']) addEventListener(ev, () => { lastInput = performance.now(); }, { passive: true });
-const tapada = () => (brain && brain.isOpen()) || (tasks && tasks.calendar && tasks.calendar.isOpen()) || document.body.classList.contains('studioOpen') || document.body.classList.contains('ctOpen') || document.body.classList.contains('anOpen') || document.body.classList.contains('tvOpen') || document.body.classList.contains('anuOpen') || document.body.classList.contains('movil'); // a full-screen view hides the office (Tareas too, 6 Oct 2026: it drew the 3D office behind it at full rate)
-const covered = () => ini.on() || tapada(); // con la página de inicio en 3D, la escena clásica no se dibuja
+const covered = (soloVistas) => (!soloVistas && ini.on()) || (brain && brain.isOpen()) || (tasks && tasks.calendar && tasks.calendar.isOpen()) || document.body.classList.contains('studioOpen') || document.body.classList.contains('ctOpen') || document.body.classList.contains('anOpen') || document.body.classList.contains('tvOpen') || document.body.classList.contains('anuOpen') || document.body.classList.contains('movil'); // a full-screen view hides the office (Tareas too, 6 Oct 2026: it drew the 3D office behind it at full rate) · con la página de inicio en 3D la escena clásica tampoco se dibuja
 // Frame budget: full rate while the camera flies or the owner is moving the pointer; 30 fps when the office just lives;
 // 5 fps of simulation and NO drawing while the Brain or the calendar covers it. The tab hidden → the browser stops rAF.
 function loop(now) {
@@ -1915,7 +1914,7 @@ requestAnimationFrame(loop);
     agente: id => { const r = R[id]; return { name: r.a.name, role: (r.v1 && r.v1.role) || r.a.role || '' }; },
     depto: k => ({ name: DEPTS[k].name, frase: MARCA[k].frase }),
     nombre: () => { const y = window.AO_NUBE && window.AO_NUBE.yo && window.AO_NUBE.yo(); return (y && y.nombre) || ''; },
-    visible: () => !tapada(),
+    visible: () => !covered(true),
     tema: () => pintarTema(),
     panel: on => { if (tasks && tasks.setPanel) tasks.setPanel(on); },
     hoy: async () => ((await pide('/api/tareas/mias')).listas || {}).hoy,

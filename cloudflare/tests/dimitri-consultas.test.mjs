@@ -105,7 +105,7 @@ test('el bucle tiene tope: tras las vueltas permitidas se le pide contestar sin 
 test('buscar_en_guia: la guía contesta «dónde está» y, sin coincidencia, enseña los temas', { skip: SALTAR }, async () => {
   const m = await mundo({ guion: [usar(['buscar_en_guia', { consulta: 'cómo cambio los ajustes de un modelo del Estudio, la proporción y la semilla' }]), usar(['buscar_en_guia', { consulta: 'zzzz qqqq' }]), dimitri({ reply: 'Listo.' })] });
   await chat(m, 'Explícame el Estudio');
-  assert.match(resultados(m.f.registro.anthropic[1].cuerpo)[0].content, /Los ajustes de cada modelo del Estudio — Estudio \(E\)/);
+  assert.match(resultados(m.f.registro.anthropic[1].cuerpo)[0].content, /Los ajustes de cada modelo — Estudio \(E\)/);
   assert.match(resultados(m.f.registro.anthropic[2].cuerpo).at(-1).content, /No encontré eso en la guía\. Los temas que hay:\ntareas:/);
 });
 
