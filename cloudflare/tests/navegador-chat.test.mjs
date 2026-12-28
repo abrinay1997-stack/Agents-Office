@@ -16,7 +16,7 @@ const leer = (f) => readFileSync(new URL(`../public/${f}`, import.meta.url), 'ut
 let nav;
 before(async () => { if (!SALTAR) nav = await chromium.launch().catch(() => null); });
 after(async () => { await nav?.close(); });
-const SHIM = (rol) => `window.AO_NUBE = { esc: (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])), yo: () => ({ rol: '${rol}' }), aviso() {},
+const SHIM = (rol) => `window.AO_NUBE = { esc: (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])), yo: () => ({ rol: '${rol}' }), aviso() {}, estadoChat(e) { window.__chat = e; },
   api: async (ruta, { metodo = 'GET', cuerpo } = {}) => { const r = await fetch(ruta, { method: metodo, headers: { 'content-type': 'application/json' }, body: cuerpo === undefined ? undefined : JSON.stringify(cuerpo) }); const d = await r.json().catch(() => ({})); if (!r.ok) throw new Error(d.error || 'falló'); return d; } };`;
 
 async function mundo() {
@@ -89,18 +89,20 @@ test('privacidad: un administrador no ve (ni en el DOM) el canal privado ajeno n
 });
 
 // 31 oct 2026, el dueño: «la burbuja del chat se ve horrible, está puesta al azar y se superpone encima de otras cosas».
-// El botón ya no flota: va en el dock arriba (escritorio) y en la cabecera junto a la lupa (teléfono). Esto lo vigila.
+// El botón ya no flota: va en el menú de la foto de perfil (escritorio) y en la cabecera junto a la lupa (teléfono). Esto lo vigila.
 const DOCK = '<div id="topbar" data-shell><div id="topdock" role="toolbar" aria-label="Herramientas"><button id="topAppr" type="button">⚠ <span>0</span></button><button id="topStudio" class="tb-ic" type="button">E</button></div></div><main>oficina</main>';
+const CON_FOTO = DOCK.replace('</div></div><main>', '</div><div id="nubeBarra"><button id="nubeYo" type="button">A</button></div></div><main>');
 const CABECERA = '<div id="mvRoot" data-shell><header class="mv-bar"><h1 class="mv-titulo">Inicio</h1><div class="mv-bar-der"><span class="mv-acc" id="mvAcc"></span><button type="button" class="mv-ic mv-buscar" aria-label="Buscar en la oficina">L</button><button type="button" class="mv-pend" id="mvAprob" hidden></button></div></header><main class="mv-main"></main></div>';
 
-test('el botón del chat no flota: va en el dock en escritorio y junto a la lupa en el teléfono', { skip: SALTAR }, async (t) => {
+test('el chat no flota: en escritorio se abre desde la foto de perfil y en el teléfono va junto a la lupa', { skip: SALTAR }, async (t) => {
   const o = await mundo();
-  // escritorio: dentro del dock, nunca suelto por encima de la página
-  { const { p, ctx, errores } = await pagina(o, o.ana, 'admin', { cuerpo: DOCK });
-    await p.waitForSelector('#topdock #nbChatBtn');
-    assert.equal(await p.locator('#nbChatBtn.ch-suelto').count(), 0, 'sigue flotando');
-    assert.equal(await p.$eval('#nbChatBtn', (b) => getComputedStyle(b).position), 'relative');
-    assert.equal(await p.$eval('#nbChatBtn', (b) => b.classList.contains('tb-ic')), true, 'no se ve como los demás iconos del dock');
+  // escritorio (28 dic 2026, pedido del dueño): el chat vive en el menú de la foto de perfil, sin botón propio, y le dice cuántos hay sin leer
+  { const { p, ctx, errores } = await pagina(o, o.ana, 'admin', { cuerpo: CON_FOTO });
+    await p.waitForFunction(() => window.__chat?.activo === true);
+    assert.equal(typeof (await p.evaluate(() => window.__chat.total)), 'number');
+    assert.equal(await p.locator('#nbChatBtn').count(), 0, 'sobra un botón: el chat va en la foto');
+    await p.evaluate(() => { document.getElementById('nubeYo').focus(); window.AO_NUBE.chat.abrir(); }); await p.waitForSelector('#nbChat');
+    await p.keyboard.press('Escape'); await p.waitForFunction(() => document.activeElement?.id === 'nubeYo'); // el foco vuelve a la foto
     assert.deepEqual(errores, []); await ctx.close(); }
   // teléfono: en la cabecera, JUSTO antes de la lupa
   { const { p, ctx, errores } = await pagina(o, o.ana, 'admin', { ancho: 390, cuerpo: CABECERA, clase: 'movil' });

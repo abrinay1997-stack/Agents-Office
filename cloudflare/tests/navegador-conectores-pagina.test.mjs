@@ -69,7 +69,8 @@ for (const ancho of [1280, 390]) {
       assert.deepEqual(errores, []); await ctx.close(); return;
     }
     // el panel
-    await p.click('#topconn .tc-lab'); await p.waitForSelector('.cp-item');
+    assert.equal(await p.isVisible('#topconn'), false, 'los conectores ya no se ven en la barra (28 dic 2026): están en Ajustes');
+    await p.evaluate(() => document.querySelector('#topconn .tc-lab').click()); await p.waitForSelector('.cp-item');
     const texto = await p.textContent('.cp-body');
     assert.doesNotMatch(texto, /claude mcp add/); assert.match(texto, /\+ Añadir conector/); assert.match(texto, /Zapier de Ana/); assert.match(texto, /Mi CRM/);
     const tarjetas = await p.$$eval('.cp-item .cp-c', (l) => l.map((b) => ({ h: b.getBoundingClientRect().height, w: b.getBoundingClientRect().width, icono: b.querySelector('img')?.src.startsWith('data:image/svg+xml'), ancho: innerWidth })));
@@ -88,13 +89,13 @@ test('sin conectores la barra no manda a «claude mcp add»: invita a añadir el
   const { p, ctx } = await abrir({ ancho: 1700 }); // por debajo de 1600 px la página pliega los iconos en la pastilla «CONECTORES · N» (su panel lleva el mismo «+ Añadir conector»)
   const b = await p.waitForSelector('#topconn button.tc-none', { timeout: 40000, state: 'attached' }).catch(async (e) => { throw new Error(e.message + ' · #topconn: ' + (await p.evaluate(() => document.getElementById('topconn')?.outerHTML.slice(0, 600)))); });
   assert.match(await b.textContent(), /sin conectores/); assert.doesNotMatch(await p.textContent('#topconn'), /claude mcp add/);
-  await b.click(); await p.waitForSelector('#setOv [data-tab="nube-conectores"][aria-selected="true"]', { timeout: 8000 });
+  await b.evaluate((e) => e.click()); await p.waitForSelector('#setOv [data-tab="nube-conectores"][aria-selected="true"]', { timeout: 8000 });
   await ctx.close();
 });
 test('sin conectores, con la barra plegada (menos de 1600 px): la pastilla abre un panel que dice «Aún no hay conectores» y ofrece añadir', { skip: SALTAR }, async (t0) => {
   if (!nav) return t0.skip('sin Chromium');
   const { p, ctx } = await abrir({ ancho: 1280 });
-  await p.click('#topconn .tc-lab', { timeout: 60000 }); await p.waitForSelector('.cp-add');
+  await p.waitForSelector('#topconn .tc-lab', { timeout: 60000, state: 'attached' }); await p.evaluate(() => document.querySelector('#topconn .tc-lab').click()); await p.waitForSelector('.cp-add');
   assert.match(await p.textContent('.cp-body'), /Aún no hay conectores/); assert.doesNotMatch(await p.textContent('.cp-body'), /claude mcp add/);
   await p.click('.cp-add'); await p.waitForSelector('#setOv [data-tab="nube-conectores"][aria-selected="true"]', { timeout: 8000 });
   await ctx.close();

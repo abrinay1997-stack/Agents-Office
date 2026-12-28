@@ -161,7 +161,7 @@ export const GUIA = [
   { id: 'modelos', tema: 'oficina', titulo: 'Qué IA usa cada cosa y cómo cambiarla', donde: 'Ajustes (,) → Modelos (en la nube)', vistas: ['settings'],
     palabras: ['modelo', 'modelos', 'que ia usas', 'que inteligencia artificial', 'cambiar de modelo', 'claude', 'sonnet', 'opus', 'haiku', 'meta muse', 'cambiar la ia', 'comparar modelos'],
     texto: 'Cada función tiene su modelo: agentes, Dimitri, redactar, resumen del lunes, enrutador y revisión del jefe. Se asigna por oficina, función, departamento o agente en Ajustes → Modelos, con la nota de cuáles usan herramientas, «Probar este modelo» y «Comparar» con el costo antes. Precedencia: tarea > rutina > agente > Ajustes → Modelos > el valor por defecto de la oficina. Un modelo que no usa herramientas (como Muse Spark) solo redacta: para consultar conectores o buscar a fondo, Dimitri y los agentes necesitan un modelo de Claude.' },
-  { id: 'conectores', tema: 'oficina', titulo: 'Conectores (MCP)', donde: 'La barra superior · Ajustes → Conectores MCP', vistas: ['settings'],
+  { id: 'conectores', tema: 'oficina', titulo: 'Conectores (MCP)', donde: 'Ajustes → Conectores MCP', vistas: ['settings'],
     palabras: ['conector', 'conectores', 'mcp', 'gmail', 'zapier', 'github', 'conectar', 'integracion', 'herramientas del agente', 'token'],
     texto: 'Un conector es un servicio externo (correo, calendario, repositorios…) que los agentes usan con sus herramientas. Cada conector se asigna a los departamentos que lo necesitan; las herramientas de lectura (buscar, ver, listar) se usan libres y las que envían, publican, pagan o cambian algo esperan tu OK. En la nube se añaden desde Ajustes → Conectores MCP (plantillas, token cifrado, «Probar conexión»); en la computadora, con «claude mcp add». En la nube, Dimitri también puede LEER con los conectores del equipo; para escribir o enviar, deja el borrador y tú apruebas.' },
   { id: 'equipo-cuentas', tema: 'oficina', titulo: 'Personas, cuentas y roles', donde: 'Ajustes → Equipo · Cuentas y roles (en la nube)', vistas: ['settings'],
@@ -204,7 +204,7 @@ export const GUIA = [
     palabras: ['instalar', 'aplicacion', 'app', 'icono en el telefono', 'pantalla de inicio', 'agregar a inicio'],
     texto: 'La oficina se puede instalar y abrir con su propio icono, sin la barra del navegador. En iPhone: Safari → Compartir → «Agregar a inicio». '
       + 'En Android y en la computadora: Chrome → menú → «Instalar». Es la misma oficina, con la misma cuenta; al publicarse algo nuevo se actualiza sola.' },
-  { id: 'chat', tema: 'oficina', titulo: 'Chat del equipo', donde: 'El botón del chat, junto a la campanita (solo en la nube; un administrador lo enciende)', vistas: [],
+  { id: 'chat', tema: 'oficina', titulo: 'Chat del equipo', donde: 'Tu foto de perfil, arriba a la derecha → Chat (solo en la nube; un administrador lo enciende)', vistas: [],
     palabras: ['chat', 'chatear', 'mensaje directo', 'escribirle a alguien', 'canal', 'general', 'conversar con el equipo', 'hablar con mi pareja', 'mensajes del equipo'],
     texto: 'Chat entre las personas del equipo: #general (todos), canales públicos o privados y mensajes directos. Quien solo lee puede leer, no escribir. Lo privado lo leen solo sus miembros: ni un administrador ni Dimitri lo ven. Los directos y las @menciones llegan a la campanita sin el texto. Se actualiza en vivo y, si se corta la conexión, al volver se pone al día sola.' },
 ];

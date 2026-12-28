@@ -15,9 +15,10 @@ export function initInicio({ hero } = {}) {
     viva = true; document.body.classList.add('inicio', 'ini-ve', 'tpMin'); // oscura y despejada desde el primer instante
     const d = document.createElement('div'); d.id = 'inicio'; d.style.cssText = 'position:fixed;inset:0;z-index:2;background:#050607;color:#FAFAF9';
     d.innerHTML = `<div class="ini-carga" role="status" aria-label="Abriendo la oficina" style="position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:18px;pointer-events:none"><span style="width:64px;height:64px">${LOGO_SEDA}</span>
-      <b style="display:block;width:150px;height:1px;background:rgba(222,224,226,.16)"><i style="display:block;height:1px;background:#DEE0E2;transform-origin:0 0;transform:scaleX(.08);transition:transform .3s"></i></b></div>`;
+      <b class="ini-linea" style="display:block;width:150px;height:1px;background:rgba(222,224,226,.16)"><i style="display:block;height:1px;background:#DEE0E2;transform-origin:0 0;transform:scaleX(.08);transition:transform .3s"></i></b></div>`;
     document.getElementById('office').append(d);
   }
+  document.body.classList.remove('ini-pronto'); // el telón negro que pone shell.html antes del primer dibujo: ya hay página debajo
   const ini = {
     on: () => viva,
     entra: (k, id) => pide('entra', [k, id]), casa: () => pide('casa', []), habla: (id, tab) => pide('habla', [id, tab]), refresca: () => { if (cara) cara.refresca(); },
