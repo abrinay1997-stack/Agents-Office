@@ -19,7 +19,7 @@ export class Gente{
  muestra(g,s=5){for(const o of this.A)if(o!==g)o.pedido=Math.min(o.pedido,.01);g.pedido=s;g.est='muestra';g.fin=s}
  paso(dt,viva,dim){ // viva: 0 lejos, 1 de cerca; dim: Dimitri en coordenadas de la isla, o null
   this.t+=dt;const t=this.t;
-  this.set('base',I());const lb=Math.sin(t*.9+this.f)*.035;this.set('logo',mul(T(0,0,lb),en(this.logo,Rz(Math.sin(t*.42+this.f*1.3)*.30))));
+  this.set('base',I());const lb=Math.sin(t*.9+this.f)*.035;this.set('logo',mul(T(0,0,lb),en(this.logo,Rz(Math.sin(t*.42+this.f*1.3)*.30-(this.gira||0)))));
   for(const g of this.A){g.fin-=dt;if(g.pedido>0)g.pedido-=dt;if(g.hab){g.fin=1;g.pedido=0}else if(g.fin<=0)this.elige(g);
    const E=g.hab?'habla':g.est;let lean=.03,tec=0,mos=0,rol=0;
    if(E=='teclea'){tec=1;lean=g.jefe?.20:.17;g.oy=Math.sin(t*.5+g.fase)*.10;g.op=.30+Math.sin(t*.31+g.fase)*.05}

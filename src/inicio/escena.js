@@ -10,7 +10,7 @@ import {Chat} from './chat.js';
 import {pagina,horaDePintar,navega} from './pagina.js';
 import {DEPTO,ID,bonito} from './nombres.js';
 import {cl,ss,lerp} from './mat.js';
-import {limpia,radar,materialRadar} from './retoque.js';
+import {limpia,peina,radar,materialRadar} from './retoque.js';
 /* global __AO_INICIO_DATOS__ */
 const QUIETO=new URLSearchParams(location.search).has('inicio-quieto'); // las pruebas mueven el reloj a mano y toman una foto
 // Los acentos de la escena, como se modelaron. El nombre y la frase se leen de la oficina al entrar (el dueño los puede cambiar).
@@ -45,7 +45,7 @@ export async function arranca(api){
  const tM=new THREE.DataTexture(mb,nm,3,THREE.RGBAFormat,THREE.FloatType);tM.needsUpdate=true;
  const cam=new THREE.PerspectiveCamera(26,1.6,.3,140);cam.up.set(0,0,1);const v3=(a=0,b=0,c=0)=>new THREE.Vector3(a,b,c),eye=v3(),uRef={value:0},uDP={value:v3()},uDin={value:.55},uHab={value:new THREE.Vector4(0,0,0,0)};
  const esc=new THREE.Scene(),U={},hex=h=>new THREE.Color(h);
- for(let k=0;k<J.u.length;k++){const u=J.u[k],hayV=J.m.map(m=>m.s=='vidrio'),mallas=[u,...u.l].map(v=>arma(D,u,v,i=>hayV[i])),g=mallas[0];if(u.id!='dimitri')for(const x of mallas)limpia(u,J.m,x);if(u.id=='direccion')for(const x of mallas)radar(u,x,mRad);
+ for(let k=0;k<J.u.length;k++){const u=J.u[k],hayV=J.m.map(m=>m.s=='vidrio'),mallas=[u,...u.l].map(v=>arma(D,u,v,i=>hayV[i])),g=mallas[0];if(u.id!='dimitri'){const t0=performance.now();mallas.forEach((x,j)=>{limpia(u,J.m,x);if(j<2)peina(u,J.m,x)});if(QUIETO)(window.__r=window.__r||[]).push(u.id+' '+(performance.now()-t0|0))}if(u.id=='direccion')for(const x of mallas)radar(u,x,mRad);
   // tres mallas: la de cerca, la de lejos y la del reflejo (scripts/inicio-lod.mjs)
   const ges=mallas.map(g=>{const ge=new THREE.BufferGeometry(),A=(a,s,n)=>new THREE.BufferAttribute(a,s,!!n);ge.setAttribute('aP',A(g.P,4));ge.setAttribute('aQ',A(g.N,4));ge.setAttribute('aL',A(g.L,4,true));ge.setIndex(A(g.I,1));
    ge.addGroup(0,g.op,0);if(g.op<g.I.length)ge.addGroup(g.op,g.I.length-g.op,1);return ge});
@@ -79,14 +79,16 @@ export async function arranca(api){
   cam.aspect=VW/VH;fl.material.uniforms.uRes.value.set(w,h);fl.material.uniforms.uLod.value=rR.height/h;mCo.uniforms.uAsp.value=VW/VH}
  addEventListener('resize',mide);mide();
  // ---- control
- const S={phi:0,phiO:0,w:0,vel:0,az:0,azO:0,el:37,elO:36.2,dis:47,disO:34.6,tx:0,ty:.2,tz:1,txO:0,tyO:.2,sel:null,m:0,ult:-9,t:0,arr:null,saz:0,sel_el:0,zs:1,zsO:1,intro:0,prox:4,luz:null,hab:null,h:0,haz:0,hazO:0,toc:null,tocT:-9};
+ const S={phi:0,phiO:0,w:0,vel:0,az:0,azO:0,el:37,elO:36.2,dis:47,disO:34.6,tx:0,ty:.2,tz:1,txO:0,tyO:.2,sel:null,m:0,ult:-9,t:0,arr:null,saz:0,sel_el:0,zs:1,zsO:1,intro:0,prox:4,luz:null,hab:null,h:0,haz:0,hazO:0,giO:0,toc:null,tocT:-9};
  const toca=()=>{S.ult=S.t;if(!S.pista){S.pista=1;$('.ini-pista').classList.add('no');try{localStorage.setItem('ao.inicio.pista','1')}catch{}}};
  const casa=()=>Math.round(S.phiO/G72)*G72;
  const eti=[];for(const k of islas)NOM[k].forEach((n,i)=>{const e=document.createElement('div');e.className='et';e.textContent=api.agente(ID[n]).name;U[k].g.A[i].id=ID[n];e.style.setProperty('--ac',INFO[k]);if(U[k].g.A[i].jefe)e.classList.add('jefe');$('.ini-ets').append(e);
    eti.push({e,k,i,a:ID[n],p:v3(),on:0})});
  const eD=document.createElement('div');eD.className='et jefe';eD.textContent=api.dimitri.nombre();$('.ini-ets').append(eD);
  const nav=()=>navega(raiz,api,{sel:S.sel,agentes:S.sel?U[S.sel].g.A:[],elige,habla:g=>habla(g)});
- function elige(k){if(k===S.sel)return;S.toc=null;S.sel=k;S.fg=null;S.ff=null;toca();S.azO=0;S.zsO=1;S.sel_elO=0;S.luz=null;S.prox=2.6;if(k){if(k!='direccion')S.phiO=S.phi+wrap(-BASE(ORD.indexOf(k))-S.phi);else S.phiO=casa();const I=api.depto(DEPTO[k]);
+ /** Vuelve la isla de frente por el camino más corto. */
+ const frente=()=>{S.giO=Math.round(S.giO/(2*Math.PI))*2*Math.PI};
+ function elige(k){if(k===S.sel)return;S.giO=0;for(const j of islas)U[j].gi=wrap(U[j].gi||0);S.toc=null;S.sel=k;S.fg=null;S.ff=null;toca();S.azO=0;S.zsO=1;S.sel_elO=0;S.luz=null;S.prox=2.6;if(k){if(k!='direccion')S.phiO=S.phi+wrap(-BASE(ORD.indexOf(k))-S.phi);else S.phiO=casa();const I=api.depto(DEPTO[k]);
    $('.card h1').textContent=bonito(I.name);$('.card p').textContent=I.frase;for(const q of eti)if(q.k==k)q.e.textContent=api.agente(q.a).name}else S.phiO=Math.round((S.phi)/G72)*G72;
   clase('cerca',!!k);nav();if(!k){S.disO=34.6;S.txO=0;S.tyO=.2}}
  const rc=new THREE.Raycaster(),q2=new THREE.Vector2();
@@ -103,7 +105,7 @@ export async function arranca(api){
  const chat=new Chat($('.ini-ch'),{api,cerrar:()=>calla()});chat.cierra();
  const pon=e=>{if(!S.hab||S.hab.e==e)return;S.hab.e=e;if(S.hab.g&&S.hab.g.hab)S.hab.g.hab.e=e};
  /** g = un personaje de la isla elegida; null = Dimitri, que habla en su chat de siempre (#subOv), colocado a su derecha. */
- function habla(g,pestana){toca();if(S.hab&&S.hab.g)S.hab.g.hab=null;if(g&&api.dimitri.abierto()){S.hab=null;api.dimitri.cierra()}S.hab={g,k:g?S.sel:null,e:'oye'};S.hazO=0;if(g){g.hab={p:[0,0,2],e:'oye'};S.luz=null;S.fg=g;S.toc=g;api.panel(false);chat.abre(g.id,INFO[S.sel],pestana)}
+ function habla(g,pestana){toca();if(g)frente();if(S.hab&&S.hab.g)S.hab.g.hab=null;if(g&&api.dimitri.abierto()){S.hab=null;api.dimitri.cierra()}S.hab={g,k:g?S.sel:null,e:'oye'};S.hazO=0;if(g){g.hab={p:[0,0,2],e:'oye'};S.luz=null;S.fg=g;S.toc=g;api.panel(false);chat.abre(g.id,INFO[S.sel],pestana)}
   else{const s=S.sel;chat.cierra();S.hab.pos=!s?[0,-8.35,.16]:s=='direccion'?[4.1,.9,.5]:[3.55,-4.9,.42]}clase('habla',true)}
  const hablaD=t=>{habla(null);api.dimitri.abre(t)};
  function calla(){if(!S.hab)return;const d=!S.hab.g;if(!d)S.hab.g.hab=null;S.hab=null;S.ult=S.t;S.prox=6;clase('habla',false);chat.cierra();if(d&&api.dimitri.abierto())api.dimitri.cierra()}
@@ -112,7 +114,7 @@ export async function arranca(api){
  const c=$('canvas');let dr=null;
  c.addEventListener('pointerdown',e=>{c.setPointerCapture(e.pointerId);dr={x:e.clientX,y:e.clientY,x0:e.clientX,y0:e.clientY,mov:0,t:performance.now()};S.vel=0;c.classList.add('ag')});
  c.addEventListener('pointermove',e=>{if(dr){const dx=e.clientX-dr.x,dy=e.clientY-dr.y;dr.x=e.clientX;dr.y=e.clientY;dr.mov+=Math.abs(dx)+Math.abs(dy);if(dr.mov<5)return;toca();const n=performance.now(),dt=Math.max(8,n-dr.t)/1000;dr.t=n;
-    if(S.hab)S.hazO=cl(S.hazO-dx*.003,-.5,.5);else if(S.sel){S.azO=cl(S.azO-dx*.0042,-.85,.85);S.sel_elO=cl((S.sel_elO||0)+dy*.09,-11,20)}else{const k=dx*.0036*(S.disO/34);S.phiO+=k;S.vel=lerp(S.vel,k/dt,.35);S.elO=cl(S.elO+dy*.075,17,64)}}
+    if(S.hab)S.hazO=cl(S.hazO-dx*.003,-.5,.5);else if(S.sel){S.giO+=dx*.006;S.sel_elO=cl((S.sel_elO||0)+dy*.09,-11,20)}else{const k=dx*.0036*(S.disO/34);S.phiO+=k;S.vel=lerp(S.vel,k/dt,.35);S.elO=cl(S.elO+dy*.075,17,64)}}
    else if(e.pointerType!='touch'){if(S.hab){S.sob=S.sobI=null;S.sobD=0;c.classList.remove('mano');return}S.sob=S.sel?agente(e.clientX,e.clientY):null;S.sobD=!S.sob&&!!enDim(e.clientX,e.clientY);const i=S.sob||S.sobD?1:isla(e.clientX,e.clientY);S.sobI=S.sob||S.sobD?null:i;
      c.classList.toggle('mano',!!i&&i!==S.sel)}});
  const sue=e=>{if(!dr)return;c.classList.remove('ag');const cl1=dr.mov<6;dr=null;if(cl1){if(S.hab){calla();return}toca();const dob=S.toc&&S.t-S.tocT<.6&&Math.hypot(e.clientX-S.tx0,e.clientY-S.ty0)<14,g=dob?S.toc:agente(e.clientX,e.clientY);if(g){if(S.toc===g)habla(g);
@@ -126,17 +128,18 @@ export async function arranca(api){
  // Las flechas giran la oficina. Las demás teclas (Esc, 1–6, S, T…) son las de siempre y llegan por src/main.js.
  addEventListener('keydown',e=>{if((e.key!='ArrowLeft'&&e.key!='ArrowRight')||e.defaultPrevented||e.ctrlKey||e.metaKey||e.altKey||!visible||S.hab||(e.target!==document.body&&!raiz.contains(e.target))||/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName))return;
   toca();const s=e.key=='ArrowLeft'?-1:1;if(S.sel&&S.sel!='direccion')elige(ORD[(ORD.indexOf(S.sel)+s+5)%5]);else if(!S.sel)S.phiO=casa()-s*G72});
- $('.back').onclick=()=>elige(null);$('.q').onsubmit=e=>{e.preventDefault();const i=$('.q input'),t=i.value.trim();i.value='';i.blur();hablaD(t)};$('.dv').onclick=()=>hablaD();
+ $('.back').onclick=()=>elige(null);$('.gira').onclick=()=>{toca();if(Math.cos(S.giO)>0)S.giO=Math.round(S.giO/(2*Math.PI))*2*Math.PI+Math.PI;else frente()};$('.q').onsubmit=e=>{e.preventDefault();const i=$('.q input'),t=i.value.trim();i.value='';i.blur();hablaD(t)};$('.dv').onclick=()=>hablaD();
  // ---- un paso
  const PL=[[-2.6,-4.4,5.2],[2.6,-4.6,3.2],[.6,3.4,5.4]],CL=[[1,.94,.84],[.90,.93,.99],[.90,.95,1]],WL=[1.30,.50,.95],m4=new THREE.Matrix4(),fr=new THREE.Frustum(),pm=new THREE.Matrix4(),bo=new THREE.Sphere(),tg=v3();let par=0;
  function paso(dt){S.t+=dt;const t=S.t;par++;S.intro=Math.min(1,S.intro+dt/2.6);
   const p0=S.phi;S.phi=sua(S.phi,S.phiO,dt,dr&&!S.sel?16:3.1);S.w=(S.phi-p0)/Math.max(dt,1e-4);S.m=sua(S.m,S.sel?1:0,dt,2.7);if(S.m>.9995)S.m=1;if(S.m<.0005)S.m=0;
   S.az=sua(S.az,S.azO,dt,7);S.saz=sua(S.saz,S.sel_elO||0,dt,7);S.el=sua(S.el,S.elO,dt,6);S.dis=sua(S.dis,S.disO,dt,S.intro<1?1.5:4.6);S.tx=sua(S.tx,S.txO,dt,4.6);S.ty=sua(S.ty,S.tyO,dt,4.6);S.zs=sua(S.zs,S.zsO,dt,5);
+  {const d=Math.cos(S.giO)<=0;if(d!==S.det){S.det=d;$('.gira span').textContent=d?'Ver de frente':'Ver por detrás'}}
   if(S.sel)S.cz=S.sel; // vista de cerca a la que vamos
   const vai=Math.sin(t*.16)*.018,as=Math.max(1,1.52/(VW/VH));
   const E=S.el*RAD,d=S.dis*as,A=[S.tx+Math.sin(vai)*d*Math.cos(E),S.ty-Math.cos(vai)*d*Math.cos(E),1+d*Math.sin(E)],Ta=[S.tx,S.ty,1];let P=A,T=Ta;
   if(S.cz&&S.m>0){const dc=S.cz=='direccion',o=[0,dc?0:-8],z=S.zs*as,D0=(dc?14.8:S.cz=='panaclaw'?12.6:9.6)*z,e=((dc?19:17.5)+S.saz+Math.sin(t*.21)*.5)*RAD,a=S.az+Math.sin(t*.17)*.030,ez=dc?1.25:S.cz=='panaclaw'?1.0:1.74,kk=ss((1-S.zs)/.40);let F=[o[0]-.42,o[1]+.1,ez];
-    if(S.fg&&U[S.cz]){const u=U[S.cz],g=S.fg,q=[g.pos[0]*u.e,g.pos[1]*u.e];S.ff=S.ff||[...q,0];const h=(g.pos[2]+(g.jefe?1.22:1.0)*g.k)*u.e;S.ff=[sua(S.ff[0],q[0],dt,4),sua(S.ff[1],q[1],dt,4),S.ff[2]?sua(S.ff[2],h,dt,4):h];
+    if(S.fg&&U[S.cz]){const u=U[S.cz],g=S.fg,cg=Math.cos(u.gi||0),sg=Math.sin(u.gi||0),q=[(g.pos[0]*cg-g.pos[1]*sg)*u.e,(g.pos[0]*sg+g.pos[1]*cg)*u.e];S.ff=S.ff||[...q,0];const h=(g.pos[2]+(g.jefe?1.22:1.0)*g.k)*u.e;S.ff=[sua(S.ff[0],q[0],dt,4),sua(S.ff[1],q[1],dt,4),S.ff[2]?sua(S.ff[2],h,dt,4):h];
     F=F.map((v,i)=>lerp(v,[o[0]+S.ff[0],o[1]+S.ff[1],S.ff[2]][i],kk))}const[FX,FY,FZ]=F,B=[FX+Math.sin(a)*Math.cos(e)*D0,FY-Math.cos(a)*Math.cos(e)*D0,FZ+Math.sin(e)*D0],Tb=[FX,FY,FZ];const m=S.m*S.m*(3-2*S.m);P=A.map((v,i)=>lerp(v,B[i],m));T=Ta.map((v,i)=>lerp(v,Tb[i],m));
     P[2]+=Math.sin(m*Math.PI)*1.2}
   S.h=sua(S.h,S.hab?1:0,dt,S.hab?2.5:3.1);if(S.h>.9995)S.h=1;if(S.h<.0005){S.h=0;S.hT=null}S.haz=sua(S.haz,S.hazO,dt,6);
@@ -148,7 +151,7 @@ export async function arranca(api){
   if(S.dbg){const g=S.dbg,q=dim.p,a=g.az+(g.gira?dim.dir:0),h=.95;T=[q[0],q[1],q[2]+h];P=[q[0]+Math.sin(a)*g.d*Math.cos(g.el),q[1]-Math.cos(a)*g.d*Math.cos(g.el),q[2]+h+Math.sin(g.el)*g.d]}
   cam.fov=26.3;cam.position.set(...P);tg.set(...T);cam.lookAt(tg);cam.updateProjectionMatrix();cam.updateMatrixWorld();eye.copy(cam.position);pm.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse);fr.setFromProjectionMatrix(pm);
   // islas
-  islas.forEach((k,i)=>{const o=U[k];if(k!='direccion'){const a=BASE(i)+S.phi,[x,y]=sitio(a);o.x=x;o.y=y;let r=-Math.atan2(x,y+29)*.85;const c=S.sel==k||S.cz==k?S.m:0;o.rot=lerp(r,0,c)}
+  islas.forEach((k,i)=>{const o=U[k];o.gi=sua(o.gi||0,S.sel==k?S.giO:0,dt,dr?14:4.2);if(o.g)o.g.gira=o.gi;if(k=='direccion')o.rot=o.gi;else{const a=BASE(i)+S.phi,[x,y]=sitio(a);o.x=x;o.y=y;let r=-Math.atan2(x,y+29)*.85;const c=S.sel==k||S.cz==k?S.m:0;o.rot=lerp(r,0,c)+o.gi}
    const M=o.mt.uniforms.uW.value;M.makeRotationZ(o.rot);M.scale(vt.set(o.e,o.e,o.e));M.setPosition(o.x,o.y,0);
    const fa=S.hab?S.hab.k==k?1.12:S.hab.g?.07:.15:S.sel==k?1.12:S.sel?.50:S.sobI==k?1.16:1;o.foco=sua(o.foco,fa,dt,3.4);o.mt.uniforms.uFoco.value=o.foco;const at=cl((o.y+4)/14),in_=(k=='direccion'?1.5:lerp(1.12,.95,at));
    for(let j=0;j<3;j++){o.mt.uniforms['uL'+j].value.set(...PL[j]).applyMatrix4(M);const w=WL[j]*in_;o.mt.uniforms['uI'+j].value.set(CL[j][0]*w,CL[j][1]*w,CL[j][2]*w)}

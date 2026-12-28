@@ -23,7 +23,8 @@
 #inicio .card::before { content: ""; position: absolute; inset: -110px -160px -120px -60px; z-index: -1; background: radial-gradient(60% 60% at 34% 46%, rgba(5,6,7,.86), rgba(5,6,7,.55) 55%, transparent); }
 #inicio .card h1 { font: 400 clamp(38px, 3.5vw, 58px)/1.04 var(--f); letter-spacing: .01em; } #inicio .card p { margin-top: 10px; font-size: 15px; line-height: 1.5; color: #DEE0E2; }
 #inicio .back { display: inline-flex; gap: 8px; align-items: center; margin-bottom: 12px; padding: 6px 8px 6px 0; font-size: 12.5px; font-weight: 500; color: var(--s); visibility: hidden; } #inicio .back:hover { color: var(--t); }
-#inicio.cerca .card { opacity: 1; transform: none; } #inicio.lista.cerca .card { transition-delay: .35s; } #inicio.cerca .back { pointer-events: auto; visibility: visible; }
+#inicio.cerca .card { opacity: 1; transform: none; } #inicio.lista.cerca .card { transition-delay: .35s; } #inicio.cerca :is(.back, .gira) { pointer-events: auto; visibility: visible; }
+#inicio .gira { display: inline-flex; gap: 9px; align-items: center; margin-top: 16px; padding: 8px 15px 8px 12px; border: 1px solid var(--l); border-radius: 99px; background: var(--g); font-size: 12.5px; font-weight: 500; color: var(--t); visibility: hidden; } #inicio .gira:hover { border-color: var(--s); }
 #inicio .q { left: 50%; bottom: 30px; transform: translateX(-50%); width: min(440px, 60vw); height: 54px; display: flex; align-items: center; gap: 13px; padding: 0 8px 0 9px; border-radius: 27px; background: var(--g); border: 1px solid var(--l); backdrop-filter: blur(14px); opacity: 0; }
 #inicio.lista .q { pointer-events: auto; } #inicio .q:focus-within { border-color: rgba(222,224,226,.45); }
 #inicio .q .dv, #inicio .q .go { flex: none; width: 36px; height: 36px; display: grid; place-items: center; border-radius: 50%; } #inicio .q .dv { background: var(--t); color: var(--b); font: 400 19px var(--f); } #inicio .q .go { border: 1px solid var(--l); }
@@ -72,7 +73,7 @@
 #inicio .fi :is(p, .tr) { display: block; max-width: 46ch; padding: 0 0 9px; text-align: left; font: 400 14.5px/1.6 var(--i); color: #C5CAD0; overflow-wrap: anywhere; } #inicio .fi div > :last-child { padding-bottom: 17px; }
 #inicio .fi .otra { margin-top: 14px; padding: 6px 0; font-size: 14px; color: var(--ac); }
 /* mientras se habla, lo demás se aparta */
-#inicio.habla :is(.q, .card, .sal, .tar, .ini-pista) { opacity: 0; pointer-events: none; transition-delay: 0s; } #inicio.habla :is(.q *, .back, .tar) { pointer-events: none; visibility: hidden; } #inicio.habla .card { transform: translateX(-14px); }
+#inicio.habla :is(.q, .card, .sal, .tar, .ini-pista) { opacity: 0; pointer-events: none; transition-delay: 0s; } #inicio.habla :is(.q *, .back, .gira, .tar) { pointer-events: none; visibility: hidden; } #inicio.habla .card { transform: translateX(-14px); }
 
 body.ini-ficha #rail { display: flex !important; left: auto; right: 0; z-index: 60; } body.ini-ficha #railBack { display: none; }
 body.ini-ve #licence { left: auto; right: 26px; bottom: 20px; transform: none; background: none; border: 0; box-shadow: none; padding: 0; color: var(--grey); }
