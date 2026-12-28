@@ -10,6 +10,7 @@ import {Chat} from './chat.js';
 import {pagina,horaDePintar,navega} from './pagina.js';
 import {DEPTO,ID,bonito} from './nombres.js';
 import {cl,ss,lerp} from './mat.js';
+import {limpia,radar,materialRadar} from './retoque.js';
 /* global __AO_INICIO_DATOS__ */
 const QUIETO=new URLSearchParams(location.search).has('inicio-quieto'); // las pruebas mueven el reloj a mano y toman una foto
 // Los acentos de la escena, como se modelaron. El nombre y la frase se leen de la oficina al entrar (el dueño los puede cambiar).
@@ -40,17 +41,17 @@ export async function arranca(api){
  const R=new THREE.WebGLRenderer({canvas:$('canvas'),antialias:false,alpha:false,powerPreference:'high-performance',preserveDrawingBuffer:QUIETO});
  R.toneMapping=THREE.NoToneMapping;R.outputColorSpace=THREE.LinearSRGBColorSpace;R.autoClear=false;R.setClearColor(0,0);R.info.autoReset=false;
  const W=80*3,buf=new Float32Array(W*8*4),tB=new THREE.DataTexture(buf,W,8,THREE.RGBAFormat,THREE.FloatType);tB.needsUpdate=true;
- const nm=J.m.length,mb=new Float32Array(nm*3*4),cod={perla:1,vidrio:2,lente:3};J.m.forEach((m,i)=>{mb.set([...m.c,m.r],i*4);mb.set([...m.e,m.m],(nm+i)*4);mb.set([m.k,cod[m.s]||(/^(pib|ebpi)[0-3]$/.test(m.n)?4:0),0,0],(2*nm+i)*4)});
+ const mRad=materialRadar(J.m),nm=J.m.length,mb=new Float32Array(nm*3*4),cod={perla:1,vidrio:2,lente:3};J.m.forEach((m,i)=>{mb.set([...m.c,m.r],i*4);mb.set([...m.e,m.m],(nm+i)*4);mb.set([m.k,cod[m.s]||(/^(pib|ebpi)[0-3]$/.test(m.n)?4:0),0,0],(2*nm+i)*4)});
  const tM=new THREE.DataTexture(mb,nm,3,THREE.RGBAFormat,THREE.FloatType);tM.needsUpdate=true;
  const cam=new THREE.PerspectiveCamera(26,1.6,.3,140);cam.up.set(0,0,1);const v3=(a=0,b=0,c=0)=>new THREE.Vector3(a,b,c),eye=v3(),uRef={value:0},uDP={value:v3()},uDin={value:.55},uHab={value:new THREE.Vector4(0,0,0,0)};
  const esc=new THREE.Scene(),U={},hex=h=>new THREE.Color(h);
- for(let k=0;k<J.u.length;k++){const u=J.u[k],hayV=J.m.map(m=>m.s=='vidrio'),mallas=[u,...u.l].map(v=>arma(D,u,v,i=>hayV[i])),g=mallas[0];
+ for(let k=0;k<J.u.length;k++){const u=J.u[k],hayV=J.m.map(m=>m.s=='vidrio'),mallas=[u,...u.l].map(v=>arma(D,u,v,i=>hayV[i])),g=mallas[0];if(u.id!='dimitri')for(const x of mallas)limpia(u,J.m,x);if(u.id=='direccion')for(const x of mallas)radar(u,x,mRad);
   // tres mallas: la de cerca, la de lejos y la del reflejo (scripts/inicio-lod.mjs)
   const ges=mallas.map(g=>{const ge=new THREE.BufferGeometry(),A=(a,s,n)=>new THREE.BufferAttribute(a,s,!!n);ge.setAttribute('aP',A(g.P,4));ge.setAttribute('aQ',A(g.N,4));ge.setAttribute('aL',A(g.L,4,true));ge.setIndex(A(g.I,1));
    ge.addGroup(0,g.op,0);if(g.op<g.I.length)ge.addGroup(g.op,g.I.length-g.op,1);return ge});
   const ac=u.id=='dimitri'?hex('#C5CAD0'):hex(INFO[u.id]).convertSRGBToLinear();
   const mt=new THREE.ShaderMaterial({glslVersion:THREE.GLSL3,vertexShader:VS,fragmentShader:FS,side:THREE.DoubleSide,uniforms:{tB:{value:tB},tM:{value:tM},uU:{value:k},uLo:{value:v3(...u.lo)},uS:{value:v3(...u.s)},uW:{value:new THREE.Matrix4()},uRef,uEye:{value:eye},uL0:{
-    value:v3()},uL1:{value:v3()},uL2:{value:v3()},uI0:{value:v3()},uI1:{value:v3()},uI2:{value:v3()},uAmb:{value:v3(.060,.066,.076)},uAc:{value:ac},uDP,uDin:u.id=='dimitri'?{value:0}:uDin,uDI:{value:1},uRa:{value:u.id=='dimitri'?1.15:1.9},uRc:{value:u.id=='dimitri'?0:.45},uFoco:{
+    value:v3()},uL1:{value:v3()},uL2:{value:v3()},uI0:{value:v3()},uI1:{value:v3()},uI2:{value:v3()},uAmb:{value:v3(.060,.066,.076)},uAc:{value:ac},uDP,uDin:u.id=='dimitri'?{value:0}:uDin,uDI:{value:1},uRa:{value:u.id=='dimitri'?1.15:1.9},uRc:{value:u.id=='dimitri'?0:.45},uBase:{value:u.huesos.findIndex(h=>h[0]=='base')},uFoco:{
     value:1},uHab,uTin:{value:new THREE.Vector4(0,0,0,0)}}});
   const mv=new THREE.ShaderMaterial({glslVersion:THREE.GLSL3,vertexShader:VS,fragmentShader:FS,side:THREE.DoubleSide,uniforms:mt.uniforms,transparent:true,depthWrite:false,blending:THREE.CustomBlending,blendSrc:THREE.OneFactor,
    blendDst:THREE.OneMinusSrcAlphaFactor,blendSrcAlpha:THREE.ZeroFactor,blendDstAlpha:THREE.OneFactor});
@@ -134,7 +135,7 @@ export async function arranca(api){
   if(S.sel)S.cz=S.sel; // vista de cerca a la que vamos
   const vai=Math.sin(t*.16)*.018,as=Math.max(1,1.52/(VW/VH));
   const E=S.el*RAD,d=S.dis*as,A=[S.tx+Math.sin(vai)*d*Math.cos(E),S.ty-Math.cos(vai)*d*Math.cos(E),1+d*Math.sin(E)],Ta=[S.tx,S.ty,1];let P=A,T=Ta;
-  if(S.cz&&S.m>0){const dc=S.cz=='direccion',o=[0,dc?0:-8],z=S.zs*as,D0=(dc?11.5:9.6)*z,e=((dc?19:17.5)+S.saz+Math.sin(t*.21)*.5)*RAD,a=S.az+Math.sin(t*.17)*.030,ez=dc?1.98:1.74,kk=ss((1-S.zs)/.40);let F=[o[0]-.42,o[1]+.1,ez];
+  if(S.cz&&S.m>0){const dc=S.cz=='direccion',o=[0,dc?0:-8],z=S.zs*as,D0=(dc?14.8:S.cz=='panaclaw'?12.6:9.6)*z,e=((dc?19:17.5)+S.saz+Math.sin(t*.21)*.5)*RAD,a=S.az+Math.sin(t*.17)*.030,ez=dc?1.25:S.cz=='panaclaw'?1.0:1.74,kk=ss((1-S.zs)/.40);let F=[o[0]-.42,o[1]+.1,ez];
     if(S.fg&&U[S.cz]){const u=U[S.cz],g=S.fg,q=[g.pos[0]*u.e,g.pos[1]*u.e];S.ff=S.ff||[...q,0];const h=(g.pos[2]+(g.jefe?1.22:1.0)*g.k)*u.e;S.ff=[sua(S.ff[0],q[0],dt,4),sua(S.ff[1],q[1],dt,4),S.ff[2]?sua(S.ff[2],h,dt,4):h];
     F=F.map((v,i)=>lerp(v,[o[0]+S.ff[0],o[1]+S.ff[1],S.ff[2]][i],kk))}const[FX,FY,FZ]=F,B=[FX+Math.sin(a)*Math.cos(e)*D0,FY-Math.cos(a)*Math.cos(e)*D0,FZ+Math.sin(e)*D0],Tb=[FX,FY,FZ];const m=S.m*S.m*(3-2*S.m);P=A.map((v,i)=>lerp(v,B[i],m));T=Ta.map((v,i)=>lerp(v,Tb[i],m));
     P[2]+=Math.sin(m*Math.PI)*1.2}
