@@ -45,7 +45,7 @@ export async function arranca(api){
  const tM=new THREE.DataTexture(mb,nm,3,THREE.RGBAFormat,THREE.FloatType);tM.needsUpdate=true;
  const cam=new THREE.PerspectiveCamera(26,1.6,.3,140);cam.up.set(0,0,1);const v3=(a=0,b=0,c=0)=>new THREE.Vector3(a,b,c),eye=v3(),uRef={value:0},uDP={value:v3()},uDin={value:.55},uHab={value:new THREE.Vector4(0,0,0,0)};
  const esc=new THREE.Scene(),U={},hex=h=>new THREE.Color(h);
- for(let k=0;k<J.u.length;k++){const u=J.u[k],hayV=J.m.map(m=>m.s=='vidrio'),mallas=[u,...u.l].map(v=>arma(D,u,v,i=>hayV[i])),g=mallas[0];if(u.id!='dimitri'){const t0=performance.now();mallas.forEach((x,j)=>{limpia(u,J.m,x);if(j<2)peina(u,J.m,x)});if(QUIETO)(window.__r=window.__r||[]).push(u.id+' '+(performance.now()-t0|0))}if(u.id=='direccion')for(const x of mallas)radar(u,x,mRad);
+ for(let k=0;k<J.u.length;k++){const u=J.u[k],hayV=J.m.map(m=>m.s=='vidrio'),mallas=[u,...u.l].map(v=>arma(D,u,v,i=>hayV[i])),g=mallas[0];if(u.id!='dimitri')mallas.forEach((x,j)=>{limpia(u,J.m,x);if(j<2)peina(u,J.m,x)});if(u.id=='direccion')for(const x of mallas)radar(u,x,mRad);
   // tres mallas: la de cerca, la de lejos y la del reflejo (scripts/inicio-lod.mjs)
   const ges=mallas.map(g=>{const ge=new THREE.BufferGeometry(),A=(a,s,n)=>new THREE.BufferAttribute(a,s,!!n);ge.setAttribute('aP',A(g.P,4));ge.setAttribute('aQ',A(g.N,4));ge.setAttribute('aL',A(g.L,4,true));ge.setIndex(A(g.I,1));
    ge.addGroup(0,g.op,0);if(g.op<g.I.length)ge.addGroup(g.op,g.I.length-g.op,1);return ge});
