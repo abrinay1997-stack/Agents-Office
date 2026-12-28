@@ -2,19 +2,19 @@ export const VS=`
 precision highp float; precision highp int;
 in vec4 aP; in vec4 aQ; in vec4 aL;
 uniform sampler2D tB; uniform sampler2D tM; uniform int uU; uniform vec3 uLo,uS; uniform mat4 uW; uniform float uRef;
-out vec3 vW; centroid out vec3 vP; centroid out vec3 vN; centroid out vec4 vL; out vec4 vC; out vec4 vE; out vec2 vK;
+out vec3 vW; centroid out vec3 vP; centroid out vec3 vN; centroid out vec4 vL; out float vB; uniform int uBase; out vec4 vC; out vec4 vE; out vec2 vK;
 void main(){
   vec4 p=vec4(uLo+aP.xyz*uS,1.); int b=int(aQ.w+.5)*3; vec3 aN=aQ.xyz/127.;
   vec4 r0=texelFetch(tB,ivec2(b,uU),0),r1=texelFetch(tB,ivec2(b+1,uU),0),r2=texelFetch(tB,ivec2(b+2,uU),0);
   vec4 w=uW*vec4(dot(r0,p),dot(r1,p),dot(r2,p),1.); vW=vP=w.xyz;
   vec3 n=vec3(dot(r0.xyz,aN),dot(r1.xyz,aN),dot(r2.xyz,aN)); vN=dot(aN,aN)>.1?mat3(uW)*n:vec3(0.);
-  vL=aL; int m=int(aP.w+.5); vC=texelFetch(tM,ivec2(m,0),0); vE=texelFetch(tM,ivec2(m,1),0); vK=texelFetch(tM,ivec2(m,2),0).xy;
+  vL=aL; int m=int(aP.w+.5); vC=texelFetch(tM,ivec2(m,0),0); vE=texelFetch(tM,ivec2(m,1),0); vB=b==uBase*3?1.:0.; vK=texelFetch(tM,ivec2(m,2),0).xy;
   if(uRef>.5) w.z=-w.z;
   gl_Position=projectionMatrix*viewMatrix*w;
 }`;
 export const FS=`
 precision highp float; precision highp int;
-in vec3 vW; centroid in vec3 vP; centroid in vec3 vN; centroid in vec4 vL; in vec4 vC; in vec4 vE; in vec2 vK;
+in vec3 vW; centroid in vec3 vP; centroid in vec3 vN; centroid in vec4 vL; in float vB; in vec4 vC; in vec4 vE; in vec2 vK;
 uniform vec3 uEye,uL0,uL1,uL2,uI0,uI1,uI2,uAmb,uAc,uDP; uniform float uRef,uDin,uFoco,uDI,uRa,uRc; uniform vec4 uTin,uHab;
 layout(location=0) out vec4 o;
 vec3 env(vec3 r,float ro){   // estudio: caja grande arriba a la izquierda, contra fria, piso negro
@@ -37,14 +37,14 @@ void main(){
   float nv=clamp(dot(N,V),.001,1.); vec4 lz=clamp(vL,0.,1.); vec3 c=vC.rgb; float ro=max(vC.a,.08),me=vE.a; vec3 em=vE.rgb; float coat=vK.x,vid=1.;
   if(vK.y>.5&&vK.y<1.5){ float f=1.-nv; vec3 r=mix(vec3(1.,.87,.72),vec3(1.,.70,.64),smoothstep(0.,.42,f)); r=mix(r,vec3(.70,.55,.89),smoothstep(.40,.70,f)); r=mix(r,vec3(.50,.58,.90),smoothstep(.68,1.,f)); c=r*.75; em=r*(.30+.10*f)*uDI; }
   if(vK.y>1.5&&vK.y<2.5){ float f=pow(1.-nv,2.2); if(uRef>.5) discard; c=mix(c,vec3(1.),.3); em=c*f*.5; me=0.; vid=smoothstep(.04,.34,f); }
-  if(vK.y>2.5&&vK.y<3.5){ float f=length(vN.xy); em=mix(vec3(.002),vec3(1.,.10,.01)*.5,smoothstep(.35,1.,1.-nv)); c=vec3(.01); }
-  if(vK.y>3.5&&vK.y<4.5) c=mix(c,vec3(1.),.10); vec3 F0=mix(vec3(.04),c,me); vec3 D=vec3(0.),S=vec3(0.); float a=ro*ro,a2=max(a*a,.0016); float ao=lz.a; ao*=mix(.75,1.,ao);
+  if(vK.y>2.5&&vK.y<3.5){ float f=length(vN.xy); em=mix(vec3(.002),vec3(1.,.10,.01)*.5,smoothstep(.015,.17,1.-nv)); c=vec3(.01); }
+  if(vK.y>3.5&&vK.y<4.5){ c=mix(c,vec3(1.),.34); lz=mix(lz,vec4(1.),vec4(.55,.55,.55,.80)); } vec3 F0=mix(vec3(.04),c,me); vec3 D=vec3(0.),S=vec3(0.); float a=ro*ro,a2=max(a*a,.0016); float le=vK.y>2.5&&vK.y<3.5?.15:1.,ve=vB*smoothstep(.92,.55,abs(N.z)); float ao=lz.a; ao*=mix(.75,1.,ao);
   luz(uL0,uI0,lz.r,N,V,a2,F0,D,S); luz(uL1,uI1,lz.g,N,V,a2,F0,D,S); luz(uL2,uI2,lz.b,N,V,a2,F0,D,S);
   if(uDin>.001){ vec3 l=uDP-vP; float d2=dot(l,l)+.12; l*=inversesqrt(d2); D+=vec3(1.,.86,.74)*uDin*clamp((dot(N,l)+.25)/1.25,0.,1.)/d2; }
   float pi=vK.y>3.5?1.:0.; D+=vec3(1.,.95,.90)*(.10+.30*pi)*nv*ao*mix(.6,1.,lz.r); vec3 A=uAmb*mix(.55,1.15,N.z*.5+.5)*ao; A+=uAc*.10*ao*(1.-N.z*.5);
-  vec3 R=reflect(-V,N); float fr=pot5(1.-nv); vec3 F=F0+(max(vec3(1.-ro),F0)-F0)*fr; vec3 e=env(R,ro)*mix(ao,1.,.25);
+  vec3 R=reflect(-V,N); float fr=pot5(1.-nv); vec3 F=F0+(max(vec3(1.-ro),F0)-F0)*fr; vec3 e=env(R,ro)*mix(ao,1.,.25)*le*(1.+ve*1.3); S*=le;
   vec3 col=c*(1.-me)*(D+A)+min(S,vec3(8.))*mix(.6,1.,me)+e*F*mix(.42,1.35,me);
-  if(coat>.02){ float Fc=(.04+.96*fr)*coat; col=col*(1.-Fc*.6)+env(R,.12)*Fc*.42*ao; vec3 dd=vec3(0.),ss=vec3(0.); luz(uL0,uI0,lz.r,N,V,.010,vec3(.04),dd,ss); luz(uL1,uI1,lz.g,N,V,.010,vec3(.04),dd,ss); col+=min(ss,vec3(3.))*coat*.22; }
+  if(coat>.02){ float Fc=(.04+.96*fr)*coat; col=col*(1.-Fc*.6)+env(R,.12)*Fc*(.42+ve*.9)*le*ao; vec3 dd=vec3(0.),ss=vec3(0.); luz(uL0,uI0,lz.r,N,V,.010,vec3(.04),dd,ss); luz(uL1,uI1,lz.g,N,V,.010,vec3(.04),dd,ss); col+=min(ss,vec3(3.))*coat*.22*le; }
   col+=em*mix(.75,1.,uFoco); col*=uFoco; if(uHab.w>.001) col*=mix(1.,mix(1.,.014,max(smoothstep(.30,.70,length(vW.xy-uHab.xy)),smoothstep(uHab.z,uHab.z+.16,vW.z))),uHab.w); col=mix(col,uTin.rgb*dot(col,vec3(.33)),uTin.a);
   col=min(col,vec3(24.)); if(uRef>.5){ float al=exp(-vW.z*uRa); vec3 b=mix(c*(1.-me*.7),uAc*max(max(c.r,c.g),c.b)*1.1,uRc)*(.34+.5*max(N.z,0.)+.55*nv)*uFoco; o=vec4(min(b,vec3(1.2))*al,al); return; }
   if(!(col.r+col.g+col.b<100.)) col=vec3(0.); float br=clamp(max(em.r,max(em.g,em.b))*1.6,0.,1.); if(vK.y>.5&&vK.y<1.5) br=.40; col/=1.+max(col.r,max(col.g,col.b)); o=vid<1.||(vK.y>1.5&&vK.y<2.5)?vec4(col*vid,vid):vec4(col,br);
@@ -85,14 +85,3 @@ void main(){ vec3 c=toma(); c/=max(1.-max(c.r,max(c.g,c.b)),.03); c+=texture(b1,
  c=srgb(c); vec2 z=v-.5; c*=1.-dot(z*vec2(.9,1.),z)*.62; float n=fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233))+uT)*43758.5453); c+=(n-.5)/170.; o=vec4(c,1.);
 }`;
 
-// Suavizado en el tiempo: cada cuadro se dibuja corrido una fracción de píxel y se junta con los anteriores, buscados donde estaban antes de mover la
-// cámara. Así un filo más fino que un píxel (el dorado de las islas, el canto de las mesas, una cara de lejos) deja de verse a rayas o de parpadear.
-// Lo que se movió no arrastra sombra: lo viejo se recorta a los colores que hay ahora alrededor de ese píxel.
-export const TA=`precision highp float; in vec2 v; uniform sampler2D t,h,z; uniform vec2 px,j; uniform mat4 uInv,uAnt; uniform float uK; layout(location=0) out vec4 o;
-vec4 viejo(vec2 uv){ vec2 T=1./px,p=uv*T,c=floor(p-.5)+.5,f=p-c,w0=f*(-.5+f*(1.-.5*f)),w1=1.+f*f*(-2.5+1.5*f),w2=f*(.5+f*(2.-1.5*f)),w3=f*f*(-.5+.5*f),w=w1+w2; vec2 a=(c-1.)*px,b=(c+w2/w)*px,e=(c+2.)*px;
- vec4 s=texture(h,b)*w.x*w.y+texture(h,vec2(b.x,a.y))*w.x*w0.y+texture(h,vec2(a.x,b.y))*w0.x*w.y+texture(h,vec2(e.x,b.y))*w3.x*w.y+texture(h,vec2(b.x,e.y))*w.x*w3.y; return max(s/(w.x*w.y+w.x*w0.y+w0.x*w.y+w3.x*w.y+w.x*w3.y),0.); }
-void main(){ ivec2 q=ivec2(gl_FragCoord.xy),L=textureSize(t,0)-1; vec4 c=texelFetch(t,q,0); if(uK>.99){o=c;return;}
- vec4 m=vec4(0.),m2=vec4(0.),mi=c,ma=c; float d=1.; for(int y=-1;y<2;y++)for(int x=-1;x<2;x++){ ivec2 r=clamp(q+ivec2(x,y),ivec2(0),L); vec4 k=texelFetch(t,r,0); m+=k; m2+=k*k; mi=min(mi,k); ma=max(ma,k); if(x==0||y==0) d=min(d,texelFetch(z,r,0).r); }
- m/=9.; vec4 g=sqrt(max(m2/9.-m*m,0.))*1.25; mi=max(mi,m-g); ma=min(ma,m+g);
- vec4 w=uInv*vec4(v*2.-1.-j,d*2.-1.,1.); w=uAnt*vec4(w.xyz/w.w,1.); vec2 u=w.xy/w.w*.5+.5; if(w.w<=0.||any(lessThan(u,vec2(0.)))||any(greaterThan(u,vec2(1.)))){o=c;return;}
- o=mix(clamp(viejo(u),mi,ma),c,uK); }`;

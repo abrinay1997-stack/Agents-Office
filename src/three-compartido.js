@@ -9,7 +9,7 @@ import {
   MathUtils, Mesh, MeshBasicMaterial, MeshLambertMaterial, PerspectiveCamera, PlaneGeometry, Raycaster, Scene, Vector2, Vector3,
   WebGLRenderer,
   // la página de inicio (src/inicio/)
-  BufferAttribute, Camera, DataTexture, DepthTexture, FloatType, Frustum, GLSL3, HalfFloatType, LinearFilter, LinearMipmapLinearFilter,
+  BufferAttribute, Camera, DataTexture, FloatType, Frustum, GLSL3, HalfFloatType, LinearFilter, LinearMipmapLinearFilter,
   LinearSRGBColorSpace, Matrix4, NoToneMapping, RGBAFormat, ShaderMaterial, Sphere, Vector4, WebGLRenderTarget,
   CustomBlending, OneFactor, OneMinusSrcAlphaFactor, ZeroFactor,
 } from 'three';
@@ -22,7 +22,7 @@ export function threeCompartido() {
     Float32BufferAttribute, GridHelper, Group, HemisphereLight, Line, LineBasicMaterial, LineDashedMaterial, LineLoop, LineSegments,
     MathUtils, Mesh, MeshBasicMaterial, MeshLambertMaterial, PerspectiveCamera, PlaneGeometry, Raycaster, Scene, Vector2, Vector3,
     WebGLRenderer, OrbitControls,
-    BufferAttribute, Camera, DataTexture, DepthTexture, FloatType, Frustum, GLSL3, HalfFloatType, LinearFilter, LinearMipmapLinearFilter,
+    BufferAttribute, Camera, DataTexture, FloatType, Frustum, GLSL3, HalfFloatType, LinearFilter, LinearMipmapLinearFilter,
     LinearSRGBColorSpace, Matrix4, NoToneMapping, RGBAFormat, ShaderMaterial, Sphere, Vector4, WebGLRenderTarget,
     CustomBlending, OneFactor, OneMinusSrcAlphaFactor, ZeroFactor,
   };

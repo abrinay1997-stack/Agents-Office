@@ -1,5 +1,16 @@
 # Changelog
 
+## La página de inicio, más fiel a los diseños — 28 dic 2026
+
+Pedido del dueño, con los diseños de los personajes y las islas como referencia.
+
+- **Peinados:** ya no se ve la cabeza por el hueco del pelo, por detrás ni de lado. COBROS sigue calvo arriba: así es su diseño.
+- **Vuelta completa:** dentro de un departamento, arrastrar le da la vuelta entera a la isla, sin tope al costado. Al salir vuelve de frente y el logo siempre se lee.
+- **Caras y objetos:** caras limpias, la lupa de DETECTIVE sin velo, el círculo de RADAR y los bordes de las islas como en el diseño.
+- **Dirección y PanaClaw** se ven completas al entrar.
+- **Sin temblor y más ligera:** se quita el suavizado en el tiempo, que movía la imagen en cada cuadro, costaba casi la mitad del dibujo y hacía bajar
+  la calidad sola. Las tapas que venían a la misma altura del piso (Clientes, BukoFlow y Atelier) quedan separadas en `retoque.js`. La calidad se vuelve a medir desde cero (`ao.inicio.nivel2`).
+
 ## El conector ya no nombra una herramienta que no existe — 28 dic 2026
 
 Lo reportó Dimitri (el agente que opera la oficina) al usarla por el conector.
