@@ -150,7 +150,7 @@ export async function arranca(api){
   if(S.dbg){const g=S.dbg,q=dim.p,a=g.az+(g.gira?dim.dir:0),h=.95;T=[q[0],q[1],q[2]+h];P=[q[0]+Math.sin(a)*g.d*Math.cos(g.el),q[1]-Math.cos(a)*g.d*Math.cos(g.el),q[2]+h+Math.sin(g.el)*g.d]}
   cam.fov=26.3;cam.position.set(...P);tg.set(...T);cam.lookAt(tg);cam.updateProjectionMatrix();cam.updateMatrixWorld();eye.copy(cam.position);pm.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse);fr.setFromProjectionMatrix(pm);
   // islas
-  islas.forEach((k,i)=>{const o=U[k];o.gi=sua(o.gi||0,S.sel==k?S.giO:0,dt,dr?14:4.2);if(o.g)o.g.gira=o.gi;if(k=='direccion')o.rot=o.gi;else{const a=BASE(i)+S.phi,[x,y]=sitio(a);o.x=x;o.y=y;let r=-Math.atan2(x,y+29)*.85;const c=S.sel==k||S.cz==k?S.m:0;o.rot=lerp(r,0,c)+o.gi}
+  S.gw=0;islas.forEach((k,i)=>{const o=U[k],g0=o.gi||0;o.gi=sua(g0,S.sel==k?S.giO:0,dt,dr?14:4.2);S.gw=Math.max(S.gw,Math.abs(o.gi-g0)/Math.max(dt,1e-4));if(o.g)o.g.gira=o.gi;if(k=='direccion')o.rot=o.gi;else{const a=BASE(i)+S.phi,[x,y]=sitio(a);o.x=x;o.y=y;let r=-Math.atan2(x,y+29)*.85;const c=S.sel==k||S.cz==k?S.m:0;o.rot=lerp(r,0,c)+o.gi}
    const M=o.mt.uniforms.uW.value;M.makeRotationZ(o.rot);M.scale(vt.set(o.e,o.e,o.e));M.setPosition(o.x,o.y,0);
    const fa=S.hab?S.hab.k==k?1.12:S.hab.g?.07:.15:S.sel==k?1.12:S.sel?.50:S.sobI==k?1.16:1;o.foco=sua(o.foco,fa,dt,3.4);o.mt.uniforms.uFoco.value=o.foco;const at=cl((o.y+4)/14),in_=(k=='direccion'?1.5:lerp(1.12,.95,at));
    for(let j=0;j<3;j++){o.mt.uniforms['uL'+j].value.set(...PL[j]).applyMatrix4(M);const w=WL[j]*in_;o.mt.uniforms['uI'+j].value.set(CL[j][0]*w,CL[j][1]*w,CL[j][2]*w)}
@@ -184,7 +184,7 @@ export async function arranca(api){
   // un paso de menos de un píxel, distinto en cada cuadro (mTa lo junta con los anteriores)
   const H=HA[cu%8],E=cam.projectionMatrix.elements,e8=E[8],e9=E[9],jx=(H[0]-.5)*2/rP.width,jy=(H[1]-.5)*2/rP.height;vp.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse);E[8]-=jx;E[9]-=jy;
   R.setRenderTarget(rP);R.setClearColor(0,1);R.clear();R.render(esc,cam);E[8]=e8;E[9]=e9;tri=R.info.render.triangles;lla=R.info.render.calls;
-  const u=mTa.uniforms,ya=hs[cu&1],an=hs[1-(cu&1)];u.h.value=an.texture;u.j.value.set(jx,jy);u.uInv.value.copy(vp).invert();u.uK.value=cu?.1+.4*cl(Math.abs(S.w)*1.5):1;tira(mTa,ya);u.uAnt.value.copy(vp);cu++;
+  const u=mTa.uniforms,ya=hs[cu&1],an=hs[1-(cu&1)];u.h.value=an.texture;u.j.value.set(jx,jy);u.uInv.value.copy(vp).invert();u.uK.value=cu?.1+.4*cl((Math.abs(S.w)+S.gw)*1.5):1;tira(mTa,ya);u.uAnt.value.copy(vp);cu++;
   mBr.uniforms.t.value=ya.texture;mBr.uniforms.px.value.set(1/rP.width,1/rP.height);tira(mBr,b[0]);
   const bl=(a,x,k)=>{mBl.uniforms.t.value=a.texture;mBl.uniforms.d.value.set(1/a.width*k,0);tira(mBl,x);mBl.uniforms.t.value=x.texture;mBl.uniforms.d.value.set(0,1/a.height*k);tira(mBl,a)};bl(b[0],b[1],1);
   mBl.uniforms.t.value=b[0].texture;mBl.uniforms.d.value.set(0,0);tira(mBl,b[2]);bl(b[2],b[3],1);mCo.uniforms.t.value=ya.texture;tira(mCo,null)}
