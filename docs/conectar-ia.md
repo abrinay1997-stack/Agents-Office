@@ -10,7 +10,7 @@ Una conexión por internet puede tener cuatro permisos: solo leer, leer y escrib
 
 **Qué hace sola y qué te pregunta:** Ajustes → IA conectada. Son cinco permisos (publicar y responder, gastar en anuncios, gastar en el Estudio, borrar, cambiar ajustes) y cada uno puede estar en:
 
-- **Sí, cuando yo se lo confirme en la conversación** (de fábrica): la oficina no hace nada la primera vez; le dice a la IA qué es y cuánto cuesta para que te lo enseñe. Con tu sí, la repite. Vale 30 minutos y una vez, y si la cifra sube te vuelve a preguntar.
+- **Sí, si se lo confirmo en el chat** (de fábrica): la oficina no hace nada la primera vez; le dice a la IA qué es y cuánto cuesta para que te lo enseñe. Con tu sí, la repite. Vale 30 minutos y una vez, y si la cifra sube te vuelve a preguntar.
 - **Sí, sin preguntarme.**
 - **No.**
 

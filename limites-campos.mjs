@@ -63,7 +63,7 @@ export function limiteLimpio(clave, v) {
 }
 
 /* ---------- lo que puede hacer una IA conectada con «Acceso total» ---------- */
-const MODOS = [['confirmar', 'Sí, cuando yo se lo confirme en la conversación'], ['libre', 'Sí, sin preguntarme'], ['no', 'No']];
+const MODOS = [['confirmar', 'Sí, si se lo confirmo en el chat'], ['libre', 'Sí, sin preguntarme'], ['no', 'No']];
 /** clase → [etiqueta, ayuda]. La clase de cada ruta la decide cloudflare/worker/lib/mcp/total/reglas.js. */
 const P = {
   publicar: ['Aprobar, publicar y responder a clientes', 'Aprobar piezas y tareas, publicar en Instagram y Facebook, contestar comentarios y mensajes. Lo publicado no se puede deshacer.'],
