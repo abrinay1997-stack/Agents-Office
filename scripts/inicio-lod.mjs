@@ -8,7 +8,7 @@ import { gunzipSync, gzipSync } from 'node:zlib';
 import { MeshoptSimplifier as M, MeshoptEncoder as O } from 'meshoptimizer';
 
 const ARCHIVO = new URL('../assets/inicio/oficina.bin', import.meta.url);
-const NIVELES = [{ error: 0.003, meta: 0 }, { error: 0.04, meta: 0, tosco: 0.35 }]; // error en unidades de la escena (una persona mide 1,6)
+const NIVELES = [{ error: 0.009, meta: 0 }, { error: 0.04, meta: 0, tosco: 0.35 }]; // error en unidades de la escena (una persona mide 1,6)
 const PESO_LUZ = 0.05; // la luz va horneada en los vértices: sin este peso, una plataforma lisa se quedaba solo con el borde, que es oscuro
 
 const crudo = gunzipSync(readFileSync(ARCHIVO)), largo = crudo.readUInt32LE(0);

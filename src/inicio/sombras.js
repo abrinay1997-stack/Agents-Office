@@ -85,14 +85,3 @@ void main(){ vec3 c=toma(); c/=max(1.-max(c.r,max(c.g,c.b)),.03); c+=texture(b1,
  c=srgb(c); vec2 z=v-.5; c*=1.-dot(z*vec2(.9,1.),z)*.62; float n=fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233))+uT)*43758.5453); c+=(n-.5)/170.; o=vec4(c,1.);
 }`;
 
-// Suavizado en el tiempo: cada cuadro se dibuja corrido una fracción de píxel y se junta con los anteriores, buscados donde estaban antes de mover la
-// cámara. Así un filo más fino que un píxel (el dorado de las islas, el canto de las mesas, una cara de lejos) deja de verse a rayas o de parpadear.
-// Lo que se movió no arrastra sombra: lo viejo se recorta a los colores que hay ahora alrededor de ese píxel.
-export const TA=`precision highp float; in vec2 v; uniform sampler2D t,h,z; uniform vec2 px,j; uniform mat4 uInv,uAnt; uniform float uK; layout(location=0) out vec4 o;
-vec4 viejo(vec2 uv){ vec2 T=1./px,p=uv*T,c=floor(p-.5)+.5,f=p-c,w0=f*(-.5+f*(1.-.5*f)),w1=1.+f*f*(-2.5+1.5*f),w2=f*(.5+f*(2.-1.5*f)),w3=f*f*(-.5+.5*f),w=w1+w2; vec2 a=(c-1.)*px,b=(c+w2/w)*px,e=(c+2.)*px;
- vec4 s=texture(h,b)*w.x*w.y+texture(h,vec2(b.x,a.y))*w.x*w0.y+texture(h,vec2(a.x,b.y))*w0.x*w.y+texture(h,vec2(e.x,b.y))*w3.x*w.y+texture(h,vec2(b.x,e.y))*w.x*w3.y; return max(s/(w.x*w.y+w.x*w0.y+w0.x*w.y+w3.x*w.y+w.x*w3.y),0.); }
-void main(){ ivec2 q=ivec2(gl_FragCoord.xy),L=textureSize(t,0)-1; vec4 c=texelFetch(t,q,0); if(uK>.99){o=c;return;}
- vec4 m=vec4(0.),m2=vec4(0.),mi=c,ma=c; float d=1.; for(int y=-1;y<2;y++)for(int x=-1;x<2;x++){ ivec2 r=clamp(q+ivec2(x,y),ivec2(0),L); vec4 k=texelFetch(t,r,0); m+=k; m2+=k*k; mi=min(mi,k); ma=max(ma,k); if(x==0||y==0) d=min(d,texelFetch(z,r,0).r); }
- m/=9.; vec4 g=sqrt(max(m2/9.-m*m,0.))*1.25; mi=max(mi,m-g); ma=min(ma,m+g);
- vec4 w=uInv*vec4(v*2.-1.-j,d*2.-1.,1.); w=uAnt*vec4(w.xyz/w.w,1.); vec2 u=w.xy/w.w*.5+.5; if(w.w<=0.||any(lessThan(u,vec2(0.)))||any(greaterThan(u,vec2(1.)))){o=c;return;}
- o=mix(clamp(viejo(u),mi,ma),c,uK); }`;

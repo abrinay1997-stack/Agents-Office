@@ -3,7 +3,7 @@
 // página (src/three-compartido.js). Los modelos salen de Blender ya horneados: aquí solo se mueven huesos (gente.js, dimitri.js) y se
 // iluminan (sombras.js). Las animaciones y las islas están APROBADAS: no se retocan sin pedírselo.
 import * as THREE from 'three';
-import {VS,FS,FLV,FLF,QV,BR,BL,CO,TA} from './sombras.js';
+import {VS,FS,FLV,FLF,QV,BR,BL,CO} from './sombras.js';
 import {Gente,NOM} from './gente.js';
 import {Dimitri} from './dimitri.js';
 import {Chat} from './chat.js';
@@ -61,21 +61,20 @@ export async function arranca(api){
  const dim=U.dimitri.d,islas=[...ORD,'direccion'];
  // piso y pases
  const rt=(s,ty=THREE.HalfFloatType,mip)=>new THREE.WebGLRenderTarget(4,4,{type:ty,samples:s,depthBuffer:!0,generateMipmaps:!!mip,minFilter:mip?THREE.LinearMipmapLinearFilter:THREE.LinearFilter});
- let rP=rt(4);rP.depthTexture=new THREE.DepthTexture(4,4);const hs=[rt(0),rt(0)];hs.forEach(x=>x.depthBuffer=false);const rR=rt(0,THREE.HalfFloatType,1),b=[0,1,2,3].map(()=>rt(0));b.forEach(x=>x.depthBuffer=false);
+ let rP=rt(4);const rR=rt(0,THREE.HalfFloatType,1),b=[0,1,2,3].map(()=>rt(0));b.forEach(x=>x.depthBuffer=false);
  const fl=new THREE.Mesh(new THREE.PlaneGeometry(240,240),new THREE.ShaderMaterial({glslVersion:THREE.GLSL3,vertexShader:FLV,fragmentShader:FLF,uniforms:{tR:{value:rR.texture},uRes:{value:new THREE.Vector2()},uEye:{value:eye},uIs:{
    value:[0,1,2,3,4,5].map(()=>new THREE.Vector4())},uCo:{value:islas.map(k=>U[k].mt.uniforms.uAc.value.clone())},uDi:{value:new THREE.Vector4()},uHay:{value:1},uLod:{value:1}}}));fl.renderOrder=9;fl.frustumCulled=false;esc.add(fl);
  const qs=new THREE.Scene(),qc=new THREE.Camera(),qm=new THREE.Mesh(new THREE.PlaneGeometry(2,2));qm.frustumCulled=false;qs.add(qm);
  const pase=(f,u)=>new THREE.ShaderMaterial({glslVersion:THREE.GLSL3,vertexShader:QV,fragmentShader:f,depthTest:false,depthWrite:false,uniforms:u});
  const mBr=pase(BR,{t:{value:null},px:{value:new THREE.Vector2()}}),mBl=pase(BL,{t:{value:null},d:{value:new THREE.Vector2()}}),
-  mTa=pase(TA,{t:{value:rP.texture},h:{value:null},z:{value:rP.depthTexture},px:{value:new THREE.Vector2()},j:{value:new THREE.Vector2()},uInv:{value:new THREE.Matrix4()},uAnt:{value:new THREE.Matrix4()},uK:{value:1}}),
   mCo=pase(CO,{t:{value:null},b1:{value:b[0].texture},b2:{value:b[2].texture},uT:{value:0},uAsp:{value:1},uG:{value:1},uTam:{value:new THREE.Vector2()},uEsc:{value:1},toneMappingExposure:{value:1.0}});
  const tira=(m,t)=>{qm.material=m;R.setRenderTarget(t);R.render(qs,qc)};
  // Calidad: cuántos píxeles se dibujan por cada píxel de la pantalla, y el reflejo. En una pantalla normal nunca baja de uno a uno salvo en el último
  // nivel. Empieza en el que quedó la última vez y sube solo si la tarjeta de video tiene con qué (ver ritmo()).
  const NORMAL=[[1.5,.4],[1.25,.4],[1,.4],[1,.28],[.85,.28]],FINA=[[1,.4],[.8,.4],[.65,.4],[.55,.3],[.5,.3]],PEOR=NORMAL.length-1;
- let cu=0,cal=2,VW=1,VH=1,PR=1;try{const g=localStorage.getItem('ao.inicio.nivel');if(g!==null&&!QUIETO)cal=cl(Math.round(+g)||0,0,PEOR)}catch{}
+ let cal=2,VW=1,VH=1,PR=1;try{const g=localStorage.getItem('ao.inicio.nivel2');if(g!==null&&!QUIETO)cal=cl(Math.round(+g)||0,0,PEOR)}catch{}
  const escala=c=>{const D=Math.min(devicePixelRatio||1,2),n=(D>1.6?FINA:NORMAL)[c];return[D,n[0],n[1]]};
- function mide(){VW=innerWidth;VH=innerHeight;const[D,e,rf]=escala(cal);R.setPixelRatio(D);R.setSize(VW,VH,false);const w=Math.round(VW*D*e),h=Math.round(VH*D*e);PR=D*e;rP.setSize(w,h);hs.forEach(x=>x.setSize(w,h));mTa.uniforms.px.value.set(1/w,1/h);cu=0;rR.setSize(Math.round(w*rf),Math.round(h*rf));b[0].setSize(w>>2,h>>2);
+ function mide(){VW=innerWidth;VH=innerHeight;const[D,e,rf]=escala(cal);R.setPixelRatio(D);R.setSize(VW,VH,false);const w=Math.round(VW*D*e),h=Math.round(VH*D*e);PR=D*e;rP.setSize(w,h);rR.setSize(Math.round(w*rf),Math.round(h*rf));b[0].setSize(w>>2,h>>2);
    b[1].setSize(w>>2,h>>2);b[2].setSize(w>>4,h>>4);b[3].setSize(w>>4,h>>4);mCo.uniforms.uTam.value.set(w,h);mCo.uniforms.uEsc.value=e;
   cam.aspect=VW/VH;fl.material.uniforms.uRes.value.set(w,h);fl.material.uniforms.uLod.value=rR.height/h;mCo.uniforms.uAsp.value=VW/VH}
  addEventListener('resize',mide);mide();
@@ -152,7 +151,7 @@ export async function arranca(api){
   if(S.dbg){const g=S.dbg,q=dim.p,a=g.az+(g.gira?dim.dir:0),h=.95;T=[q[0],q[1],q[2]+h];P=[q[0]+Math.sin(a)*g.d*Math.cos(g.el),q[1]-Math.cos(a)*g.d*Math.cos(g.el),q[2]+h+Math.sin(g.el)*g.d]}
   cam.fov=26.3;cam.position.set(...P);tg.set(...T);cam.lookAt(tg);cam.updateProjectionMatrix();cam.updateMatrixWorld();eye.copy(cam.position);pm.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse);fr.setFromProjectionMatrix(pm);
   // islas
-  S.gw=0;islas.forEach((k,i)=>{const o=U[k],g0=o.gi||0;o.gi=sua(g0,S.sel==k?S.giO:0,dt,dr?14:4.2);S.gw=Math.max(S.gw,Math.abs(o.gi-g0)/Math.max(dt,1e-4));if(o.g)o.g.gira=o.gi;
+  islas.forEach((k,i)=>{const o=U[k];o.gi=sua(o.gi||0,S.sel==k?S.giO:0,dt,dr?14:4.2);if(o.g)o.g.gira=o.gi;
     if(k=='direccion')o.rot=o.gi;else{const a=BASE(i)+S.phi,[x,y]=sitio(a);o.x=x;o.y=y;let r=-Math.atan2(x,y+29)*.85;const c=S.sel==k||S.cz==k?S.m:0;o.rot=lerp(r,0,c)+o.gi}
    const M=o.mt.uniforms.uW.value;M.makeRotationZ(o.rot);M.scale(vt.set(o.e,o.e,o.e));M.setPosition(o.x,o.y,0);
    const fa=S.hab?S.hab.k==k?1.12:S.hab.g?.07:.15:S.sel==k?1.12:S.sel?.50:S.sobI==k?1.16:1;o.foco=sua(o.foco,fa,dt,3.4);o.mt.uniforms.uFoco.value=o.foco;const at=cl((o.y+4)/14),in_=(k=='direccion'?1.5:lerp(1.12,.95,at));
@@ -180,17 +179,12 @@ export async function arranca(api){
  function detalle(){const px=VH*PR/(2*Math.tan(cam.fov*RAD/2)),L=[];for(const k in U){const o=U[k],q=k=='dimitri'?dim.p:[o.x,o.y,0],d=Math.max(1,Math.hypot(q[0]-eye.x,q[1]-eye.y,q[2]+1-eye.z)-(k=='dimitri'?0:1.6*o.e));
    const lim=S.hab?S.hab.k==k?0:200:S.sel?S.sel==k?0:95:80,v=px/d;o.lej=k!='dimitri'&&v<lim*(o.lej?1.08:1)?1:0;L.push([d,o])}L.sort((a,b)=>a[0]-b[0]).forEach((x,i)=>{x[1].me.renderOrder=i})}
  const malla=f=>{for(const k in U)U[k].me.geometry=U[k].ges[f(U[k])]};
- const HA=[[.5,.333],[.25,.667],[.75,.111],[.125,.444],[.625,.778],[.375,.222],[.875,.556],[.0625,.889]],vp=new THREE.Matrix4();
  function dibuja(){R.info.reset();detalle();malla(()=>2);mCo.uniforms.uT.value=S.t%7;
   uRef.value=1;fl.visible=false;R.setRenderTarget(rR);R.setClearColor(0,0);R.clear();R.render(esc,cam);
-  uRef.value=0;fl.visible=true;malla(o=>o.lej);
-  // un paso de menos de un píxel, distinto en cada cuadro (mTa lo junta con los anteriores)
-  const H=HA[cu%8],E=cam.projectionMatrix.elements,e8=E[8],e9=E[9],jx=(H[0]-.5)*2/rP.width,jy=(H[1]-.5)*2/rP.height;vp.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse);E[8]-=jx;E[9]-=jy;
-  R.setRenderTarget(rP);R.setClearColor(0,1);R.clear();R.render(esc,cam);E[8]=e8;E[9]=e9;tri=R.info.render.triangles;lla=R.info.render.calls;
-  const u=mTa.uniforms,ya=hs[cu&1],an=hs[1-(cu&1)];u.h.value=an.texture;u.j.value.set(jx,jy);u.uInv.value.copy(vp).invert();u.uK.value=cu?.1+.4*cl((Math.abs(S.w)+S.gw)*1.5):1;tira(mTa,ya);u.uAnt.value.copy(vp);cu++;
-  mBr.uniforms.t.value=ya.texture;mBr.uniforms.px.value.set(1/rP.width,1/rP.height);tira(mBr,b[0]);
+  uRef.value=0;fl.visible=true;malla(o=>o.lej);R.setRenderTarget(rP);R.setClearColor(0,1);R.clear();R.render(esc,cam);tri=R.info.render.triangles;lla=R.info.render.calls;
+  mBr.uniforms.t.value=rP.texture;mBr.uniforms.px.value.set(1/rP.width,1/rP.height);tira(mBr,b[0]);
   const bl=(a,x,k)=>{mBl.uniforms.t.value=a.texture;mBl.uniforms.d.value.set(1/a.width*k,0);tira(mBl,x);mBl.uniforms.t.value=x.texture;mBl.uniforms.d.value.set(0,1/a.height*k);tira(mBl,a)};bl(b[0],b[1],1);
-  mBl.uniforms.t.value=b[0].texture;mBl.uniforms.d.value.set(0,0);tira(mBl,b[2]);bl(b[2],b[3],1);mCo.uniforms.t.value=ya.texture;tira(mCo,null)}
+  mBl.uniforms.t.value=b[0].texture;mBl.uniforms.d.value.set(0,0);tira(mBl,b[2]);bl(b[2],b[3],1);mCo.uniforms.t.value=rP.texture;tira(mCo,null)}
  // ---- con la oficina: se dibuja solo cuando se ve; con una vista encima (o la versión móvil) no gasta nada
  let visible=false,reloj=0;
  function mira(){if(S.hab&&S.hab.g&&!document.body.classList.contains('tpMin'))calla();const v=api.visible();if(v!==visible){visible=v;document.body.classList.toggle('ini-ve',v);api.tema();if(v)horaDePintar(raiz,api)}
@@ -211,7 +205,7 @@ export async function arranca(api){
  // El ritmo: cada 45 cuadros mira cuánto tardó de verdad la tarjeta de video. Baja un escalón si no llega; sube si le sobra. Un tirón suelto (la oficina
  // cargando, otra pestaña) no cuenta: antes bajaba la calidad por eso y ya no volvía a subir. Un nivel que no aguantó no se vuelve a intentar.
  const gl=R.getContext(),tq=gl.getExtension('EXT_disjoint_timer_query_webgl2'),med=a=>a.slice().sort((x,y)=>x-y)[a.length>>1];let que=null,techo=0,mal=0,bien=0,fr0=[],gp=[],cero=30;
- const cambia=c=>{cal=c;mide();fr0=[];gp=[];mal=bien=0;cero=12;try{localStorage.setItem('ao.inicio.nivel',String(c))}catch{}};
+ const cambia=c=>{cal=c;mide();fr0=[];gp=[];mal=bien=0;cero=12;try{localStorage.setItem('ao.inicio.nivel2',String(c))}catch{}};
  function mira1(){if(!tq||!que)return;if(gl.getQueryParameter(que,gl.QUERY_RESULT_AVAILABLE)){if(!gl.getParameter(tq.GPU_DISJOINT_EXT))gp.push(gl.getQueryParameter(que,gl.QUERY_RESULT)/1e6);gl.deleteQuery(que);que=null}}
  function pinta(){mira1();if(tq&&!que){que=gl.createQuery();gl.beginQuery(tq.TIME_ELAPSED_EXT,que);dibuja();gl.endQuery(tq.TIME_ELAPSED_EXT)}else dibuja()}
  function ritmo(r){if(cero>0){cero--;return}fr0.push(r);if(fr0.length<45)return;const m=med(fr0),g=gp.length>7?med(gp):0;cara.fluidez={cuadros:Math.round(1000/m),grafica:+g.toFixed(1),calidad:cal};fr0=[];gp=[];

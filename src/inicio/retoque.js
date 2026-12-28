@@ -8,6 +8,8 @@ const PISO=/^piso/,CANTO=/^(gempp\d|champf)$/;
 export function limpia(u,m,g){
  const n=g.P.length/4,base=u.huesos.findIndex(h=>h[0]=='base'),pos=(i,c)=>u.lo[c]+g.P[i*4+c]*u.s[c],esB=i=>g.N[i*4+3]==base,piso=[],canto=[],zs=[];
  for(let i=0;i<n;i++)if(esB(i)){const k=m[g.P[i*4+3]].n;if(PISO.test(k)){piso.push(i);const z=pos(i,2);if(!zs.some(q=>Math.abs(q-z)<.002))zs.push(z)}else if(CANTO.test(k))canto.push(i)}
+ // la tapa del bloque y el piso venían a la misma altura exacta (Clientes, BukoFlow y Atelier) y se peleaban: la tapa baja 4 milésimas
+ for(let i=0;i<n;i++)if(esB(i)&&/^blq/.test(m[g.P[i*4+3]].n)&&zs.some(z=>Math.abs(z-pos(i,2))<.0008))g.P[i*4+2]-=.004/u.s[2];
  const abajo=new Uint8Array(n);for(const i of canto){const z=pos(i,2);if(zs.some(q=>q-z>.001&&q-z<.006))abajo[i]=1}
  const{sobra,nuevo}=aros(g,m,base,pos);let w=0;for(let t=0;t<g.I.length;t+=3){const a=g.I[t],b=g.I[t+1],c=g.I[t+2];if(sobra.has(t)||t<g.op&&abajo[a]&&abajo[b]&&abajo[c])continue;g.I[w++]=a;g.I[w++]=b;g.I[w++]=c}
  {const op=g.op-(g.I.length-w),I=new Uint32Array(w+nuevo.length);I.set(g.I.subarray(0,op));I.set(nuevo,op);I.set(g.I.subarray(op,w),op+nuevo.length);g.I=I;g.op=op+nuevo.length}
