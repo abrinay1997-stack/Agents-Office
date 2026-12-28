@@ -52,17 +52,19 @@ export const PERMITIDAS = Object.freeze({
 const idem = (ctx, herramienta, fn) => conIdempotencia(ctx.db, { conexionId: ctx.conexion.id, herramienta, clave: ctx.claveIdempotencia, ms: ctx.ahoraMs, fn });
 
 /* ---------- la oficina ---------- */
-const ordenes = Object.entries(ACCIONES).filter(([k]) => !/^anuncio_(activar|reanudar|subir_presupuesto|relanzar)$/.test(k) && !OPS_FUERA_HACER[k]).map(([k, v]) => `${k}: ${v}`).join(' | ');
+const ordenes = Object.entries(ACCIONES).filter(([k]) => !/^anuncio_(activar|reanudar|subir_presupuesto|relanzar)$/.test(k) && !OPS_FUERA_HACER[k]).map(([k, v]) => `${k}: ${v}`).join(' | ').replaceAll('ver_anuncios', '`anuncios`'); // el nombre de ESTE conector
 /** Los campos de `ACCIONES` (oficina/mapa.mjs) que el `inputSchema` de oficina-tools.mjs no trae: sin `persona`, el esquema cerrado del remoto impediría delegar a una persona del equipo. */
 export const CAMPOS_EXTRA_HACER = Object.freeze({
   persona: { type: 'string', maxLength: 80, description: 'mia_delegar: el nombre de una persona del equipo (en vez de dept/agent).' },
 });
+/** Aquí no existe `crear_tarea` (OFICINA_FUERA): lo que nombre esa herramienta nombra la que sí está. */
+const CREAR_REMOTO = '`tareas_cambiar` (accion «crear»)';
 const EXTRA = { hacer: ` Campos de cada tipo → ${ordenes}. Las ops que gastan en anuncios no están aquí: las confirma el dueño en dos pasos. Tampoco ${Object.keys(OPS_FUERA_HACER).join(', ')}: se hacen en la oficina. rutina_editar solo cambia el horario o la pausa.` };
 for (const t of OFICINA) {
   const lee = OFICINA_LEE.includes(t.name), cambia = OFICINA_CAMBIA.includes(t.name);
   if (OFICINA_FUERA[t.name]) continue;
   if (!lee && !cambia) throw new Error(`oficina-tools tiene una herramienta nueva sin decidir (${t.name}): añádela a OFICINA_LEE, OFICINA_CAMBIA u OFICINA_FUERA.`);
-  const descripcion = String(t.description).replace(/`como_funciona` dice los campos de cada tipo\.\s*/, '') + (EXTRA[t.name] || '');
+  const descripcion = String(t.description).replace(/`como_funciona` dice los campos de cada tipo\.\s*/, '').replace('`crear_tarea`', CREAR_REMOTO) + (EXTRA[t.name] || '');
   const esquema = esquemaRemoto(t.inputSchema);
   if (t.name === 'hacer') { // lo que ACCIONES documenta y el stdio no declara; y fuera lo que se hace en la oficina (OPS_FUERA_HACER)
     Object.assign(esquema.properties, CAMPOS_EXTRA_HACER);
@@ -73,7 +75,7 @@ for (const t of OFICINA) {
     destructiva: lee ? false : !!t.destructiva, ...(lee ? {} : { idempotente: !!t.idempotente }),
     ejecutar: async (ctx, args) => {
       try {
-        const office = await conOficina(ctx, PERMITIDAS[t.name]), llamar = crearLlamador({ office });
+        const office = await conOficina(ctx, PERMITIDAS[t.name]), llamar = crearLlamador({ office, crearCon: CREAR_REMOTO });
         // «[vía MCP]»: lo que un asistente le dice a Dimitri se distingue de lo que escribió la persona (el mensaje ya va firmado con su cuenta)
         const a = t.name === 'hablar_con_dimitri' ? { ...args, texto: `[vía MCP] ${args.texto}` } : args;
         const hacerla = async () => { const texto = await llamar(t.name, a); return { texto }; };

@@ -265,8 +265,8 @@ test('HORARIO MENSUAL: dice el día de la semana, no su número', () => {
 
 test('RESUMEN: en palabras, con «sin departamento» y sin inventar ceros', { skip: SALTAR }, async () => {
   const x = resumenTexto({ desde: 1, hasta: 2, hechas: { valor: 3, ids: ['a', 'b', 'c'] }, vencidas: { valor: 1, ids: ['v1'] }, cicloMin: { valor: 1690 }, esperaOkMin: { valor: null },
-    tiempoEnEstado: { waiting: { mediana: 75, n: 2 } }, carga: [{ quien: 'Ana', persona: true, abiertas: 4, ids: [] }], porDept: [{ hechas: 5, fallidas: 0, costo: 0 }, { dept: 'ops', nombre: 'Operaciones', hechas: 1, fallidas: 2, costo: 0.5 }] });
-  for (const s of ['Hechas: 3', 'Vencidas: 1 (v1)', '(mediana): 1 d 4 h', 'esperando el OK (mediana): sin datos', 'esperando el OK: 1 h 15 min (2 casos)', 'Ana (persona): 4', 'sin departamento: 5 hechas', 'Operaciones: 1 hechas, 2 fallidas · US$0.50']) assert.ok(x.includes(s), `falta «${s}» en:\n${x}`);
+    tiempoEnEstado: { next: { mediana: 0, n: 24 }, waiting: { mediana: 75, n: 2 } }, porProyecto: [{ proyecto: 'pr-web', tareas: 12, hechas: 10, costo: 0 }], carga: [{ quien: 'Ana', persona: true, abiertas: 4, ids: [] }], porDept: [{ hechas: 5, fallidas: 0, costo: 0 }, { dept: 'ops', nombre: 'Operaciones', hechas: 1, fallidas: 2, costo: 0.5 }] });
+  for (const s of ['Hechas: 3', 'Vencidas: 1 (v1)', '(mediana): 1 d 4 h', 'esperando el OK (mediana): sin datos', 'esperando el OK: 1 h 15 min (2 casos)', 'Ana (persona): 4', 'sin departamento: 5 hechas', 'Operaciones (ops): 1 hechas, 2 fallidas · US$0.50', 'en cola: menos de 1 min (24 casos)', 'Por proyecto, desde que empezó (no solo estos días):\n- pr-web: 10 de 12 hechas']) assert.ok(x.includes(s), `falta «${s}» en:\n${x}`);
   const { m, t, llamar } = await conectados(), ahora = Date.now();
   await guardarFila(m.d1, 'tareas', 'tpersona', { id: 'tpersona', title: 'De una persona', state: 'done', person: 'Ana', addedAt: ahora - 7200000, doneAt: ahora - 60000, v: 2, version: 1 }, ahora);
   const r = texto(await llamar(t.lectura, 'tareas', { accion: 'resumen' }));

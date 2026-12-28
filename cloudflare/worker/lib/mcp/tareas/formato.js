@@ -76,9 +76,12 @@ const EN_ESTADO = { idea: 'idea', scheduled: 'programada', next: 'en cola', doin
 function rato(min) {
   if (min === null || min === undefined || !Number.isFinite(+min)) return 'sin datos';
   const n = Math.round(+min), y = (v, u) => (v ? ` ${v} ${u}` : '');
+  if (n < 1) return 'menos de 1 min'; // un paso que pasó al instante: «0 min» parecía un dato que falta
   if (n < 60) return `${n} min`;
   return n < 1440 ? `${Math.floor(n / 60)} h${y(n % 60, 'min')}` : `${Math.floor(n / 1440)} d${y(Math.floor((n % 1440) / 60), 'h')}`;
 }
+/** «PANACLAW (marketing)»: el nombre que puso el dueño y la clave que aceptan los filtros. */
+const conClave = (d) => { const nombre = una(d.nombre, 40), clave = una(d.dept, 40); return !clave ? nombre || 'sin departamento' : nombre && nombre !== clave ? `${nombre} (${clave})` : clave; };
 /** Las medidas de GET /api/tareas/resumen, en palabras. Los ids van solo donde hay algo que atender. */
 export function resumenTexto(r = {}) {
   const n = (c) => c?.valor ?? 0, usd = (v) => (v ? ` · US$${Number(v).toFixed(2)}` : '');
@@ -91,8 +94,8 @@ export function resumenTexto(r = {}) {
     `De crearla a terminarla (mediana): ${rato(r.cicloMin?.valor)} · esperando el OK (mediana): ${rato(r.esperaOkMin?.valor)}`,
     lista('Tiempo en cada estado (mediana)', Object.entries(r.tiempoEnEstado || {}), ([k, v]) => `${EN_ESTADO[k] || una(k, 20)}: ${rato(v?.mediana)} (${v?.n ?? 0} casos)`),
     lista('Abiertas, por quien las tiene', r.carga, (x) => `${una(x.quien, 60) || 'sin asignar'}${x.persona ? ' (persona)' : ''}: ${x.abiertas}`),
-    lista('Terminadas, por departamento', r.porDept, (d) => `${una(d.nombre || d.dept, 40) || 'sin departamento'}: ${d.hechas} hechas${d.fallidas ? `, ${d.fallidas} fallidas` : ''}${usd(d.costo)}`),
-    lista('Por proyecto', r.porProyecto, (p) => `${una(p.proyecto, 60)}: ${p.hechas} de ${p.tareas} hechas${usd(p.costo)}`)].filter(Boolean).join('\n'));
+    lista('Terminadas, por departamento', r.porDept, (d) => `${conClave(d)}: ${d.hechas} hechas${d.fallidas ? `, ${d.fallidas} fallidas` : ''}${usd(d.costo)}`),
+    lista('Por proyecto, desde que empezó (no solo estos días)', r.porProyecto, (p) => `${una(p.proyecto, 60)}: ${p.hechas} de ${p.tareas} hechas${usd(p.costo)}`)].filter(Boolean).join('\n'));
 }
 export function lineaRutina(r) {
   const e = [r.paused ? 'EN PAUSA' : '', r.autonomous ? 'AUTÓNOMA' : '', r.needsOk === false ? 'sin OK' : 'pide OK', r.team ? 'en equipo' : '', r.terminada ? 'terminada' : ''].filter(Boolean).join(' · ');
