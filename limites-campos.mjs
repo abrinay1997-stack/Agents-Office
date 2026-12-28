@@ -69,7 +69,7 @@ const P = {
   publicar: ['Aprobar, publicar y responder a clientes', 'Aprobar piezas y tareas, publicar en Instagram y Facebook, contestar comentarios y mensajes. Lo publicado no se puede deshacer.'],
   anuncios: ['Gastar en anuncios', 'Crear campañas en Meta, encenderlas y subir presupuestos. Nunca pasa de tus topes de Anuncios.'],
   generar: ['Gastar en el Estudio', 'Generar imágenes, video, voz, música y series, y probar modelos. Nunca pasa de tus topes del Estudio. Darle trabajo a un agente no pregunta: lo frena el presupuesto del mes (Costos).'],
-  borrar: ['Borrar', 'Tareas, piezas, notas, archivos, rutinas, plantillas y conectores.'],
+  borrar: ['Borrar', 'Tareas, piezas, archivos, rutinas, plantillas y conectores. Mandar una nota del Cerebro o una imagen a la papelera con su herramienta no pregunta: se puede recuperar.'],
   ajustes: ['Cambiar ajustes, límites y funciones', 'También los topes de gasto. Esta página («IA conectada») y las contraseñas solo las cambias tú.'],
 };
 export const CLASES_IA = Object.freeze(Object.keys(P));
