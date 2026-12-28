@@ -37,14 +37,14 @@ void main(){
   float nv=clamp(dot(N,V),.001,1.); vec4 lz=clamp(vL,0.,1.); vec3 c=vC.rgb; float ro=max(vC.a,.08),me=vE.a; vec3 em=vE.rgb; float coat=vK.x,vid=1.;
   if(vK.y>.5&&vK.y<1.5){ float f=1.-nv; vec3 r=mix(vec3(1.,.87,.72),vec3(1.,.70,.64),smoothstep(0.,.42,f)); r=mix(r,vec3(.70,.55,.89),smoothstep(.40,.70,f)); r=mix(r,vec3(.50,.58,.90),smoothstep(.68,1.,f)); c=r*.75; em=r*(.30+.10*f)*uDI; }
   if(vK.y>1.5&&vK.y<2.5){ float f=pow(1.-nv,2.2); if(uRef>.5) discard; c=mix(c,vec3(1.),.3); em=c*f*.5; me=0.; vid=smoothstep(.04,.34,f); }
-  if(vK.y>2.5&&vK.y<3.5){ float f=length(vN.xy); em=mix(vec3(.002),vec3(1.,.10,.01)*.5,smoothstep(.05,.28,1.-nv)); c=vec3(.01); }
+  if(vK.y>2.5&&vK.y<3.5){ float f=length(vN.xy); em=mix(vec3(.002),vec3(1.,.10,.01)*.5,smoothstep(.015,.17,1.-nv)); c=vec3(.01); }
   if(vK.y>3.5&&vK.y<4.5){ c=mix(c,vec3(1.),.34); lz=mix(lz,vec4(1.),vec4(.55,.55,.55,.80)); } vec3 F0=mix(vec3(.04),c,me); vec3 D=vec3(0.),S=vec3(0.); float a=ro*ro,a2=max(a*a,.0016); float le=vK.y>2.5&&vK.y<3.5?.15:1.,ve=vB*smoothstep(.92,.55,abs(N.z)); float ao=lz.a; ao*=mix(.75,1.,ao);
   luz(uL0,uI0,lz.r,N,V,a2,F0,D,S); luz(uL1,uI1,lz.g,N,V,a2,F0,D,S); luz(uL2,uI2,lz.b,N,V,a2,F0,D,S);
   if(uDin>.001){ vec3 l=uDP-vP; float d2=dot(l,l)+.12; l*=inversesqrt(d2); D+=vec3(1.,.86,.74)*uDin*clamp((dot(N,l)+.25)/1.25,0.,1.)/d2; }
   float pi=vK.y>3.5?1.:0.; D+=vec3(1.,.95,.90)*(.10+.30*pi)*nv*ao*mix(.6,1.,lz.r); vec3 A=uAmb*mix(.55,1.15,N.z*.5+.5)*ao; A+=uAc*.10*ao*(1.-N.z*.5);
-  vec3 R=reflect(-V,N); float fr=pot5(1.-nv); vec3 F=F0+(max(vec3(1.-ro),F0)-F0)*fr; vec3 e=env(R,ro)*mix(ao,1.,.25)*le*(1.+ve*1.6); S*=le;
+  vec3 R=reflect(-V,N); float fr=pot5(1.-nv); vec3 F=F0+(max(vec3(1.-ro),F0)-F0)*fr; vec3 e=env(R,ro)*mix(ao,1.,.25)*le*(1.+ve*1.3); S*=le;
   vec3 col=c*(1.-me)*(D+A)+min(S,vec3(8.))*mix(.6,1.,me)+e*F*mix(.42,1.35,me);
-  if(coat>.02){ float Fc=(.04+.96*fr)*coat; col=col*(1.-Fc*.6)+env(R,.12)*Fc*(.42+ve*1.5)*le*ao; vec3 dd=vec3(0.),ss=vec3(0.); luz(uL0,uI0,lz.r,N,V,.010,vec3(.04),dd,ss); luz(uL1,uI1,lz.g,N,V,.010,vec3(.04),dd,ss); col+=min(ss,vec3(3.))*coat*.22*le; }
+  if(coat>.02){ float Fc=(.04+.96*fr)*coat; col=col*(1.-Fc*.6)+env(R,.12)*Fc*(.42+ve*.9)*le*ao; vec3 dd=vec3(0.),ss=vec3(0.); luz(uL0,uI0,lz.r,N,V,.010,vec3(.04),dd,ss); luz(uL1,uI1,lz.g,N,V,.010,vec3(.04),dd,ss); col+=min(ss,vec3(3.))*coat*.22*le; }
   col+=em*mix(.75,1.,uFoco); col*=uFoco; if(uHab.w>.001) col*=mix(1.,mix(1.,.014,max(smoothstep(.30,.70,length(vW.xy-uHab.xy)),smoothstep(uHab.z,uHab.z+.16,vW.z))),uHab.w); col=mix(col,uTin.rgb*dot(col,vec3(.33)),uTin.a);
   col=min(col,vec3(24.)); if(uRef>.5){ float al=exp(-vW.z*uRa); vec3 b=mix(c*(1.-me*.7),uAc*max(max(c.r,c.g),c.b)*1.1,uRc)*(.34+.5*max(N.z,0.)+.55*nv)*uFoco; o=vec4(min(b,vec3(1.2))*al,al); return; }
   if(!(col.r+col.g+col.b<100.)) col=vec3(0.); float br=clamp(max(em.r,max(em.g,em.b))*1.6,0.,1.); if(vK.y>.5&&vK.y<1.5) br=.40; col/=1.+max(col.r,max(col.g,col.b)); o=vid<1.||(vK.y>1.5&&vK.y<2.5)?vec4(col*vid,vid):vec4(col,br);
