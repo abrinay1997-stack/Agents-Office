@@ -1175,3 +1175,18 @@ Pedido del dueño: que se vea entero, que fluya y que se sienta una aplicación 
   presets aplican `costBy` igual (los tests los comparan). `capsOf().costo` ya trae la duración: para calcular se usa `tarifa`.
   Un servicio que no publica precio por resolución o por sonido no lo lleva: no se inventa.
 - Pruebas: `tests/contenido-reintento.test.mjs`, y casos en `contenido-meta`, `estudio`, `studio-voz` y `presets-video`.
+
+## Acceso total por MCP y límites en Ajustes (28 dic 2026, pedido del dueño)
+
+«Que no haya restricciones… que todo sea modificable en Ajustes.» Esto **cambia** la regla «aprobar, publicar, enviar y pagar nunca por MCP» para UN alcance nuevo; los otros tres siguen igual. Guías: `docs/conectar-ia.md` y `docs/limites.md`.
+
+- **Alcance `total`** = una fila en `mcp_total` (migración 0403) sobre el alcance guardado: `mcp_tokens` tiene un CHECK de tres valores. Sin la tabla, la conexión cae a su alcance de antes (menos poder). Se da y se quita en
+  Ajustes → Conectar Claude (`POST /api/conectar-claude/<id>/total`, solo la sesión de un administrador) o al conectar. No se anuncia en los metadatos de OAuth.
+- **`lib/mcp/total/reglas.js`** (puro): qué ruta está vetada y de qué clase es (`publicar`, `anuncios`, `generar`, `borrar`, `ajustes`). **Una ruta nueva que escribe se clasifica ahí en el mismo cambio que la crea**: sin clasificar
+  pregunta siempre y `mcp-total.test.mjs` falla. **`puente.js`** llama a `atenderComo` (`lib/rutas.js`) con el administrador que conectó: mismas reglas, topes y avisos que la página.
+- **Permisos del dueño** `ia.<clase>` = `confirmar` (de fábrica) | `libre` | `no`. «Confirmar»: la primera llamada no hace nada y apunta `mcp.visto:*`; la misma con `confirmado: true` la hace, una vez y en 30 min; si la cifra
+  sube, pregunta otra vez. El sí lo declara la IA: por eso los topes de dinero mandan siempre. El testigo de un gasto nunca sale hacia la IA. Una IA no cambia `ia.*`.
+- **`trabajo_de_agente`** (`lib/agentes/entrega-ia.js`): el mismo texto que recibiría el agente (`armarEjecucion`) y la entrega por el camino de siempre; la tarea lleva `hechaPor`.
+- **Límites:** `limites-campos.mjs` es la única lista (campo, fábrica, rango); el Worker los lee con `lib/limites.js`. Un tope nuevo va ahí, no en una constante. Solo rigen en la nube (`SOLO_NUBE`). Lo que no es editable y por qué:
+  `docs/limites.md`.
+- **Sin probar contra lo real:** claude.ai con este alcance, Meta de verdad por el puente y una subida desde una dirección de internet.

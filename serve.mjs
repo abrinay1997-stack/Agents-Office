@@ -2807,7 +2807,9 @@ const server = http.createServer(async (req, res) => {
       const task = await newTask({ dept, text, model, effort, team, at: dueAt, agent: b.agent, title: b.title, needsOk: b.needsOk, extra: b.idea ? { ...extra, state: 'idea' } : extra, por: 'dueno' });
       return json(res, 200, task);
     }
-    if (url.pathname === '/api/settings' && req.method === 'GET') return json(res, 200, { groups: settings.GROUPS, fields: settings.FIELDS, values: settings.values(cfg), telegram: { on: telegram.configured(), owners: telegram.owners().length }, hookToken: !!process.env.AO_HOOK_TOKEN && process.env.AO_HOOK_TOKEN.length >= 16, embeddings: EMB?.name || null, localFile: path.basename(LOCAL_CFG) }); // J5
+    if (url.pathname === '/api/settings' && req.method === 'GET') return json(res, 200, {
+      groups: settings.GROUPS.filter(g => !settings.SOLO_NUBE.includes(g[0])), fields: settings.FIELDS.filter(f => !settings.SOLO_NUBE.includes(f.group)),
+      values: settings.values(cfg), telegram: { on: telegram.configured(), owners: telegram.owners().length }, hookToken: !!process.env.AO_HOOK_TOKEN && process.env.AO_HOOK_TOKEN.length >= 16, embeddings: EMB?.name || null, localFile: path.basename(LOCAL_CFG) }); // J5
     if (url.pathname === '/api/settings' && req.method === 'POST') { const b = await body(req); return json(res, 200, saveSettings(b.changes)); }
     if (url.pathname === '/api/cifras' && req.method === 'GET') return json(res, 200, { items: loadCifras(), porConfirmar: arranque.porConfirmar(), path: path.relative(ROOT, CIFRAS) }); // H4
     if (url.pathname === '/api/cifras' && req.method === 'POST') { const b = await body(req); return json(res, 200, { ok: true, items: saveCifras(b.items) }); }

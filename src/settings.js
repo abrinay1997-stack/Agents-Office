@@ -30,9 +30,9 @@ export function initSettings({ served, esc, keys = [], runKey, theme, health = n
   const GRUPOS = [
     ['', ['nube-perfil', 'estado', 'apariencia', 'atajos']],
     ['La oficina', ['general', 'cifras', 'voz', 'empresa', 'revisar-web']],
-    ['Agentes y control', ['seguridad', 'aprobaciones', 'calidad', 'costos', 'nube-modelos', 'nube-funciones']],
+    ['Agentes y control', ['seguridad', 'aprobaciones', 'calidad', 'costos', 'limites', 'nube-modelos', 'nube-funciones']],
     ['Contenido', ['estudio', 'nube-series', 'contenido', 'anuncios']],
-    ['Conexiones', ['conectores', 'nube-conectores', 'nube-conectar-claude', 'avisos']],
+    ['Conexiones', ['conectores', 'nube-conectores', 'nube-conectar-claude', 'ia', 'avisos']],
     ['Personas y cuentas', ['equipo', 'nube-equipo', 'restablecer']],
   ];
   const grupoDe = k => { const i = GRUPOS.findIndex(g => g[1].includes(k)); return i < 0 ? 1 : i; };

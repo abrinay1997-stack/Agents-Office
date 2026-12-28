@@ -8,8 +8,9 @@
 import { json, error, prohibido } from '../lib/respuesta.js';
 import { leerDoc } from '../lib/almacen.js';
 import { leerContexto } from '../lib/tareas/contexto.js';
-import { leerModelos, guardarModelos, vistaCompleta, activos, probarModelo, costoMaximoComparar, pruebasEnLaHora, TOPE } from '../lib/modelos.js';
+import { leerModelos, guardarModelos, vistaCompleta, activos, probarModelo, costoMaximoComparar, pruebasEnLaHora } from '../lib/modelos.js';
 import { buscar, VACIO } from '../../../modelos-core.mjs';
+import { leerLimites } from '../lib/limites.js';
 
 export const nombre = 'modelos';
 export const grupos = ['modelos'];
@@ -33,7 +34,8 @@ export async function manejar(ctx) {
   }
   if (ruta === '/api/modelos/probar' && metodo === 'POST') {
     const b = (await ctx.cuerpo(req)) || {};
-    if (await pruebasEnLaHora(db) >= TOPE) return error(`Ya hiciste ${TOPE} pruebas en esta hora. Espera un poco: cada una cuesta unos centavos.`, 429);
+    const tope = (await leerLimites(db)).pruebasModelo;
+    if (await pruebasEnLaHora(db) >= tope) return error(`Ya hiciste ${tope} pruebas en esta hora. Espera un poco: cada una cuesta unos centavos.`, 429);
     const r = await probarModelo({ env, db, id: b.modelo, pedido: b.pedido, ajustes: await leerModelos(db), fetchFn: env.__pruebas?.fetch });
     return json(r, r.ok ? 200 : 502);
   }
@@ -43,7 +45,8 @@ export async function manejar(ctx) {
     if (b.a === b.b) return error('Elige dos modelos distintos para compararlos.', 422);
     const C = await leerContexto(db), costo = costoMaximoComparar([b.a, b.b], b.pedido, aj, C.ajustes?.costs?.prices || {});
     if (b.confirmar !== true) return json({ confirmar: true, costoMaximo: costo.total, filas: costo.filas, sinPrecio: costo.sinPrecio, aviso: `Comparar gasta como mucho US$${costo.total.toFixed(4)}${costo.sinPrecio ? ' (uno no tiene precio conocido)' : ''}. Pulsa de nuevo para hacerlo.` });
-    if (await pruebasEnLaHora(db) + 2 > TOPE) return error(`Ya hiciste muchas pruebas en esta hora (tope ${TOPE}). Espera un poco.`, 429);
+    const tope = (await leerLimites(db)).pruebasModelo;
+    if (await pruebasEnLaHora(db) + 2 > tope) return error(`Ya hiciste muchas pruebas en esta hora (tope ${tope}, en Ajustes → Límites). Espera un poco.`, 429);
     const [x, y] = await Promise.all([b.a, b.b].map((id) => probarModelo({ env, db, id, pedido: b.pedido, ajustes: aj, fetchFn: env.__pruebas?.fetch })));
     return json({ a: x, b: y, costoMaximo: costo.total });
   }

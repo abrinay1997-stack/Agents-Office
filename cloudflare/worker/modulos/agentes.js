@@ -32,6 +32,7 @@ import * as estudio from './estudio.js';
 import * as anuncios from './anuncios.js';
 import * as tareas from './tareas.js';
 import { normModel } from '../../../src/models.js';
+import { limitesDe } from '../lib/limites.js';
 
 export const nombre = 'agentes';
 export const grupos = ['costs', 'costs.csv', 'quality', 'status', 'notices', 'usage', 'mcp'];
@@ -132,8 +133,6 @@ export async function estado(env, db) {
 }
 
 /* ---------- el reloj ---------- */
-export const TOPE_CORRIDAS_POR_MINUTO = 3;
-
 /** Un minuto de los agentes. `opciones.deps` (pruebas): { fetchFn, ahora }. → un resumen de lo que hizo. */
 export async function cadaMinuto(env, opciones = {}) {
   const pres = crearPresupuesto({ CONTENIDO_MAX_LLAMADAS: env['AGENTES_MAX_LLAMADAS'], CONTENIDO_MAX_CONSULTAS: env['AGENTES_MAX_CONSULTAS'], CONTENIDO_MAX_ACCIONES: '9' });
@@ -170,7 +169,7 @@ export async function cadaMinuto(env, opciones = {}) {
   // 4) las corridas avanzan un paso (las que nadie tiene en este momento), hasta que se acabe el presupuesto de la invocación
   const deps = { env, db, presupuesto: pres, modulos: MODULOS_HERRAMIENTAS, fetchFn, ahora: ahoraFn, freno };
   const vivas = (await corridasVivas(db)).filter(c => c.candado_hasta < ahoraFn() && !(sinPresupuesto && c.paso === 0) && !freno.parado(provDe.get(c.tarea), ahoraFn())); // las que ya empezaron terminan; las nuevas esperan
-  for (const c of vivas.slice(0, TOPE_CORRIDAS_POR_MINUTO)) {
+  for (const c of vivas.slice(0, limitesDe(aj).tareasMinuto)) {
     if (!pres.puedeSeguir({ llamadas: 3, consultas: 14 })) break;
     if (freno.parado(provDe.get(c.tarea), ahoraFn())) continue; // la de antes ya dijo que no hay saldo: esta ni lo intenta
     const r = await avanzar(deps, c.tarea);

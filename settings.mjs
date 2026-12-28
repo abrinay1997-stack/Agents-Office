@@ -1,9 +1,13 @@
 // Agents Office — the settings the owner changes from the office (V4.4, 25 Sep 2026; audit J5, I10). Every field says what
 // it does; a change is validated here and written to office.config.local.json (this machine; it wins over the team's
 // file and is never uploaded). Proven in tests/settings.test.mjs.
+import { CAMPOS_LIMITES, CAMPOS_IA, GRUPO_LIMITES, GRUPO_IA } from './limites-campos.mjs';
 export const GROUPS = [
-  ['general', 'General'], ['seguridad', 'Seguridad'], ['aprobaciones', 'Aprobaciones'], ['costos', 'Costos'], ['estudio', 'Estudio'], ['contenido', 'Contenido'], ['anuncios', 'Anuncios'], ['avisos', 'Avisos y Telegram'], ['conectores', 'Conectores'], ['calidad', 'Calidad'], ['equipo', 'Equipo'],
+  ['general', 'General'], ['seguridad', 'Seguridad'], ['aprobaciones', 'Aprobaciones'], ['costos', 'Costos'], GRUPO_LIMITES, GRUPO_IA,
+  ['estudio', 'Estudio'], ['contenido', 'Contenido'], ['anuncios', 'Anuncios'], ['avisos', 'Avisos y Telegram'], ['conectores', 'Conectores'], ['calidad', 'Calidad'], ['equipo', 'Equipo'],
 ];
+/** Los grupos que solo rigen en la oficina de la nube: la de la computadora no los enseña (allí no harían nada). */
+export const SOLO_NUBE = Object.freeze(['limites', 'ia']);
 const DEPTS = ['emails', 'ops', 'sales', 'marketing', 'delivery', 'fin'];
 // type: text · number · bool · select · list (strings) · depts (departments) · time (HH:MM or empty) · people
 export const FIELDS = [
@@ -92,6 +96,7 @@ export const FIELDS = [
   { path: 'mcp.allow', group: 'conectores', type: 'list', label: 'Solo estos conectores (lista blanca)', help: 'Vacío = todos los conectados. Si pones nombres, los agentes solo usan esos. Un conector que la oficina no conoce no llega a ninguna mesa hasta que lo asignas en office.config.json → mcp.departments.' },
   { path: 'quality.review.enabled', group: 'calidad', type: 'bool', label: 'Segunda opinión del jefe en lo delicado' },
   { path: 'quality.review.departments', group: 'calidad', type: 'depts', label: 'Departamentos que siempre pasan por su jefe' },
+  ...CAMPOS_LIMITES, ...CAMPOS_IA, // 28 dic 2026: los límites que estaban fijos en el código y lo que puede hacer una IA conectada (limites-campos.mjs)
   { path: 'team.people', group: 'equipo', type: 'people', label: 'Personas del equipo', help: 'Para asignarles tareas, mencionarlas en comentarios y pasarles trabajo. El id de Telegram es opcional: si lo pones, les llegan sus avisos.' },
 ];
 /** Del número que escribe la persona («+507 6531-0721») deja solo los dígitos. */

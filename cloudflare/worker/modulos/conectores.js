@@ -18,11 +18,10 @@ import { empezar, terminar, olvidar } from '../lib/conectores-oauth.js';
 import { crearClienteMcp } from '../lib/agentes/mcp-cliente.js';
 import { kindOf } from '../../../safety.mjs';
 import { limpiarSecretos } from '../lib/secretos.js';
+import { leerLimites } from '../lib/limites.js';
 
 export const nombre = 'conectores';
 export const grupos = ['conectores'];
-const MAX_CONECTORES = 40;
-const TOPE_PRUEBAS_HORA = 30;
 
 const NOMBRE = /^[a-z][a-z0-9-]{1,39}$/;
 const hostDe = (u) => { try { return new URL(u).host; } catch { return ''; } };
@@ -65,7 +64,8 @@ export async function manejar(ctx) {
     const v = validarConector(b);
     if (!v.ok) return json({ error: v.errores.join(' '), errores: v.errores }, 422);
     const c = v.valor, previo = await unoPorNombre(db, c.nombre);
-    if (!previo && (await conectoresListados(db)).length >= MAX_CONECTORES) return error(`Ya hay ${MAX_CONECTORES} conectores: quita alguno antes de añadir otro.`, 409);
+    const maximo = previo ? 0 : (await leerLimites(db)).conectores;
+    if (!previo && (await conectoresListados(db)).length >= maximo) return error(`Ya hay ${maximo} conectores: quita alguno antes de añadir otro, o sube el límite en Ajustes → Límites.`, 409);
     let cifrado = previo?.token_cifrado || null;
     if (v.token !== undefined) {
       if (!hayClave(env)) return error(SIN_CLAVE, 409);
@@ -137,9 +137,9 @@ export async function manejar(ctx) {
 }
 
 const VUELTA = '/api/conectores/oauth/vuelta';
-const MUCHAS = 'Ya probaste muchas conexiones en esta hora. Espera un poco.';
+const MUCHAS = 'Ya probaste muchas conexiones en esta hora. Espera un poco, o sube el límite en Ajustes → Límites.';
 const demasiadas = async (db) => ((await db.prepare("select count(*) n from auditoria where tipo = 'conector-prueba' and at >= ?")
-  .bind(new Date(Date.now() - 36e5).toISOString()).first())?.n ?? 0) >= TOPE_PRUEBAS_HORA;
+  .bind(new Date(Date.now() - 36e5).toISOString()).first())?.n ?? 0) >= (await leerLimites(db)).pruebasConector;
 
 /** «Iniciar sesión»: el conector ya está guardado; se le pide al servicio la dirección donde la persona da su permiso. */
 async function iniciarSesion(ctx, n) {

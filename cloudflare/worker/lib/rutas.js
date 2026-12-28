@@ -64,7 +64,7 @@ async function manejarInterno(req, env, exec = null) {
   const db = env.DB;
   // El conector MCP remoto (P2): /mcp, /oauth/*, /.well-known/oauth-* y /conectar-claude se contestan SIN la cookie de la oficina (un cliente de otro origen los llama con su propio Bearer o PKCE) y
   // quedan FUERA de la comprobación de Origen de abajo. Son excepciones explícitas: el resto de rutas sigue exigiendo sesión y mismo origen. Apagado o por otro host, todas dan 404 (modulos/mcp.js).
-  { const rm = await publicaMcp(req, env); if (rm) return rm; }
+  { const rm = await publicaMcp(req, env, exec); if (rm) return rm; }
   if (!ruta.startsWith('/api/')) {
     const u = await usuarioDeLaPeticion(db, req);
     // /media/<archivo> (el Estudio: lo que la página pide para ver cada imagen) lo sirve el módulo que lo posee, solo con sesión
@@ -116,6 +116,12 @@ async function manejarInterno(req, env, exec = null) {
 
   const usuario = await usuarioDeLaPeticion(db, req);
   if (!usuario) return noAutenticado();
+  return atenderComo({ req, env, db, usuario, url, ruta, exec });
+}
+
+/** Lo que contesta la oficina a una persona YA identificada. Lo llaman `manejar` (con la sesión de la cookie) y el conector MCP con «Acceso total» (lib/mcp/total/puente.js, con el administrador que
+ *  conectó): las mismas rutas, las mismas reglas y los mismos avisos para los dos. Quien la llame responde de haber identificado a esa persona. */
+export async function atenderComo({ req, env, db, usuario, url, ruta, exec = null }) {
 
   if (ruta === '/api/salir' && req.method === 'POST') { await cerrarSesion(db, req); await cerrarDe(env, usuario.id, 'sesión cerrada'); return json({ ok: true }, 200, { 'Set-Cookie': cookieBorrada() }); }
   // SEG-05: dónde tengo la sesión abierta, cerrar una y cerrar todas (de cada quien, cualquier rol)
@@ -191,7 +197,7 @@ async function manejarInterno(req, env, exec = null) {
   let m;
   if ((m = ruta.match(/^\/api\/agentes\/([a-z0-9-]{2,30})\/ejecutar$/)) && req.method === 'POST') {
     if (usuario.rol === 'lectura') return prohibido();
-    const sinCupo = await cupoDeModelo(db, env, 'ejecutar', usuario.id, { porMinuto: 6, porDia: 100 }); // SEG-01
+    const sinCupo = await cupoDeModelo(db, env, 'ejecutar', usuario.id); // SEG-01
     if (sinCupo) return error(sinCupo, 429);
     const b = await cuerpo(req);
     const r = await ejecutar({ env, db, usuario, agenteId: m[1], texto: b?.texto, aprobada: b?.aprobada === true });

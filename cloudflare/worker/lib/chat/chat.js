@@ -7,10 +7,11 @@ import { leerDoc, guardarDoc } from '../almacen.js';
 import { claveNombre } from '../equipo.js';
 import { leerConfig as leerConfigNotif } from '../notificaciones.js';
 import { tasaPublica } from '../publica.js';
-import { cuerpoValido, nombreCanalValido, claveDirecto, leerMenciones, puedeEditar, tituloAviso, pagina, MAX_MENSAJES_POR_MINUTO } from '../../../../chat-core.mjs';
+import { leerLimites } from '../limites.js';
+import { cuerpoValido, nombreCanalValido, claveDirecto, leerMenciones, puedeEditar, tituloAviso, pagina } from '../../../../chat-core.mjs';
 
 export const DOC_CONFIG = 'chat.config';
-export const ID_GENERAL = 'general', MAX_MIEMBROS_INICIALES = 10, MAX_CANALES_POR_PERSONA = 200, MAX_CANALES_CREADOS = 20, MAX_CREAR_POR_MINUTO = 10;
+export const ID_GENERAL = 'general', MAX_MIEMBROS_INICIALES = 10, MAX_CANALES_POR_PERSONA = 200, MAX_CREAR_POR_MINUTO = 10;
 const TROZO = 80; // límite de D1: ≤ 100 parámetros por sentencia
 
 export const leerConfig = async (db) => ({ activo: false, ...((await leerDoc(db, DOC_CONFIG, {})).valor || {}) });
@@ -114,7 +115,8 @@ export async function crearCanal(db, usuario, { nombre, privado, miembros }, aho
   const n = nombreCanalValido(nombre); if (!n.ok) return err(n.error, 400);
   if (!privado && n.clave === 'general') return err('Ese nombre ya lo usa #general.', 409);
   if (!(await tasaPublica(db, 'chatcrear:' + usuario.id, MAX_CREAR_POR_MINUTO, ahora)).ok) return err('Vas muy rápido: espera un momento antes de crear otro canal.', 429);
-  if (((await db.prepare("select count(*) n from chat_canales where creado_por = ? and tipo = 'canal' and archivado_at is null").bind(usuario.id).first())?.n ?? 0) >= MAX_CANALES_CREADOS) return err(`Ya creaste ${MAX_CANALES_CREADOS} canales. Archiva o deja uno antes de crear otro.`, 429);
+  const { canalesEquipo } = await leerLimites(db);
+  if (((await db.prepare("select count(*) n from chat_canales where creado_por = ? and tipo = 'canal' and archivado_at is null").bind(usuario.id).first())?.n ?? 0) >= canalesEquipo) return err(`Ya creaste ${canalesEquipo} canales. Archiva o deja uno antes de crear otro.`, 429);
   const otros = [...new Set((Array.isArray(miembros) ? miembros : []).map(String))].filter((id) => id !== usuario.id).slice(0, MAX_MIEMBROS_INICIALES);
   const gente = await personasPorId(db, otros);
   const id = idCorto();
@@ -186,7 +188,7 @@ export async function escribir(db, usuario, canalId, { cuerpo, respondeA } = {},
   if (!idCanalValido(canalId)) return err('Canal no encontrado', 404);
   const canal = await miembroDe(db, canalId, usuario.id); if (!canal) return err('Canal no encontrado', 404);
   const v = cuerpoValido(cuerpo); if (!v.ok) return err(v.error, 400);
-  if (!(await tasaPublica(db, 'chat:' + usuario.id, MAX_MENSAJES_POR_MINUTO, ahora)).ok) return err('Vas muy rápido: espera un momento antes de escribir otra vez.', 429);
+  if (!(await tasaPublica(db, 'chat:' + usuario.id, (await leerLimites(db)).mensajesEquipo, ahora)).ok) return err('Vas muy rápido: espera un momento antes de escribir otra vez.', 429);
   let resp = null;
   if (respondeA != null) { const r = await db.prepare('select id from chat_mensajes where id = ? and canal_id = ?').bind(Number(respondeA) || 0, String(canalId)).first(); if (!r) return err('El mensaje al que respondes no está en este canal.', 400); resp = r.id; }
   const { results: ms } = await db.prepare('select user_id from chat_miembros where canal_id = ?').bind(String(canalId)).all();

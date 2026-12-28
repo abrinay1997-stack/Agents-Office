@@ -7,8 +7,11 @@
 //  · Internet y el derecho a enviar o gastar nunca van juntos: una ejecución aprobada o autónoma no recibe estas herramientas (lo decide el ejecutor).
 //  · `url_sources`: no se abre una dirección que solo salió de un conector (un correo, un archivo): sería una vía para sacar datos por la URL.
 import { injectionIn } from '../../../../safety.mjs';
+import { LIMITES_DE_FABRICA } from '../../../../limites-campos.mjs';
 
-export const TOPES = Object.freeze({ tarea: { busquedas: 6, paginas: 4 }, chat: { busquedas: 3, paginas: 2 } });
+/** Cuánto busca un agente (Ajustes → Límites). `lim`: los límites ya leídos (lib/limites.js); sin ellos, los de fábrica. */
+export const topesInternet = (uso, lim = LIMITES_DE_FABRICA) => (uso === 'chat' ? { busquedas: lim.busquedasChat, paginas: lim.paginasChat } : { busquedas: lim.busquedasTarea, paginas: lim.paginasTarea });
+export const TOPES = Object.freeze({ tarea: topesInternet('tarea'), chat: topesInternet('chat') });
 export const TOKENS_PAGINA = 8000;
 export const MAX_PAUSAS = 4; // «pause_turn»: el servidor corta una búsqueda larga y se retoma; más de estas, se entrega lo que haya
 const MAX_FUENTES = 12;
@@ -17,8 +20,8 @@ const MAX_FUENTES = 12;
 export const internetEncendido = aj => aj?.agentes?.buscarEnInternet === true;
 
 /** Las herramientas, en la forma que entiende armarLlamada (`definicion` va tal cual a la API). */
-export function herramientasInternet(uso = 'tarea') {
-  const t = TOPES[uso] || TOPES.tarea, directo = { allowed_callers: ['direct'] };
+export function herramientasInternet(uso = 'tarea', lim = undefined) {
+  const t = topesInternet(uso, lim), directo = { allowed_callers: ['direct'] };
   return [
     { definicion: { type: 'web_search_20260318', name: 'web_search', max_uses: t.busquedas, ...directo } },
     { definicion: { type: 'web_fetch_20260318', name: 'web_fetch', max_uses: t.paginas, max_content_tokens: TOKENS_PAGINA,
@@ -27,8 +30,8 @@ export function herramientasInternet(uso = 'tarea') {
 }
 
 /** Lo que se le dice al agente que tiene internet. `meta`: con Muse busca con la herramienta de la oficina (internet-meta.js), que no abre páginas. */
-export function textoInternet(uso = 'tarea', meta = false) {
-  const t = TOPES[uso] || TOPES.tarea;
+export function textoInternet(uso = 'tarea', meta = false, lim = undefined) {
+  const t = topesInternet(uso, lim);
   return `\n- INTERNET (${meta ? 'buscar_en_internet' : 'web_search, web_fetch'}): búscalo tú; nunca le pidas al dueño que te pegue un enlace o una captura de algo público. Tienes hasta ${t.busquedas} búsquedas${meta ? ' (no puedes abrir una página: pregunta lo que necesitas de ella)' : ` y ${t.paginas} páginas abiertas`}` +
     ': cada una cuesta dinero, así que planea qué necesitas y no busques lo que ya está en las notas. Negocios y mercado: empieza por Panamá. Leyes, impuestos y trámites: la fuente oficial ' +
     '(Gaceta Oficial, DGI, Asamblea, la entidad que lo cobra) y la fecha de la norma. Di de dónde sale cada dato, con su enlace y su fecha; si no lo encontraste, dilo y no lo inventes. ' +

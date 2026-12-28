@@ -9,6 +9,8 @@ import path from 'node:path';
 import http from 'node:http';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { clasificar } from '../cloudflare/worker/lib/mcp/total/reglas.js';
+import { CAMPOS_IA } from '../limites-campos.mjs';
 import * as B from '../biblia-core.mjs';
 import * as P from '../serie-propuesta-core.mjs';
 import { crearAlmacen, vistaSerie, origenPermitido, crearCandado } from '../series.mjs';
@@ -253,7 +255,11 @@ test('18 · DINERO: ni agentes, ni Dimitri, ni los MCP, ni las ops de la oficina
 test('18c · DINERO: ningún otro módulo (telegram, disparadores, rutinas, cola, MCP…) llama al generador ni a /api/series, y nadie que no sea el dueño puede escribir dimitri.serieGenerar', () => {
   const raiz = ['telegram.mjs', 'triggers.mjs', 'routines.mjs', 'settings.mjs', 'serve.mjs'], carpetas = ['.', 'oficina', 'contenido', 'tareas', 'anuncios', 'media', 'cloudflare/worker'];
   const permitido = new Set(['serve.mjs', 'serie-local.mjs', 'series.mjs', 'series-generar.mjs', 'series-bomba-core.mjs', 'series-vista-core.mjs', 'cloudflare/worker/modulos/series.js', 'cloudflare/worker/lib/mcp/dominios/series.js',
-    'serie-core.mjs', 'serie-topes-core.mjs', 'serie-propuesta-core.mjs', 'serie-vision-core.mjs', 'serie-deriva-core.mjs', 'biblia-core.mjs', 'media/trabajos.mjs']);
+    'serie-core.mjs', 'serie-topes-core.mjs', 'serie-propuesta-core.mjs', 'serie-vision-core.mjs', 'serie-deriva-core.mjs', 'biblia-core.mjs', 'media/trabajos.mjs',
+    // «Acceso total» (28 dic 2026, pedido del dueño): la única puerta de una IA; generar es de la clase «generar» y de fábrica pregunta antes
+    'cloudflare/worker/lib/mcp/total/puente.js', 'cloudflare/worker/lib/mcp/total/reglas.js']);
+  for (const v of ['generar', 'continuar', 'resolver']) assert.deepEqual(clasificar('POST', `/api/series/s-1/${v}`, {}).clases, ['generar'], v);
+  assert.equal(CAMPOS_IA.find(c => c.path === 'ia.generar').default, 'confirmar');
   const baja = d => d.startsWith('cloudflare') || ['oficina', 'contenido', 'tareas', 'anuncios', 'media'].includes(d);
   const walk = d => fs.readdirSync(path.join(ROOT, d), { withFileTypes: true }).flatMap(e => {
     if (e.isDirectory()) return baja(d) ? walk(path.join(d, e.name)) : [];

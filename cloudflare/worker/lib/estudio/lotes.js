@@ -10,7 +10,7 @@
 //     Un 403 o «sin créditos» pausa el lote entero. Cada foto pasa por presets.aplicar → trabajos.pedir, que vuelve a mirar los topes del Estudio.
 //   · Nunca dos veces: la fila se marca «editando» y se guarda ANTES de mandarla; el trabajo lleva en su `purpose` la marca `lote <id>:<n>`, y una foto que se quedó «editando» sin trabajo
 //     se busca por esa marca antes de volver a la cola.
-//   · Pide Workers de PAGO: cada foto mandada cuesta ~30 consultas a D1 (compilar, topes, pedir); por eso el reloj manda como mucho MAX_ENVIOS_TICK (3) por minuto, de hasta 5 lotes, por turnos.
+//   · Pide Workers de PAGO: cada foto mandada cuesta ~30 consultas a D1 (compilar, topes, pedir); por eso el reloj manda como mucho `lotesMinuto` (3 de fábrica; Ajustes → Límites) por minuto, de hasta 5 lotes, por turnos.
 //   · El dinero lo gasta un administrador VIGENTE (se vuelve a leer antes de cada foto) y el reloj no inventa uno.
 //   · No están (se dice): ZIP de fotos y Excel (.xlsx) como entrada (CSV sí), la QA que mide, la nota en el Cerebro y la memoria que aprende al aprobar.
 import * as C from '../../../../lotes-core.mjs';
@@ -24,11 +24,12 @@ import * as trabajos from './trabajos.js';
 import * as presets from './presets.js';
 import { leerConfig } from './entorno.js';
 import { emitirAviso } from '../avisos.js';
+import { leerLimites } from '../limites.js';
 
 H.usarColumnas(columnasJson);
 const { e400, e404, e409, usd, limpio, fold, slug, ID_RE } = C;
 const ahoraMs = () => Date.now();
-export const MAX_VIVOS = 200, MAX_HOJAS = 20, MAX_ENVIOS_TICK = 3, HOJA_MS = 2 * 3600e3, ESTADOS_ACTIVOS = ['muestra', 'corriendo'];
+export const MAX_HOJAS = 20, HOJA_MS = 2 * 3600e3, ESTADOS_ACTIVOS = ['muestra', 'corriendo'];
 const aleatorio = () => [...crypto.getRandomValues(new Uint8Array(3))].map((b) => b.toString(36)).join('').slice(0, 4);
 const lid = () => 'L' + Date.now().toString(36) + aleatorio();
 const esImagen = (id) => /\.(png|jpe?g|webp)$/i.test(String(id));
@@ -193,7 +194,7 @@ export async function crear(env, db, b = {}, { by = 'you', usuario = null } = {}
   await exigirEncendido(db);
   const cfg = opciones(), quien = by === 'agent' ? 'agent' : 'you';
   const vivos = (await db.prepare(`select count(*) n from estudio_lotes where estado not in ('hoja','hecho','cancelado')`).first()).n;
-  if (vivos >= MAX_VIVOS) throw e409('hay demasiados lotes abiertos: termina o cancela algunos');
+  if (vivos >= (await leerLimites(db)).lotesAbiertos) throw e409('hay demasiados lotes abiertos: termina o cancela algunos');
   const cargado = await presets.cargar(db, env);
   const receta = await recetaLimpia(db, b.receta, cargado.banco), origen = b.origen || {}, sinReceta = recetaVacia(receta);
   if (sinReceta && origen.hoja == null) throw e400(RECETA_VACIA);
@@ -443,13 +444,13 @@ export async function cadaMinuto(env, db) {
   const { results } = await db.prepare(`select id from estudio_lotes where estado in ('muestra','corriendo') order by turno, at limit 5`).all(); // el que menos turno ha tenido, primero: los lotes nuevos no se quedan sin vez
   if (!results.length) return { activo: true, lotes: 0, enviadas: 0 };
   const cargado = await presets.cargar(db, env);
-  let enviadas = 0;
+  let enviadas = 0; const { lotesMinuto: porMinuto } = await leerLimites(db);
   for (const { id } of results) {
     try {
       await db.prepare('update estudio_lotes set turno = ? where id = ?').bind(t, id).run();
       await reconciliar(env, db, id, cfg);
       const f0 = await leerFila(db, id); if (!f0 || !ESTADOS_ACTIVOS.includes(f0.l.estado)) continue;
-      let cupo = Math.min(f0.l.concurrencia - enVuelo(f0.l), MAX_ENVIOS_TICK - enviadas);
+      let cupo = Math.min(f0.l.concurrencia - enVuelo(f0.l), porMinuto - enviadas);
       const cand = f0.l.filas.filter((f) => f.estado === 'en_cola' && !(f.despues > t) && (f0.l.estado !== 'muestra' || (f0.l.muestraFilas || []).includes(f.n)));
       for (const f of cand) {
         if (cupo <= 0) break;

@@ -1,5 +1,31 @@
 # Conectar tu IA a la oficina (9 oct 2026)
 
+Hay dos formas. **Por internet** (Claude, Grok u otra IA, contra `https://oficina.panaclaw.com/mcp`; se maneja en Ajustes → Conectar Claude) y **en esta computadora** (`oficina-mcp.mjs`, lo que sigue después de esta sección).
+
+## Acceso total (28 dic 2026)
+
+Una conexión por internet puede tener cuatro permisos: solo leer, leer y escribir, preparar un gasto, o **acceso total**. Con acceso total la IA usa la oficina entera en tu nombre: aprueba, publica, responde a clientes, crea y enciende campañas, genera, borra, cambia ajustes y límites, y hace el trabajo de cualquier agente.
+
+**Encenderlo:** Ajustes → Conectar Claude → «Dar acceso total» en esa conexión. Vale al instante y se quita en el mismo sitio. Después abre un chat nuevo en Claude para que vea las herramientas. Las conexiones que no toques siguen igual.
+
+**Qué hace sola y qué te pregunta:** Ajustes → IA conectada. Son cinco permisos (publicar y responder, gastar en anuncios, gastar en el Estudio, borrar, cambiar ajustes) y cada uno puede estar en:
+
+- **Sí, si se lo confirmo en el chat** (de fábrica): la oficina no hace nada la primera vez; le dice a la IA qué es y cuánto cuesta para que te lo enseñe. Con tu sí, la repite. Vale 30 minutos y una vez, y si la cifra sube te vuelve a preguntar.
+- **Sí, sin preguntarme.**
+- **No.**
+
+Tres cosas preguntan siempre: vaciar la papelera del Estudio, reemplazar una nota del Cerebro al subir un documento y cualquier función nueva sin clasificar.
+
+**Lo que hay que saber:** quien le dice a la oficina «el dueño dijo que sí» es la IA. La oficina no ve la conversación, así que no puede comprobarlo. El freno de verdad son tus topes de dinero, que nunca se saltan, y poder cortar la conexión.
+
+**Fuera, aun con acceso total:** contraseñas, perfil y sesiones, cuentas del equipo, dar o quitar acceso a una IA, los permisos de «IA conectada», llaves y tokens de conectores, los Telegram, el chat privado del equipo, las notas personales, migrar y restablecer la oficina.
+
+Las herramientas son `oficina_total` (cualquier función), `trabajo_de_agente` (recibe lo mismo que ese agente y entrega en su nombre, sin gastar IA de la oficina) y `archivo_del_estudio` (mira y sube archivos).
+
+---
+
+# En esta computadora
+
 La oficina se puede manejar desde **tu propio asistente de IA** (Claude Desktop, Claude Code, Cursor, LM Studio o cualquier programa que hable MCP) con el servidor `oficina-mcp.mjs`. Ese asistente puede ver lo mismo que Dimitri y hacer los mismos cambios que Dimitri te propone, con las mismas reglas. Lo que sale de la máquina (enviar, publicar, pagar, aprobar, borrar) sigue siendo solo tuyo.
 
 ## Qué puede y qué no

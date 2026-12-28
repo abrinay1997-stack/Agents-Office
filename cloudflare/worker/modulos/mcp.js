@@ -8,7 +8,7 @@ import { hostValido, mcpActivo, plano, conCors, urlMcp, hostMcp, ALCANCES, TOPE_
 import { metadatosServidor, metadatosRecurso, registrar, token, revocar, jsonOAuth } from '../lib/mcp/oauth.js';
 import { permiso } from '../lib/mcp/permiso.js';
 import { manejarMcp } from '../lib/mcp/servidor.js';
-import { listar, revocarFamilia, revocarTodas } from '../lib/mcp/tokens.js';
+import { listar, ponerTotal, revocarFamilia, revocarTodas } from '../lib/mcp/tokens.js';
 import { auditar } from '../lib/mcp/auditoria.js';
 import { lineaDe, motivoDe, redirectsDeRegistro, escribir, leerAcotado, admitirLinea } from '../lib/mcp/bitacora.js';
 import { listarSolicitudes, aprobarSolicitud, rechazarSolicitud } from '../lib/mcp/gasto.js';
@@ -21,7 +21,7 @@ export const RUTAS_PUBLICAS_MCP = Object.freeze(['/mcp', '/oauth/register', '/oa
 const esPublica = (p) => RUTAS_PUBLICAS_MCP.includes(p.replace(/\/+$/, '') || '/');
 
 /** Lo que se contesta sin cookie, con UNA línea de bitácora por petición (lib/mcp/bitacora.js: sin cabeceras, cuerpos, testigos ni IP). */
-export async function publicaMcp(req, env) {
+export async function publicaMcp(req, env, exec = null) {
   const p = new URL(req.url).pathname.replace(/\/+$/, '') || '/';
   if (!esPublica(p)) return null;
   const t0 = Date.now();
@@ -29,7 +29,7 @@ export async function publicaMcp(req, env) {
   const largo = req.headers.get('content-length');
   const copiaRegistro = p === '/oauth/register' && req.method === 'POST' && largo !== null && Number.isFinite(Number(largo)) && Number(largo) <= TOPE_CUERPO_OAUTH ? req.clone() : null;
   let resp;
-  try { resp = await atender(req, env); } catch (e) {
+  try { resp = await atender(req, env, exec); } catch (e) {
     escribir(env, lineaDe({ req, ruta: p, estado: 500, ms: Date.now() - t0, motivo: 'excepcion' }));
     try { await copiaRegistro?.body?.cancel(); } catch { /* ya cerrado */ }
     throw e;
@@ -44,14 +44,14 @@ export async function publicaMcp(req, env) {
   return resp;
 }
 
-async function atender(req, env) {
+async function atender(req, env, exec) {
   const url = new URL(req.url), p = url.pathname.replace(/\/+$/, '') || '/';
   if (!hostValido(req, env)) return plano('No encontrado', 404); // ni un segundo issuer desde workers.dev
   const db = env.DB;
   if (!(await mcpActivo(db))) return plano('No encontrado', 404); // apagado, el conector no existe
   if (p === '/conectar-claude') return permiso(req, env, db);
   if (req.method === 'OPTIONS') return conCors(new Response(null, { status: 204 }));
-  if (p === '/mcp') return manejarMcp(req, env, db);
+  if (p === '/mcp') return manejarMcp(req, env, db, { exec });
   const solo = (metodo, hacer) => (req.method === metodo ? hacer() : conCors(plano('Método no permitido', 405, { allow: `${metodo}, OPTIONS` })));
   // Variantes de descubrimiento que algunos clientes prueban (RFC 8414 con la ruta del recurso y OIDC): la misma ficha, nada nuevo que revelar.
   if (p === '/.well-known/oauth-authorization-server' || p === '/.well-known/oauth-authorization-server/mcp' || p === '/.well-known/openid-configuration') return solo('GET', () => conCors(jsonOAuth(metadatosServidor(env))));
@@ -88,6 +88,15 @@ export async function manejar(ctx) {
     const r = await aprobarSolicitud({ env, db, usuario, ms, id: sm[1] });
     if (r.error) return error(r.error, r.status || 400);
     return json({ ...r, ...(await listarSolicitudes(db, ms)) });
+  }
+  // «Acceso total» (28 dic 2026): se da y se quita AQUÍ, con la sesión de un administrador; una IA conectada no llega a esta ruta (lib/mcp/total/reglas.js la veta), así que no se lo da a sí misma.
+  const tm = ruta.match(/^\/api\/conectar-claude\/([0-9a-f]{32})\/total$/);
+  if (tm && req.method === 'POST') {
+    const b = await ctx.cuerpo(req);
+    if (typeof b?.activo !== 'boolean') return error('«activo» debe ser verdadero o falso.', 422);
+    if (!(await ponerTotal(db, tm[1], b.activo, { userId: usuario.id, ahoraMs: ms }))) return error('Esa conexión no existe o ya estaba cortada.', 404);
+    await auditar(db, ms, usuario.email, { evento: b.activo ? 'total-dado' : 'total-quitado', conexion: tm[1] });
+    return json({ ok: true, conexiones: await listar(db, ms) });
   }
   const m = ruta.match(/^\/api\/conectar-claude\/([0-9a-f]{32})$/);
   if (m && req.method === 'DELETE') {

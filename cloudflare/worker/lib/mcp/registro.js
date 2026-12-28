@@ -3,7 +3,7 @@
 // EL CONTRATO de una herramienta (`registrarHerramienta`):
 //   { dominio, nombre, titulo?, descripcion, esquema, alcance, soloLectura, destructiva?, idempotente?, ejecutar }
 //   · `esquema`: JSON Schema de los argumentos (type: 'object'). Una herramienta de dominio declara su `accion` como un `enum` cerrado.
-//   · `alcance`: el MÍNIMO que hace falta — 'lectura' | 'oficina' | 'gasto'. `soloLectura: true` ⇔ alcance 'lectura' (y es la ÚNICA que un token de alcance «lectura» puede llamar).
+//   · `alcance`: el MÍNIMO que hace falta — 'lectura' | 'oficina' | 'gasto' | 'total'. `soloLectura: true` ⇔ alcance 'lectura' (y es la ÚNICA que un token de alcance «lectura» puede llamar).
 //   · `destructiva` (borra o sobrescribe sin poder volver) e `idempotente` (repetirla da lo mismo): van como anotaciones MCP. Una solo-lectura es idempotente y no destructiva.
 //   · `ejecutar(ctx, args)` → texto, o { texto, siguiente?, estructurado? }. ctx = { db, env, usuario, conexion, ahoraMs, claveIdempotencia }.
 //       – Salida: el servidor corta en TOPE_SALIDA (20.000) caracteres. Una herramienta que pagina recibe `cursor` (texto opaco, ≤ 200) en `args` y devuelve `siguiente` (el cursor de la página
@@ -17,6 +17,9 @@
 // topes, que deja una tarjeta «espera tu OK» en la oficina y en Telegram); el paso 2 lo da una persona en la oficina o en Telegram. Por eso el registro NO admite una herramienta que canjee un testigo,
 // ni un argumento que lo lleve (`confirmacion`, `testigo`, `token`, `confirm`, `ok`…),
 // ni un objeto raíz abierto (lista blanca: `additionalProperties: false`), ni una herramienta de alcance `gasto` que no declare `soloPrepara: true`, ni nombres que suenen a aprobar, enviar, publicar o pagar. Hoy no hay ninguna herramienta que gaste.
+//
+// LA EXCEPCIÓN, pedida por el dueño (28 dic 2026): el alcance `total`. Un administrador se lo da a UNA conexión, a mano, y puede quitárselo. Con él la IA usa las rutas de la oficina como esa persona, y qué hace sola,
+// qué pregunta antes y qué no hace lo decide el dueño en Ajustes → IA conectada. Todo eso vive en lib/mcp/total/ y solo ahí: los otros tres alcances siguen con la regla de arriba, sin cambios.
 import { ALCANCES } from './constantes.js';
 
 export const PROPIEDADES_PROHIBIDAS = Object.freeze(['confirmacion', 'confirmation', 'testigo', 'token_confirmacion', 'confirm_token', 'confirmar_gasto', 'canjear', 'token_de_gasto', 'spend_token', 'token', 'confirm', 'ok']);
@@ -43,12 +46,13 @@ export function crearRegistro() {
     if (mapa.has(d.nombre)) falla('ya hay una herramienta con ese nombre.');
     if (typeof d.descripcion !== 'string' || d.descripcion.length < 10 || d.descripcion.length > 4000) falla('la descripción debe tener entre 10 y 4.000 letras.');
     if (!d.esquema || d.esquema.type !== 'object' || typeof d.esquema.properties !== 'object' || d.esquema.properties === null) falla('el esquema debe ser un objeto con `properties`.');
-    if (!ALCANCES.includes(d.alcance)) falla('el alcance debe ser lectura, oficina o gasto.');
+    if (!ALCANCES.includes(d.alcance)) falla('el alcance debe ser lectura, oficina, gasto o total.');
     if (typeof d.soloLectura !== 'boolean') falla('falta `soloLectura` (verdadero o falso).');
     if (d.soloLectura !== (d.alcance === 'lectura')) falla('`soloLectura` y el alcance «lectura» van juntos: la única herramienta que un token de lectura puede llamar es la de solo lectura.');
     if (d.destructiva !== undefined && typeof d.destructiva !== 'boolean') falla('`destructiva` es verdadero o falso.');
     if (d.soloLectura && d.destructiva) falla('una herramienta de solo lectura no puede ser destructiva.');
     if (typeof d.ejecutar !== 'function') falla('falta `ejecutar`.');
+    if (d.soloMira !== undefined && typeof d.soloMira !== 'function') falla('`soloMira` es una función de los argumentos.');
     if (d.esquema.additionalProperties !== false) falla('el esquema debe llevar `additionalProperties: false` en el objeto raíz: sin eso entra un argumento que nadie revisó (lista blanca).');
     if (d.alcance === 'gasto' && d.soloPrepara !== true) falla('una herramienta de alcance «gasto» debe declarar `soloPrepara: true`: solo PREPARA el gasto; el paso 2 es de una persona.');
     if (d.canjeaGasto || d.canjeaTestigo) falla('ninguna herramienta MCP canjea un testigo de gasto: el segundo paso del dinero lo da una persona en la oficina o en Telegram.');
@@ -59,7 +63,8 @@ export function crearRegistro() {
     if (!d.soloLectura && !esquema.properties.clave_idempotencia) esquema.properties.clave_idempotencia = { type: 'string', pattern: CLAVE_IDEMPOTENCIA.source, description: dice };
     const h = Object.freeze({
       soloPrepara: d.soloPrepara === true, dominio: d.dominio, nombre: d.nombre, titulo: String(d.titulo || d.nombre), descripcion: d.descripcion,
-      esquema, alcance: d.alcance, soloLectura: d.soloLectura, destructiva: d.destructiva === true, idempotente: d.idempotente ?? d.soloLectura, ejecutar: d.ejecutar ,
+      esquema, alcance: d.alcance, soloLectura: d.soloLectura, destructiva: d.destructiva === true, idempotente: d.idempotente ?? d.soloLectura, ejecutar: d.ejecutar,
+      soloMira: d.soloMira || (() => d.soloLectura), // ¿ESTA llamada solo lee? (una herramienta que lee y escribe no gasta su tope de escrituras al leer)
     });
     mapa.set(h.nombre, h);
     return h;

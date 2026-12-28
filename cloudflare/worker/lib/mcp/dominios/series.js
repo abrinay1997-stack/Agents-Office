@@ -7,9 +7,9 @@ import { registrarHerramienta } from '../registro.js';
 import { clip, conOficina, fallo, pide, ID_SERIE } from '../estudio-dom/comun.js';
 import { conIdempotencia } from '../capa1/idempotencia.js';
 import { guardarDoc, leerDoc } from '../../almacen.js';
+import { leerLimites } from '../../limites.js';
 
 export const ACCIONES_SERIES = Object.freeze(['listar', 'ver']);
-export const TOPE_GUARDADAS_DIA = 10; // series guardadas con `proponer guardar:true` por conexión y día
 export const ACCIONES_SERIES_CAMBIAR = Object.freeze(['proponer', 'tanda']);
 export const EXCLUSIONES_SERIES = Object.freeze({
   generar: 'POST /api/series/<id>/presupuesto, /generar y /continuar: «GENERAR SERIE» autoriza gasto con un token de un solo uso atado a la cifra; el segundo paso es de una persona (y la bomba solo corre con lo autorizado).',
@@ -46,11 +46,11 @@ const lineaSerie = (s) => `- ${s.id} · ${s.estado} · «${clip(s.titulo || s.br
 const json = (v, n = 14000) => { try { const t = JSON.stringify(v) ?? ''; return t.length > n ? `${t.slice(0, n)} … (recortado: la serie es más larga)` : t; } catch { return ''; } };
 
 /** Cupo de series guardadas por conexión y día (apuntado en `docs` bajo `mcp.idem:` para que la poda diaria lo barra). → la clave reservada, o null si ya se pasó. */
-async function reservarCupo(ctx) {
+async function reservarCupo(ctx, tope) {
   const k = `mcp.idem:cupo-series:${ctx.conexion.id}:${new Date(ctx.ahoraMs).toISOString().slice(0, 10)}`;
   for (let i = 0; i < 3; i++) {
     const { valor, version } = await leerDoc(ctx.db, k, { n: 0 });
-    if ((valor.n || 0) >= TOPE_GUARDADAS_DIA) return null;
+    if ((valor.n || 0) >= tope) return null;
     try { await guardarDoc(ctx.db, k, { n: (valor.n || 0) + 1 }, { espera: version }); return k; } catch (e) { if (!e?.conflicto) throw e; }
   }
   return null;
@@ -81,8 +81,8 @@ registrarHerramienta({ dominio: 'series',
         if (!Array.isArray(a.planos) || !a.planos.length) return pide('Falta «planos»: la lista de planos de la serie.');
         const o = await conOficina(ctx, ['POST /api/series/proponer']);
         return await idem(async () => {
-          const cupo = a.guardar === true ? await reservarCupo(ctx) : undefined;
-          if (cupo === null) return { texto: `Hoy ya se guardaron ${TOPE_GUARDADAS_DIA} series por este conector: mañana se vuelve a poder (o sin «guardar», que solo calcula).`, esError: true };
+          const tope = (await leerLimites(ctx.db)).seriesIaDia, cupo = a.guardar === true ? await reservarCupo(ctx, tope) : undefined;
+          if (cupo === null) return { texto: `Hoy ya se guardaron ${tope} series por este conector: mañana se vuelve a poder, o el dueño lo sube en Ajustes → Límites (o sin «guardar», que solo calcula).`, esError: true };
           try { return { texto: `Propuesta de serie:\n${json(await o('/api/series/proponer', { brief: a.brief, planos: a.planos, guardar: a.guardar === true }))}\nNada se generó ni se gastó.` }; }
           catch (e) { if (cupo) await soltarCupo(ctx, cupo); throw e; }
         });

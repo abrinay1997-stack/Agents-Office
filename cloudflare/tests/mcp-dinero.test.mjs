@@ -55,8 +55,17 @@ test('el código del conector no sabe canjear un testigo de gasto: no importa an
     const excepcion = /dominios[\\/]anuncios\.js$/.test(f);
     if (excepcion) assert.equal((t.match(/anuncios-nube/g) || []).length, 1, `${f}: solo el import perezoso de conAnuncios/asegurarCuentas`);
     else assert.doesNotMatch(t, /anuncios\/acciones|anuncios-nube|lib\/anuncios/, `${f}: el conector no llama al ejecutor de gasto`);
-    if (!/registro\.js$/.test(f)) assert.doesNotMatch(t, /\bconfirmacion\b|\bcanjear\b|testigo de gasto/i, `${f}: un token de MCP no maneja el testigo de un gasto`);
+    // SEGUNDA excepción (28 dic 2026, pedida por el dueño): `total/puente.js`, el del alcance «total». Solo lo llaman las herramientas de ese alcance (abajo) y mcp-total.test.mjs fija que pregunta antes y que el testigo no sale.
+    if (!/registro\.js$|total[\\/]puente\.js$/.test(f)) assert.doesNotMatch(t, /\bconfirmacion\b|\bcanjear\b|testigo de gasto/i, `${f}: un token de MCP no maneja el testigo de un gasto`);
   }
+});
+
+test('el puente que sí da el segundo paso solo lo importa dominios/total.js, y todas las herramientas de ese dominio piden el alcance «total»', async () => {
+  const arch = (d, acc = []) => { for (const n of readdirSync(d)) { const p = join(d, n); if (statSync(p).isDirectory()) arch(p, acc); else if (n.endsWith('.js')) acc.push(p); } return acc; };
+  const quien = arch(join(RAIZ, 'worker')).filter((f) => /total\/puente\.js'/.test(readFileSync(f, 'utf8').replace(/^\s*(\/\/|\*|\/\*).*$/gm, '')));
+  assert.deepEqual(quien.map((f) => f.split(/[\\/]/).at(-1)), ['total.js']);
+  const { herramientasDe } = await import('../worker/lib/mcp/registro.js'); await import('../worker/lib/mcp/dominios/index.js');
+  const t = herramientasDe('total'); assert.ok(t.length >= 3); for (const h of t) assert.equal(h.alcance, 'total', h.nombre);
 });
 
 test('el registro del dinero está escrito: el contrato de registro.js dice que el segundo paso es de una persona', () => {

@@ -16,6 +16,7 @@ import { embedder, estadoSignificado, indexarLote, medirSignificado, activarSign
 import { leerGrafo } from '../lib/cerebro.js';
 import { recalcularMapa, deshacerMapa, estadoMapaCompleto } from '../lib/cerebro-mapa.js';
 import { tasa, relojDe } from '../lib/equipo.js';
+import { leerLimites } from '../lib/limites.js';
 
 export const nombre = 'conexiones';
 export const grupos = [];
@@ -31,7 +32,7 @@ export async function manejar(ctx) {
   if (req.method !== 'POST') return json({ error: 'GET o POST' }, 405);
   const b = (await ctx.cuerpo(req)) || {};
   if (b.paso === 'proponer') {
-    if (!(await tasa(db, 'cx:ia:' + usuario.id, 12, relojDe(env))).ok) return error('Vas muy rápido: espera un minuto y sigue.', 429);
+    if (!(await tasa(db, 'cx:ia:' + usuario.id, (await leerLimites(db)).cerebroIaMinuto, relojDe(env))).ok) return error('Vas muy rápido: espera un minuto y sigue.', 429);
     const r = await proponerConexiones({ env, db, nombres: b.notas, fetchFn: env.__pruebas?.fetch });
     return r.error ? error(r.error, r.estado || 400) : json(r);
   }
@@ -44,7 +45,7 @@ export async function manejar(ctx) {
   }
   if (b.paso === 'calidad' || b.paso === 'calidad-ia' || b.paso === 'calidad-ignorar') { // duplicados y contradicciones entre notas (cerebro-calidad.js): buscar es gratis; la IA confirma con tu clic; «ya lo revisé» lo apunta
     if (b.paso === 'calidad-ignorar') { const r = await ignorarAvisos({ db, claves: b.claves }); return r.error ? error(r.error, r.estado || 400) : json(r); }
-    if (!(await tasa(db, (b.paso === 'calidad' ? 'cx:cal:' : 'cx:ia:') + usuario.id, b.paso === 'calidad' ? 6 : 12, relojDe(env))).ok) return error('Vas muy rápido: espera un minuto y sigue.', 429);
+    if (!(await tasa(db, (b.paso === 'calidad' ? 'cx:cal:' : 'cx:ia:') + usuario.id, b.paso === 'calidad' ? 6 : (await leerLimites(db)).cerebroIaMinuto, relojDe(env))).ok) return error('Vas muy rápido: espera un minuto y sigue.', 429);
     const [filas, fabrica] = await Promise.all([todasLasNotas(db), nombresDeFabrica(env)]), esFabrica = (n) => fabrica.has(n);
     const modelo = await modeloDe(env, db);
     if (b.paso === 'calidad') {

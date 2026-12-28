@@ -17,7 +17,7 @@ export async function manejar(ctx) {
   if (ruta !== '/api/chat') return null;
   if (req.method !== 'POST') return error('usa POST', 405);
   if (usuario.rol !== 'admin' && usuario.rol !== 'editor') return prohibido('Hablar con un agente es de quien puede trabajar en la oficina: tu cuenta es de solo lectura.');
-  const sinCupo = await cupoDeModelo(db, env, 'chat', usuario.id, { porMinuto: 10, porDia: 200 }); // SEG-01: cada turno gasta modelo con la clave del dueño
+  const sinCupo = await cupoDeModelo(db, env, 'chat', usuario.id); // SEG-01: cada turno gasta modelo con la clave del dueño
   if (sinCupo) return error(sinCupo, 429);
   let b;
   try {

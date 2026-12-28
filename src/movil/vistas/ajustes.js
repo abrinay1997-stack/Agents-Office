@@ -17,6 +17,7 @@ export const META = {
   voz: ['Voz de marca', 'Cómo habla tu marca', 'dimitri'], empresa: ['Preparar desde mi web', 'La oficina lee tu sitio', 'nube'], aprobaciones: ['Aprobaciones', 'Plazos, deshacer e importes', 'alerta'],
   seguridad: ['Seguridad', 'Quién puede enviar, publicar o pagar', 'estado'], costos: ['Presupuesto', 'Tope del mes y precio de una hora', 'costos'], equipo: ['Personas del equipo', 'Quién recibe avisos y aprueba', 'persona'],
   conectores: ['Reglas de los conectores', 'Qué pueden usar los agentes', 'conectores'], avisos: ['Avisos y Telegram', 'Qué te avisa y a qué hora', 'nube'], modelos: ['Modelos', 'Qué modelo hace cada trabajo', 'cerebro'],
+  limites: ['Límites', 'Cuántas veces se puede hacer cada cosa', 'costos'], ia: ['IA conectada', 'Qué puede hacer Claude u otra IA', 'conectores'],
   funciones: ['Funciones nuevas', 'Encender lo que se publicó apagado', 'check'],
   agentes: ['Agentes', 'Su ficha: brief, skills, lecciones', 'persona'], apariencia: ['Apariencia y versión', 'Tema y cómo se ve en este teléfono', 'tema'],
 };
@@ -26,9 +27,9 @@ const LISTA = [
   { items: ['@estado'] },
   { h: 'Mi cuenta', nube: true, items: ['@perfil', '@equipo-cuentas'] },
   { h: 'La oficina', items: ['general', 'estudio', 'contenido', 'anuncios', 'calidad', 'cifras', 'voz', 'empresa'] },
-  { h: 'Dinero y control', items: ['aprobaciones', 'seguridad', 'costos', '@costos-retorno', '@negocio'] },
+  { h: 'Dinero y control', items: ['aprobaciones', 'seguridad', 'costos', 'limites', '@costos-retorno', '@negocio'] },
   { h: 'Equipo', items: ['equipo', 'agentes'] },
-  { h: 'Integraciones', items: ['@conectores-vista', 'conectores', 'avisos', 'modelos', 'funciones'] },
+  { h: 'Integraciones', items: ['@conectores-vista', 'conectores', 'ia', 'avisos', 'modelos', 'funciones'] },
   { h: 'Apariencia', items: ['apariencia'] },
 ];
 

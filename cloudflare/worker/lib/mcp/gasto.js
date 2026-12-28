@@ -5,13 +5,13 @@
 //  · La tarjeta es de UN solo uso: aprobar la pasa de «espera» a «ejecutando» con una condición (compare-and-set); dos clics a la vez ejecutan una vez.
 //  · Al aprobar se RECALCULA: si ya no cabe en los topes o la cifra SUBIÓ, no se ejecuta y se rechaza con el motivo (nunca se gasta más de lo que la persona vio).
 //  · Vence a las 24 h. Si la conexión que la pidió se cortó (o se restableció la oficina), se descarta sola.
-//  · Topes de tarjetas: 5 abiertas por conexión y 40 por conexión y día; la misma petición (mismo hash) no abre una segunda tarjeta.
+//  · Topes de tarjetas, por conexión: cuántas abiertas y cuántas al día (Ajustes → Límites; cuentan PEDIDOS, no dinero); la misma petición (mismo hash) no abre una segunda tarjeta.
 import { sha256, testigo } from '../ids.js';
 import { emitirAviso } from '../avisos.js';
+import { leerLimites } from '../limites.js';
 import { restringir } from './capa1/restringir.js';
 
 export const VENCE_MS = 24 * 3600e3;
-export const MAX_ABIERTAS = 5, MAX_POR_DIA = 40; // 20 → 40 a pedido del dueño (27 dic 2026): cuenta PEDIDOS, no dinero; los topes del Estudio y el OK de una persona siguen igual
 export const ESTADOS_FINALES = ['ejecutada', 'rechazada', 'vencida', 'descartada', 'incierta'];
 export const INTERRUMPIDA_MS = 10 * 60e3, REABRIR_MS = 30 * 60e3; // un «ejecutando» que lleva 10 min se da por interrumpido; el mismo pedido no se reabre en 30 min si quedó dudoso
 const clip = (t, n) => String(t ?? '').replace(/\s+/g, ' ').trim().slice(0, n);
@@ -74,6 +74,7 @@ export async function contarEsperando(db, ms) {
  */
 export async function crearSolicitud(db, { conexion, usuario, ms, herramienta, args, ev }) {
   await barrer(db, ms);
+  const { gastosIaAbiertos: maxAbiertas, gastosIaDia: maxDia } = await leerLimites(db);
   const hash = await sha256(`${herramienta}|${canonico(args)}`);
   const ya = await db.prepare(`${SELECT} where s.familia = ? and s.hash = ? and s.estado = 'espera' and s.vence_at > ?`).bind(conexion.id, hash, ms).first();
   if (ya) return { repetida: publica(ya) };
@@ -84,7 +85,7 @@ export async function crearSolicitud(db, { conexion, usuario, ms, herramienta, a
   let ins;
   try { ins = await db.prepare(`insert into mcp_solicitudes (id, familia, user_id, conexion, herramienta, args, resumen, cifra_usd, cifra_nota, topes, hash, estado, creada_at, vence_at)
       select ?,?,?,?,?,?,?,?,?,?,?,'espera',?,? where (select count(*) from mcp_solicitudes where familia = ? and estado = 'espera') < ? and (select count(*) from mcp_solicitudes where familia = ? and creada_at > ?) < ?`)
-    .bind(id, conexion.id, usuario.id, clip(conexion.nombre, 80), herramienta, JSON.stringify(args), resumen, Number(ev.usd) || 0, clip(ev.nota, 200) || null, JSON.stringify(numeros(ev.bu)), hash, ms, ms + VENCE_MS, conexion.id, MAX_ABIERTAS, conexion.id, ms - 864e5, MAX_POR_DIA).run(); }
+    .bind(id, conexion.id, usuario.id, clip(conexion.nombre, 80), herramienta, JSON.stringify(args), resumen, Number(ev.usd) || 0, clip(ev.nota, 200) || null, JSON.stringify(numeros(ev.bu)), hash, ms, ms + VENCE_MS, conexion.id, maxAbiertas, conexion.id, ms - 864e5, maxDia).run(); }
   catch (e) { // dos pedidos idénticos a la vez: el índice único de (conexión, hash) en «espera» deja pasar uno; el otro encuentra su tarjeta
     if (!/unique|constraint/i.test(String(e?.message))) throw e;
     const otra = await db.prepare(`${SELECT} where s.familia = ? and s.hash = ? and s.estado = 'espera'`).bind(conexion.id, hash).first();
@@ -93,9 +94,9 @@ export async function crearSolicitud(db, { conexion, usuario, ms, herramienta, a
   }
   if (!ins.meta?.changes) {
     const abiertas = (await db.prepare(`select count(*) n from mcp_solicitudes where familia = ? and estado = 'espera'`).bind(conexion.id).first())?.n || 0;
-    const llenas = `Ya hay ${abiertas} tarjetas de esta conexión esperando el OK del dueño (el máximo es ${MAX_ABIERTAS}). No se abre otra hasta que las apruebe, las rechace o venzan.`;
-    const dia = `Esta conexión ya pidió ${MAX_POR_DIA} gastos en las últimas 24 horas (el máximo es ${MAX_POR_DIA}). Vuelve a pedir mañana.`;
-    return { limite: abiertas >= MAX_ABIERTAS ? llenas : dia };
+    const llenas = `Ya hay ${abiertas} tarjetas de esta conexión esperando el OK del dueño (el máximo es ${maxAbiertas}). No se abre otra hasta que las apruebe, las rechace o venzan; el dueño cambia el máximo en Ajustes → Límites.`;
+    const dia = `Esta conexión ya pidió ${maxDia} gastos en las últimas 24 horas (el máximo es ${maxDia}). Vuelve a pedir mañana, o que el dueño lo suba en Ajustes → Límites.`;
+    return { limite: abiertas >= maxAbiertas ? llenas : dia };
   }
   await auditarGasto(db, ms, usuario.email, { evento: 'pide', id, herramienta, conexion: conexion.id, cifra: Number(ev.usd) || 0 });
   // el aviso de la oficina (y, a su paso, de Telegram con ✅ / ↩); el texto lo escribe el servidor, nunca el cliente

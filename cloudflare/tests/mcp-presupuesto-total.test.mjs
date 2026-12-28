@@ -18,8 +18,10 @@ test('PRESUPUESTO TOTAL: tools/list de un token de gasto', { skip: SALTAR }, asy
   console.log(`MEDIDA tools/list gasto: ${total} letras, ${tools.length} herramientas`);
   const nombres = tools.map((t) => t.name);
   assert.equal(new Set(nombres).size, nombres.length, 'sin nombres repetidos');
-  assert.equal(nombres.length, herramientas().length, 'un token de gasto ve todas las herramientas registradas');
+  assert.equal(nombres.length, herramientas().filter((h) => h.alcance !== 'total').length, 'un token de gasto ve todas las herramientas registradas menos las de «acceso total»');
   assert.ok(total <= TOPE_LETRAS, `tools/list pesa ${total} letras (tope ${TOPE_LETRAS})`);
   assert.ok(tools.length <= TOPE_HERRAMIENTAS, `${tools.length} herramientas (tope ${TOPE_HERRAMIENTAS})`);
-  for (const t of tools) { const n = (t.description || '').length + JSON.stringify(t.inputSchema).length, tope = GRANDES_CONOCIDAS[t.name] || TOPE_UNA; assert.ok(n <= tope, `${t.name}: ${n} letras entre descripción y esquema (tope ${tope})`); }
+  const deTotal = (await m.rpc((await m.conectar({ alcance: 'total' })).tokens.access_token, 'tools/list')).j.result.tools; // las tres de «acceso total» pagan aparte y solo a quien las tiene
+  assert.equal(deTotal.length, herramientas().length); assert.ok(JSON.stringify(deTotal).length - total <= 6500, `las de total pesan ${JSON.stringify(deTotal).length - total}`);
+  for (const t of deTotal) { const n = (t.description || '').length + JSON.stringify(t.inputSchema).length, tope = GRANDES_CONOCIDAS[t.name] || TOPE_UNA; assert.ok(n <= tope, `${t.name}: ${n} letras entre descripción y esquema (tope ${tope})`); }
 });
