@@ -11,6 +11,7 @@ import {
   // la página de inicio (src/inicio/)
   BufferAttribute, Camera, DataTexture, FloatType, Frustum, GLSL3, HalfFloatType, LinearFilter, LinearMipmapLinearFilter,
   LinearSRGBColorSpace, Matrix4, NoToneMapping, RGBAFormat, ShaderMaterial, Sphere, Vector4, WebGLRenderTarget,
+  CustomBlending, OneFactor, OneMinusSrcAlphaFactor, ZeroFactor,
 } from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 
@@ -23,5 +24,6 @@ export function threeCompartido() {
     WebGLRenderer, OrbitControls,
     BufferAttribute, Camera, DataTexture, FloatType, Frustum, GLSL3, HalfFloatType, LinearFilter, LinearMipmapLinearFilter,
     LinearSRGBColorSpace, Matrix4, NoToneMapping, RGBAFormat, ShaderMaterial, Sphere, Vector4, WebGLRenderTarget,
+    CustomBlending, OneFactor, OneMinusSrcAlphaFactor, ZeroFactor,
   };
 }

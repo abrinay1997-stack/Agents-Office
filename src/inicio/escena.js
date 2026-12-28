@@ -23,14 +23,16 @@ async function trae(pct){const r=await fetch('inicio-datos.bin?v='+__AO_INICIO_D
  const b=new Uint8Array(await new Response(r.body.pipeThrough(cuenta).pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()),n=new DataView(b.buffer).getUint32(0,true);
  return{J:JSON.parse(new TextDecoder().decode(b.subarray(4,4+n))),D:b.subarray(4+n)}}
 const esp=()=>new Promise(r=>{const c=new MessageChannel();c.port1.onmessage=r;c.port2.postMessage(0)});
-function arma(D,u){const n=u.nv,m=u.nt*3;let o=u.off;const t=k=>{const r=D.subarray(o,o+k);o+=k;return r};
+function arma(D,u,v,esVidrio){const n=v.nv,m=v.nt*3;let o=v.off;const t=k=>{const r=D.subarray(o,o+k);o+=k;return r};
  const pl=t(n*3),ph=t(n*3),hu=t(n),ml=t(n),mh=t(n),no=t(n*3),lu=t(n*4),i0=t(m),i1=t(m),i2=t(m),P=new Uint16Array(n*4),N=new Int8Array(n*4),L=new Uint8Array(n*4),I=new Uint32Array(m);
  for(let c=0;c<3;c++){let a=0;for(let i=0;i<n;i++){a=(a+pl[c*n+i]+(ph[c*n+i]<<8))&65535;P[i*4+c]=a;N[i*4+c]=no[c*n+i]<<24>>24}}
  for(let i=0;i<n;i++){P[i*4+3]=ml[i]|mh[i]<<8;N[i*4+3]=hu[i]}for(let c=0;c<4;c++)for(let i=0;i<n;i++)L[i*4+c]=lu[c*n+i];
  let a=0;for(let i=0;i<m;i++){const z=i0[i]|i1[i]<<8|i2[i]<<16;a+=(z>>>1)^-(z&1);I[i]=a}
  const cen={},ac={};u.huesos.forEach((h,j)=>{if(h[0]=='ojo')ac[j]=[h.join('|'),0,0,0,0]});for(let i=0;i<n;i++){const e=ac[hu[i]];if(e){e[1]++;for(let c=0;c<3;c++)e[2+c]+=u.lo[c]+P[i*4+c]*u.s[c]}}
  for(const j in ac){const e=ac[j];if(e[1])cen[e[0]]=[e[2]/e[1],e[3]/e[1],e[4]/e[1]]}
- return{P,N,L,I,cen}}
+ // el vidrio va al final: se pinta después, transparente
+ const nor=[],vid=[];if(esVidrio)for(let i=0;i<m;i+=3)(esVidrio(P[I[i]*4+3])?vid:nor).push(I[i],I[i+1],I[i+2]);if(vid.length){I.set(nor);I.set(vid,nor.length)}
+ return{P,N,L,I,cen,op:vid.length?nor.length:m}}
 /** Arma la escena y devuelve lo que la oficina le pide (src/inicio-carga.js). Lanza si no hay WebGL2 o no llegan los modelos. */
 export async function arranca(api){
  const raiz=pagina(api),$=s=>raiz.querySelector(s),clase=(c,v)=>raiz.classList.toggle(c,v);
@@ -42,13 +44,17 @@ export async function arranca(api){
  const tM=new THREE.DataTexture(mb,nm,3,THREE.RGBAFormat,THREE.FloatType);tM.needsUpdate=true;
  const cam=new THREE.PerspectiveCamera(26,1.6,.3,140);cam.up.set(0,0,1);const v3=(a=0,b=0,c=0)=>new THREE.Vector3(a,b,c),eye=v3(),uRef={value:0},uDP={value:v3()},uDin={value:.55},uHab={value:new THREE.Vector4(0,0,0,0)};
  const esc=new THREE.Scene(),U={},hex=h=>new THREE.Color(h);
- for(let k=0;k<J.u.length;k++){const u=J.u[k],g=arma(D,u),ge=new THREE.BufferGeometry(),A=(a,s)=>{const x=new THREE.BufferAttribute(a,s,false);return x};ge.setAttribute('aP',A(g.P,4));ge.setAttribute('aQ',A(g.N,4));ge.setAttribute('aL',new THREE.BufferAttribute(g.L,4,true));
-   ge.setIndex(new THREE.BufferAttribute(g.I,1));
+ for(let k=0;k<J.u.length;k++){const u=J.u[k],hayV=J.m.map(m=>m.s=='vidrio'),mallas=[u,...u.l].map(v=>arma(D,u,v,i=>hayV[i])),g=mallas[0];
+  // tres mallas: la de cerca, la de lejos y la del reflejo (scripts/inicio-lod.mjs)
+  const ges=mallas.map(g=>{const ge=new THREE.BufferGeometry(),A=(a,s,n)=>new THREE.BufferAttribute(a,s,!!n);ge.setAttribute('aP',A(g.P,4));ge.setAttribute('aQ',A(g.N,4));ge.setAttribute('aL',A(g.L,4,true));ge.setIndex(A(g.I,1));
+   ge.addGroup(0,g.op,0);if(g.op<g.I.length)ge.addGroup(g.op,g.I.length-g.op,1);return ge});
   const ac=u.id=='dimitri'?hex('#C5CAD0'):hex(INFO[u.id]).convertSRGBToLinear();
   const mt=new THREE.ShaderMaterial({glslVersion:THREE.GLSL3,vertexShader:VS,fragmentShader:FS,side:THREE.DoubleSide,uniforms:{tB:{value:tB},tM:{value:tM},uU:{value:k},uLo:{value:v3(...u.lo)},uS:{value:v3(...u.s)},uW:{value:new THREE.Matrix4()},uRef,uEye:{value:eye},uL0:{
     value:v3()},uL1:{value:v3()},uL2:{value:v3()},uI0:{value:v3()},uI1:{value:v3()},uI2:{value:v3()},uAmb:{value:v3(.060,.066,.076)},uAc:{value:ac},uDP,uDin:u.id=='dimitri'?{value:0}:uDin,uDI:{value:1},uRa:{value:u.id=='dimitri'?1.15:1.9},uRc:{value:u.id=='dimitri'?0:.45},uFoco:{
     value:1},uHab,uTin:{value:new THREE.Vector4(0,0,0,0)}}});
-  const me=new THREE.Mesh(ge,mt);me.frustumCulled=false;esc.add(me);const o=U[u.id]={u,me,mt,k,x:0,y:0,rot:0,e:u.id=='direccion'?1.14:1,foco:1,ver:true};
+  const mv=new THREE.ShaderMaterial({glslVersion:THREE.GLSL3,vertexShader:VS,fragmentShader:FS,side:THREE.DoubleSide,uniforms:mt.uniforms,transparent:true,depthWrite:false,blending:THREE.CustomBlending,blendSrc:THREE.OneFactor,
+   blendDst:THREE.OneMinusSrcAlphaFactor,blendSrcAlpha:THREE.ZeroFactor,blendDstAlpha:THREE.OneFactor});
+  const me=new THREE.Mesh(ges[0],[mt,mv]);me.frustumCulled=false;esc.add(me);const o=U[u.id]={u,me,mt,ges,lej:0,k,x:0,y:0,rot:0,e:u.id=='direccion'?1.14:1,foco:1,ver:true};
   if(u.id=='dimitri')o.d=new Dimitri(u,buf,W,k);else o.g=new Gente(u,buf,W,k,g.cen);pct(.35+.6*(k+1)/J.u.length);await esp()}
  const dim=U.dimitri.d,islas=[...ORD,'direccion'];
  // piso y pases
@@ -58,12 +64,16 @@ export async function arranca(api){
    value:[0,1,2,3,4,5].map(()=>new THREE.Vector4())},uCo:{value:islas.map(k=>U[k].mt.uniforms.uAc.value.clone())},uDi:{value:new THREE.Vector4()},uHay:{value:1},uLod:{value:1}}}));fl.renderOrder=9;fl.frustumCulled=false;esc.add(fl);
  const qs=new THREE.Scene(),qc=new THREE.Camera(),qm=new THREE.Mesh(new THREE.PlaneGeometry(2,2));qm.frustumCulled=false;qs.add(qm);
  const pase=(f,u)=>new THREE.ShaderMaterial({glslVersion:THREE.GLSL3,vertexShader:QV,fragmentShader:f,depthTest:false,depthWrite:false,uniforms:u});
- const mBr=pase(BR,{t:{value:null},px:{value:new THREE.Vector2()}}),mBl=pase(BL,{t:{value:null},d:{value:new THREE.Vector2()}}),mCo=pase(CO,{t:{value:null},b1:{value:b[0].texture},b2:{value:b[2].texture},uT:{value:0},uAsp:{value:1},uG:{value:1},toneMappingExposure:{value:1.0}});
+ const mBr=pase(BR,{t:{value:null},px:{value:new THREE.Vector2()}}),mBl=pase(BL,{t:{value:null},d:{value:new THREE.Vector2()}}),
+  mCo=pase(CO,{t:{value:null},b1:{value:b[0].texture},b2:{value:b[2].texture},uT:{value:0},uAsp:{value:1},uG:{value:1},uTam:{value:new THREE.Vector2()},uEsc:{value:1},toneMappingExposure:{value:1.0}});
  const tira=(m,t)=>{qm.material=m;R.setRenderTarget(t);R.render(qs,qc)};
- // calidad: primero cede el reflejo, luego la definicion
- let cal=0,VW=1,VH=1;const NIV=[[2,.5],[2,.34],[1.5,.34],[1.25,.3],[1,.3],[.8,.25]];
- function mide(){VW=innerWidth;VH=innerHeight;const n=NIV[cal],p=Math.min(devicePixelRatio||1,n[0]);R.setPixelRatio(p);R.setSize(VW,VH,false);const w=Math.round(VW*p),h=Math.round(VH*p);rP.setSize(w,h);rR.setSize(Math.round(w*n[1]),Math.round(h*n[1]));b[0].setSize(w>>2,h>>2);
-   b[1].setSize(w>>2,h>>2);b[2].setSize(w>>4,h>>4);b[3].setSize(w>>4,h>>4);
+ // Calidad: cuántos píxeles se dibujan por cada píxel de la pantalla, y el reflejo. En una pantalla normal nunca baja de uno a uno salvo en el último
+ // nivel. Empieza en el que quedó la última vez y sube solo si la tarjeta de video tiene con qué (ver ritmo()).
+ const NORMAL=[[1.5,.4],[1.25,.4],[1,.4],[1,.28],[.85,.28]],FINA=[[1,.4],[.8,.4],[.65,.4],[.55,.3],[.5,.3]],PEOR=NORMAL.length-1;
+ let cal=2,VW=1,VH=1,PR=1;try{const g=localStorage.getItem('ao.inicio.nivel');if(g!==null&&!QUIETO)cal=cl(Math.round(+g)||0,0,PEOR)}catch{}
+ const escala=c=>{const D=Math.min(devicePixelRatio||1,2),n=(D>1.6?FINA:NORMAL)[c];return[D,n[0],n[1]]};
+ function mide(){VW=innerWidth;VH=innerHeight;const[D,e,rf]=escala(cal);R.setPixelRatio(D);R.setSize(VW,VH,false);const w=Math.round(VW*D*e),h=Math.round(VH*D*e);PR=D*e;rP.setSize(w,h);rR.setSize(Math.round(w*rf),Math.round(h*rf));b[0].setSize(w>>2,h>>2);
+   b[1].setSize(w>>2,h>>2);b[2].setSize(w>>4,h>>4);b[3].setSize(w>>4,h>>4);mCo.uniforms.uTam.value.set(w,h);mCo.uniforms.uEsc.value=e;
   cam.aspect=VW/VH;fl.material.uniforms.uRes.value.set(w,h);fl.material.uniforms.uLod.value=rR.height/h;mCo.uniforms.uAsp.value=VW/VH}
  addEventListener('resize',mide);mide();
  // ---- control
@@ -159,9 +169,13 @@ export async function arranca(api){
   {const on=S.sobD&&!S.hab;if(on!=S.eOn){S.eOn=on;eD.classList.toggle('on',!!on)}if(on){vt.set(dim.p[0],dim.p[1],dim.p[2]+2.25).project(cam);eD.style.transform=`translate(${((vt.x*.5+.5)*VW).toFixed(1)}px,${((.5-vt.y*.5)*VH).toFixed(1)}px) translate(-50%,-100%)`}}
  }
  let tri=0,lla=0;
- function dibuja(){R.info.reset();mCo.uniforms.uT.value=S.t%7;
+ // Qué malla toca: la entera de cerca; de lejos la ligera, mientras lo que cambia mida menos de un píxel. Dimitri va siempre entero: es liviano y sus aros son finísimos. Lo de delante se pinta primero.
+ function detalle(){const px=VH*PR/(2*Math.tan(cam.fov*RAD/2)),L=[];for(const k in U){const o=U[k],q=k=='dimitri'?dim.p:[o.x,o.y,0],d=Math.max(1,Math.hypot(q[0]-eye.x,q[1]-eye.y,q[2]+1-eye.z)-(k=='dimitri'?0:1.6*o.e));
+   const lim=S.hab?S.hab.k==k?0:200:S.sel?S.sel==k?0:95:80,v=px/d;o.lej=k!='dimitri'&&v<lim*(o.lej?1.08:1)?1:0;L.push([d,o])}L.sort((a,b)=>a[0]-b[0]).forEach((x,i)=>{x[1].me.renderOrder=i})}
+ const malla=f=>{for(const k in U)U[k].me.geometry=U[k].ges[f(U[k])]};
+ function dibuja(){R.info.reset();detalle();malla(()=>2);mCo.uniforms.uT.value=S.t%7;
   uRef.value=1;fl.visible=false;R.setRenderTarget(rR);R.setClearColor(0,0);R.clear();R.render(esc,cam);
-  uRef.value=0;fl.visible=true;R.setRenderTarget(rP);R.setClearColor(0,1);R.clear();R.render(esc,cam);tri=R.info.render.triangles;lla=R.info.render.calls;
+  uRef.value=0;fl.visible=true;malla(o=>o.lej);R.setRenderTarget(rP);R.setClearColor(0,1);R.clear();R.render(esc,cam);tri=R.info.render.triangles;lla=R.info.render.calls;
   mBr.uniforms.t.value=rP.texture;mBr.uniforms.px.value.set(1/rP.width,1/rP.height);tira(mBr,b[0]);
   const bl=(a,x,k)=>{mBl.uniforms.t.value=a.texture;mBl.uniforms.d.value.set(1/a.width*k,0);tira(mBl,x);mBl.uniforms.t.value=x.texture;mBl.uniforms.d.value.set(0,1/a.height*k);tira(mBl,a)};bl(b[0],b[1],1);
   mBl.uniforms.t.value=b[0].texture;mBl.uniforms.d.value.set(0,0);tira(mBl,b[2]);bl(b[2],b[3],1);mCo.uniforms.t.value=rP.texture;tira(mCo,null)}
@@ -177,14 +191,22 @@ export async function arranca(api){
   habla(id,pestana){const q=busca(id);if(!q)return;if(S.sel!==q[0]){if(S.hab)calla();elige(q[0])}habla(q[1],pestana)},
   refresca(){for(const q of eti)q.e.textContent=api.agente(q.a).name;eD.textContent=api.dimitri.nombre();nav();horaDePintar(raiz,api)},
  };
- if(QUIETO)window.__inicio={S,U,dim,paso,dibuja,elige,muestra,habla,hablaD,calla,punto,mira,estado,R,cam,busca,cara,get tri(){return tri},get lla(){return lla}};
+ if(QUIETO)window.__inicio={S,U,dim,paso,dibuja,elige,muestra,habla,hablaD,calla,punto,mira,estado,R,rP,rR,cam,busca,cara,nivel(n){cal=n;mide()},get tri(){return tri},get lla(){return lla}};
  nav();mira();setInterval(()=>{if(visible&&!document.hidden)horaDePintar(raiz,api)},180000);
  paso(1/60);if(QUIETO){dibuja();clase('lista',true);return cara}
  try{if(R.compileAsync)await R.compileAsync(esc,cam)}catch(e){}
  dibuja();clase('lista',true);
- let ant=performance.now(),ac=0,nc=0,arr=0,lento=0;
- function bucle(n){requestAnimationFrame(bucle);const r=n-ant;ant=n;if(document.hidden||!mira())return;if(n>reloj){reloj=n+250;estado()}if(r>400){if(++lento>3&&cal<5){lento=0;cal++;mide()}if(r>3000)return}else lento=0;paso(Math.min(r/1000,.05));dibuja();ac+=r;nc++;arr++;
-   if(nc>=50){const m=ac/nc;cara.fluidez={cuadros:Math.round(1000/m),calidad:6-cal};if(arr>110&&m>21.5&&cal<5){cal++;mide()}ac=0;nc=0}}
+ // El ritmo: cada 45 cuadros mira cuánto tardó de verdad la tarjeta de video. Baja un escalón si no llega; sube si le sobra. Un tirón suelto (la oficina
+ // cargando, otra pestaña) no cuenta: antes bajaba la calidad por eso y ya no volvía a subir. Un nivel que no aguantó no se vuelve a intentar.
+ const gl=R.getContext(),tq=gl.getExtension('EXT_disjoint_timer_query_webgl2'),med=a=>a.slice().sort((x,y)=>x-y)[a.length>>1];let que=null,techo=0,mal=0,bien=0,fr0=[],gp=[],cero=30;
+ const cambia=c=>{cal=c;mide();fr0=[];gp=[];mal=bien=0;cero=12;try{localStorage.setItem('ao.inicio.nivel',String(c))}catch{}};
+ function mira1(){if(!tq||!que)return;if(gl.getQueryParameter(que,gl.QUERY_RESULT_AVAILABLE)){if(!gl.getParameter(tq.GPU_DISJOINT_EXT))gp.push(gl.getQueryParameter(que,gl.QUERY_RESULT)/1e6);gl.deleteQuery(que);que=null}}
+ function pinta(){mira1();if(tq&&!que){que=gl.createQuery();gl.beginQuery(tq.TIME_ELAPSED_EXT,que);dibuja();gl.endQuery(tq.TIME_ELAPSED_EXT)}else dibuja()}
+ function ritmo(r){if(cero>0){cero--;return}fr0.push(r);if(fr0.length<45)return;const m=med(fr0),g=gp.length>7?med(gp):0;cara.fluidez={cuadros:Math.round(1000/m),grafica:+g.toFixed(1),calidad:cal};fr0=[];gp=[];
+  const no=m>21.5&&(!g||g>11);mal=no?mal+1:0;if(mal>1&&cal<PEOR){techo=cal+1;cambia(cal+1);return}
+  const s=cal>techo?escala(cal-1)[1]/escala(cal)[1]:0,cabe=s&&m<18.5&&(g?g*s*s<9.5:true);bien=cabe?bien+1:0;if(bien>(g?1:4))cambia(cal-1)}
+ let ant=performance.now(),lento=0;
+ function bucle(n){requestAnimationFrame(bucle);const r=n-ant;ant=n;if(document.hidden||!mira())return;if(n>reloj){reloj=n+250;estado()}if(r>400){if(++lento>3&&cal<PEOR){lento=0;cal++;mide()}if(r>3000)return}else lento=0;paso(Math.min(r/1000,.05));pinta();ritmo(r)}
  requestAnimationFrame(bucle);
  return cara;
 }
