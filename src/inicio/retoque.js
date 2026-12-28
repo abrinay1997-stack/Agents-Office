@@ -12,7 +12,8 @@ export function limpia(u,m,g){
  const{sobra,nuevo}=aros(g,m,base,pos);let w=0;for(let t=0;t<g.I.length;t+=3){const a=g.I[t],b=g.I[t+1],c=g.I[t+2];if(sobra.has(t)||t<g.op&&abajo[a]&&abajo[b]&&abajo[c])continue;g.I[w++]=a;g.I[w++]=b;g.I[w++]=c}
  {const op=g.op-(g.I.length-w),I=new Uint32Array(w+nuevo.length);I.set(g.I.subarray(0,op));I.set(nuevo,op);I.set(g.I.subarray(op,w),op+nuevo.length);g.I=I;g.op=op+nuevo.length}
  // la sombra junto al canto se copia del punto limpio más cercano del mismo piso
- const red=(l,w)=>{const M=new Map;for(const p of l){const k=Math.floor(p[0]/w)+','+Math.floor(p[1]/w),e=M.get(k);e?e.push(p):M.set(k,[p])}return(p,f)=>{const a=Math.floor(p[0]/w),b=Math.floor(p[1]/w);for(let i=-1;i<2;i++)for(let j=-1;j<2;j++)for(const q of M.get((a+i)+','+(b+j))||[])if(f(q))return true;return false}};
+ const red=(l,w)=>{const M=new Map;for(const p of l){const k=Math.floor(p[0]/w)+','+Math.floor(p[1]/w),e=M.get(k);e?e.push(p):M.set(k,[p])}
+    return(p,f)=>{const a=Math.floor(p[0]/w),b=Math.floor(p[1]/w);for(let i=-1;i<2;i++)for(let j=-1;j<2;j++)for(const q of M.get((a+i)+','+(b+j))||[])if(f(q))return true;return false}};
  const xy=i=>[pos(i,0),pos(i,1),pos(i,2),i],cerca=red(canto.map(xy),.06),limpio=[],sucio=[];
  for(const v of piso.map(xy))(cerca(v,c=>Math.abs(c[2]-v[2])<.02&&(c[0]-v[0])**2+(c[1]-v[1])**2<.0036)?sucio:limpio).push(v);
  const busca=red(limpio,.3);for(const s of sucio){let d=.09,q=-1;busca(s,v=>{if(Math.abs(v[2]-s[2])<.002){const e=(v[0]-s[0])**2+(v[1]-s[1])**2;if(e<d){d=e;q=v[3]}}return false});if(q>=0)for(let c=0;c<4;c++)g.L[s[3]*4+c]=g.L[q*4+c]}
@@ -58,7 +59,8 @@ export function peina(u,m,g){
   if(BOCA.test(nm)){h.b[0]+=pos(a,0)-h.pv[0];h.b[1]+=pos(a,1)-h.pv[1];h.b[2]++}if(!q)continue;for(let j=0;j<3;j++)for(let c=0;c<3;c++)q.push(pos(g.I[t+j],c));if(q===h.pelo){h.mats.set(k,(h.mats.get(k)||0)+1);h.vs.push(a);h.calvo=h.calvo||/^cbh/.test(nm)}}
  const NA=17,E=[80,66,52,38,24,10,-4,-18,-32,-39,-46];
  for(const[hu,h]of cab){if(!h.pelo.length||!h.piel.length||!h.b[2])continue;const c=h.pv,at=Math.atan2(-h.b[1],-h.b[0]),mats=[...h.mats].sort((a,b)=>b[1]-a[1]).slice(0,3).map(x=>x[0]);
-  const G=E.map(e=>Array.from({length:NA},(_,i)=>{const z=e*Math.PI/180,a=at+(i/(NA-1)-.5)*2*(e>30?2:e>0?1.5:1.15),d=[Math.cos(a)*Math.cos(z),Math.sin(a)*Math.cos(z),Math.sin(z)],rp=Math.max(lejos(h.pelo,c,d),h.tapa.length?lejos(h.tapa,c,d)-.032:0),rs=lejos(h.piel,c,d);return{d,rs,ok:rp>rs+.001,g:Math.min(rp-rs,.05)}}));
+  const G=E.map(e=>Array.from({length:NA},(_,i)=>{const z=e*Math.PI/180,a=at+(i/(NA-1)-.5)*2*(e>30?2:e>0?1.5:1.15),d=[Math.cos(a)*Math.cos(z),Math.sin(a)*Math.cos(z),Math.sin(z)],
+    rp=Math.max(lejos(h.pelo,c,d),h.tapa.length?lejos(h.tapa,c,d)-.032:0),rs=lejos(h.piel,c,d);return{d,rs,ok:rp>rs+.001,g:Math.min(rp-rs,.05)}}));
   // una faceta por cada dos muestras: donde alguna deja ver la piel, se tapa con caras grandes al ras del pelo de alrededor; abajo muere en la nuca
   const K=G.filter((_,j)=>j%2==0).map((f,J)=>f.filter((_,i)=>i%2==0).map((p,I)=>{let g=0;for(let j=-1;j<2;j++)for(let i=-1;i<2;i++){const q=(G[J*2+j]||[])[I*2+i];if(q&&q.ok)g=Math.max(g,q.g+.003)}return{...p,g}}));
   for(let k=0;k<12;k++)K.forEach((f,j)=>f.forEach((p,i)=>{if(p.g&&!p.x)return;p.x=1;const v=[f[i-1],f[i+1],K[j-1]&&K[j-1][i],K[j+1]&&K[j+1][i]].filter(q=>q&&q.g);if(v.length)p.g=v.reduce((x,q)=>x+q.g,0)/v.length}));
@@ -68,7 +70,8 @@ export function peina(u,m,g){
   {const w=i=>g.L[i*4]+g.L[i*4+1]+g.L[i*4+2]+g.L[i*4+3],o=[...new Set(h.vs)].sort((a,b)=>w(b)-w(a));h.vs=o.slice(0,Math.max(12,o.length*.35|0))}
   for(let j=0;j<K.length-1;j++)for(let i=0;i<K[0].length-1;i++){const q=[K[j][i],K[j][i+1],K[j+1][i+1],K[j+1][i]];if(h.calvo&&E[j*2]>30||q.some(p=>!p.rs))continue;
    let falta=false;for(let y=0;y<3;y++)for(let x=0;x<3;x++)if(!G[j*2+y][i*2+x].ok)falta=true;if(!falta)continue;
-   for(const T of i<K[0].length/2-.5?[[0,1,2],[0,2,3]]:[[0,1,3],[1,2,3]]){const P=T.map(x=>pt(q[x])),mt=mats[(i*2+j+T[1])%mats.length];let d=1e9,L=h.vs[0];for(const v of h.vs){const e=(pos(v,0)-P[0][0])**2+(pos(v,1)-P[0][1])**2+(pos(v,2)-P[0][2])**2;if(e<d){d=e;L=v}}for(const p of P){V.push(p);Mt.push(mt);Lu.push(L);Hu.push(hu)}}}}
+   for(const T of i<K[0].length/2-.5?[[0,1,2],[0,2,3]]:[[0,1,3],[1,2,3]]){const P=T.map(x=>pt(q[x])),mt=mats[(i*2+j+T[1])%mats.length];let d=1e9,L=h.vs[0];
+    for(const v of h.vs){const e=(pos(v,0)-P[0][0])**2+(pos(v,1)-P[0][1])**2+(pos(v,2)-P[0][2])**2;if(e<d){d=e;L=v}}for(const p of P){V.push(p);Mt.push(mt);Lu.push(L);Hu.push(hu)}}}}
  pega(u,g,V,Mt,Hu,Lu,V.map((_,i)=>i));
 }
 /** Añade triángulos a una malla. Lu: de qué vértice copian la luz (sin él, luz plena). */

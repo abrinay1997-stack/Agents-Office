@@ -51,7 +51,8 @@ export async function arranca(api){
    ge.addGroup(0,g.op,0);if(g.op<g.I.length)ge.addGroup(g.op,g.I.length-g.op,1);return ge});
   const ac=u.id=='dimitri'?hex('#C5CAD0'):hex(INFO[u.id]).convertSRGBToLinear();
   const mt=new THREE.ShaderMaterial({glslVersion:THREE.GLSL3,vertexShader:VS,fragmentShader:FS,side:THREE.DoubleSide,uniforms:{tB:{value:tB},tM:{value:tM},uU:{value:k},uLo:{value:v3(...u.lo)},uS:{value:v3(...u.s)},uW:{value:new THREE.Matrix4()},uRef,uEye:{value:eye},uL0:{
-    value:v3()},uL1:{value:v3()},uL2:{value:v3()},uI0:{value:v3()},uI1:{value:v3()},uI2:{value:v3()},uAmb:{value:v3(.060,.066,.076)},uAc:{value:ac},uDP,uDin:u.id=='dimitri'?{value:0}:uDin,uDI:{value:1},uRa:{value:u.id=='dimitri'?1.15:1.9},uRc:{value:u.id=='dimitri'?0:.45},uBase:{value:u.huesos.findIndex(h=>h[0]=='base')},uFoco:{
+    value:v3()},uL1:{value:v3()},uL2:{value:v3()},uI0:{value:v3()},uI1:{value:v3()},uI2:{value:v3()},uAmb:{value:v3(.060,.066,.076)},uAc:{value:ac},uDP,uDin:u.id=='dimitri'?{value:0}:uDin,
+    uDI:{value:1},uRa:{value:u.id=='dimitri'?1.15:1.9},uRc:{value:u.id=='dimitri'?0:.45},uBase:{value:u.huesos.findIndex(h=>h[0]=='base')},uFoco:{
     value:1},uHab,uTin:{value:new THREE.Vector4(0,0,0,0)}}});
   const mv=new THREE.ShaderMaterial({glslVersion:THREE.GLSL3,vertexShader:VS,fragmentShader:FS,side:THREE.DoubleSide,uniforms:mt.uniforms,transparent:true,depthWrite:false,blending:THREE.CustomBlending,blendSrc:THREE.OneFactor,
    blendDst:THREE.OneMinusSrcAlphaFactor,blendSrcAlpha:THREE.ZeroFactor,blendDstAlpha:THREE.OneFactor});
@@ -88,7 +89,8 @@ export async function arranca(api){
  const nav=()=>navega(raiz,api,{sel:S.sel,agentes:S.sel?U[S.sel].g.A:[],elige,habla:g=>habla(g)});
  /** Vuelve la isla de frente por el camino más corto. */
  const frente=()=>{S.giO=Math.round(S.giO/(2*Math.PI))*2*Math.PI};
- function elige(k){if(k===S.sel)return;S.giO=0;for(const j of islas)U[j].gi=wrap(U[j].gi||0);S.toc=null;S.sel=k;S.fg=null;S.ff=null;toca();S.azO=0;S.zsO=1;S.sel_elO=0;S.luz=null;S.prox=2.6;if(k){if(k!='direccion')S.phiO=S.phi+wrap(-BASE(ORD.indexOf(k))-S.phi);else S.phiO=casa();const I=api.depto(DEPTO[k]);
+ function elige(k){if(k===S.sel)return;S.giO=0;for(const j of islas)U[j].gi=wrap(U[j].gi||0);S.toc=null;S.sel=k;S.fg=null;S.ff=null;toca();
+    S.azO=0;S.zsO=1;S.sel_elO=0;S.luz=null;S.prox=2.6;if(k){if(k!='direccion')S.phiO=S.phi+wrap(-BASE(ORD.indexOf(k))-S.phi);else S.phiO=casa();const I=api.depto(DEPTO[k]);
    $('.card h1').textContent=bonito(I.name);$('.card p').textContent=I.frase;for(const q of eti)if(q.k==k)q.e.textContent=api.agente(q.a).name}else S.phiO=Math.round((S.phi)/G72)*G72;
   clase('cerca',!!k);nav();if(!k){S.disO=34.6;S.txO=0;S.tyO=.2}}
  const rc=new THREE.Raycaster(),q2=new THREE.Vector2();
@@ -150,7 +152,8 @@ export async function arranca(api){
   if(S.dbg){const g=S.dbg,q=dim.p,a=g.az+(g.gira?dim.dir:0),h=.95;T=[q[0],q[1],q[2]+h];P=[q[0]+Math.sin(a)*g.d*Math.cos(g.el),q[1]-Math.cos(a)*g.d*Math.cos(g.el),q[2]+h+Math.sin(g.el)*g.d]}
   cam.fov=26.3;cam.position.set(...P);tg.set(...T);cam.lookAt(tg);cam.updateProjectionMatrix();cam.updateMatrixWorld();eye.copy(cam.position);pm.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse);fr.setFromProjectionMatrix(pm);
   // islas
-  S.gw=0;islas.forEach((k,i)=>{const o=U[k],g0=o.gi||0;o.gi=sua(g0,S.sel==k?S.giO:0,dt,dr?14:4.2);S.gw=Math.max(S.gw,Math.abs(o.gi-g0)/Math.max(dt,1e-4));if(o.g)o.g.gira=o.gi;if(k=='direccion')o.rot=o.gi;else{const a=BASE(i)+S.phi,[x,y]=sitio(a);o.x=x;o.y=y;let r=-Math.atan2(x,y+29)*.85;const c=S.sel==k||S.cz==k?S.m:0;o.rot=lerp(r,0,c)+o.gi}
+  S.gw=0;islas.forEach((k,i)=>{const o=U[k],g0=o.gi||0;o.gi=sua(g0,S.sel==k?S.giO:0,dt,dr?14:4.2);S.gw=Math.max(S.gw,Math.abs(o.gi-g0)/Math.max(dt,1e-4));if(o.g)o.g.gira=o.gi;
+    if(k=='direccion')o.rot=o.gi;else{const a=BASE(i)+S.phi,[x,y]=sitio(a);o.x=x;o.y=y;let r=-Math.atan2(x,y+29)*.85;const c=S.sel==k||S.cz==k?S.m:0;o.rot=lerp(r,0,c)+o.gi}
    const M=o.mt.uniforms.uW.value;M.makeRotationZ(o.rot);M.scale(vt.set(o.e,o.e,o.e));M.setPosition(o.x,o.y,0);
    const fa=S.hab?S.hab.k==k?1.12:S.hab.g?.07:.15:S.sel==k?1.12:S.sel?.50:S.sobI==k?1.16:1;o.foco=sua(o.foco,fa,dt,3.4);o.mt.uniforms.uFoco.value=o.foco;const at=cl((o.y+4)/14),in_=(k=='direccion'?1.5:lerp(1.12,.95,at));
    for(let j=0;j<3;j++){o.mt.uniforms['uL'+j].value.set(...PL[j]).applyMatrix4(M);const w=WL[j]*in_;o.mt.uniforms['uI'+j].value.set(CL[j][0]*w,CL[j][1]*w,CL[j][2]*w)}
