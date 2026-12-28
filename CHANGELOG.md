@@ -1,5 +1,14 @@
 # Changelog
 
+## El conector ya no nombra una herramienta que no existe — 28 dic 2026
+
+Lo reportó Dimitri (el agente que opera la oficina) al usarla por el conector.
+
+- **Hablar con Dimitri:** decía que las tareas se crean con `crear_tarea`, que ahí no existe. Ahora dice `tareas_cambiar`.
+  Lo mismo en `hacer`, que mandaba a `ver_anuncios` (es `anuncios`). Una prueba vigila que ninguna herramienta mande a otra que no se sirve.
+- **Resumen de tareas:** «Por proyecto» dice que cuenta desde que empezó el proyecto y no solo los días del resumen; los departamentos llevan la clave que aceptan los filtros;
+  y un paso que pasó al instante dice «menos de 1 min» en vez de «0 min».
+
 ## Cada departamento, con su propia marca — 27 dic 2026
 
 - **La oficina:** las seis islas se leen en orden, del 1 al 6, cada una con el piso de su color y una placa con su símbolo,

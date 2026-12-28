@@ -326,6 +326,17 @@ test('D6: lo que un asistente le dice a Dimitri va marcado «[vía MCP]»', { sk
   assert.ok(cuerpos.some((c) => c.includes('[vía MCP] hola')), 'el mensaje llegó al modelo marcado como venido de MCP');
 });
 
+test('D8: ninguna herramienta manda a usar otra que el conector no sirve, y lo que propone Dimitri dice con cuál se crea', { skip: SALTAR }, async () => {
+  const servidas = new Set(herramientas().map((h) => h.nombre)), fuera = [...Object.keys(OFICINA_FUERA), ...Object.keys(ESTUDIO_FUERA)].filter((n) => !servidas.has(n));
+  assert.ok(fuera.includes('crear_tarea'));
+  for (const h of herramientas()) for (const n of fuera) assert.ok(!new RegExp(`\\b${n}\\b`).test(h.descripcion + JSON.stringify(h.esquema)), `${h.nombre} nombra ${n}, que aquí no existe`);
+  assert.match(herramientas().find((h) => h.nombre === 'hablar_con_dimitri').descripcion, /`tareas_cambiar` \(accion «crear»\)/);
+  const { crearLlamador } = await import('../../oficina-tools.mjs');
+  const office = async () => ({ messages: [{ text: 'Va.', plan: { tasks: [{ dept: 'ops', title: 'X', instruction: 'haz X' }] } }] });
+  assert.match(await crearLlamador({ office, crearCon: '`tareas_cambiar`' })('hablar_con_dimitri', { texto: 'x' }), /créalas con `tareas_cambiar` si/);
+  assert.match(await crearLlamador({ office })('hablar_con_dimitri', { texto: 'x' }), /créalas con crear_tarea si/, 'la oficina local no cambia');
+});
+
 test('D7: un administrador degradado a editor con el token vivo: la llamada da 401 y la conexión queda cortada (también en las herramientas de la Capa 1)', { skip: SALTAR }, async () => {
   const { m, t, llamar } = await conectados();
   assert.equal((await llamar(t.oficina, 'estado_oficina')).j.result.isError, false);
