@@ -94,7 +94,8 @@ test('RESPUESTAS: el testigo del segundo paso no sale, y lo largo va por página
   assert.deepEqual(JSON.parse(todo), j);
 });
 test('ARCHIVOS: solo se baja de sitios públicos por https, también después de una redirección', async () => {
-  for (const u of ['http://x.com/a.png', 'https://127.0.0.1/a.png', 'https://[::1]/a', 'https://localhost/a', 'https://10.0.0.1/a', 'https://a.internal/x', 'https://u:p@x.com/a', 'https://x.com:8443/a', 'https://oficina.test/a', 'ftp://x.com/a', 'https://2130706433/a']) assert.ok(direccionPublica(u, 'oficina.test').error, u);
+  for (const u of ['http://x.com/a.png', 'https://127.0.0.1/a.png', 'https://[::1]/a', 'https://localhost/a', 'https://10.0.0.1/a', 'https://a.internal/x',
+    'https://u:p@x.com/a', 'https://x.com:8443/a', 'https://oficina.test/a', 'ftp://x.com/a', 'https://2130706433/a']) assert.ok(direccionPublica(u, 'oficina.test').error, u);
   assert.ok(direccionPublica('https://cdn.ejemplo.com/a.png').url);
   const vistos = []; const r = await subirArchivo({ env: {}, db: null }, { url: 'https://ok.com/a.png' }, { fetchFn: async (u) => { vistos.push(u); return new Response(null, { status: 302, headers: { location: 'https://169.254.169.254/meta' } }); } });
   assert.equal(r.esError, true); assert.equal(vistos.length, 1, 'no siguió la redirección a la red interna');
@@ -151,7 +152,8 @@ test('LEER: cualquier parte de la oficina, sin gastar el tope de cambios; lo de 
 });
 test('TARJETAS DE GASTO: solo las de su propia conexión', { skip: SALTAR }, async () => {
   const o = await oficina({ ia: TODO }), t = o.m.ahora();
-  o.m.db.prepare("insert into mcp_solicitudes (id, familia, user_id, conexion, herramienta, args, resumen, cifra_usd, topes, hash, estado, creada_at, vence_at) values ('g0123456789ab', 'otra', ?, 'Otra', 'generar_imagen', '{}', 'x', 1, '{}', 'h', 'espera', ?, ?)").run(o.m.db.prepare('select id from users limit 1').get().id, t, t + 1e7);
+  o.m.db.prepare("insert into mcp_solicitudes (id, familia, user_id, conexion, herramienta, args, resumen, cifra_usd, topes, hash, estado, creada_at, vence_at)"
+    + " values ('g0123456789ab', 'otra', ?, 'Otra', 'generar_imagen', '{}', 'x', 1, '{}', 'h', 'espera', ?, ?)").run(o.m.db.prepare('select id from users limit 1').get().id, t, t + 1e7);
   const r = await o.usar('POST', '/api/conectar-claude/solicitudes/g0123456789ab/aprobar', {}); assert.equal(mal(r), true); assert.match(texto(r), /no la abrió esta conexión/);
 });
 test('HACER EL TRABAJO DE UN AGENTE: recibe sus instrucciones y entrega en su nombre; si pide el OK, espera; si no, queda hecha con su nota', { skip: SALTAR }, async () => {

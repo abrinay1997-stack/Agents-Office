@@ -3,7 +3,8 @@
 // file and is never uploaded). Proven in tests/settings.test.mjs.
 import { CAMPOS_LIMITES, CAMPOS_IA, GRUPO_LIMITES, GRUPO_IA } from './limites-campos.mjs';
 export const GROUPS = [
-  ['general', 'General'], ['seguridad', 'Seguridad'], ['aprobaciones', 'Aprobaciones'], ['costos', 'Costos'], GRUPO_LIMITES, GRUPO_IA, ['estudio', 'Estudio'], ['contenido', 'Contenido'], ['anuncios', 'Anuncios'], ['avisos', 'Avisos y Telegram'], ['conectores', 'Conectores'], ['calidad', 'Calidad'], ['equipo', 'Equipo'],
+  ['general', 'General'], ['seguridad', 'Seguridad'], ['aprobaciones', 'Aprobaciones'], ['costos', 'Costos'], GRUPO_LIMITES, GRUPO_IA,
+  ['estudio', 'Estudio'], ['contenido', 'Contenido'], ['anuncios', 'Anuncios'], ['avisos', 'Avisos y Telegram'], ['conectores', 'Conectores'], ['calidad', 'Calidad'], ['equipo', 'Equipo'],
 ];
 /** Los grupos que solo rigen en la oficina de la nube: la de la computadora no los enseña (allí no harían nada). */
 export const SOLO_NUBE = Object.freeze(['limites', 'ia']);

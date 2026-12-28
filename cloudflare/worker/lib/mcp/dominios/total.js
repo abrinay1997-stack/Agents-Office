@@ -64,7 +64,8 @@ registrarHerramienta({ dominio: 'total', nombre: 'trabajo_de_agente', titulo: 'H
       if (r.status >= 400 || !id) return pide(`No se pudo crear la tarea: ${String(r.j?.error || r.status).slice(0, 300)}`);
     }
     const p = await prepararTrabajo({ env, db, id, ahora: ahoraMs }); if (p.error) return pide(p.error);
-    return { texto: `TAREA ${id} · la haces tú en nombre de ${p.agente.name}. Al terminar: accion «entregar» con tarea «${id}».\nLas herramientas que se nombran abajo son las del agente: usa las equivalentes de este conector.\n\n=== INSTRUCCIONES DEL AGENTE ===\n${p.sistema}\n\n=== EL PEDIDO ===\n${p.usuario}` };
+    return { texto: `TAREA ${id} · la haces tú en nombre de ${p.agente.name}. Al terminar: accion «entregar» con tarea «${id}».\n`
+      + `Las herramientas que se nombran abajo son las del agente: usa las equivalentes de este conector.\n\n=== INSTRUCCIONES DEL AGENTE ===\n${p.sistema}\n\n=== EL PEDIDO ===\n${p.usuario}` };
   }),
 });
 
