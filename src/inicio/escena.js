@@ -128,13 +128,12 @@ export async function arranca(api){
  // Las flechas giran la oficina. Las demás teclas (Esc, 1–6, S, T…) son las de siempre y llegan por src/main.js.
  addEventListener('keydown',e=>{if((e.key!='ArrowLeft'&&e.key!='ArrowRight')||e.defaultPrevented||e.ctrlKey||e.metaKey||e.altKey||!visible||S.hab||(e.target!==document.body&&!raiz.contains(e.target))||/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName))return;
   toca();const s=e.key=='ArrowLeft'?-1:1;if(S.sel&&S.sel!='direccion')elige(ORD[(ORD.indexOf(S.sel)+s+5)%5]);else if(!S.sel)S.phiO=casa()-s*G72});
- $('.back').onclick=()=>elige(null);$('.gira').onclick=()=>{toca();if(Math.cos(S.giO)>0)S.giO=Math.round(S.giO/(2*Math.PI))*2*Math.PI+Math.PI;else frente()};$('.q').onsubmit=e=>{e.preventDefault();const i=$('.q input'),t=i.value.trim();i.value='';i.blur();hablaD(t)};$('.dv').onclick=()=>hablaD();
+ $('.back').onclick=()=>elige(null);$('.q').onsubmit=e=>{e.preventDefault();const i=$('.q input'),t=i.value.trim();i.value='';i.blur();hablaD(t)};$('.dv').onclick=()=>hablaD();
  // ---- un paso
  const PL=[[-2.6,-4.4,5.2],[2.6,-4.6,3.2],[.6,3.4,5.4]],CL=[[1,.94,.84],[.90,.93,.99],[.90,.95,1]],WL=[1.30,.50,.95],m4=new THREE.Matrix4(),fr=new THREE.Frustum(),pm=new THREE.Matrix4(),bo=new THREE.Sphere(),tg=v3();let par=0;
  function paso(dt){S.t+=dt;const t=S.t;par++;S.intro=Math.min(1,S.intro+dt/2.6);
   const p0=S.phi;S.phi=sua(S.phi,S.phiO,dt,dr&&!S.sel?16:3.1);S.w=(S.phi-p0)/Math.max(dt,1e-4);S.m=sua(S.m,S.sel?1:0,dt,2.7);if(S.m>.9995)S.m=1;if(S.m<.0005)S.m=0;
   S.az=sua(S.az,S.azO,dt,7);S.saz=sua(S.saz,S.sel_elO||0,dt,7);S.el=sua(S.el,S.elO,dt,6);S.dis=sua(S.dis,S.disO,dt,S.intro<1?1.5:4.6);S.tx=sua(S.tx,S.txO,dt,4.6);S.ty=sua(S.ty,S.tyO,dt,4.6);S.zs=sua(S.zs,S.zsO,dt,5);
-  {const d=Math.cos(S.giO)<=0;if(d!==S.det){S.det=d;$('.gira span').textContent=d?'Ver de frente':'Ver por detrás'}}
   if(S.sel)S.cz=S.sel; // vista de cerca a la que vamos
   const vai=Math.sin(t*.16)*.018,as=Math.max(1,1.52/(VW/VH));
   const E=S.el*RAD,d=S.dis*as,A=[S.tx+Math.sin(vai)*d*Math.cos(E),S.ty-Math.cos(vai)*d*Math.cos(E),1+d*Math.sin(E)],Ta=[S.tx,S.ty,1];let P=A,T=Ta;

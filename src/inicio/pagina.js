@@ -8,7 +8,7 @@ export function pagina(api) {
   raiz.insertAdjacentHTML('beforeend', `<canvas aria-hidden="true"></canvas><div class="ini-ets" aria-hidden="true"></div>
 <div class="ini-ui"><div class="sal"><div class="f"></div><h1></h1></div>
 <button type="button" class="tar" hidden><u></u><span><b></b><small></small></span></button>
-<div class="card"><button type="button" class="back">${ic('M19 12H5M11 18l-6-6 6-6')}Toda la oficina</button><h1></h1><p></p><button type="button" class="gira">${ic('M4 12a8 8 0 1 0 2.6-5.9M4 4v4.5h4.5')}<span>Ver por detrás</span></button></div>
+<div class="card"><button type="button" class="back">${ic('M19 12H5M11 18l-6-6 6-6')}Toda la oficina</button><h1></h1><p></p></div>
 <div class="ini-pista">Arrastra para girar, usa la rueda para acercar y toca un departamento para entrar</div>
 <nav class="ini-nav" aria-label="Departamentos"></nav>
 <form class="q"><button type="button" class="dv"></button><input autocomplete="off"><button class="go" aria-label="Enviar">${ic('M12 19V5M6 11l6-6 6 6')}</button></form>
