@@ -140,10 +140,11 @@ export const FUNCIONES = [
   {
     id: 'mcp',
     titulo: 'Conectar Claude (MCP)',
-    que: 'Abre el conector MCP de la oficina: un administrador conecta Claude (claude.ai, Claude Code o Desktop) y elige si puede leer, escribir sin gastar o preparar un gasto. Apagado, el conector no existe.',
+    que: 'Abre el conector MCP de la oficina: un administrador conecta Claude (claude.ai, Claude Code o Desktop) y elige si puede leer, escribir sin gastar, preparar un gasto o usar la oficina entera. Apagado, el conector no existe.',
     donde: 'mcp.config', ruta: 'activo',
     lista: true, soloAMano: true, gasta: false,
-    nota: 'Es acceso desde FUERA de la oficina, así que no entra por «listas»: se enciende aquí, a propósito. Las conexiones se ven y se cortan en Ajustes → Conectar Claude. Nunca confirma un gasto: eso es siempre una persona en la oficina o en Telegram.',
+    nota: 'Es acceso desde FUERA de la oficina, así que no entra por «listas»: se enciende aquí, a propósito. Las conexiones se ven y se cortan en Ajustes → Conectar Claude.'
+      + ' Solo una conexión con «Acceso total» puede confirmar un gasto, dentro de tus topes y según Ajustes → IA conectada; con las demás lo confirma siempre una persona.',
   },
 ];
 
