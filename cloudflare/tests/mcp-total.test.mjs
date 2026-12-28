@@ -15,6 +15,7 @@ import { crearMetaStand, TOKEN_STAND, CUENTA_STAND } from '../../tests/meta-stan
 import { PERMISOS_LECTURA, PERMISOS_ANUNCIOS } from '../../contenido/meta.mjs';
 import { prepararMeta } from './ayuda-meta.mjs';
 import { guardarDoc } from '../worker/lib/almacen.js';
+import { podar } from '../worker/lib/mantenimiento.js';
 
 const TODO = { publicar: 'libre', anuncios: 'libre', generar: 'libre', borrar: 'libre', ajustes: 'libre' };
 const PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
@@ -200,4 +201,10 @@ test('ARCHIVO: sube en base64 y luego lo mira como imagen de verdad', { skip: SA
   const s = await m.llamar(tok, 'archivo_del_estudio', { accion: 'subir', datos: PNG, nombre: 'punto.png' }); assert.equal(mal(s), false, texto(s));
   const id = /«([^»]+)»/.exec(texto(s))[1], v = await m.llamar(tok, 'archivo_del_estudio', { accion: 'ver', id }); assert.equal(mal(v), false, texto(v));
   assert.equal(v.j.result.content[1].type, 'image'); assert.equal(v.j.result.content[1].mimeType, 'image/png'); assert.equal(v.j.result.content[1].data, PNG);
+});
+test('PODA: el «Acceso total» de una conexión que ya no existe se borra; el de una viva se queda', { skip: SALTAR }, async () => {
+  const o = await oficina(), uid = o.m.db.prepare('select id from users limit 1').get().id, cuantas = () => o.m.db.prepare('select familia from mcp_total').all().map((f) => f.familia);
+  const viva = cuantas(); assert.equal(viva.length, 1);
+  o.m.db.prepare("insert into mcp_total (familia, user_id, at) values ('huerfana', ?, 1)").run(uid);
+  const b = await podar(o.m.d1 || o.m.env.DB, Date.now() + 2 * 864e5); assert.equal(b.mcp_total, 1); assert.deepEqual(cuantas(), viva);
 });

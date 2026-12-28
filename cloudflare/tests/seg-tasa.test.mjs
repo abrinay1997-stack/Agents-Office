@@ -21,14 +21,14 @@ test('tasaDia: cuenta por día, se reinicia al día siguiente y no la borra la p
 
 test('cupoDeModelo: dice el motivo en español, por minuto y por día', { skip: SALTAR }, async () => {
   const m = await mundo(); const db = m.env.DB; let ahora = Date.UTC(2026, 9, 29, 10, 0);
-  const env = { RELOJ_MS: () => ahora };
-  assert.equal(await cupoDeModelo(db, env, 'zz', 'u1', { porMinuto: 2, porDia: 3 }), null);
-  assert.equal(await cupoDeModelo(db, env, 'zz', 'u1', { porMinuto: 2, porDia: 3 }), null);
-  assert.match(await cupoDeModelo(db, env, 'zz', 'u1', { porMinuto: 2, porDia: 3 }), /muy rápido/);
+  const env = { RELOJ_MS: () => ahora, ZZ_MAX_MINUTO: '2', ZZ_MAX_DIA: '3' };
+  assert.equal(await cupoDeModelo(db, env, 'zz', 'u1'), null);
+  assert.equal(await cupoDeModelo(db, env, 'zz', 'u1'), null);
+  assert.match(await cupoDeModelo(db, env, 'zz', 'u1'), /muy rápido/);
   ahora += 120e3; // otro minuto: el rechazo por minuto no cuenta para el día (lleva 2)
-  assert.equal(await cupoDeModelo(db, env, 'zz', 'u1', { porMinuto: 2, porDia: 3 }), null);
-  assert.match(await cupoDeModelo(db, env, 'zz', 'u1', { porMinuto: 2, porDia: 3 }), /tope de hoy \(3 usos/);
-  assert.equal(await cupoDeModelo(db, env, 'zz', 'u2', { porMinuto: 2, porDia: 3 }), null, 'es por persona');
+  assert.equal(await cupoDeModelo(db, env, 'zz', 'u1'), null);
+  assert.match(await cupoDeModelo(db, env, 'zz', 'u1'), /tope de hoy \(3 usos/);
+  assert.equal(await cupoDeModelo(db, env, 'zz', 'u2'), null, 'es por persona');
 });
 
 test('/api/chat: pasado el tope por minuto contesta 429 y no llama al modelo; el editor tiene su propio cupo', { skip: SALTAR }, async () => {

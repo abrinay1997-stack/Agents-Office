@@ -45,7 +45,8 @@ export async function podar(db, ahoraMs = Date.now()) {
     ['mcp_tokens', 'delete from mcp_tokens where id in (select id from mcp_tokens where refresh_caduca_at < ? or rotado_at < ? or revocado_at < ? limit ?)', Array(3).fill(ahoraMs - R.mcp_tokens * DIA_MS)],
     ['mcp_clientes', 'delete from mcp_clientes where client_id in (select c.client_id from mcp_clientes c where coalesce(c.ultimo_uso_at, c.creado_at) < ? and not exists (select 1 from mcp_tokens t where t.client_id = c.client_id) limit ?)', ahoraMs - R.mcp_clientes * DIA_MS],
     ['mcp_solicitudes', 'delete from mcp_solicitudes where id in (select id from mcp_solicitudes where creada_at < ? limit ?)', ahoraMs - R.mcp_solicitudes * DIA_MS], // las tarjetas de gasto de Claude (P4): vencen a las 24 h; el rastro de lo resuelto vive 30 días
-    ['docs_mcp', "delete from docs where clave in (select clave from docs where ((clave >= 'mcp.idem:' and clave < 'mcp.idem;') or (clave >= 'mcp.undo:' and clave < 'mcp.undo;')) and actualizado < ? limit ?)", iso(ahoraMs - MCP_DOCS_DIAS * DIA_MS)],
+    ['docs_mcp', "delete from docs where clave in (select clave from docs where ((clave >= 'mcp.idem:' and clave < 'mcp.idem;') or (clave >= 'mcp.undo:' and clave < 'mcp.undo;')"
+      + " or (clave >= 'mcp.visto:' and clave < 'mcp.visto;')) and actualizado < ? limit ?)", iso(ahoraMs - MCP_DOCS_DIAS * DIA_MS)],
     ['notificaciones', 'delete from notificaciones where id in (select id from notificaciones where (leida_at is not null and leida_at < ?) or creada_at < ? limit ?)', [ahoraMs - R.notificaciones * DIA_MS, ahoraMs - NOTIFICACIONES_SIN_LEER_DIAS * DIA_MS]],
     ['notas_personales', 'delete from notas_personales where id in (select id from notas_personales where vence_at < ? limit ?)', ahoraMs - R.notas_personales * DIA_MS],
   ];
@@ -58,6 +59,11 @@ export async function podar(db, ahoraMs = Date.now()) {
       if (n < LOTE) break;
     }
   }
+  // «Acceso total» de conexiones que ya no tienen ningún testigo (aparte: si falta la migración 0403, el resto de la poda sigue)
+  try {
+    const r = await db.prepare('delete from mcp_total where at < ? and not exists (select 1 from mcp_tokens t where t.familia = mcp_total.familia)').bind(ahoraMs - DIA_MS).run();
+    if (r.meta?.changes) borradas.mcp_total = r.meta.changes;
+  } catch { /* sin la tabla */ }
   // la papelera de skills (30 días) y el historial de las que ya no existen son filas, no tabla: se cuentan solo si borró algo
   try { const r = await podarSkills(db); if (r.papelera + r.historial) borradas.skills = r.papelera + r.historial; } catch { /* la poda de skills no tumba la del resto */ }
   return borradas;
