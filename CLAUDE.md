@@ -62,6 +62,10 @@ Pedido del dueño: la primera pantalla de la oficina, oscura y con aura, con las
 - **Nada se duplica:** el chat de un agente es el nodo `#mChat` de siempre, que se muda al lado del personaje; el de Dimitri es `#subOv` colocado; la ficha es `GET /api/agents/<id>`. Lo que la escena necesita de la oficina entra por `ini.conecta({...})`, al final de `src/main.js`.
 - **`body.ini-ve`** = se ve la página de inicio (sin una vista encima): siempre oscura, sin tocar el tema elegido.
 - **Los nombres que se ven** salen de la oficina por id (`DEPTO`, `ID` en `nombres.js`). Los tallados en las islas son geometría del modelo: si el dueño cambia el nombre de un departamento, hay que rehacer `oficina.bin`. Un agente nuevo necesita su personaje.
+- **Rendimiento (28 dic 2026, pedido del dueño: «sin sacrificar gráficos»):** cada isla lleva tres mallas (la entera, de lejos y la del
+  reflejo); las dos ligeras las hace `node scripts/inicio-lod.mjs` y hay que correrlo si se vuelve a exportar `oficina.bin`. La calidad
+  (`ritmo()` en `escena.js`) mide la tarjeta de video, baja **y sube**, y se recuerda en `ao.inicio.nivel`. En `sombras.js`: nunca `flat`,
+  el vidrio es transparente de verdad (no tramado) y ningún píxel sale sin valor (eran los puntos negros y blancos).
 - Tests: `tests/inicio.test.mjs`.
 
 ## Agents Office en Cloudflare (fase 1, 25 oct 2026)
