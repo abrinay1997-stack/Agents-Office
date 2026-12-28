@@ -41,10 +41,10 @@
   "button#topAnuncios|Anuncios: tus campañas de Meta",
   "button#topBrain|El Cerebro: tus notas",
   "button#topBiz|Cómo va el negocio",
-  "button#topSettings|Ajustes",
   "button#topDimitri|Dimitri, tu mano derecha",
   "button#topMore|Más herramientas: analíticas, anuncios, tareas, Cerebro, negocio y ajustes (con el estado de la oficina)",
-  "button#topPanel|Mostrar u ocultar el panel de tareas"
+  "button#topPanel|Mostrar u ocultar el panel de tareas",
+  "button#topSettings|Ajustes"
  ],
  "tieneCanvas": true,
  "movil": false,
