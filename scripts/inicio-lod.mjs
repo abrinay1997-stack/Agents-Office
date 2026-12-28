@@ -8,7 +8,7 @@ import { gunzipSync, gzipSync } from 'node:zlib';
 import { MeshoptSimplifier as M, MeshoptEncoder as O } from 'meshoptimizer';
 
 const ARCHIVO = new URL('../assets/inicio/oficina.bin', import.meta.url);
-const NIVELES = [{ error: 0.009, meta: 0 }, { error: 0.04, meta: 0, tosco: 0.35 }]; // error en unidades de la escena (una persona mide 1,6)
+const NIVELES = [{ error: 0.003, meta: 0 }, { error: 0.04, meta: 0, tosco: 0.35 }]; // error en unidades de la escena (una persona mide 1,6)
 const PESO_LUZ = 0.05; // la luz va horneada en los vértices: sin este peso, una plataforma lisa se quedaba solo con el borde, que es oscuro
 
 const crudo = gunzipSync(readFileSync(ARCHIVO)), largo = crudo.readUInt32LE(0);
@@ -56,8 +56,9 @@ function reduce(g, u, { error, meta, tosco }) {
   return { V: W, I: J2 };
 }
 
-function escribe({ V, I }) { // de lejos bastan 16 pasos de luz y posiciones a una milésima: el archivo pesa menos
-  for (const v of V) v.p = v.p.map(x => Math.min(65528, Math.round(x / 16) * 16));
+function escribe({ V, I }) { // de lejos bastan 16 pasos de luz y posiciones a una milésima: el archivo pesa menos. La altura va entera: una hoja de papel
+  // está a menos de una milésima de la mesa y, redondeada, quedaba a la misma altura (las dos se peleaban: la mesa de IDEAS parpadeaba)
+  for (const v of V) v.p = v.p.map((x, c) => c === 2 ? x : Math.min(65528, Math.round(x / 16) * 16));
   const n = V.length, m = I.length, b = [], capa = f => b.push(Uint8Array.from(V, f));
   const d = [0, 1, 2].map(c => V.map((v, k) => (v.p[c] - (k ? V[k - 1].p[c] : 0)) & 65535));
   for (let c = 0; c < 3; c++) b.push(Uint8Array.from(d[c], x => x & 255));

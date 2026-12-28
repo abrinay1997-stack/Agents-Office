@@ -32,23 +32,24 @@
 
   /** DÓNDE VIVE EL BOTÓN. Nunca flota: la oficina ya tiene dos sitios para una herramienta y el chat usa el que toque.
    *   · teléfono  → la cabecera, justo antes de la lupa (`.mv-bar-der`), como el ⚠ de aprobaciones;
-   *   · escritorio → el dock de la barra de arriba (`#topdock`), como el Estudio o el Calendario.
+   *   · escritorio → no tiene botón propio (28 dic 2026): es una opción del menú de la foto de perfil, que lleva el número sin leer (nube.js).
    *  Antes era `position: fixed` con medidas a ojo y se montaba encima de las tarjetas. La versión móvil crea y destruye su
    *  armazón al cruzar los 820 px, así que esto se vuelve a mirar en cada repintado y el botón se muda solo. */
   function colocar() {
     const movil = document.body.classList.contains('movil');
     const cabecera = movil ? document.querySelector('#mvRoot .mv-bar-der') : null;
     const lupa = cabecera?.querySelector('.mv-buscar');
-    const dock = movil ? null : document.querySelector('#topdock');
-    const casa = cabecera || dock;
+    const casa = cabecera;
     if (!casa) { if (boton.parentNode !== document.body) document.body.appendChild(boton); boton.className = 'ch-btn ch-suelto'; return; }
-    boton.className = movil ? 'ch-btn mv-ic' : 'ch-btn tb-ic';
+    boton.className = 'ch-btn mv-ic';
     if (boton.parentNode === casa && (!lupa || boton.nextElementSibling === lupa)) return; // ya está en su sitio
     if (lupa) casa.insertBefore(boton, lupa); else casa.appendChild(boton);
   }
 
+  const enMenu = () => !document.body.classList.contains('movil') && !!document.getElementById('nubeYo');
   function pintarBoton() {
-    if (!activo) { boton?.remove(); boton = null; return; }
+    N.estadoChat?.({ activo, total: res.total });
+    if (!activo || enMenu()) { boton?.remove(); boton = null; return; }
     if (!boton) { boton = document.createElement('button'); boton.type = 'button'; boton.id = 'nbChatBtn'; boton.setAttribute('aria-haspopup', 'dialog'); boton.addEventListener('click', () => (abierto ? cerrar() : abrir())); }
     colocar();
     const n = res.total;
@@ -178,8 +179,8 @@
     await cargarResumen();
   }
   let capa = null;
-  function cerrar() { const c = capa; capa = null; c?.soltar(); componiendo = false; repintarLuego = false; edTexto = null; clearTimeout(tHilo); document.removeEventListener('keydown', alTecla); abierto = false; panel?.remove(); panel = null; canal = null; pintarBoton(); boton?.focus(); }
-  function alTecla(e) { if (e.key !== 'Escape' || !abierto || !panel) return; const f = document.activeElement; if (f && f !== document.body && !panel.contains(f) && f !== boton) return; /* otra ventana tiene el foco: no se cierra el chat */ e.stopPropagation(); if (vista !== 'lista' && movil()) { vista = 'lista'; clearTimeout(tHilo); pintar(); } else cerrar(); }
+  function cerrar() { const c = capa; capa = null; c?.soltar(); componiendo = false; repintarLuego = false; edTexto = null; clearTimeout(tHilo); document.removeEventListener('keydown', alTecla); abierto = false; panel?.remove(); panel = null; canal = null; pintarBoton(); (boton || document.getElementById('nubeYo'))?.focus(); }
+  function alTecla(e) { if (e.key !== 'Escape' || !abierto || !panel) return; const f = document.activeElement; if (f && f !== document.body && !panel.contains(f) && f !== boton && f.id !== 'nubeYo') return; /* otra ventana tiene el foco: no se cierra el chat */ e.stopPropagation(); if (vista !== 'lista' && movil()) { vista = 'lista'; clearTimeout(tHilo); pintar(); } else cerrar(); }
 
   async function alClic(e) {
     const b = e.target.closest('[data-a]'); if (!b) return; const a = b.dataset.a, id = b.dataset.id;
@@ -239,7 +240,7 @@
   N.chat = { abrir, cerrar, recargar: cargarResumen };
   // La versión móvil crea y destruye su armazón al cruzar los 820 px (y `body.movil` cambia con ella): el botón se muda en ese
   // momento, no en el próximo sondeo, que puede tardar segundos. Observar la clase del body cuesta nada.
-  try { new MutationObserver(() => { if (boton) colocar(); }).observe(document.body, { attributes: true, attributeFilter: ['class'] }); } catch { /* un navegador sin observador sigue mudándose en cada sondeo */ }
+  try { let eraMovil = document.body.classList.contains('movil'); new MutationObserver(() => { const m = document.body.classList.contains('movil'); if (m !== eraMovil) { eraMovil = m; pintarBoton(); } else if (boton) colocar(); }).observe(document.body, { attributes: true, attributeFilter: ['class'] }); } catch { /* un navegador sin observador sigue mudándose en cada sondeo */ }
 
   regiones(); cargarResumen();
 })();

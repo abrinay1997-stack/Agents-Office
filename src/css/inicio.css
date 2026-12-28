@@ -74,12 +74,7 @@
 /* mientras se habla, lo demás se aparta */
 #inicio.habla :is(.q, .card, .sal, .tar, .ini-pista) { opacity: 0; pointer-events: none; transition-delay: 0s; } #inicio.habla :is(.q *, .back, .tar) { pointer-events: none; visibility: hidden; } #inicio.habla .card { transform: translateX(-14px); }
 
-/* la oficina clásica, debajo */
-body.inicio :is(#scene, #hud, #vignette, #zoomCtl, #overviewBtn, #tpTab, .brainTag) { display: none !important; } body.inicio:not(.ini-ficha) #rail { display: none !important; }
 body.ini-ficha #rail { display: flex !important; left: auto; right: 0; z-index: 60; } body.ini-ficha #railBack { display: none; }
-body.ini-ve #topbar, body.ini-ve.dark #topbar { background: transparent; border-color: transparent; backdrop-filter: none; box-shadow: none; transition: opacity .7s; }
-body.ini-ve #topdock button.tb-ic, body.ini-ve.dark #topdock button.tb-ic { background: transparent; border-color: transparent; } body.ini-ve #topdock button.tb-ic:hover { background: rgba(247,247,246,.08); } body.ini-ve #topdock button.tb-ic[aria-pressed="true"]:not(#topPanel) {
-  background: rgba(247,247,246,.12); color: var(--ink); }
 body.ini-ve #licence { left: auto; right: 26px; bottom: 20px; transform: none; background: none; border: 0; box-shadow: none; padding: 0; color: var(--grey); }
 body.ini-ve #cornerBL > * { background: none; border-color: transparent; box-shadow: none; color: var(--grey); }
 

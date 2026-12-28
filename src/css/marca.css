@@ -8,8 +8,12 @@
 /* ---------- la barra de arriba, en grafito ---------- */
 #topbar, body.dark #topbar { --cream: #1E2023; --ink: #F7F7F6; --grey: #A7ACB2; --hairline: rgba(247,247,246,.18); --focus: #F7F7F6; --acento: #DEE0E2; --acento-tinta: #1E2023; color: var(--ink); background: #1E2023; border-bottom-color: #1E2023; }
 body.dark #topbar { --cream: #17181B; background: #17181B; border-bottom-color: rgba(247,247,246,.12); }
-#topbar .tb-ic, body.dark #topbar .tb-ic { background: rgba(247,247,246,.06); }
-#topbar .tb-ic:is(:hover, [aria-pressed="true"]:not(#topPanel)), body.dark #topbar .tb-ic:is(:hover, [aria-pressed="true"]:not(#topPanel)) { background: #F7F7F6; color: #1E2023; border-color: #F7F7F6; }
+/* Los iconos van sin recuadro en todas las páginas (28 dic 2026, pedido de Abrinay): solo un velo al pasar por encima y en el que está abierto. Es la única regla que los pinta. */
+#topbar #topdock .tb-ic { background: transparent; border-color: transparent; color: var(--ink); }
+#topbar #topdock .tb-ic:hover { background: rgba(247,247,246,.08); }
+#topbar #topdock .tb-ic:is([aria-pressed="true"]:not(#topPanel), [aria-expanded="true"]) { background: rgba(247,247,246,.14); }
+/* Los conectores viven en Ajustes → Conexiones: el nodo se queda (lo usan Ajustes y el teléfono), pero no se ve en la barra. */
+#topbar #topconn { display: none; } #topbar #topdock { margin-left: auto; }
 #topContenido.ct-news::after { background: #DEE0E2; color: #1E2023; }
 
 /* ---------- Calendario: blanco ---------- */
@@ -28,3 +32,11 @@ body.dark #ctOv { --cream: #202225; --cv-card: #2A2C30; --cv-line: rgba(240,241,
 :is(#calOv, #ctOv) .cv-band .cv-seg button:is(.on, [aria-pressed="true"]) { background: var(--bd-tinta); color: var(--bd-fondo); }
 :is(#calOv, #ctOv) .cv-band :is(.cv-nav button, #cvClose, #ctClose, #cvKeys, #ctKeys) { color: var(--bd-tinta); border-color: var(--bd-linea); }
 :is(#calOv, #ctOv) .cv-band :is(.cv-nav button, #cvClose, #ctClose, #cvKeys, #ctKeys):hover { background: var(--bd-tinta); color: var(--bd-fondo); border-color: var(--bd-tinta); }
+
+/* ---------- La página de inicio en 3D: lo que tiene que valer desde el primer dibujo (28 dic 2026) ----------
+   El resto de su estilo viaja con ella (inicio.css); si esto viajara también, la oficina clásica se vería un segundo al entrar. */
+body.ini-pronto::before { content: ""; position: fixed; inset: 0; z-index: 9999; background: #050607; }
+#inicio .ini-linea { animation: iniLinea .5s 1.1s both; } @keyframes iniLinea { from { opacity: 0; } } /* la línea solo sale si la carga pasa de un segundo */
+/* la oficina clásica, debajo */
+body.inicio :is(#scene, #hud, #vignette, #zoomCtl, #overviewBtn, #tpTab, .brainTag) { display: none !important; } body.inicio:not(.ini-ficha) #rail { display: none !important; }
+body.ini-ve #topbar, body.ini-ve.dark #topbar { background: transparent; border-color: transparent; backdrop-filter: none; box-shadow: none; transition: opacity .7s; }
