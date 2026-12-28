@@ -2,6 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { gunzipSync } from 'node:zlib';
 import { build } from 'esbuild';
 import { construirInicio } from '../build-inicio.mjs';
 import { DEPTO, ID, bonito, saludo, resumenTareas } from '../src/inicio/nombres.js';
@@ -56,4 +57,23 @@ test('el paquete va aparte: lleva la escena, no lleva three.js, y la página no 
 test('sin conversación, la atenuación del chat nace apagada (la pantalla no abre a oscuras)', () => {
   const s = lee('src/inicio/escena.js');
   assert.match(s, /uHab/); assert.doesNotMatch(s, /uHab:\s*\{\s*value:\s*new THREE\.Vector4\(\)/, 'new Vector4() nace con w = 1');
+});
+
+test('cada isla trae sus dos mallas ligeras: de lejos no se dibujan un millón de triángulos', () => {
+  const b = gunzipSync(readFileSync(new URL('../assets/inicio/oficina.bin', import.meta.url)));
+  const J = JSON.parse(b.subarray(4, 4 + b.readUInt32LE(0)).toString('utf8'));
+  let entera = 0, lejos = 0, reflejo = 0;
+  for (const u of J.u) {
+    assert.equal(u.l?.length, 2, `${u.id}: faltan sus mallas ligeras (node scripts/inicio-lod.mjs)`);
+    entera += u.nt; lejos += u.l[0].nt; reflejo += u.l[1].nt;
+  }
+  assert.ok(lejos < entera * 0.4 && reflejo < entera * 0.12, `${entera} → ${lejos} · ${reflejo}`);
+});
+
+test('el dibujo no deja puntos sueltos: sin varyings «flat», con salida protegida y el vidrio transparente', () => {
+  const s = lee('src/inicio/sombras.js');
+  assert.doesNotMatch(s, /\bflat (in|out)\b/, '«flat» obliga a trabajo extra en Windows');
+  assert.match(s, /if\(!\(col\.r\+col\.g\+col\.b<100\.\)\)/, 'un píxel sin valor ensucia el brillo de alrededor');
+  const e = lee('src/inicio/escena.js');
+  assert.match(e, /CustomBlending/); assert.match(e, /k!='dimitri'&&v<lim/, 'los aros de Dimitri se rompen en la malla ligera');
 });
