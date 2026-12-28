@@ -35,6 +35,7 @@ import { crearTarea } from '../../../tareas/modelo.mjs';
 import { renombrar } from '../../../fs-seguro.mjs';
 import { injectionIn } from '../../../safety.mjs';
 import { FIELDS } from '../../../settings.mjs';
+import { limiteLimpio } from '../../../limites-campos.mjs';
 import umbralesDeFabrica from '../../../biblioteca/marketing/campanas-pagadas/umbrales.json' with { type: 'json' };
 import { agentes } from './agentes.js';
 import { texto as textoIA } from './ia.js';
@@ -202,7 +203,7 @@ export async function construirAnuncios({ db, env, esp, cfg, fetchFn = undefined
   const galeria = galeriaNube({ env, esp });
   const creador = crearCreador({ dir: dirAn, ads, sync, borradores: borr, galeria, ajustes: aj, defaults: defaultsAnuncios, cuentas: cuentasA, aJpeg: null, auditar: auditar('anuncios'), ahora, diferir: true });
   const umbrales = () => cargarUmbrales({ raiz: esp.raiz, brainPath: path.join(esp.raiz, 'brain') });
-  const sug = crearSugerencias({ dir: dirAn, ahora, umbrales: () => umbrales().valores });
+  const sug = crearSugerencias({ dir: dirAn, ahora, umbrales: () => umbrales().valores, maxVivas: limiteLimpio('sugerenciasAnuncios', cfg.limites?.sugerenciasAnuncios) });
   const piloto = crearPiloto({ acciones: acc, ajustes: aj, avisar });
   const impulsor = crearImpulsor({ borradores: borr, creador, ajustes: aj, ahora, fuentes: () => ({ leerPieza: (id) => preload.piezas?.[id] || null, salidaDe: (id) => preload.salidas?.[id] || null, publicaciones: preload.publicaciones || [], emparejar }) });
   const archivoCuenta = path.join(dirAn, 'cuenta.json');

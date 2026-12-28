@@ -8,6 +8,7 @@
 import { uuid, ahora, enHoras, sha256, testigo, igualSeguro } from './ids.js';
 import { hashearContrasena, colorDeNombre, nombrePorCorreo, validarClave, MIN_CLAVE } from './sesion.js';
 import { revocarDe } from './mcp/tokens.js';
+import { leerLimites } from './limites.js';
 export { validarClave, MIN_CLAVE };
 
 export const ROLES = ['admin', 'editor', 'lectura'];
@@ -28,12 +29,12 @@ export async function tasaDia(db, clave, max, ms = Date.now()) {
   const f = await db.prepare('insert into acceso_intentos (clave, ventana, n) values (?,?,1) on conflict (clave, ventana) do update set n = n + 1 returning n').bind('dia:' + clave, ventana).first();
   return { ok: Number(f?.n ?? 1) <= max, n: Number(f?.n ?? 1) };
 }
-/** SEG-01: el cupo de una acción que gasta modelo: por minuto y por día, por persona. Devuelve null si cabe o el mensaje (en español) si no. */
-export async function cupoDeModelo(db, env, que, usuarioId, { porMinuto, porDia }) {
-  const ms = relojDe(env);
-  const topeMin = Number(env?.[`${que.toUpperCase()}_MAX_MINUTO`]) || porMinuto, topeDia = Number(env?.[`${que.toUpperCase()}_MAX_DIA`]) || porDia;
+/** SEG-01: el cupo de una acción que gasta modelo: por minuto y por día, por persona (Ajustes → Límites: `<que>Minuto` y `<que>Dia`; la variable de entorno, si está, gana). Devuelve null si cabe o el mensaje (en español) si no. */
+export async function cupoDeModelo(db, env, que, usuarioId) {
+  const ms = relojDe(env), lim = await leerLimites(db);
+  const topeMin = Number(env?.[`${que.toUpperCase()}_MAX_MINUTO`]) || lim[`${que}Minuto`], topeDia = Number(env?.[`${que.toUpperCase()}_MAX_DIA`]) || lim[`${que}Dia`];
   if (!(await tasa(db, `${que}:${usuarioId}`, topeMin, ms)).ok) return 'Vas muy rápido: espera un minuto y sigue.';
-  if (!(await tasaDia(db, `${que}:${usuarioId}`, topeDia, ms)).ok) return `Llegaste al tope de hoy (${topeDia} usos al día por persona). Mañana se renueva; si lo necesitas hoy, pídele a un administrador que lo suba.`;
+  if (!(await tasaDia(db, `${que}:${usuarioId}`, topeDia, ms)).ok) return `Llegaste al tope de hoy (${topeDia} usos al día por persona). Mañana se renueva; si lo necesitas hoy, un administrador lo sube en Ajustes → Límites.`;
   return null;
 }
 /** Cuántos intentos lleva esta clave en el minuto, SIN contar este. */

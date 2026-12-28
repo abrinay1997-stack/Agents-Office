@@ -1,12 +1,12 @@
 // INTERNET con Muse (24 dic 2026). Meta tiene su búsqueda (`web_search`; dev.meta.ai/docs/search-grounding), pero no acepta un tope por petición y en la Messages API no documenta
 // la forma de los resultados. Por eso aquí es una herramienta de la OFICINA: cada `buscar_en_internet` es UNA petición aparte y corta a la Responses API de Meta, con la clave de siempre.
-//  · El tope de la tarea lo cuenta la oficina (los mismos TOPES de internet.js): pasado el tope no se llama a Meta.
+//  · El tope de la tarea lo cuenta la oficina (los mismos topes de internet.js: `topesInternet`): pasado el tope no se llama a Meta.
 //  · Lo encontrado se revisa ANTES de enseñárselo al agente: con órdenes escondidas no se muestra y la ejecución queda marcada (ningún envío sale de ella).
 //  · Si Meta falla, el agente recibe el motivo y sigue: una búsqueda caída no tumba la tarea.
 //  · Precio (dev.meta.ai/docs/pricing-rate-limits, 24 dic 2026): US$2.50 por 1.000 búsquedas más los tokens; al libro, como cualquier llamada.
 import { errorDeApi } from '../agentes.js';
 import { anotar as anotarCosto } from './costos.js';
-import { TOPES, juntarFuentes, revisarInternet } from './internet.js';
+import { topesInternet, juntarFuentes, revisarInternet } from './internet.js';
 
 export const ALIAS_BUSCAR = 'buscar_en_internet';
 const API = 'https://api.meta.ai/v1/responses';
@@ -61,8 +61,8 @@ export function leerBusqueda(j) {
  * Una búsqueda pedida por el agente. `cuenta`: { busquedas, fuentes }, lo que lleva esta tarea o este mensaje (se actualiza aquí). `costo`: { tarea, agente, dept, tipo, cfgPrices } para el libro.
  * → { texto, esError, usd, malo } — `malo`: traía órdenes escondidas (y no se enseña).
  */
-export async function buscarConMeta({ env, db, modelo, entrada, uso = 'tarea', cuenta, guardian, costo, presupuesto = null, fetchFn = (...a) => fetch(...a) }) {
-  const consulta = String(entrada?.consulta || '').trim().slice(0, 400), tope = (TOPES[uso] || TOPES.tarea).busquedas;
+export async function buscarConMeta({ env, db, modelo, entrada, uso = 'tarea', cuenta, guardian, costo, presupuesto = null, lim = undefined, fetchFn = (...a) => fetch(...a) }) {
+  const consulta = String(entrada?.consulta || '').trim().slice(0, 400), tope = topesInternet(uso, lim).busquedas;
   const no = (texto, usd = 0) => ({ texto, esError: true, usd, malo: false });
   if (!consulta) return no('Falta la consulta.');
   if (cuenta.busquedas >= tope) return no(`Ya usaste las ${tope} búsquedas que caben aquí. Sigue con lo que tienes y di qué no pudiste confirmar.`);

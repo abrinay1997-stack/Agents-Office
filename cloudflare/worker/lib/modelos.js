@@ -72,7 +72,6 @@ export function vistaCompleta({ env, ajustes, cfgPrices = {}, agentes = [] }) {
 
 const PREGUNTA_PRUEBA = 'Preséntate en dos frases y dime qué tan bueno eres para redactar un correo breve a un cliente.';
 export const MAX_PRUEBA = 1000;
-const TOPE_PRUEBAS_HORA = 30;
 
 /** Una pregunta corta a UN modelo. Gasta poco (máx. 1.000 tokens de salida) y queda en el libro de costos como «prueba». → { ok, id, texto, ms, tokens, usd } | { ok: false, error } */
 export async function probarModelo({ env, db, id, pedido = '', ajustes = null, fetchFn = (...a) => fetch(...a), maxTokens = 300 }) {
@@ -94,12 +93,11 @@ export async function probarModelo({ env, db, id, pedido = '', ajustes = null, f
   }
 }
 
-/** El tope de pruebas por hora (30): una prueba es barata, pero un bucle no. */
+/** Cuántas pruebas van en la hora (el tope, en Ajustes → Límites): una prueba es barata, pero un bucle no. */
 export async function pruebasEnLaHora(db) {
   const r = await db.prepare("select count(*) n from costos where tipo = 'prueba' and t >= ?").bind(Date.now() - 36e5).first();
   return r?.n ?? 0;
 }
-export const TOPE = TOPE_PRUEBAS_HORA;
 
 /** El costo máximo de comparar dos modelos con este pedido: la entrada estimada por caracteres y la salida al tope. */
 export function costoMaximoComparar(ids, pedido, ajustes, cfgPrices = {}, maxTokens = 300) {

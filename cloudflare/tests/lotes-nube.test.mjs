@@ -11,6 +11,7 @@ import * as lotes from '../worker/lib/estudio/lotes.js';
 import { SALTAR, crearD1, sembrar, envDePrueba, pedir } from './d1-memoria.mjs';
 import { crearR2 } from './r2-memoria.mjs';
 import * as C from '../../lotes-core.mjs';
+import { LIMITES_DE_FABRICA } from '../../limites-campos.mjs';
 
 let sharp = null; try { sharp = (await import('sharp')).default; } catch { /* sin sharp */ }
 const png = Buffer.concat([Buffer.from([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0, 0, 0, 13]), Buffer.from('IHDR'), Buffer.from([0, 0, 4, 0, 0, 0, 2, 0]), Buffer.alloc(30)]);
@@ -338,7 +339,7 @@ test('el goteo es por turnos y acotado: 3 fotos por minuto como mucho, y un lote
     const ids = await fotos(api, 2), lotesIds = [];
     for (let i = 0; i < 7; i++) { const c = await crearLote(api, ids, { nombre: 'L' + i, muestra: 0 }); lotesIds.push(c.j.lote.id); await patch(api, c.j.lote.id, 'iniciar'); }
     const r1 = await lotes.cadaMinuto(env, env.DB);
-    assert.ok(r1.enviadas <= lotes.MAX_ENVIOS_TICK && r1.enviadas > 0, 'enviadas: ' + r1.enviadas); assert.equal(r1.lotes, 5);
+    assert.ok(r1.enviadas <= LIMITES_DE_FABRICA.lotesMinuto && r1.enviadas > 0, 'enviadas: ' + r1.enviadas); assert.equal(r1.lotes, 5);
     const vistos = new Set(d1._db.prepare("select id from estudio_lotes where turno > 0").all().map((x) => x.id));
     assert.equal(vistos.size, 5);
     await lotes.cadaMinuto(env, env.DB);

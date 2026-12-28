@@ -5,10 +5,11 @@
 // (salvo que el destinatario la haya «reportado»). Una nota no exige «Enterado»: se cierra (= eliminarla para sí).
 import { leerDoc, guardarDoc } from './almacen.js';
 import { nombrePorCorreo } from './sesion.js';
+import { leerLimites } from './limites.js';
 
 export const DOC_CONFIG = 'notas.config';
 export const COLORES = ['amarillo', 'rosa', 'verde', 'azul', 'lila', 'naranja'];
-export const TOPE_CUERPO = 500, MAX_ABIERTAS_PAR = 5, MAX_DIA_REMITENTE = 20, MAX_GRUPALES_ABIERTAS = 3, VIDA_DIAS = 30, MAX_VIDA_DIAS = 90, MAX_LISTA = 50;
+export const TOPE_CUERPO = 500, VIDA_DIAS = 30, MAX_VIDA_DIAS = 90, MAX_LISTA = 50;
 export const VISITA_NUEVA_MS = 30 * 60_000, TOPE_ESCRITURA_PRESENCIA_MS = 5 * 60_000;
 const DIA_MS = 864e5;
 const ROLES = ['admin', 'editor', 'lectura'];
@@ -53,14 +54,15 @@ export async function crear(db, remitente, { para, cuerpo, color, enlace, venceD
     const existe = await db.prepare('select u.id from users u left join perfiles p on p.user_id = u.id where u.id = ? and p.baja_at is null').bind(dest.valor).first();
     if (!existe) return { error: 'Esa persona no está en la oficina.', estado: 404 };
   }
+  const { notasDia, notasPersona, notasGrupo } = await leerLimites(db);
   const hoy = (await db.prepare('select count(*) n from notas_personales where de_user_id = ? and creada_at >= ?').bind(remitente.id, ahora - DIA_MS).first())?.n ?? 0;
-  if (hoy >= MAX_DIA_REMITENTE) return { error: `Ya dejaste ${MAX_DIA_REMITENTE} notas en el último día. Mañana podrás dejar más.`, estado: 429 };
+  if (hoy >= notasDia) return { error: `Ya dejaste ${notasDia} notas en el último día. Mañana podrás dejar más.`, estado: 429 };
   if (dest.tipo === 'persona') {
     const abiertas = (await db.prepare("select count(*) n from notas_personales n left join notas_estado e on e.nota_id = n.id and e.user_id = n.para_valor where n.de_user_id = ? and n.para_tipo = 'persona' and n.para_valor = ? and n.vence_at > ? and e.cerrada_at is null").bind(remitente.id, dest.valor, ahora).first())?.n ?? 0;
-    if (abiertas >= MAX_ABIERTAS_PAR) return { error: `Esa persona ya tiene ${MAX_ABIERTAS_PAR} notas tuyas sin cerrar. Espera a que las cierre.`, estado: 429 };
+    if (abiertas >= notasPersona) return { error: `Esa persona ya tiene ${notasPersona} notas tuyas sin cerrar. Espera a que las cierre.`, estado: 429 };
   } else {
     const g = (await db.prepare("select count(*) n from notas_personales where de_user_id = ? and para_tipo != 'persona' and vence_at > ?").bind(remitente.id, ahora).first())?.n ?? 0;
-    if (g >= MAX_GRUPALES_ABIERTAS) return { error: `Ya tienes ${MAX_GRUPALES_ABIERTAS} notas para un grupo abiertas. Espera a que venzan o retira una.`, estado: 429 };
+    if (g >= notasGrupo) return { error: `Ya tienes ${notasGrupo} notas para un grupo abiertas. Espera a que venzan o retira una.`, estado: 429 };
   }
   const dias = Math.min(Math.max(parseInt(venceDias, 10) || VIDA_DIAS, 1), MAX_VIDA_DIAS);
   const id = crypto.randomUUID();

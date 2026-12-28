@@ -27,6 +27,8 @@ export const TOPES = Object.freeze({ // `defecto`: lo que rige si nunca se tocó
 export const PATH_DE_TOPE = Object.freeze(Object.fromEntries(Object.entries(TOPES).map(([k, v]) => [v.path, k])));
 
 const FUERA = [
+  [/^limites\./, 'es un límite de trabajo (Ajustes → Límites): lo cambia el dueño en la oficina, o una IA con acceso total con «oficina_total»'],
+  [/^ia\./, 'es lo que una IA conectada tiene permitido: una IA no se da permisos a sí misma, lo cambia una persona en Ajustes → IA conectada'],
   [/^safety\./, 'candado de seguridad de los envíos: solo el dueño, en la oficina'], [/^hooks\./, 'abre o cierra el acceso de los webhooks: solo el dueño, en la oficina'],
   [/^(approvals\.|quality\.review|costs\.alertAt$|telegram\.quiet\.|telegram\.notify\.(approvals|failures)$)/, 'supervisión del dueño (plazos de aprobación, avisos de lo que espera su OK o falla, horario de no molestar, segunda opinión ' +
     'del jefe, alerta de presupuesto): aflojarla esconde cosas; solo el dueño, en la oficina'],

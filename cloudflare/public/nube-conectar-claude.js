@@ -5,13 +5,16 @@
   'use strict';
   const N = window.AO_NUBE; if (!N) return;
   const { api, esc } = N;
-  const ALCANCE = { lectura: 'Solo leer', oficina: 'Leer y escribir, sin gastar', gasto: 'Puede preparar un gasto' };
+  const ALCANCE = { lectura: 'Solo leer', oficina: 'Leer y escribir, sin gastar', gasto: 'Puede preparar un gasto', total: 'Acceso total' };
+  const SEGURO = { todas: 'Sí, cortar todas', cortar: 'Sí, cortar', dar: 'Sí, darle acceso total', quitar: 'Sí, quitárselo' };
   const cuando = (ms) => (ms ? new Date(ms).toLocaleString('es-PA', { dateStyle: 'medium', timeStyle: 'short' }) : 'nunca');
 
   const tarjeta = (c) => `<li class="fn-card"><div class="fn-cab"><h4>${esc(c.nombre)}</h4><b class="fn-on">${esc(ALCANCE[c.alcance] || c.alcance)}</b></div>
     <p>${esc(c.cliente ? c.cliente + ' · ' : '')}de ${esc(c.persona.nombre)} (${esc(c.persona.email)})</p>
     <small class="fn-nota">Conectada el ${esc(cuando(c.creada))} · último uso: ${esc(cuando(c.ultimoUso))}</small>
-    <div class="fn-acc"><button type="button" class="sg-btn" data-cc="cortar" data-id="${esc(c.id)}">Cortar esta conexión</button><span class="nb-msg" role="status" aria-live="polite"></span></div></li>`;
+    ${c.alcance === 'total' ? '<small class="fn-nota">Usa la oficina entera en tu nombre. Qué hace sola y qué te pregunta: Ajustes → IA conectada.</small>' : ''}
+    <div class="fn-acc"><button type="button" class="sg-btn" data-cc="${c.alcance === 'total' ? 'quitar' : 'dar'}" data-id="${esc(c.id)}">${c.alcance === 'total' ? 'Quitar el acceso total' : 'Dar acceso total'}</button>
+      <button type="button" class="sg-btn" data-cc="cortar" data-id="${esc(c.id)}">Cortar esta conexión</button><span class="nb-msg" role="status" aria-live="polite"></span></div></li>`;
 
   /* P4 (plan MCP §14.2): lo que Claude PIDIÓ gastar. Aquí está la cifra exacta que calculó el servidor, los topes de ese momento y quién lo pidió; aprobar es el segundo paso y es tuyo (nunca de Claude). */
   const usd = (n) => 'US$' + (Number(n) || 0).toFixed(2).replace('.', ',');
@@ -28,7 +31,7 @@
       <span class="nb-msg" role="status" aria-live="polite"></span></div>` : '<p class="sg-lead">Se está pidiendo al Estudio…</p>'}</li>`;
   const hecha = (g) => `<li class="fn-card"><p>${esc(NOMBRE[g.herramienta] || g.herramienta)} · ${esc(g.resumen)}</p><small class="fn-nota">${esc(g.estado)}${g.motivo ? ': ' + esc(g.motivo) : ''}</small></li>`;
   const gastosHTML = (d) => `<h3 class="nb-h">Gastos que Claude pidió${d.esperan.length ? ' (' + d.esperan.length + ')' : ''}</h3>`
-    + (d.esperan.length ? `<ul class="fn-lista">${d.esperan.map(gasto).join('')}</ul>` : '<p class="sg-lead">Ninguno espera tu OK. Claude no gasta: solo deja la solicitud aquí y en Telegram.</p>')
+    + (d.esperan.length ? `<ul class="fn-lista">${d.esperan.map(gasto).join('')}</ul>` : '<p class="sg-lead">Ninguno espera tu OK. Claude deja la solicitud aquí y en Telegram (con acceso total puede aprobar las suyas cuando se lo dices).</p>')
     + (d.hechas.length ? `<details><summary>Resueltos (${d.hechas.length})</summary><ul class="fn-lista">${d.hechas.map(hecha).join('')}</ul></details>` : '');
 
   async function pintar(pane) {
@@ -41,7 +44,7 @@
       const dominio = d.hostCanonico === false ? `<p class="fn-porque" role="note">${esc(d.aviso || 'El dominio aún no está conectado.')}</p>` : '';
       const apagado = d.activo ? '' : '<p class="fn-porque" role="note">El conector está APAGADO: nadie puede conectarse y las conexiones de abajo no funcionan. Se enciende en Funciones nuevas → «Conectar Claude (MCP)».</p>';
       const intro = '<p class="sg-lead">Conecta Claude (claude.ai, Claude Code o Claude Desktop) con la oficina. En Claude, añade un conector con esta dirección y entra con tu cuenta de administrador: '
-        + 'allí eliges qué puede hacer (leer, escribir sin gastar o preparar un gasto). <b>Gastar nunca lo confirma Claude: siempre lo confirmas tú.</b></p>';
+        + 'allí eliges qué puede hacer (leer, escribir sin gastar, preparar un gasto o acceso total). <b>Solo con acceso total puede aprobar, publicar y gastar, dentro de tus topes y con los permisos de «IA conectada».</b></p>';
       const direccion = `<label class="nb-lbl" for="ccUrl">Dirección del conector</label><input id="ccUrl" class="nb-in" type="text" readonly value="${esc(d.url)}">`;
       const todas = '<div class="fn-acc"><button type="button" class="sg-btn" data-cc="todas">Cortar todas</button><span class="nb-msg" role="status" aria-live="polite"></span></div>';
       const lista = d.conexiones.length ? `<ul class="fn-lista">${d.conexiones.map(tarjeta).join('')}</ul>${todas}` : '<p class="sg-lead">No hay ninguna conexión.</p>';
@@ -73,12 +76,13 @@
       }
       const b = ev.target.closest('button[data-cc]'); if (!b || b.disabled) return;
       const msg = b.parentElement.querySelector('.nb-msg'), dec = (t, mal) => { if (msg) { msg.textContent = t; msg.classList.toggle('mal', !!mal); } };
-      if (b.dataset.seguro !== '1') { b.dataset.seguro = '1'; b.dataset.texto = b.textContent; b.textContent = b.dataset.cc === 'todas' ? 'Sí, cortar todas' : 'Sí, cortar'; return; }
-      b.disabled = true; dec('Cortando…');
+      if (b.dataset.seguro !== '1') { b.dataset.seguro = '1'; b.dataset.texto = b.textContent; b.textContent = SEGURO[b.dataset.cc]; return; }
+      const total = b.dataset.cc === 'dar' || b.dataset.cc === 'quitar'; b.disabled = true; dec(total ? 'Guardando…' : 'Cortando…');
       try {
-        await api(b.dataset.cc === 'todas' ? '/api/conectar-claude/cortar-todas' : `/api/conectar-claude/${encodeURIComponent(b.dataset.id)}`, { metodo: b.dataset.cc === 'todas' ? 'POST' : 'DELETE' });
+        if (total) await api(`/api/conectar-claude/${encodeURIComponent(b.dataset.id)}/total`, { metodo: 'POST', cuerpo: { activo: b.dataset.cc === 'dar' } });
+        else await api(b.dataset.cc === 'todas' ? '/api/conectar-claude/cortar-todas' : `/api/conectar-claude/${encodeURIComponent(b.dataset.id)}`, { metodo: b.dataset.cc === 'todas' ? 'POST' : 'DELETE' });
         await dibujar();
-        const m2 = pane.querySelector('.nb-msg'); if (m2) m2.textContent = 'Cortado. Claude tendrá que pedir permiso otra vez.';
+        const m2 = pane.querySelector('.nb-msg'); if (m2) m2.textContent = !total ? 'Cortado. Claude tendrá que pedir permiso otra vez.' : b.dataset.cc === 'dar' ? 'Listo: tiene acceso total. Abre un chat nuevo para que vea las herramientas.' : 'Listo: volvió al permiso de antes.';
       } catch (x) { b.disabled = false; delete b.dataset.seguro; b.textContent = b.dataset.texto || b.textContent; dec(x.message, true); }
     });
   }

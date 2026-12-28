@@ -17,6 +17,7 @@ import { askLine } from '../../../../routines-core.mjs';
 import { pendientes as bloqueosPendientes } from '../../../../tareas/dependencias.mjs';
 import { conSesion, cargarTareas } from '../tareas/sesion.js';
 import { leerContexto } from '../tareas/contexto.js';
+import { limitesDe } from '../limites.js';
 import { crearGuardian, informe as informeGuardian } from './guardian.js';
 import { crearClienteMcp } from './mcp-cliente.js';
 import { secretoPermitido, AVISO_SECRETO } from '../conectores.js';
@@ -39,7 +40,6 @@ import { resumenImagenes, expandirImagenes, BLOQUE as BLOQUE_IMAGEN } from './im
 
 export const TTL_CANDADO = 5 * 60_000;       // un paso que muere a medias libera su candado a los 5 minutos
 export const VUELTAS_POR_PASO = 8;           // vueltas del modelo en una invocación
-export const VUELTAS_MAX = 30;               // vueltas de todo el trabajo: pasado esto, se entrega lo que haya
 export const TOKENS_TURNO = 8000;            // lo que el modelo puede escribir en UN turno (razonamiento + llamadas a herramientas + texto). Con 4000, «dame 5 ideas» (5 borradores en un turno) se cortaba siempre
 export const TOKENS_TURNO_ALTO = 16000;      // si un turno se corta, ese mismo turno se repite UNA vez con este límite (sin gastar un reintento de la tarea)
 export const MAX_RESULTADO = 6000;           // lo que se guarda de lo que devolvió una herramienta
@@ -111,7 +111,7 @@ async function verificarCandado(db, tarea, token) { // si detuvieron la tarea mi
 /* ---------- avisos y apuntes sueltos ---------- */
 const avisar = (db, aviso, ahora = Date.now()) => emitirAviso(db, aviso, { ahora }).then(() => {}); // el mismo problema se dice una vez cada 6 horas (lib/avisos.js)
 
-async function escribirNota(db, task, C, ahora) { // writeNote: el entregable se vuelve una nota del Cerebro, enlazada a lo que leyó
+export async function escribirNota(db, task, C, ahora) { // writeNote: el entregable se vuelve una nota del Cerebro, enlazada a lo que leyó
   const a = C.agents.find(x => x.id === task.agent);
   const dia = new Date(task.doneAt).toLocaleDateString('en-CA'); // AAAA-MM-DD en la zona de la oficina
   const slug = String(task.title).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60);
@@ -128,7 +128,7 @@ async function escribirNota(db, task, C, ahora) { // writeNote: el entregable se
   return nombre;
 }
 
-async function aprender(db, task) { // learnFrom: lo que se leyó enseña al Cerebro según cómo le fue al trabajo
+export async function aprender(db, task) { // learnFrom: lo que se leyó enseña al Cerebro según cómo le fue al trabajo
   if (!task || !task.read?.length || task.piece || (task.error && !task.stopped)) return;
   const mem = await leerMemoria(db);
   memory.reinforce(mem, { id: task.id, r: memory.outcome(task), cited: memory.cited(task.result, task.read), read: task.read });
@@ -255,12 +255,13 @@ async function trabajar(deps, { fila, token, datos, task, lista }) {
     } else if (!modelo.caps.herramientas && h.defs.length) avisoModelo = `ℹ ${modelo.id} no usa herramientas: esta tarea se redactó sin ellas.`;
     if (!modelo.caps?.vision) { h.defs = h.defs.filter(d => d.nombre !== 'mcp__estudio__ver_imagen'); h.internas.omitidas.push(OMITIDAS.ver_imagen); } // un modelo que no mira imágenes no recibe la herramienta que las muestra
     // Internet: solo con el interruptor encendido, un modelo que usa herramientas y una ejecución que NO puede enviar ni gastar (lo leído fuera y el derecho a enviar nunca van juntos)
+    const limites = limitesDe(aj); // se guardan con la corrida: cambiar un límite a mitad cambiaría las herramientas, y el razonamiento de Claude pide el mismo prefijo en cada vuelta
     const conInternet = internetEncendido(aj) && !writes && !gasto, internet = conInternet && (modelo.meta ? (modelo.caps.herramientas ? 'meta' : false) : true);
-    const e = await armarEjecucion({ internet, db, env, C, agente, tarea: task, modo, feedback: fila.feedback, tareas: lista, tieneContenido: h.defs.some(d => d.servidor === 'contenido'), tieneEstudio: h.defs.some(d => d.servidor === 'estudio'), tieneVerImagen: h.defs.some(d => d.nombre === 'mcp__estudio__ver_imagen'), tieneHabilidades: h.defs.some(d => d.servidor === 'habilidades'), ahora: reloj() });
+    const e = await armarEjecucion({ internet, limites, db, env, C, agente, tarea: task, modo, feedback: fila.feedback, tareas: lista, tieneContenido: h.defs.some(d => d.servidor === 'contenido'), tieneEstudio: h.defs.some(d => d.servidor === 'estudio'), tieneVerImagen: h.defs.some(d => d.nombre === 'mcp__estudio__ver_imagen'), tieneHabilidades: h.defs.some(d => d.servidor === 'habilidades'), ahora: reloj() });
     Object.assign(datos, {
       base: clonar(task), sistema: e.sistema + (conInternet && !internet ? SIN_INTERNET : '') + notaDeAnuncios(h.internas, task) + notaDeVision(h.internas, task), usuario: e.usuario, leidas: e.leidas, modelo: { id: modelo.id, meta: modelo.meta, pick: modelo.pick }, avisoModelo,
       herramientas: modelo.caps.herramientas ? h.defs : [], fallosConectores: h.fallos, omitidas: h.internas.omitidas, mensajes: [{ role: 'user', content: e.usuario }],
-      usd: 0, vueltas: 0, usadas: [], skills: [], texto: '', ...(internet ? { internet: { fuentes: [], pausas: 0, ...(internet === 'meta' ? { meta: true, busquedas: 0 } : {}) } } : {}), ctx: { deptsEstudio, deptsContenido, deptsAnuncios, quien, writes, gasto },
+      usd: 0, vueltas: 0, limites, usadas: [], skills: [], texto: '', ...(internet ? { internet: { fuentes: [], pausas: 0, ...(internet === 'meta' ? { meta: true, busquedas: 0 } : {}) } } : {}), ctx: { deptsEstudio, deptsContenido, deptsAnuncios, quien, writes, gasto },
     });
     await guardarAvance(db, task.id, token, datos, reloj());
   }
@@ -270,8 +271,9 @@ async function trabajar(deps, { fila, token, datos, task, lista }) {
   const conectoresPorNombre = new Map(conectores.map(c => [c.nombre, c])), clientes = new Map();
   const servers = [...new Set(datos.herramientas.map(d => d.servidor))];
   const guardian = crearGuardian({ db, estado: datos, ahora: reloj, ctx: { run: fila.run, tarea: task.id, agente: agente.id, dept: agente.department, writes: !!ctxEj.writes, runMode: modo, policy: pol, known: modo === 'approve' ? `${datos.textoDeAdmin ?? ''}\n${datos.aprobado ?? ''}` : null, safety: aj.safety || {}, amountLimit: apr.amountLimit, servers } });
+  const lim = datos.limites || limitesDe(null); // una corrida de antes de los límites: los de fábrica, que eran los suyos
   const buscaMeta = !!datos.internet?.meta, usados = new Set(buscaMeta ? [ALIAS_BUSCAR] : []), porAlias = new Map();
-  const herramientasApi = (buscaMeta ? [herramientaBuscar()] : datos.internet ? herramientasInternet() : []).concat(datos.herramientas.map(d => { const alias = aliasDeHerramienta(d.nombre, usados); porAlias.set(alias, d); return { alias, descripcion: d.descripcion, esquema: d.esquema }; }));
+  const herramientasApi = (buscaMeta ? [herramientaBuscar()] : datos.internet ? herramientasInternet('tarea', lim) : []).concat(datos.herramientas.map(d => { const alias = aliasDeHerramienta(d.nombre, usados); porAlias.set(alias, d); return { alias, descripcion: d.descripcion, esquema: d.esquema }; }));
   const modelo = datos.modelo;
 
   // --- las vueltas ---
@@ -291,7 +293,7 @@ async function trabajar(deps, { fila, token, datos, task, lista }) {
         }
         if (!presupuesto.puedeSeguir({ llamadas: 2, consultas: 6 })) { await guardarAvance(db, task.id, token, datos, reloj(), { soltar: true }); return { estado: 'pausada', motivo: 'presupuesto de la invocación' }; }
         if (buscaMeta && uso.name === ALIAS_BUSCAR) { // Muse busca con la herramienta de la oficina; se guarda enseguida para no pagar dos veces la misma búsqueda si el paso se corta
-          const b = await buscarConMeta({ env, db, modelo, entrada: uso.input, cuenta: datos.internet, guardian, costo: { tarea: task.id, agente: agente.id, dept: agente.department, tipo: modo, cfgPrices: aj.costs?.prices }, presupuesto, fetchFn });
+          const b = await buscarConMeta({ env, db, modelo, entrada: uso.input, cuenta: datos.internet, guardian, costo: { tarea: task.id, agente: agente.id, dept: agente.department, tipo: modo, cfgPrices: aj.costs?.prices }, presupuesto, lim, fetchFn });
           datos.usd += b.usd; if (!datos.usadas.includes('WebSearch')) datos.usadas.push('WebSearch');
           datos.turno.hechos[uso.id] = { texto: b.texto, esError: b.esError };
           await guardarAvance(db, task.id, token, datos, reloj());
@@ -321,7 +323,8 @@ async function trabajar(deps, { fila, token, datos, task, lista }) {
       continue;
     }
     // 2) una vuelta del modelo
-    if (datos.vueltas >= VUELTAS_MAX) { datos.texto = datos.texto || 'Se llegó al máximo de vueltas sin una entrega final.'; break; }
+    if (datos.vueltas >= lim.vueltasTarea) { // vueltas de todo el trabajo (Ajustes → Límites): pasado esto, se entrega lo que haya
+      datos.texto = datos.texto || 'Se llegó al máximo de vueltas sin una entrega final.'; break; }
     const t1 = reloj();
     const limite = datos.maxTokens || TOKENS_TURNO;
     const freno = deps.freno ||= await leerFreno(db), prov = proveedorDe(modelo);
@@ -383,7 +386,7 @@ async function finalizar(deps, { fila, token, datos, task, C, agente, aj, apr, m
       } catch (e) { datos.review = null; }
       if (datos.review && !datos.review.ok && datos.review.fixes.length) { // el agente corrige lo que el jefe marcó: otra corrida de trabajo desde su texto
         const aviso = `Revisión de ${C.nombreAgente(datos.review.by)} (tu jefe) antes de mostrarlo al dueño:\n- ${datos.review.fixes.join('\n- ')}`;
-        const e = await armarEjecucion({ internet: datos.internet ? (datos.internet.meta ? 'meta' : true) : false, db, env, C, agente, tarea: { ...task, result: texto }, modo, feedback: aviso, tareas: [], tieneContenido: datos.herramientas.some(d => d.servidor === 'contenido'), tieneEstudio: datos.herramientas.some(d => d.servidor === 'estudio'), tieneHabilidades: datos.herramientas.some(d => d.servidor === 'habilidades'), ahora: reloj() });
+        const e = await armarEjecucion({ internet: datos.internet ? (datos.internet.meta ? 'meta' : true) : false, limites: datos.limites, db, env, C, agente, tarea: { ...task, result: texto }, modo, feedback: aviso, tareas: [], tieneContenido: datos.herramientas.some(d => d.servidor === 'contenido'), tieneEstudio: datos.herramientas.some(d => d.servidor === 'estudio'), tieneHabilidades: datos.herramientas.some(d => d.servidor === 'habilidades'), ahora: reloj() });
         Object.assign(datos, { sistema: e.sistema, usuario: e.usuario, mensajes: [{ role: 'user', content: e.usuario }], texto: '', turno: undefined, vueltas: 0 });
         if (datos.internet) datos.internet = { ...datos.internet, pausas: 0, antes: undefined, ...(datos.internet.meta ? { busquedas: 0 } : {}) }; // la corrección es otra pasada, con sus propias búsquedas
         await guardarAvance(db, task.id, token, datos, reloj(), { soltar: true });

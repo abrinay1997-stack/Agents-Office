@@ -2,8 +2,8 @@
 // La pantalla de permiso (el único paso con una persona) vive en permiso.js. Todo lo de aquí se llama SIN cookie: por eso lleva CORS y no mira el Origin.
 import { sha256, testigo, igualSeguro } from '../ids.js';
 import { tasa, ipDe } from '../equipo.js';
-import { origenMcp, urlMcp, ALCANCES, VUELTAS_GROK, VIDA_CODIGO_MS, TOPE_CUERPO_OAUTH, MAX_REGISTROS_HORA, MAX_REGISTROS_MINUTO_IP, MAX_REGISTROS_HORA_IP, ahoraMs as reloj } from './config.js';
-import { emitir, renovar, personaActual, revocarFamilia, nuevaFamilia } from './tokens.js';
+import { origenMcp, urlMcp, ALCANCES_GUARDADOS, VUELTAS_GROK, VIDA_CODIGO_MS, TOPE_CUERPO_OAUTH, MAX_REGISTROS_HORA, MAX_REGISTROS_MINUTO_IP, MAX_REGISTROS_HORA_IP, ahoraMs as reloj } from './config.js';
+import { emitir, renovar, marcarTotal, personaActual, revocarFamilia, nuevaFamilia } from './tokens.js';
 import { auditar } from './auditoria.js';
 
 const JSON_NOCACHE = { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', pragma: 'no-cache', 'x-content-type-options': 'nosniff' };
@@ -22,13 +22,13 @@ export const metadatosServidor = (env) => ({
   code_challenge_methods_supported: ['S256'], // PKCE S256 OBLIGATORIO: no se admite `plain` ni su ausencia
   token_endpoint_auth_methods_supported: ['none'], // clientes públicos
   revocation_endpoint: `${origenMcp(env)}/oauth/revoke`,
-  scopes_supported: [...ALCANCES],
+  scopes_supported: [...ALCANCES_GUARDADOS],
 });
 export const metadatosRecurso = (env) => ({
   resource: urlMcp(env),
   authorization_servers: [origenMcp(env)],
   bearer_methods_supported: ['header'],
-  scopes_supported: [...ALCANCES],
+  scopes_supported: [...ALCANCES_GUARDADOS],
   resource_name: 'Agents Office',
 });
 
@@ -95,9 +95,10 @@ export async function pkceValido(verificador, reto) {
 
 /* ---------- el código de autorización (lo emite la pantalla de permiso) ---------- */
 export async function crearCodigo(db, { cliente, userId, redirectUri, reto, alcance, nombre, ms }) {
-  const codigo = testigo(32);
+  const codigo = testigo(32), familia = nuevaFamilia(), total = alcance === 'total';
+  if (total) await marcarTotal(db, familia, { userId, ahoraMs: ms }); // si no se puede apuntar, no hay código: nunca se conecta con menos de lo que la persona cree
   await db.prepare('insert into mcp_codigos (codigo_hash, client_id, user_id, redirect_uri, code_challenge, alcance, nombre, familia, caduca_at) values (?,?,?,?,?,?,?,?,?)')
-    .bind(await sha256(codigo), cliente.id, userId, redirectUri, reto, alcance, String(nombre).slice(0, 60), nuevaFamilia(), ms + VIDA_CODIGO_MS).run();
+    .bind(await sha256(codigo), cliente.id, userId, redirectUri, reto, total ? 'gasto' : alcance, String(nombre).slice(0, 60), familia, ms + VIDA_CODIGO_MS).run();
   return codigo;
 }
 

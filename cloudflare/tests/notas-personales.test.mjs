@@ -3,11 +3,13 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { manejar } from '../worker/lib/rutas.js';
 import { abrirSesion } from '../worker/lib/sesion.js';
-import { guardarConfig, TOPE_CUERPO, MAX_ABIERTAS_PAR, MAX_DIA_REMITENTE, MAX_GRUPALES_ABIERTAS, limpiarCuerpo, parseEnlace, parsePara, tocarPresencia, VISITA_NUEVA_MS } from '../worker/lib/notas-personales.js';
+import { guardarConfig, TOPE_CUERPO, limpiarCuerpo, parseEnlace, parsePara, tocarPresencia, VISITA_NUEVA_MS } from '../worker/lib/notas-personales.js';
 import { guardarConfig as encenderNotif } from '../worker/lib/notificaciones.js';
 import { emitirAviso } from '../worker/lib/avisos.js';
 import { podar } from '../worker/lib/mantenimiento.js';
 import { SALTAR, crearD1, sembrar, envDePrueba } from './d1-memoria.mjs';
+import { LIMITES_DE_FABRICA } from '../../limites-campos.mjs';
+const { notasPersona: MAX_ABIERTAS_PAR, notasDia: MAX_DIA_REMITENTE, notasGrupo: MAX_GRUPALES_ABIERTAS } = LIMITES_DE_FABRICA;
 
 async function oficina({ activa = true } = {}) {
   const d1 = crearD1(), c = await sembrar(d1, { email: 'ana@panaclaw.test' });

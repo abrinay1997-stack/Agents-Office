@@ -55,7 +55,7 @@ export function cargarUmbrales({ raiz, brainPath = null } = {}) {
  * @param {string} o.dir       data/anuncios
  * @param {Function} o.umbrales () → { clave: valor } (para descartarDias, posponerDias, esperarDias, resultadoDias)
  */
-export function crearSugerencias({ dir, ahora = () => Date.now(), umbrales = () => ({}) }) {
+export function crearSugerencias({ dir, ahora = () => Date.now(), umbrales = () => ({}), maxVivas = MAX_AGENTE_VIVAS }) {
   const F = path.join(dir, 'sugerencias.json');
   const vacio = () => ({ v: 1, items: {}, hechas: [], tokens: {}, bloqueo: {}, escalarAvisado: null, notas: [], sinObjetivo: null, cpa: null, at: null });
   const leer = () => ({ ...vacio(), ...leerJSON(F, {}) });
@@ -137,7 +137,7 @@ export function crearSugerencias({ dir, ahora = () => Date.now(), umbrales = () 
   function deAgente({ agente, tarea = null, regla, objeto, dato, porque, efecto, cambio }) {
     st = leer();
     const vivas = Object.values(st.items).filter(x => x.origen === 'agente' && x.agente === agente && x.estado === 'viva').length;
-    if (vivas >= MAX_AGENTE_VIVAS) return { error: `ya tienes ${MAX_AGENTE_VIVAS} sugerencias sin responder: espera a que el dueño las vea`, status: 429 };
+    if (vivas >= maxVivas) return { error: `ya tienes ${maxVivas} sugerencias sin responder: espera a que el dueño las vea`, status: 429 };
     const id = `agente-${regla}-${String(objeto.id).replace(/[^A-Za-z0-9_]/g, '_').slice(0, 50)}`, t = ahora();
     const s = { id, regla, objeto, dato: clip(dato, 400), porque: clip(porque, 600), cambio, efecto: clip(efecto, 400), riesgo: { reiniciaAprendizaje: false, gastaMas: GASTA.has(cambio.tipo), texto: GASTA.has(cambio.tipo) ? 'Gasta más: si la aplicas, pide tus dos clics con la cifra y pasa por tus topes.' : 'No gasta más.' }, prioridad: ['rechazado', 'problemas', 'cuenta', 'cortar'].includes(regla) ? 1 : ['estructura', 'impulsar'].includes(regla) ? 3 : 2, gasto: GASTA.has(cambio.tipo), origen: 'agente', agente, ...(tarea ? { tarea } : {}), estado: 'viva', creadaAt: iso(t), vistaAt: iso(t) };
     st.items[id] = s; guardar(); return { sugerencia: s };

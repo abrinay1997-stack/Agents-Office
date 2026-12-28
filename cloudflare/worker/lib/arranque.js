@@ -12,18 +12,19 @@ import { limpiarCifras, leerCifras, leerPorConfirmar } from './negocio.js';
 import { avisar } from './avisos.js';
 import { preguntar } from './dimitri/modelo.js';
 import { limpiarSecretos } from './secretos.js';
+import { leerLimites } from './limites.js';
 
 export { NOTAS, GRUPO };
 export const DOC_PROPUESTA = 'arranque.propuesta', DOC_ESTADO = 'arranque.estado', DOC_APLICADAS = 'arranque.aplicadas', COLECCION_RESPALDOS = 'notas-respaldo';
-const MAX_POR_HORA = 6, EN_MARCHA_MS = 6 * 60 * 1000, GUARDADAS = 3;
+const EN_MARCHA_MS = 6 * 60 * 1000, GUARDADAS = 3;
 
-/** ¿Se puede empezar otra lectura? Una a la vez y como mucho MAX_POR_HORA por hora (cada una cuesta una llamada al modelo). → { ok } o { ok:false, motivo } */
+/** ¿Se puede empezar otra lectura? Una a la vez y como mucho las que diga Ajustes → Límites por hora (cada una cuesta una llamada al modelo). → { ok } o { ok:false, motivo } */
 export async function pedirTurno(db, ahora = Date.now()) {
-  let r = { ok: true };
+  let r = { ok: true }; const { lecturasWeb } = await leerLimites(db);
   await mutarDoc(db, DOC_ESTADO, { corriendo: 0, recientes: [] }, (d) => {
     const recientes = (d.recientes || []).filter((t) => ahora - t < 3600e3);
     if (d.corriendo && ahora - d.corriendo < EN_MARCHA_MS) { r = { ok: false, motivo: 'Ya estoy leyendo una web: espera a que termine (unos minutos).' }; return { ...d, recientes }; }
-    if (recientes.length >= MAX_POR_HORA) { r = { ok: false, motivo: `Ya leí ${MAX_POR_HORA} veces en la última hora (cada lectura gasta una llamada al modelo): prueba más tarde.` }; return { ...d, recientes }; }
+    if (recientes.length >= lecturasWeb) { r = { ok: false, motivo: `Ya leí ${lecturasWeb} veces en la última hora (cada lectura gasta una llamada al modelo): prueba más tarde.` }; return { ...d, recientes }; }
     return { corriendo: ahora, recientes: [...recientes, ahora], ultimoError: null };
   });
   return r;

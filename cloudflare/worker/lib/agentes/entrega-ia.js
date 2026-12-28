@@ -1,0 +1,56 @@
+// Una IA conectada hace el trabajo de un agente (28 dic 2026): recibe EXACTAMENTE lo que recibiría el agente (sus instrucciones, sus lecciones, las notas que leería) y entrega el resultado en su nombre.
+// La entrega sigue el camino de siempre (lib/agentes/ejecutor.js → finalizar): si la tarea pide el OK queda en «espera tu OK» con su borrador, y si no, hecha, con su nota en el Cerebro. No gasta IA de la oficina.
+// Queda escrito quién la hizo (`hechaPor`), para que el trabajo de la IA conectada no se confunda con lo que el agente ya sabe hacer solo.
+import { leerContexto } from '../tareas/contexto.js';
+import { cargarTareas, conSesion } from '../tareas/sesion.js';
+import { armarEjecucion } from './contexto.js';
+import { draftFacts, askLine } from './aprobaciones.js';
+import { guessNeedsOk } from '../../../../routines-core.mjs';
+import { escribirNota, aprender } from './ejecutor.js';
+
+export const MAX_ENTREGA = 60_000;
+const ENTREGABLES = ['idea', 'scheduled', 'next', 'waiting'];
+const MOTIVO = { doing: 'el agente la está haciendo ahora mismo: detenla antes (POST /api/tasks/<id>/stop) o espera', done: 'ya está hecha: para rehacerla, repítela' };
+
+async function buscar(db, id) {
+  const C = await leerContexto(db), lista = await cargarTareas(db), tarea = lista.find((t) => t.id === id);
+  if (!tarea) return { error: 'No encuentro esa tarea.' };
+  const agente = C.agents.find((a) => a.id === tarea.agent);
+  if (!agente) return { error: 'Esa tarea no es de un agente (es de una persona o no tiene quién la haga).' };
+  if (tarea.approving) return { error: 'Esa tarea ya tiene el OK y está saliendo.' };
+  if (!ENTREGABLES.includes(tarea.state)) return { error: `Esa tarea no se puede hacer ahora: ${MOTIVO[tarea.state] || `está «${tarea.state}»`}.` };
+  return { C, lista, tarea, agente };
+}
+
+/** Lo que leería el agente antes de trabajar. → { tarea, agente, sistema, usuario, leidas } | { error } */
+export async function prepararTrabajo({ env, db, id, ahora = Date.now() }) {
+  const b = await buscar(db, id); if (b.error) return b;
+  const e = await armarEjecucion({ db, env, C: b.C, agente: b.agente, tarea: b.tarea, modo: 'work', tareas: b.lista, tieneHabilidades: true, ahora });
+  return { tarea: b.tarea, agente: b.agente, ...e };
+}
+
+/** Guarda el resultado como la entrega de ese agente. → { tarea, agente, estado: 'waiting' | 'done' } | { error } */
+export async function entregarTrabajo({ db, id, texto, quien, ahora = Date.now() }) {
+  const limpio = String(texto || '').trim(); if (!limpio) return { error: 'La entrega está vacía.' };
+  if (limpio.length > MAX_ENTREGA) return { error: `La entrega pasa de ${MAX_ENTREGA} letras: guárdala como nota del Cerebro y entrega el resumen.` };
+  const b = await buscar(db, id); if (b.error) return b;
+  let hecha = null;
+  await conSesion(db, {}, async (s) => {
+    hecha = null; // si otro guardó a la vez, conSesion repite esto desde cero
+    s.alm.cambiar(id, (t) => {
+      if (!ENTREGABLES.includes(t.state) || t.approving) return false; // cambió mientras tanto
+      Object.assign(t, { result: limpio, startedAt: t.startedAt || ahora, error: false, hechaPor: String(quien || 'IA conectada').slice(0, 80) });
+      for (const k of ['partial', 'lastError', 'retryAt', 'tomadaPor', 'corrida', 'editedDraft', 'remindedAt']) delete t[k];
+      if (t.needsOk ?? guessNeedsOk(t.text || t.title)) { Object.assign(t, { needsOk: true, state: 'waiting', draft: limpio, waitingAt: ahora, ask: askLine(t) }); draftFacts(t, b.C.aprobaciones); }
+      else Object.assign(t, { state: 'done', doneAt: ahora });
+      hecha = structuredClone(t);
+    }, { por: 'agente:' + b.agente.id });
+    if (hecha?.state === 'waiting') s.avisar('espera-ok', `«${hecha.title}» está lista y espera tu visto bueno.`, { task: id });
+  });
+  if (!hecha) return { error: 'La tarea cambió mientras se guardaba. Mírala otra vez antes de entregar.' };
+  if (hecha.state === 'done') {
+    try { const nota = await escribirNota(db, hecha, b.C, ahora); await conSesion(db, {}, async (s) => { s.alm.cambiar(id, (t) => { t.note = nota; }, { por: 'oficina' }); }); } catch (e) { console.error('[entrega-ia] nota:', e?.message); }
+    try { await aprender(db, hecha); } catch (e) { console.error('[entrega-ia] memoria:', e?.message); }
+  }
+  return { tarea: hecha, agente: b.agente, estado: hecha.state };
+}

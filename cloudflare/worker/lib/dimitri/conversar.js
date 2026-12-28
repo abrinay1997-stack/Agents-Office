@@ -20,6 +20,7 @@ import * as galeria from '../estudio/galeria.js';
 import * as chat from './chat.js';
 import { preguntar, preguntarConHerramientas, resolverModelo, descripcionModelo } from './modelo.js';
 import { crearConsultas } from './consultas.js';
+import { limitesDe } from '../limites.js';
 import { guiaPara } from '../../../../guia-oficina.mjs';
 import { listarFilas, leerDoc, mutarDoc } from '../almacen.js';
 import { estadoDelMes } from '../agentes/costos.js';
@@ -127,8 +128,9 @@ export async function conversar({ env: env0, db: db0, usuario, modulos, req: p, 
   const convo = win.text;
   const userMsg = (convo ? convo + '\n' : '') + `${quien?.nombre || 'Dueño'}: ${text}${imagenes.length ? ` [adjuntó ${imagenes.length} ${imagenes.length === 1 ? 'imagen' : 'imágenes'}: las ves arriba${attach.length ? '; sus ids: ' + attach.join(', ') : ''}]` : attach.length ? ` [adjuntó: ${attach.join(', ')}]` : ''}\n${nombre} (solo JSON):`;
   const opts = { maxTokens: 6000, tipo: 'dimitri', imagenes: imagenes.length ? imagenes : null, resuelto };
+  const lim = limitesDe(cfg2);
   const consultas = conConsultas ? crearConsultas({ env, db, office, C: C2, lista: lista2, cfg: cfg2, fetchFn, signal }) : null;
-  const r1 = consultas ? await preguntarConHerramientas(ctxFn, system, userMsg, { ...opts, herramientas: consultas.herramientas, ejecutar: consultas.ejecutar, alPaso }) : await preguntar(ctxFn, system, userMsg, opts);
+  const r1 = consultas ? await preguntarConHerramientas(ctxFn, system, userMsg, { ...opts, maxVueltas: lim.vueltasDimitri, maxLlamadas: lim.consultasDimitri, herramientas: consultas.herramientas, ejecutar: consultas.ejecutar, alPaso }) : await preguntar(ctxFn, system, userMsg, opts);
   let out = r1.text; const pasos = r1.pasos || [], porConsulta = r1.inyeccion || null;
   db.olvidar(); // pasaron segundos: lo que se valide abajo (tareas, rutinas, piezas) se lee como está AHORA, no como estaba al empezar
   if (signal?.aborted) return detenido({ sala, text, attach, context, quien });

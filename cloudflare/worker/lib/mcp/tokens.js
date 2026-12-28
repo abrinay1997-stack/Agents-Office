@@ -25,6 +25,21 @@ export async function emitir(db, { familia, familiaCreada, clienteId, userId, ro
   return { access, refresh, expires_in: Math.floor(VIDA_ACCESO_MS / 1000), id };
 }
 
+/* ---------- «Acceso total» (tabla mcp_total, migración 0403) ---------- */
+/** ¿Esta conexión tiene acceso total? Si no se puede leer (migración sin aplicar), NO: falla hacia menos poder. */
+export async function esTotal(db, familia) {
+  try { return !!(await db.prepare('select 1 as x from mcp_total where familia = ?').bind(String(familia)).first()); } catch { return false; }
+}
+/** Da o quita el acceso total a una conexión VIVA. Quitarlo la devuelve al alcance con que se aprobó. → ¿había una conexión viva? */
+export async function ponerTotal(db, familia, activo, { userId, ahoraMs }) {
+  const viva = await db.prepare('select 1 as x from mcp_tokens where familia = ? and rotado_at is null and revocado_at is null and refresh_caduca_at > ? limit 1').bind(String(familia), ahoraMs).first();
+  if (!viva) return false;
+  if (activo) await marcarTotal(db, familia, { userId, ahoraMs });
+  else await db.prepare('delete from mcp_total where familia = ?').bind(String(familia)).run();
+  return true;
+}
+export const marcarTotal = (db, familia, { userId, ahoraMs }) => db.prepare('insert into mcp_total (familia, user_id, at) values (?,?,?) on conflict (familia) do nothing').bind(String(familia), String(userId), ahoraMs).run();
+
 /** La persona de un token, tal como está AHORA en D1 (no como estaba al emitir): administrador y dentro del equipo. */
 const PERSONA = `select u.id, u.email, u.rol, p.nombre, p.baja_at from users u left join perfiles p on p.user_id = u.id where u.id = ?`;
 export async function personaActual(db, userId) {
@@ -47,7 +62,8 @@ export async function autenticar(db, bruto, ahoraMs) {
   const usuario = await personaActual(db, t.user_id);
   if (!usuario || usuario.rol !== 'admin') { await revocarFamilia(db, t.familia, ahoraMs); return { ok: false, motivo: 'rol' }; }
   if (!t.ultimo_uso_at || ahoraMs - t.ultimo_uso_at > 60_000) await db.prepare('update mcp_tokens set ultimo_uso_at = ? where id = ?').bind(ahoraMs, t.id).run();
-  return { ok: true, conexion: { id: t.familia, fila: t.id, nombre: t.nombre, alcance: t.alcance, clienteId: t.client_id }, usuario };
+  const alcance = await esTotal(db, t.familia) ? 'total' : t.alcance;
+  return { ok: true, conexion: { id: t.familia, fila: t.id, nombre: t.nombre, alcance, clienteId: t.client_id }, usuario };
 }
 
 /** Renovar: el testigo de renovación se gasta y nace un par nuevo de la MISMA familia. → { ok, ...tokens, alcance } | { ok: false, motivo, reuso? } */
@@ -90,8 +106,9 @@ export async function listar(db, ahoraMs) {
   const { results } = await db.prepare(`select t.familia, t.nombre, t.alcance, t.client_id, t.familia_creada_at, t.creado_at, t.ultimo_uso_at, t.refresh_caduca_at, u.id as uid, u.email, p.nombre as persona, c.nombre as cliente
       from mcp_tokens t join users u on u.id = t.user_id left join perfiles p on p.user_id = u.id left join mcp_clientes c on c.client_id = t.client_id
      where t.rotado_at is null and t.revocado_at is null and t.refresh_caduca_at > ? order by t.familia_creada_at desc limit 100`).bind(ahoraMs).all();
+  const totales = new Set(); try { for (const x of (await db.prepare('select familia from mcp_total').all()).results) totales.add(x.familia); } catch { /* migración 0403 sin aplicar: ninguna */ }
   return results.map((f) => ({
-    id: f.familia, nombre: f.nombre, cliente: f.cliente || '', alcance: f.alcance,
+    id: f.familia, nombre: f.nombre, cliente: f.cliente || '', alcance: totales.has(f.familia) ? 'total' : f.alcance, alcanceBase: f.alcance,
     persona: { id: f.uid, nombre: (f.persona || '').trim() || String(f.email).split('@')[0], email: f.email },
     creada: f.familia_creada_at, ultimoUso: f.ultimo_uso_at || null, caduca: f.refresh_caduca_at,
   }));

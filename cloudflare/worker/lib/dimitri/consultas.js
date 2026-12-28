@@ -26,6 +26,7 @@ import { secretoPermitido, dominiosDe, dominiosPorServidor } from '../conectores
 import { limpiarSecretos } from '../secretos.js';
 import { crearClienteMcp } from '../agentes/mcp-cliente.js';
 import { crearGuardian } from '../agentes/guardian.js';
+import { limitesDe } from '../limites.js';
 import { esLecturaPura, MAX_CONECTORES, MAX_RESULTADO } from '../agentes/chat.js';
 import { crearPresupuesto } from '../contenido/presupuesto.js';
 import { analiticasResumen, DOC_PROYECTOS } from './datos.js';
@@ -34,7 +35,6 @@ import { elegirModelo, leerModelos } from '../modelos.js';
 
 const PARTE_ENTREGA = 3200; // cabe en lo que una consulta le enseña al modelo (3.500 letras)
 
-export const MAX_LLAMADAS_CONECTOR = 6;
 const dia = (ms) => { const d = new Date(ms); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 const ent = (v, min, max, def) => { const n = Math.trunc(+v); return Number.isFinite(n) ? Math.max(min, Math.min(max, n)) : def; };
 const cadena = (v, n = 200) => String(v ?? '').trim().slice(0, n);
@@ -242,7 +242,7 @@ export function crearConsultas({ env, db, office, C, lista, cfg, fetchFn = null,
     const c = await hallar(e.conector); if (!c) return falla(`No hay un conector «${cadena(e.conector, 40)}» listo. Mira ver_conectores.`);
     const nombreH = cadena(e.herramienta, 120), lee = lecturaDe(c);
     if (!lee.has(nombreH)) return falla(`«${nombreH}» no es una herramienta de lectura habilitada de ${c.nombre}. Las que sí: ${[...lee].join(', ') || 'ninguna'}. Dimitri nunca envía, publica, paga ni cambia nada por aquí.`);
-    if (llamadasConector >= MAX_LLAMADAS_CONECTOR) return falla('Ya hiciste las consultas a conectores que caben en un turno; contesta con lo que tienes.');
+    if (llamadasConector >= limitesDe(cfg).conectoresDimitri) return falla('Ya hiciste las consultas a conectores que caben en un turno; contesta con lo que tienes.');
     if (!clientes.has(c.nombre) && clientes.size >= MAX_CONECTORES) return falla(`Ya consultaste ${MAX_CONECTORES} conectores en este turno; contesta con lo que tienes.`);
     llamadasConector++;
     guardian ||= crearGuardian({ db, estado: estadoGuardian, ctx: { run: 'dimitri-' + Date.now().toString(36), tarea: null, agente: 'dimitri', dept: 'direccion', writes: false, runMode: 'chat', policy: 'nunca', known: null, safety: cfg.safety || {}, amountLimit: 0, servers: [...new Set((await lisos()).map((x) => x.nombre))], urls: Object.fromEntries((await lisos()).map((x) => [x.nombre, x.url])), dominios: dominiosPorServidor(await lisos()) } });

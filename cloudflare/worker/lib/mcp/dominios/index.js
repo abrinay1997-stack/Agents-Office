@@ -18,4 +18,5 @@ import './costos.js'; // P5 empresa: costos y topes de gasto
 import './conectores.js'; // P5 empresa: conectores MCP de los agentes
 import './equipo.js'; // P5 empresa: equipo y cuentas (solo lectura)
 import './skills.js';
+import './total.js'; // «Acceso total» (28 dic 2026): toda la oficina, el trabajo de un agente y los archivos
 export {};

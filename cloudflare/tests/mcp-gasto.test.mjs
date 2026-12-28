@@ -8,12 +8,14 @@ import { mundo } from './mcp-ayudas.mjs';
 import { guardarDoc } from '../worker/lib/almacen.js';
 import { podar } from '../worker/lib/mantenimiento.js';
 import { herramientas } from '../worker/lib/mcp/registro.js';
-import { MAX_ABIERTAS, MAX_POR_DIA, VENCE_MS, veredicto } from '../worker/lib/mcp/gasto.js';
+import { VENCE_MS, veredicto } from '../worker/lib/mcp/gasto.js';
 import { armar, salientes } from '../worker/lib/telegram.js';
 import { MODULOS_BOT, mcpSoloSolicitudes } from '../worker/modulos/telegram.js';
 import { gastoMcpDeAviso } from '../../telegram-core.mjs';
 import { TOKEN_BOT, DUENO_TG, EXTRANO_TG } from './fase6-ayudas.mjs';
 import { IDS_AMBITOS, PALABRA } from '../../restablecer-core.mjs';
+import { LIMITES_DE_FABRICA } from '../../limites-campos.mjs';
+const { gastosIaAbiertos: MAX_ABIERTAS, gastosIaDia: MAX_POR_DIA } = LIMITES_DE_FABRICA;
 
 const KEYS = { MINIMAX_API_KEY: 'clave-de-mentira', OPENAI_API_KEY: 'otra-de-mentira' }; // secrets-ok: de mentira
 const texto = (r) => r.j.result.content[0].text;

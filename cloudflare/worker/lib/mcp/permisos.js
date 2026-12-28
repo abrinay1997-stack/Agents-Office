@@ -13,7 +13,7 @@ export function alcanzaElAlcance(alcanceToken, herramienta) {
 }
 
 /** → { ok: true } | { ok: false, capa: 'alcance'|'rol'|'interruptor'|'tope', motivo } */
-export async function decidirLlamada({ conexion, usuario, herramienta, interruptor, topes = null }) {
+export async function decidirLlamada({ conexion, usuario, herramienta, interruptor, topes = null, soloMira = herramienta.soloLectura }) {
   if (!alcanzaElAlcance(conexion?.alcance, herramienta)) {
     return { ok: false, capa: 'alcance', motivo: `Esta conexión es de alcance «${conexion?.alcance}»: ${herramienta.soloLectura ? '' : 'no puede escribir. '}Para esto hace falta una conexión de alcance «${herramienta.alcance}». Vuelve a conectar Claude y elígelo.` };
   }
@@ -21,7 +21,7 @@ export async function decidirLlamada({ conexion, usuario, herramienta, interrupt
     return { ok: false, capa: 'rol', motivo: usuario?.rol === 'lectura' && !herramienta.soloLectura ? 'Una cuenta de solo lectura nunca escribe.' : 'Solo un administrador de la oficina puede usar este conector.' };
   }
   if (interruptor !== true) return { ok: false, capa: 'interruptor', motivo: 'El conector está apagado (Ajustes → Funciones nuevas → Conectar Claude).' };
-  if (!herramienta.soloLectura && typeof topes === 'function') {
+  if (!soloMira && typeof topes === 'function') {
     const t = await topes();
     if (t && t.ok === false) return { ok: false, capa: 'tope', motivo: t.motivo };
   }

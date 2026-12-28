@@ -44,6 +44,7 @@ const DESCRIPCION = {
   lectura: ['Solo leer', 'Mira tareas, notas, contenido, cifras… pero no cambia nada. Lo más prudente: es lo que viene elegido.'],
   oficina: ['Leer y escribir, sin gastar', 'Además crea y edita tareas, notas y borradores. Nunca aprueba, envía, publica ni gasta.'],
   gasto: ['Todo lo anterior y preparar un gasto', 'Puede dejar listo un gasto (con su cifra y sus topes). La confirmación es SIEMPRE tuya, en la oficina o en Telegram: este conector nunca la da.'],
+  total: ['Acceso total', 'Usa la oficina entera en tu nombre: crea, cambia, borra, publica, responde a clientes, genera y maneja anuncios. Tú decides en Ajustes → IA conectada qué hace solo y qué te pregunta antes. Quedan fuera las contraseñas, las cuentas del equipo y restablecer la oficina.'],
 };
 
 /** El formulario de permiso. `campos` son los parámetros OAuth ya validados (se reenvían tal cual en campos ocultos). */
@@ -60,6 +61,6 @@ ${aviso}
 <form method="post" action="/conectar-claude" autocomplete="off">${ocultos}<input type="hidden" name="csrf" value="${esc(csrf)}">
 <fieldset><legend>¿Qué puede hacer esta conexión?</legend>${opciones}</fieldset>
 <p><label for="nombre"><b>Nombre de la conexión</b></label><input class="n" id="nombre" name="nombre" maxlength="60" value="${esc(nombreSugerido)}"></p>
-<p class="r"><label class="o"><input type="checkbox" name="confirmo" value="si"><span><b>Confirmo que acabo de pedir esta conexión</b><small>Obligatorio para «Leer y escribir» y para «preparar un gasto»: con ellos, esa aplicación cambia cosas en la oficina.</small></span></label></p>
+<p class="r"><label class="o"><input type="checkbox" name="confirmo" value="si"><span><b>Confirmo que acabo de pedir esta conexión</b><small>Obligatorio para todo lo que no sea «Solo leer»: con ellos, esa aplicación cambia cosas en la oficina.</small></span></label></p>
 <div class="b"><button class="p" type="submit" name="decision" value="aprobar">Aprobar</button><button type="submit" name="decision" value="cancelar">Cancelar</button></div></form>`);
 }
