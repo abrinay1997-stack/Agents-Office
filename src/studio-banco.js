@@ -329,7 +329,8 @@ export function initBanco(ctx) {
   /** Las imágenes son las de «Crear» (28 dic 2026: un solo sitio para ponerlas): la que se conserva y las que solo dan el estilo. Igual que antes = nada. */
   function ponerMaterial({ foto = null, refs = [] } = {}) {
     if (!deImagen()) return;
-    const rs = refs.slice(0, 3).map(r => ({ id: r.id, ejes: st.refs.find(x => x.id === r.id)?.ejes || r.ejes || { ...core.EJES_REF_DEF } }));
+    const de = r => { const x = st.refs.find(y => y.id === r.id); return x && x.papel === r.papel ? x.ejes || null : r.ejes || null; }; // cambiar «Se conserva / Solo el estilo» manda sobre lo de antes
+    const rs = refs.slice(0, 3).map(r => ({ id: r.id, papel: r.papel, ejes: de(r) }));
     if (st.foto === foto && JSON.stringify(st.refs) === JSON.stringify(rs)) return;
     st.foto = foto; st.refs = rs; if (st.puerta === 'cero' && (foto || rs.length)) st.puerta = foto ? 'foto' : 'ref';
     if (deshacer && K.tocaDeshacer(deshacer.antes, ['foto', 'refs'])) deshacer = null;

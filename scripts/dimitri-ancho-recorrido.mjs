@@ -9,6 +9,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { estudioFacil } from './estudio-abrir.mjs';
 
 const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const CAP = process.argv.includes('--capturas'), OUT = path.join(ROOT, 'data', 'capturas', 'dimitri-ancho'); if (CAP) fs.mkdirSync(OUT, { recursive: true });
@@ -27,7 +28,7 @@ try {
   for (const [w, h, tema] of [[1024, 768, 'light'], [1366, 768, 'light'], [1512, 900, 'light'], [1512, 900, 'dark'], [390, 844, 'light']].filter(([x]) => !process.env.AO_W || String(x) === process.env.AO_W)) {
     const t = `${w}-${tema}`, movil = w < 500;
     const ctx = await browser.newContext({ viewport: { width: w, height: h }, hasTouch: movil, isMobile: movil });
-    const page = await ctx.newPage(); page.setDefaultTimeout(60000); await page.route(u => !u.href.startsWith(base), r => r.abort()); const errs = []; page.on('pageerror', e => errs.push(e.message));
+    const page = estudioFacil(await ctx.newPage()); page.setDefaultTimeout(60000); await page.route(u => !u.href.startsWith(base), r => r.abort()); const errs = []; page.on('pageerror', e => errs.push(e.message));
     await page.goto(base + '/' + (movil ? '#dimitri' : '')); await page.waitForTimeout(1500);
     await page.evaluate(x => document.body.classList.toggle('dark', x === 'dark'), tema);
     if (movil) {

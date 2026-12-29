@@ -7,6 +7,7 @@ import { chromium } from 'playwright-core';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { estudioFacil } from './estudio-abrir.mjs';
 
 const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const OUT = path.join(ROOT, 'data', 'capturas', 'estudio-modos');
@@ -21,7 +22,7 @@ let browser; try { browser = await chromium.launch({ executablePath: process.env
 try {
   for (const tema of ['light', 'dark']) for (const [w, h] of [[390, 844], [1024, 768], [1512, 900]]) {
     const c = await browser.newContext({ viewport: { width: w, height: h }, hasTouch: w < 500, isMobile: w < 500, reducedMotion: 'reduce' });
-    const p = await c.newPage(); const errores = [], extra = [];
+    const p = estudioFacil(await c.newPage()); const errores = [], extra = [];
     p.on('pageerror', e => errores.push(e.message)); p.on('request', q => { if (/estudio-extra/.test(q.url())) extra.push(q.url()); });
     await p.goto(URL_DEMO); await p.waitForTimeout(1200);
     await p.evaluate(t => { document.body.classList.toggle('dark', t === 'dark'); document.documentElement.dataset.theme = t; }, tema);

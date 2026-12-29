@@ -14,6 +14,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import ExcelJS from 'exceljs';
 import sharp from 'sharp';
+import { estudioFacil } from './estudio-abrir.mjs';
 
 const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const OUT = path.join(ROOT, 'data', 'capturas', 'presets', 'integracion-f2');
@@ -57,7 +58,7 @@ catch { browser = await chromium.launch({ channel: 'chrome', args: ARGS }); }
 async function pagina(w, h, tema) {
   const ctx = await browser.newContext({ viewport: { width: w, height: h }, hasTouch: w < 500, isMobile: w < 500, reducedMotion: 'reduce', acceptDownloads: true });
   await ctx.addInitScript(t => { try { localStorage.setItem('ao.theme', JSON.stringify(t)); localStorage.setItem('ao.theme.raw', t); } catch {} }, tema);
-  const page = await ctx.newPage(), errores = [];
+  const page = estudioFacil(await ctx.newPage()), errores = [];
   page.on('console', m => { if (m.type() === 'error' && !/Failed to load resource|ERR_CONNECTION_REFUSED|net::/.test(m.text())) errores.push(m.text()); });
   page.on('pageerror', e => errores.push(e.message));
   await page.goto(base + '/'); await page.waitForTimeout(1500);

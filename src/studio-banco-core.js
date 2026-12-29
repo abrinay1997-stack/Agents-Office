@@ -91,7 +91,7 @@ export function pedidoDe(st) {
   return {
     pila: st.pila.map(x => ({ id: x.id, ...(x.params && Object.keys(x.params).length ? { params: x.params } : {}) })),
     params: st.canal ? { canal: st.canal } : {},
-    entradas: { foto: st.foto ? [st.foto] : [], referencias: st.refs.map(r => ({ id: r.id, ejes: { ...r.ejes } })) },
+    entradas: { foto: st.foto ? [st.foto] : [], referencias: st.refs.map(r => (r.ejes ? { id: r.id, ejes: { ...r.ejes } } : { id: r.id })) },
     idea: st.idea || '', ...(st.escena ? { escena: st.escena } : {}), ...(st.modelo ? { model: st.modelo } : {}), ...(st.proporcion ? { proporcion: st.proporcion } : {}), n: st.n || 1,
   };
 }
@@ -194,7 +194,7 @@ export const conAtajo = (refs, i, atajo) => { const a = ATAJOS_REF.find(x => x.i
 /* ---------- DESHACER ---------- */
 const copiar = {
   pila: v => (v || []).map(x => ({ ...x, params: { ...(x.params || {}) } })),
-  refs: v => (v || []).map(r => ({ ...r, ejes: { ...(r.ejes || {}) } })),
+  refs: v => (v || []).map(r => ({ ...r, ejes: r.ejes ? { ...r.ejes } : null })),
   escena: v => (v == null ? v : JSON.parse(JSON.stringify(v))),
 };
 /** Lo que DESHACER devolverá: solo los campos que cambia la acción que avisa ('pila', 'foto', 'refs', 'canal', 'escena'),

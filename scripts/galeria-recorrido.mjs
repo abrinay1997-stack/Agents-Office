@@ -10,6 +10,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { estudioFacil } from './estudio-abrir.mjs';
 
 const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const OUT = path.join(ROOT, 'data', 'capturas', 'galeria'); fs.mkdirSync(OUT, { recursive: true });
@@ -51,7 +52,7 @@ try {
   for (const [w, h, tema] of [[1512, 900, 'light'], [1512, 900, 'dark'], [1024, 768, 'light'], [1024, 768, 'dark'], [390, 844, 'light'], [390, 844, 'dark']]) {
     const tag = `${w}-${tema}`, phone = w < 500;
     const ctx = await browser.newContext({ viewport: { width: w, height: h }, hasTouch: phone, isMobile: phone, colorScheme: tema });
-    const pg = await ctx.newPage(); const errs = []; pg.on('pageerror', e => errs.push(e.message));
+    const pg = estudioFacil(await ctx.newPage()); const errs = []; pg.on('pageerror', e => errs.push(e.message));
     await pg.addInitScript(t => { try { localStorage.setItem('ao.theme', t); } catch {} }, tema);
     await pg.goto(base + '/'); await pg.waitForTimeout(1200);
     await pg.evaluate(t => { document.body.classList.toggle('dark', t === 'dark'); document.documentElement.dataset.theme = t; }, tema);

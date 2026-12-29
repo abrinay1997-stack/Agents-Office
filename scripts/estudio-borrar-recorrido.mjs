@@ -7,6 +7,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { oficina } from './movil-recorrido.mjs';
 import { abrirVista } from './movil-abrir.mjs';
+import { estudioFacil } from './estudio-abrir.mjs';
 
 const OUT = path.join(path.dirname(path.dirname(fileURLToPath(import.meta.url))), 'docs', 'capturas-movil', 'despues');
 const espera = ms => new Promise(r => setTimeout(r, ms));
@@ -42,7 +43,7 @@ export async function correr({ capturas = false } = {}) {
       await page.evaluate(() => fetch('/api/media/trash/purge', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{"all":true}' })); await page.close();
     }
     { // ---- teléfono ----
-      const s = await sembrar('tel'), ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true }), page = vigila(await ctx.newPage());
+      const s = await sembrar('tel'), ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true }), page = vigila(estudioFacil(await ctx.newPage()));
       const t = async sel => { await page.locator(sel).first().tap(); await espera(400); }, hoja = () => page.locator('.mv-capa:not(.saliendo) .mv-hoja').last();
       await page.goto(o.base); await page.waitForSelector('#mvRoot .mv-tabs', { timeout: 15000 }); await espera(800); await abrirVista(page, 'estudio', t); await page.waitForSelector('[data-vista="estudio"] .mv-tile', { timeout: 10000 });
       await t(`[data-vista="estudio"] .mv-tile[data-file*="usada"], [data-vista="estudio"] .mv-tile:has(img[src*="usada"]), [data-vista="estudio"] .mv-tile[aria-label*="usada"]`); await page.locator('.mv-visor button', { hasText: 'Acciones' }).tap(); await espera(500);

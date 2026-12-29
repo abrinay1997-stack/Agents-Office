@@ -263,8 +263,9 @@ export function initStudio(ctx) {
   /** Lo que el banco usa de «+ Imagen»: la primera que se conserva es tu foto; las demás, referencias (cada una con lo que presta). */
   function materialBanco() {
     const refs = media.reference, foto = refs.find(f => !estilo.has(f)) || null;
-    const EST = { estilo: 2, color: 2, composicion: 0, luz: 0, fondo: 0, pose: 0, producto: 0 }, PRO = { estilo: 0, color: 0, composicion: 0, luz: 0, fondo: 0, pose: 0, producto: 3 };
-    return { foto, refs: refs.filter(f => f !== foto).slice(0, 3).map(f => ({ id: f, ejes: estilo.has(f) ? EST : PRO })) };
+    // «Solo el estilo» no fija qué copia: si un preset dice «solo el color», manda él (y puede salir gratis, sin IA)
+    const PRO = { estilo: 0, color: 0, composicion: 0, luz: 0, fondo: 0, pose: 0, producto: 3 };
+    return { foto, refs: refs.filter(f => f !== foto).slice(0, 3).map(f => ({ id: f, papel: estilo.has(f) ? 'estilo' : 'conserva', ejes: estilo.has(f) ? null : PRO })) };
   }
   function bancoState() {
     if (!banco) return;

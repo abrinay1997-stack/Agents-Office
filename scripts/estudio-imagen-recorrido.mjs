@@ -13,6 +13,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { estudioFacil } from './estudio-abrir.mjs';
 
 const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const OUT = path.join(ROOT, 'data', 'capturas', 'estudio-imagen'); fs.mkdirSync(OUT, { recursive: true });
@@ -69,7 +70,7 @@ async function medir(p, name) {
 
 try {
   // ===== Escritorio 1440 claro =====
-  let c = await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' }); let p = await c.newPage();
+  let c = await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' }); let p = estudioFacil(await c.newPage());
   const errs = []; p.on('pageerror', e => errs.push(e.message));
   await p.goto(base + '/'); await p.waitForTimeout(2500);
   await p.keyboard.press('e'); await p.waitForSelector(`${S}.on`); await p.waitForTimeout(1500);
@@ -336,7 +337,7 @@ try {
   await c.close();
 
   // ===== oscuro 1440 =====
-  c = await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce', colorScheme: 'dark' }); p = await c.newPage();
+  c = await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce', colorScheme: 'dark' }); p = estudioFacil(await c.newPage());
   await p.goto(base + '/'); await p.waitForTimeout(2000); await p.evaluate(() => { document.body.classList.add('dark'); document.documentElement.dataset.theme = 'dark'; try { localStorage.setItem('ao.theme', '"dark"'); } catch {} });
   await p.keyboard.press('e'); await p.waitForSelector(`${S}.on`); await p.waitForTimeout(1200); await p.click(`${S} [data-nivel="basico"]`).catch(() => {}); await p.waitForTimeout(500);
   await shot(p, '21-basico-oscuro'); await axe(p, 'basico-oscuro');
@@ -344,7 +345,7 @@ try {
   await c.close();
 
   // ===== teléfono 390 =====
-  c = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, reducedMotion: 'reduce' }); p = await c.newPage();
+  c = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, reducedMotion: 'reduce' }); p = estudioFacil(await c.newPage());
   await p.goto(base + '/'); await p.waitForTimeout(2000);
   await p.keyboard.press('e'); await p.waitForSelector(`${S}.on`); await p.waitForTimeout(1200);
   await shot(p, '23-movil-entrada');

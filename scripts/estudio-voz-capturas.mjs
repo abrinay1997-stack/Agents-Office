@@ -10,7 +10,8 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-const abrirVoces = async pg => { if (await pg.$('#studioOv [data-pt="gen"]:visible')) await pg.click('#studioOv [data-pt="gen"]').catch(() => {}); await pg.waitForSelector('#studioOv [data-kind="audio"]'); if (await pg.getAttribute('#studioOv [data-kind="audio"]', 'aria-pressed') !== 'true') await pg.click('#studioOv [data-kind="audio"]'); await pg.click('#studioOv .st-vcta'); }; // 6 oct 2026 (IMG-49): «Voces» ya no está en la galería; se abre desde Voz
+import { estudioFacil } from './estudio-abrir.mjs';
+const abrirVoces = async pg => { if (await pg.$('#studioOv [data-pt="gen"]:visible')) await pg.click('#studioOv [data-pt="gen"]').catch(() => {}); await pg.waitForSelector('#studioOv .st-tipo'); if (await pg.getAttribute('#studioOv [data-kind="audio"]', 'aria-checked') !== 'true') await pg.click('#studioOv [data-kind="audio"]'); await pg.click('#studioOv .st-vcta'); }; // 6 oct 2026 (IMG-49): «Voces» ya no está en la galería; se abre desde Voz
 
 const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const OUT = path.join(ROOT, 'data', 'capturas', process.env.AO_CAPTURAS || 'estudio-voz');
@@ -111,7 +112,7 @@ try {
     const tag = `${on ? 'con-key' : 'sin-key'}-${tema}-${w}`, phone = w < 700;
     const ctx = await browser.newContext({ viewport: { width: w, height: h }, hasTouch: phone, isMobile: phone, reducedMotion: 'reduce' });
     await ctx.addInitScript(t => { try { localStorage.setItem('ao.theme', JSON.stringify(t)); localStorage.setItem('ao.theme.raw', t); localStorage.setItem('ao.st.kind', '"audio"'); } catch {} }, tema);
-    const page = await ctx.newPage(); const errs = []; page.on('pageerror', e => errs.push(e.message));
+    const page = estudioFacil(await ctx.newPage()); const errs = []; page.on('pageerror', e => errs.push(e.message));
     await simulate(page, on);
     await page.goto(base + '/'); await page.waitForTimeout(1500);
     await page.evaluate(t => { document.body.classList.toggle('dark', t === 'dark'); document.documentElement.dataset.theme = t; }, tema);
