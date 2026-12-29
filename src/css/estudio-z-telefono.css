@@ -1,0 +1,59 @@
+/* EL ESTUDIO EN EL TELÉFONO (29 dic 2026): el mismo de la computadora, en dos pestañas. Los iconos van en la cabecera del teléfono
+   (src/movil/vistas/estudio.js). `st-tel` la pone `telefono()` de src/studio.js. Va después de estudio-z-rediseno.css en orden alfabético. */
+body.movil #studioOv.st-tel { inset: var(--mv-top) 0 var(--mv-bot) 0 !important; z-index: 91; }
+body.movil:has(#mvRoot.con-hoja) #studioOv.st-tel { z-index: 57; visibility: hidden; } /* una hoja del teléfono va siempre encima */
+:root #studioOv.st-tel .st-head { display: flex; height: 48px; min-height: 48px; padding: 0 12px; gap: 0; position: relative; }
+:root #studioOv.st-tel :is(.st-name, .st-chips, .st-head > .sp, .st-solo > button, .st-upbtn, .st-fold, .st-unfold) { display: none !important; }
+:root #studioOv.st-tel .st-ptabs { display: flex; flex: 1; gap: 4px; padding: 0; border: 0; background: none; height: 48px; }
+:root #studioOv.st-tel .st-ptabs button { flex: 1; min-height: 48px; border: 0; border-radius: 0; background: none; box-shadow: none; font-size: 15px; color: var(--grey); border-bottom: 2px solid transparent; }
+:root #studioOv.st-tel .st-ptabs button[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--ink); font-weight: 600; }
+/* una sola columna */
+:root #studioOv.st-tel .st-body { display: block; position: relative; flex: 1; min-height: 0; }
+:root #studioOv.st-tel :is(.st-gen, .st-gal) { position: absolute; inset: 0; width: auto; max-width: none; min-width: 0; border: 0; }
+:root #studioOv.st-tel[data-pane="gal"] .st-gen, :root #studioOv.st-tel[data-pane="gen"] .st-gal { display: none; }
+:root #studioOv.st-tel .st-gal { overflow-y: auto; overscroll-behavior: contain; padding: 0 12px 16px; }
+:root #studioOv.st-tel .st-scroll { padding: 12px 14px 20px; }
+:root #studioOv.st-tel .st-foot { padding: 10px 14px; }
+:root #studioOv.st-tel .st-go { min-height: 50px; font-size: 16px; }
+/* los menús de la cabecera cuelgan de sus iconos, a la derecha */
+:root #studioOv.st-tel .st-head .st-solo { position: static; }
+:root #studioOv.st-tel .st-head .st-solo > .st-pop { position: fixed; top: calc(var(--mv-top) + 4px); right: 8px; left: auto; bottom: auto; width: min(320px, calc(100vw - 16px)); max-width: none; max-height: calc(100dvh - var(--mv-top) - var(--mv-bot) - 16px); overflow-y: auto; z-index: 40; }
+/* dedo: 44 px, y letra que no hace zoom en el iPhone */
+:root #studioOv.st-tel :is(.st-b, .st-m, .st-op, .st-pop button, .st-pop [role="menuitemradio"], .st-hx, select) { min-height: 44px; }
+:root #studioOv.st-tel .st-ic { min-width: 44px; }
+:root #studioOv.st-tel :is(textarea, input:not([type="checkbox"], [type="radio"], [type="range"]), select) { font-size: 16px; }
+/* elegir: arriba la ✕, cuántas y Todas; abajo lo que se hace con ellas */
+#studioOv.st-tel .st-grid { -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; }
+#studioOv.st-tel .st-card :is(img, video) { -webkit-user-drag: none; }
+:root #studioOv.st-tel .st-selbar { inset: 0; grid-area: auto; width: 100%; height: 100%; padding: 0 6px; }
+:root #studioOv.st-tel .st-selpie { flex: none; display: flex; align-items: stretch; justify-content: space-between; gap: 2px; padding: 4px 8px; border-top: 1px solid var(--line); background: var(--cream); position: relative; z-index: 12; }
+:root #studioOv.st-tel .st-selpie[hidden] { display: none; }
+:root #studioOv.st-tel .st-selpie > :is(.st-b, .st-popw, .st-mvw) { flex: 1 1 0; min-width: 0; }
+:root #studioOv.st-tel .st-selpie :is(.st-b, .st-mvw) { flex-direction: column; justify-content: center; gap: 2px; width: 100%; min-height: 52px; padding: 4px 0; border: 0; background: none; font-size: 11.5px; }
+:root #studioOv.st-tel .st-selpie .st-pop { position: absolute; bottom: calc(100% + 8px); top: auto; right: 8px; left: auto; min-width: 210px; }
+:root #studioOv.st-tel .st-selpie .st-popw { position: static; }
+:root #studioOv.st-tel .st-selpie .st-pop .st-b { flex-direction: row; justify-content: flex-start; gap: 10px; min-height: 44px; padding: 0 12px; font-size: 15px; }
+:root #studioOv:not(.st-tel) .st-selpie { display: none; }
+/* la foto abierta y las ventanas ocupan toda la pantalla */
+:root #studioOv.st-tel :is(.st-light, .st-hist) { position: fixed; inset: 0; padding-top: env(safe-area-inset-top); padding-bottom: env(safe-area-inset-bottom); z-index: 60; }
+:root #studioOv.st-tel .st-hist .st-hbox { width: 100%; max-width: none; height: 100%; max-height: none; border-radius: 0; }
+:root #studioOv.st-tel .st-toast { bottom: 12px; }
+/* la foto abierta: arriba Anterior, cuántas, Siguiente y Cerrar; la foto entera; debajo su texto y sus botones */
+:root #studioOv.st-tel .st-light { padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom); background: var(--z-panel); }
+:root #studioOv.st-tel .st-light .st-lbox { display: flex; flex-direction: column; width: 100%; max-width: none; height: 100%; max-height: none; border-radius: 0; }
+:root #studioOv.st-tel .st-light .st-linfo { display: contents; }
+:root #studioOv.st-tel .st-light .st-lpos { order: 1; flex: none; padding: 4px 6px; }
+:root #studioOv.st-tel .st-light :is(.st-lnav, .st-lx, .st-lfull) { width: 44px; height: 44px; }
+:root #studioOv.st-tel .st-light .st-lmedia { order: 2; flex: 0 1 auto; width: 100%; min-width: 0; height: min(calc(100vw / var(--r, 1)), 62dvh); min-height: 120px; }
+:root #studioOv.st-tel .st-light .st-ltxt { order: 3; flex: 1 1 0; padding: 12px 16px; }
+:root #studioOv.st-tel .st-light .st-lacts { order: 4; flex: none; grid-template-columns: repeat(3, 1fr); padding: 6px 10px 10px; background: var(--z-panel); }
+:root #studioOv.st-tel .st-light .st-lacts .st-la:not(.pri) { justify-content: center; padding: 0 4px; gap: 7px; }
+:root #studioOv.st-tel .st-gal { padding: 0; }
+:root #studioOv.st-tel .st-grid { padding: 12px 12px 28px; }
+:root #studioOv.st-tel .st-selpie .st-mvw { display: flex; position: relative; align-items: center; }
+:root #studioOv.st-tel .st-selpie .st-mvw::after { content: 'Mover'; }
+:root #studioOv.st-tel .st-selpie .st-mv { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; margin: 0; opacity: 0; } /* se toca entero y abre la lista del teléfono */
+:root #studioOv.st-tel .st-selpie .st-mvw:focus-within { outline: 2px solid var(--focus); border-radius: 10px; }
+:root #studioOv.st-tel .st-muro { gap: 8px; }
+:root #studioOv.st-tel .st-muro .st-card { flex-basis: calc(var(--r) * 130px); max-width: 100%; } /* dos o tres por fila; una muy ancha, sola */
+:root #studioOv.st-tel .st-muro .st-job { min-width: 150px; }

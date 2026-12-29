@@ -818,7 +818,7 @@ export function initStudio(ctx) {
   }
   /** Los menús de «Crear» salen fuera de su columna (que se desplaza y los cortaría): fijos junto a su botón, sin pasarse de la ventana. */
   function colocar(b, p) {
-    if (!b.closest('.st-gen')) return; p.style.cssText = ''; if (phone()) return;
+    if (!b.closest('.st-gen')) return; p.style.cssText = ''; if (phone() && !tel) return;
     const r = b.getBoundingClientRect(), H = innerHeight, W = innerWidth, abajo = H - r.bottom - 16, arriba = r.top - 16, h = p.scrollHeight, sube = abajo < Math.min(h, 260) && arriba > abajo;
     p.style.position = 'fixed'; p.style.maxHeight = Math.max(160, Math.min(560, sube ? arriba : abajo)) + 'px'; p.style.right = 'auto';
     p.style.left = Math.max(8, Math.min(r.left, W - p.offsetWidth - 8)) + 'px';
@@ -2009,6 +2009,7 @@ export function initStudio(ctx) {
     const g = el.querySelector('.st-ptabs [data-pt="gal"]'), c = el.querySelector('.st-ptabs [data-pt="gen"]'); if (on) c.before(g); else g.before(c); // Galería primero
     showPane(on ? 'gal' : 'gen'); renderSel();
   }
+  addEventListener('pointerdown', e => { if (tel && !el.contains(e.target) && !e.target.closest?.('.mv-acc')) cerrarMas(false); }); // tocar fuera (la cabecera, las pestañas) cierra el menú abierto
   /** Lo que está abierto encima, de abajo hacia arriba: el «atrás» del teléfono cierra lo último. */
   const capas = () => [[!$('.st-lotes').hidden, () => showPane('gal')], [sel.size > 0 || selecting, () => { sel.clear(); selecting = false; renderGrid(); }], [banco.abierto(), () => banco.cerrar()], [!$('.st-light').hidden, closeLight], [!$('.st-hist').hidden, closeHist], [!$('.st-binov').hidden, closeBin], [!$('.st-vocov').hidden, () => closeVoices()], [!$('.st-engov').hidden, closeEngs], [!$('.st-cmpov').hidden, closeCmp]].filter(x => x[0]).map(x => x[1]);
   { let t = 0, x = 0, y = 0, puesto = 0; const g = $('.st-grid'), suelta = () => { clearTimeout(t); t = 0; };
@@ -2017,7 +2018,7 @@ export function initStudio(ctx) {
     for (const ev of ['pointerup', 'pointercancel', 'scroll']) g.addEventListener(ev, suelta, { passive: true });
     g.addEventListener('contextmenu', e => { if (tel && e.target.closest('.st-card')) e.preventDefault(); });
     g.addEventListener('click', e => { if (puesto && Date.now() - puesto < 900) { e.preventDefault(); e.stopPropagation(); } puesto = 0; }, true); } // soltar el dedo no abre la foto
-  return { open, close, toggle: () => (isOn() ? close() : open()), isOpen: isOn, telefono, capas, menu: abrirPop, importar: () => { uploadRole = null; $('.st-file').click(); }, pestana: p => showPane(p),
+  return { open, close, toggle: () => (isOn() ? close() : open()), isOpen: isOn, telefono, capas, menu: abrirPop, importar: () => { cerrarMas(false); uploadRole = null; $('.st-file').click(); }, pestana: p => showPane(p),
     /** V4.7: open the Estudio for one piece of content; `onPick(ids)` gets the gallery files chosen when the owner goes back to it. */
     forTarget(target, onPick) { pickFor = { target, onPick, ids: [] }; open(); showPane('gal'); paintFor(); },
     /** V4.9: what the owner is looking at, for Dimitri's «Viendo: …» — the picture in the viewer, the selected ones, the open folder, or nothing. */
