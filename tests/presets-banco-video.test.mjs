@@ -92,15 +92,15 @@ test('las reglas del clip a la vista: un movimiento por clip, el giro 360 y los 
   const pila = ['vp-giro-360', 'cam-orbita'], st = estado(pila, { start: [FOTO] }, { idea: 'sábanas blancas' });
   const r = compila(st, { producto: 'sabanas' });
   const reglas = K.reglasVideo(r, st.pila, byId).map(x => x.texto);
-  assert.match(reglas[0], /^Un movimiento de cámara por clip: «Vuelta completa alrededor»/);
+  assert.match(reglas[0], /^Un movimiento por clip: «Vuelta completa alrededor»/);
   assert.ok(reglas.some(t => /Giro 360 de catálogo.*deformarse/.test(t)), 'el aviso del giro 360');
   assert.ok(reglas.some(t => /objetos rígidos/.test(t)), 'tela: se deforma al girar');
   assert.ok(reglas.some(t => /ya mueve el producto/.test(t)), 'la receta mueve el producto y la cámara también');
   assert.equal(new Set(reglas).size, reglas.length, 'nada se dice dos veces');
   const quieta = K.reglasVideo(compila(estado(['look-cine'], {})), [{ id: 'look-cine' }], byId);
-  assert.match(quieta[0].texto, /la cámara se queda quieta/);
+  assert.match(quieta[0].texto, /la vista se queda quieta/);
   const giro = K.reglasVideo(compila(estado(['vp-giro-360'], { start: [FOTO] })), [{ id: 'vp-giro-360' }], byId);
-  assert.match(giro[0].texto, /^La cámara se queda quieta: lo que se mueve es el producto \(«Giro 360 de catálogo»\)/, 'la receta trae la cámara quieta: se dice así, no «movimiento: Cámara quieta»');
+  assert.match(giro[0].texto, /^La vista se queda quieta: lo que se mueve es el producto \(«Giro 360 de catálogo»\)/, 'la receta trae la cámara quieta: se dice así, no «movimiento: Cámara quieta»');
   // el formato del compositor manda; un preset de formato distinto se dice y ofrece ponerlo
   const fm = K.reglasVideo(compila(estado(['vf-reel'], {}, { proporcion: '16:9' })), [{ id: 'vf-reel' }], byId, { proporcion: '16:9' });
   const r916 = fm.find(x => x.formato);

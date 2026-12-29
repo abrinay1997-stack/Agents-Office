@@ -7,6 +7,7 @@
 // El banco de presets (Fase 4 A+B, lib/estudio/presets.js) sí está, con sus lotes, las plantillas y los retoques de foto (cada uno dice si está apagado).
 // «Mandar a un departamento» crea la tarea con las mismas reglas que la barra (modulos/tareas.js → pedirTareaDb).
 // Lo que NO está (contesta 501 en español): entender un video o un audio, y la QA que mide (usa `sharp`, que no existe en un Worker).
+import { sistemaIdea, leerIdea } from '../../../media/mejorar-idea.mjs';
 import { json, error, prohibido } from '../lib/respuesta.js';
 import { agentes } from '../lib/agentes.js';
 import { texto as textoIA } from '../lib/ia.js';
@@ -368,18 +369,10 @@ export async function manejar(ctx) {
 
     /* ---- mejorar la idea (una llamada de texto, sin herramientas) ---- */
     if (ruta === '/api/media/enhance' && metodo === 'POST') {
-      const { prompt, kind, lang } = (await cuerpo(req)) || {}; const en = lang !== 'es';
+      const { prompt, kind, lang } = (await cuerpo(req)) || {};
       const idea = String(prompt || '').trim(); if (!idea) return error('escribe primero la idea', 400); if (idea.length > 3000) return error('la idea es muy larga', 400);
-      const sys = 'Eres director de arte de PanaClaw. Convierte la idea del dueño en UN prompt de producción para un motor de ' + (kind === 'video' ? 'VIDEO: sujeto, acción, movimiento de cámara, ritmo, luz, estilo, sonido si aplica' : 'IMAGEN: sujeto, composición y encuadre, lente, luz, paleta, estilo, fondo') + '. ' +
-        'Conserva todo lo que pidió (marca, colores, texto exacto entre comillas si lo pidió); no inventes texto, logos ni personas que no pidió. ' +
-        (en ? 'Escríbelo en inglés (los motores lo entienden mejor), una sola línea, máximo 90 palabras. Devuelve SOLO un objeto JSON, sin bloque de código: {"prompt":"<el prompt en inglés>","es":"<el mismo prompt traducido al español, para que el dueño lo lea>"}.'
-          : 'Escríbelo en español, una sola línea, máximo 90 palabras. Devuelve solo el prompt, sin comillas ni explicación.');
-      const limpio = (x) => String(x || '').trim().replace(/^["'`]+|["'`]+$/g, '').split('\n').filter(Boolean).join(' ').slice(0, 1500);
-      try {
-        const raw = (await textoIA(env, { sistema: sys, usuario: idea, maxTokens: 900 })).texto;
-        let out = { prompt: limpio(raw), es: '' };
-        if (en) { try { const j = JSON.parse(raw.slice(raw.indexOf('{'), raw.lastIndexOf('}') + 1)); if (j && j.prompt) out = { prompt: limpio(j.prompt), es: limpio(j.es) }; } catch { /* texto plano */ } }
-        return json({ ...out, lang: en ? 'en' : 'es' });
+      try { // sin agente ni marca: media/mejorar-idea.mjs
+        return json(leerIdea((await textoIA(env, { sistema: sistemaIdea({ kind, lang }), usuario: idea, maxTokens: 900 })).texto, { kind, lang }));
       } catch (e) { return error('no pude mejorarlo ahora: ' + e.message, 502); }
     }
 

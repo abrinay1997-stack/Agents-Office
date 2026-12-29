@@ -89,7 +89,7 @@ test('ICO-08: LinkedIn lleva pictograma propio (su marca pidió retirar el logo)
 
 test('ICO-05: los logos de red sin su nombre al lado llevan nombre accesible', () => {
   assert.match(leer('src/contenido.js').split('\n').find(l => l.startsWith('const netBadges')), /iconoRed\(r, \{ titulo: /, 'las insignias de red de las tarjetas dicen qué red son');
-  assert.match(leer('src/movil/vistas/crear.js'), /iconoRed\(r, \{ tam: 16, titulo: NOMBRE_RED\[r\] \|\| r \}\)\} \$\{c\.n\}/, 'los contadores por red del móvil');
+  assert.match(leer('src/pieza.js'), /data-cc=[^\n]*nbRed\(x\.red, \{ solo: true \}\)/, 'los contadores por red de Publicar (computadora y teléfono usan el mismo panel)');
   assert.match(iconoRed('pinterest', { titulo: 'Pinterest' }), /role="img" aria-label="Pinterest"/);
 });
 

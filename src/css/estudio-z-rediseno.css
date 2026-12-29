@@ -1,0 +1,219 @@
+/* EL ESTUDIO, REDISEÑADO (29 dic 2026, diseño aprobado por el dueño). Va al final de los estilos del Estudio (orden alfabético).
+   Claro en tema claro y oscuro en tema oscuro, sin mezclarlos: todo sale de estas variables. El oro es solo para precios;
+   el coral, para favoritas y borrar. */
+#studioOv, .ao-precio, .ct-panel {
+  --z-sobre: #F7F7F6; --z-panel: #FFFFFF; --z-suelo: #DDE1E4; --z-campo: #F1F2F3; --z-linea: #CDD2D6; --z-tinta: #1E2023; --z-gris: #565B61;
+  --z-fuerte: #1E2023; --z-enfuerte: #FFFFFF; --z-suave: #E9EBEC; --z-oro: #E9CF9F; --z-entoro: #3B2A08; --z-coral: #B3372B; --z-riel: #A7ACB2;
+  --z-barra: #1E2023; --z-foco: #2F6F8F; --z-sombra: 0 18px 50px #1e202333;
+}
+body.dark :is(#studioOv, .ao-precio, .ct-panel) {
+  --z-sobre: #17191B; --z-panel: #1D1F22; --z-suelo: #101113; --z-campo: #292C30; --z-linea: #383C41; --z-tinta: #F0F1F2; --z-gris: #B2B7BD;
+  --z-fuerte: #DEE0E2; --z-enfuerte: #17191B; --z-suave: #2A2D31; --z-oro: #E2C48D; --z-entoro: #2B1E05; --z-coral: #FF9A8C; --z-riel: #565B61;
+  --z-barra: #0B0C0D; --z-foco: #8CC6E0; --z-sombra: 0 18px 50px #000a;
+}
+:root #studioOv { --cream: var(--z-panel); --ink: var(--z-tinta); --grey: var(--z-gris); --hairline: var(--z-linea); --focus: var(--z-foco); --acento: var(--z-fuerte); --acento-tinta: var(--z-enfuerte); background: var(--z-suelo); }
+:root #studioOv * { scrollbar-color: var(--z-riel) transparent; scrollbar-width: thin; }
+#studioOv .st-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+#studioOv [hidden] { display: none !important; }
+
+/* ---------- la línea del título ---------- */
+:root #studioOv .st-head { position: relative; min-height: 60px; box-sizing: border-box; padding: 0 20px; gap: 4px; flex-wrap: nowrap; background: var(--z-sobre); border-bottom: 1px solid var(--z-linea); z-index: 7; }
+:root #studioOv .st-name { font: 400 31px/1 var(--serif); margin: 0; letter-spacing: 0; }
+:root #studioOv .st-b { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-width: 38px; height: 38px; min-height: 0; padding: 0 12px; margin: 0; border: 0; border-radius: 10px; background: none; box-shadow: none; color: var(--z-tinta);
+  font: 500 14px/1 var(--ui); white-space: nowrap; cursor: pointer; text-decoration: none; }
+:root #studioOv .st-b.st-ic { width: 38px; padding: 0; }
+:root #studioOv .st-b:is(:hover, [aria-expanded="true"]) { background: var(--z-suave); color: var(--z-tinta); }
+:root #studioOv .st-b:disabled { opacity: 1; color: var(--z-gris); cursor: default; }
+:root #studioOv .st-chips { gap: 6px; margin-right: 8px; flex-wrap: nowrap; min-width: 0; overflow: hidden; }
+#studioOv .st-chipf { display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 8px 0 12px; border: 0; border-radius: 15px; background: var(--z-fuerte); color: var(--z-enfuerte); font: 500 13px/1 var(--ui); cursor: pointer; white-space: nowrap; min-width: 0; }
+#studioOv .st-chipf span { overflow: hidden; text-overflow: ellipsis; max-width: 180px; line-height: 1.3; } #studioOv .st-chipf .ic { width: 14px; height: 14px; }
+:root #studioOv .st-volver, :root #studioOv[data-pane="lotes"] .st-head :is(.st-solo, .st-chips, .st-ptabs) { display: none; }
+:root #studioOv:not([data-ancho="estrecho"]) .st-ptabs { display: none; } /* Crear y la galería, siempre juntos; las pestañas son del ancho estrecho */
+:root #studioOv[data-pane="lotes"] .st-volver { display: inline-flex; margin-left: 14px; }
+
+/* ---------- los menús ---------- */
+#studioOv .st-popw { position: relative; display: inline-flex; min-width: 0; }
+:root #studioOv .st-pop { position: absolute; top: calc(100% + 6px); right: 0; z-index: 30; display: block; width: 290px; max-width: calc(100vw - 16px); max-height: min(70vh, 560px); overflow: auto; box-sizing: border-box; padding: 8px; margin: 0;
+  border: 1px solid var(--z-linea); border-radius: 16px; background: var(--z-panel); color: var(--z-tinta); box-shadow: var(--z-sombra); overscroll-behavior: contain; }
+#studioOv .st-pop h3 { margin: 10px 12px 4px; font: 500 13px/1.3 var(--ui); color: var(--z-gris); } #studioOv .st-pop [role="group"]:first-child h3 { margin-top: 4px; }
+#studioOv .st-pop hr { border: 0; border-top: 1px solid var(--z-linea); margin: 6px 4px; }
+:root #studioOv .st-pop .st-m { display: flex; align-items: center; justify-content: flex-start; gap: 12px; width: 100%; min-height: 40px; height: auto; padding: 6px 12px; margin: 0; border: 0; border-radius: 10px; background: none; box-shadow: none; color: var(--z-tinta);
+  font: 400 14px/1.3 var(--ui); text-align: left; cursor: pointer; }
+:root #studioOv .st-pop .st-m .ic { width: 18px; height: 18px; } #studioOv .st-m > span { flex: 1; min-width: 0; } #studioOv .st-m > small { color: var(--z-gris); font-size: 13px; font-variant-numeric: tabular-nums; } #studioOv .st-m > i { width: 18px; flex: none; }
+#studioOv .st-m > span small { display: block; color: var(--z-gris); font-size: 12.5px; margin-top: 1px; }
+:root #studioOv .st-pop .st-m:is(:hover, :focus-visible) { background: var(--z-suave); }
+:root #studioOv .st-m > svg.st-ck { position: static; background: none; box-shadow: none; border: 0; padding: 0; color: inherit; opacity: 0; flex: none; } :root #studioOv .st-m[aria-checked="true"] > svg.st-ck, :root #studioOv .st-plr svg.st-ck { opacity: 1; }
+#studioOv .st-m:disabled { color: var(--z-gris); cursor: default; }
+#studioOv .st-vac { margin: 6px 12px; font-size: 13.5px; line-height: 1.45; color: var(--z-gris); }
+#studioOv .st-plr { display: flex; align-items: center; }
+#studioOv :is(.st-binbtn, [data-plx]) .ic { color: inherit; }
+/* carpetas, en columna dentro de su menú */
+:root #studioOv .st-folders { display: flex; flex-direction: column; align-items: stretch; flex-wrap: nowrap; gap: 0; padding: 0; margin: 0; border: 0; background: none; overflow: visible; }
+#studioOv .st-folders .st-fdw { display: flex; align-items: center; border: 0; background: none; padding: 0; margin: 0; max-width: none; }
+:root #studioOv .st-folders :is(.st-fd, .st-fdnew) { display: flex; align-items: center; gap: 10px; flex: 1; min-width: 0; min-height: 40px; width: 100%; max-width: none; padding: 6px 12px; margin: 0; border: 0; border-radius: 10px; background: none; box-shadow: none;
+  color: var(--z-tinta); font: 400 14px/1.3 var(--ui); text-align: left; cursor: pointer; }
+:root #studioOv .st-folders .st-fd b { margin-left: auto; font-weight: 400; font-size: 13px; color: var(--z-gris); }
+:root #studioOv .st-folders .st-fd.on { background: var(--z-suave); font-weight: 600; } :root #studioOv .st-folders :is(.st-fd, .st-fdnew, .st-fdm):hover, #studioOv .st-folders .st-fd.over { background: var(--z-suave); color: var(--z-tinta); }
+:root #studioOv .st-folders .st-fdm { width: 34px; height: 34px; border: 0; border-radius: 10px; background: none; color: var(--z-gris); }
+:root #studioOv .st-folders .st-fdnew { border-top: 1px solid var(--z-linea); border-radius: 0 0 10px 10px; margin-top: 6px; }
+:root #studioOv .st-folders .st-fdin { min-height: 40px; box-sizing: border-box; width: 100%; padding: 6px 12px; border: 1.5px solid var(--z-fuerte); border-radius: 10px; background: var(--z-campo); color: var(--z-tinta); font: 400 14px var(--ui); }
+:root #studioOv .st-menu { min-width: 250px; padding: 8px; border-radius: 16px; border-color: var(--z-linea); background: var(--z-panel); box-shadow: var(--z-sombra); }
+:root #studioOv .st-menu [role="menuitem"] { min-height: 40px; padding: 6px 12px; gap: 12px; border-radius: 10px; font-size: 14px; } :root #studioOv .st-menu [role="menuitem"] > span { flex: 1; }
+:root #studioOv .st-menu [role="menuitem"]:is(:hover, :focus-visible) { background: var(--z-suave); }
+:root #studioOv .st-menu .st-mh { font: 500 13px/1.3 var(--ui); letter-spacing: 0; text-transform: none; color: var(--z-gris); padding: 8px 12px 4px; }
+#studioOv .st-menu .st-msep { border-top: 1px solid var(--z-linea); margin: 6px 4px; } #studioOv .st-menu [role="group"] + [role="group"] { border: 0; }
+#studioOv .st-menu .warn, #studioOv .st-coral { color: var(--z-coral); } #studioOv .st-menu .ic.fill { color: var(--z-coral); }
+#studioOv :is(.st-oro, .st-precio) { font: 700 13px/1 var(--ui); font-style: normal; font-variant-numeric: tabular-nums; padding: 5px 8px; border-radius: 8px; background: var(--z-oro); color: var(--z-entoro); white-space: nowrap; }
+
+/* ---------- elegir: una sola línea en lugar de la del título ---------- */
+:root #studioOv .st-selbar { position: absolute; inset: 0; z-index: 8; min-height: 0; flex-wrap: nowrap; gap: 2px; padding: 0 14px; background: var(--z-barra); color: #F7F7F6; }
+:root #studioOv .st-selbar .st-seln { font: 400 26px/1 var(--serif); margin: 0 auto 0 8px; white-space: nowrap; }
+:root #studioOv .st-selbar .st-b { color: #F7F7F6; border: 0; background: none; border-radius: 10px; padding: 0 11px; font: 500 14px/1 var(--ui); } :root #studioOv .st-selbar .st-b.st-ic { padding: 0; }
+:root #studioOv .st-selbar .st-b:hover { background: #ffffff1f; } :root #studioOv .st-selbar .st-b .ic { width: 18px; height: 18px; } :root #studioOv .st-selbar .st-b[data-b="del"] { color: #FF9A8C; }
+:root #studioOv .st-selbar .st-b:disabled { color: #A7ACB2; } :root #studioOv .st-selbar :focus-visible { outline-color: #F7F7F6; }
+#studioOv .st-selbar .st-mvw { position: relative; } :root #studioOv .st-selbar .st-mv { border: 0; background: none; color: inherit; font: inherit; padding: 0; height: 38px; max-width: 74px; field-sizing: content; cursor: pointer; }
+  #studioOv .st-selbar .st-mv option { color: #1E2023; background: #fff; }
+
+/* ---------- la galería ---------- */
+:root #studioOv .st-gal { background: var(--z-suelo); }
+:root #studioOv .st-grid { padding: 16px 20px 40px; }
+:root #studioOv .st-count { padding: 12px 20px 0; font-size: 13px; }
+:root #studioOv .st-day { font: 400 23px/1.2 var(--serif); margin: 22px 0 10px; } :root #studioOv .st-day:first-child { margin-top: 0; } #studioOv .st-day span { font: 400 13px var(--ui); color: var(--z-gris); }
+#studioOv .st-muro { display: flex; flex-wrap: wrap; gap: 10px; } #studioOv .st-muro::after { content: ''; flex-grow: 1000; }
+:root #studioOv .st-muro .st-card { flex: var(--r) 1 calc(var(--r) * 270px); max-width: calc(var(--r) * 400px); aspect-ratio: var(--r); min-width: 0; margin: 0; padding: 0; border: 0; border-radius: 12px; overflow: hidden; background: var(--z-linea); position: relative;
+  display: block; box-shadow: none; outline: 0; container: none; }
+:root #studioOv .st-muro .st-card.menu-on { overflow: visible; z-index: 5; }
+:root #studioOv .st-card .st-thumb { position: absolute; inset: 0; width: 100%; height: 100%; min-height: 0; aspect-ratio: auto; border-radius: 12px; overflow: hidden; background: none; }
+#studioOv .st-card .st-thumb:focus-visible { outline: 3px solid var(--z-foco); outline-offset: -3px; }
+:root #studioOv .st-card .st-ck { top: 9px; left: 9px; width: 28px; height: 28px; border-radius: 50%; background: #0b0c0d66; box-shadow: inset 0 0 0 2px #fff; color: transparent; opacity: 0; display: grid; place-items: center; cursor: pointer; z-index: 3; }
+#studioOv .st-card .st-ck input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; } #studioOv .st-card .st-ck .ic { width: 16px; height: 16px; stroke-width: 2.8; pointer-events: none; }
+:root #studioOv .st-card:is(:hover, :focus-within) .st-ck, :root #studioOv.st-selecting .st-card .st-ck { opacity: 1; }
+:root #studioOv .st-card .st-ck:has(input:checked) { background: #fff; color: #1E2023; opacity: 1; } #studioOv .st-card .st-ck:has(:focus-visible) { outline: 2px solid var(--z-foco); outline-offset: 2px; }
+:root #studioOv .st-card.sel { box-shadow: 0 0 0 3px var(--z-suelo), 0 0 0 6px var(--z-fuerte); outline: 0; }
+:root #studioOv .st-card .st-ov { position: absolute; top: auto; inset: auto 0 0 0; display: flex; flex-direction: row; flex-wrap: nowrap; justify-content: flex-end; align-items: center; gap: 2px; padding: 30px 7px 7px; border: 0; border-radius: 0 0 12px 12px;
+  background: linear-gradient(#0000, #000c); opacity: 0; transform: none; pointer-events: none; }
+:root #studioOv .st-card:is(:hover, :focus-within, .menu-on) .st-ov { opacity: 1; } :root #studioOv.st-selecting .st-card .st-ov { display: none; }
+:root #studioOv .st-card .st-ov :is(button, a) { pointer-events: auto; width: 34px; height: 34px; padding: 0; border: 0; border-radius: 9px; background: none; box-shadow: none; color: #fff; display: grid; place-items: center; }
+  :root #studioOv .st-card .st-ov :is(button, a):hover { background: #ffffff33; color: #fff; } #studioOv .st-card .st-ov :focus-visible { outline-color: #fff; }
+:root #studioOv .st-card .st-ov .st-use { width: auto; padding: 0 12px; margin-right: auto; background: #fff; color: #1E2023; font: 600 13px var(--ui); } :root #studioOv.st-pickmode .st-card .st-ov, :root #studioOv .st-card:has(.st-use) .st-ov { opacity: 1; }
+#studioOv .st-tipo { } #studioOv .st-card .st-tipo { position: absolute; top: 10px; right: 10px; z-index: 2; display: flex; gap: 6px; color: #fff; filter: drop-shadow(0 1px 3px #000a); pointer-events: none; } #studioOv .st-card .st-tipo .st-coral { color: #FF9A8C; }
+:root #studioOv .st-card.st-nueva { box-shadow: 0 0 0 3px var(--z-suelo), 0 0 0 5px var(--z-riel); }
+/* audio: dice qué es, con su reproductor */
+:root #studioOv .st-muro .st-cad { background: var(--z-panel); } #studioOv .st-cad .st-thumb { display: flex; flex-direction: column; gap: 10px; align-items: flex-start; justify-content: center; padding: 44px 16px 58px; box-sizing: border-box; color: var(--z-tinta); text-align: left; }
+#studioOv .st-cad .st-aud .ic { width: 30px; height: 30px; } #studioOv .st-cad .st-audt { font: 400 13.5px/1.4 var(--ui); } #studioOv .st-cad .st-audt i { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; font-style: normal; color: var(--z-gris); }
+#studioOv .st-cad .st-cplay { position: absolute; left: 8px; right: 8px; bottom: 8px; width: calc(100% - 16px); height: 38px; z-index: 2; } :root #studioOv .st-cad .st-ov { inset: 0 0 auto; padding: 7px; background: none; } :root #studioOv .st-cad .st-ov :is(button, a) {
+  color: var(--z-tinta); } :root #studioOv .st-cad .st-ov :is(button, a):hover { background: var(--z-suave); color: var(--z-tinta); }
+/* lo que se está creando, en su sitio */
+:root #studioOv .st-muro .st-job { min-width: 210px; background: linear-gradient(140deg, #24272C, #0B0C0E); color: #F7F7F6; display: grid; grid-template-rows: 1fr auto; border: 0; }
+:root #studioOv .st-job .st-jbody { background: none; border: 0; min-height: 0; padding: 14px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; text-align: center; font-size: 13px; overflow: auto; aspect-ratio: auto; }
+#studioOv .st-job .bl { width: 64px; height: auto; color: #C5CAD0; animation: st-seda 1.8s ease-in-out infinite; } @keyframes st-seda { 50% { opacity: .35; } }
+#studioOv .st-job :is(.st-jt, .st-jq, code) { color: #C5CAD0; font-size: 12.5px; } #studioOv .st-job .st-jerr { color: #FFB4A9; font-size: 13px; } #studioOv .st-job details { font-size: 12px; max-width: 100%; }
+:root #studioOv .st-job .st-jacts { padding: 0 10px 10px; gap: 4px; flex-wrap: wrap; justify-content: center; } :root #studioOv .st-job .st-jacts button { flex: 0 1 auto; min-height: 32px; padding: 0 12px; border: 0; border-radius: 9px; background: #ffffff1f; color: #F7F7F6;
+  font: 500 13px var(--ui); } :root #studioOv .st-job .st-jacts button:hover { background: #ffffff33; } :root #studioOv .st-job .st-jacts .pri { background: #F7F7F6; color: #1E2023; } #studioOv .st-job :focus-visible { outline-color: #fff; }
+
+/* ---------- Crear ---------- */
+#studioOv .st-body { grid-template-columns: 392px 1fr; }
+:root #studioOv .st-gen { background: var(--z-panel); border-right: 1px solid var(--z-linea); }
+:root #studioOv .st-gen .st-scroll { padding: 14px 18px 18px; gap: 12px; }
+#studioOv .st-fila { display: flex; align-items: center; gap: 6px; } :root #studioOv .st-fila .st-op { width: auto; } :root #studioOv .st-fold { margin: 0; }
+:root #studioOv .st-op, :root #studioOv .bk-av { display: flex; align-items: center; justify-content: flex-start; gap: 10px; width: 100%; min-height: 46px; height: auto; padding: 6px 14px; margin: 0; box-sizing: border-box; border: 0; border-radius: 12px;
+  background: var(--z-campo); box-shadow: none; color: var(--z-tinta); font: 600 14px/1.25 var(--ui); text-align: left; letter-spacing: 0; cursor: pointer; }
+:root #studioOv :is(.st-op, .bk-av):is(:hover, [aria-expanded="true"]) { background: var(--z-suave); } #studioOv .st-op > span { flex: 1; min-width: 0; } #studioOv .st-fila .st-op > span { flex: none; }
+#studioOv .st-op .ic:last-child:not(:first-child) { width: 15px; height: 15px; color: var(--z-gris); } #studioOv .st-op small { display: block; font-weight: 400; font-size: 12.5px; color: var(--z-gris); }
+:root #studioOv .st-gen :is(.st-kind, .st-nivel, .st-qch) { display: block; } :root #studioOv .st-kind button.st-m { justify-content: flex-start; }
+#studioOv .st-gen .st-step { gap: 8px; } :root #studioOv .st-matstep { display: block; }
+:root #studioOv .st-pwrap { border: 1.5px solid transparent; border-radius: 16px; background: var(--z-campo); overflow: visible; } :root #studioOv .st-pwrap:focus-within { border-color: var(--z-fuerte); outline: 0; box-shadow: none; }
+:root #studioOv .st-prompt { min-height: 132px; max-height: 340px; padding: 14px 16px 6px !important; font: 400 15px/1.5 var(--ui); background: none; border: 0; outline: 0; box-shadow: none; color: var(--z-tinta); resize: none; field-sizing: content; }
+  #studioOv .st-prompt::placeholder { color: var(--z-gris); opacity: 1; }
+
+:root #studioOv .st-prow { border: 0; padding: 4px 6px 6px; gap: 0; } :root #studioOv .st-prow .st-b { padding: 0 10px; height: 36px; font-size: 13.5px; } :root #studioOv .st-prow .st-b:hover { background: var(--z-suelo); } #studioOv .st-prow .st-plen { padding-right: 10px; font-size: 12px; }
+#studioOv .st-prow .st-dic span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); } :root #studioOv .st-prow .st-dic { width: 36px; min-width: 36px; padding: 0; } :root #studioOv .st-dic[aria-pressed="true"] { background: var(--z-coral); color: var(--z-panel); }
+#studioOv .st-ferr { margin: 0 16px 8px; color: var(--z-coral); }
+:root #studioOv .st-sug { margin: 0; padding: 14px 16px; border: 1.5px solid var(--z-fuerte); border-radius: 16px; background: var(--z-panel); } #studioOv .st-sug .st-sugt { margin: 0 0 8px; font-size: 15px; line-height: 1.5; white-space: pre-wrap; max-height: 260px;
+  overflow: auto; } #studioOv .st-sug small { display: block; font-size: 12.5px; line-height: 1.4; color: var(--z-gris); }
+#studioOv .st-sugb, #studioOv .st-plform { display: flex; gap: 8px; margin-top: 10px; } :root #studioOv :is(.st-sugb, .st-plform) button { min-height: 38px; padding: 0 14px; border: 1px solid var(--z-linea); border-radius: 10px; background: none; color: var(--z-tinta);
+  font: 600 13.5px var(--ui); cursor: pointer; } :root #studioOv :is(.st-sugb, .st-plform) button.pri { background: var(--z-fuerte); border-color: var(--z-fuerte); color: var(--z-enfuerte); }
+#studioOv .st-plform { flex-wrap: wrap; margin-top: 0; } #studioOv .st-plname { flex: 1 1 100%; min-height: 42px; box-sizing: border-box; padding: 0 14px; border: 0; border-radius: 10px; background: var(--z-campo); color: var(--z-tinta); font: 400 14px var(--ui); }
+/* el material: una ficha por imagen y un solo «+» */
+:root #studioOv .st-slots { display: flex; flex-direction: row; flex-wrap: wrap; gap: 10px; }
+:root #studioOv .st-slot { border: 0; padding: 0; background: none; box-shadow: none; }
+:root #studioOv .st-mas { width: 92px; height: 92px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 6px; border: 1.5px dashed var(--z-riel); border-radius: 14px; background: none; color: var(--z-tinta);
+  font: 500 13px/1.2 var(--ui); text-align: center; cursor: pointer; } :root #studioOv .st-mas:hover { background: var(--z-campo); } :root #studioOv .st-slot.need .st-mas, #studioOv .st-step.st-need .st-mas { border-color: var(--z-coral); color: var(--z-coral); }
+:root #studioOv .st-slot:only-child { width: 100%; } :root #studioOv .st-slot:only-child .st-mas { width: 100%; height: 46px; flex-direction: row; border-radius: 12px; font-size: 14px; }
+:root #studioOv .st-fig { position: relative; width: 132px; height: 92px; margin: 0; border-radius: 14px; overflow: visible; background: var(--z-campo); display: flex; flex-direction: column; }
+#studioOv .st-fig > :is(img, video) { width: 100%; height: 62px; object-fit: cover; border-radius: 14px 14px 0 0; } #studioOv .st-fig figcaption { flex: 1; display: flex; }
+:root #studioOv .st-fig .st-rol { position: static; display: flex; align-items: center; justify-content: center; gap: 5px; width: 100%; height: 30px; padding: 0 6px; border: 0; border-radius: 0 0 14px 14px; background: none; color: var(--z-tinta); font: 500 12.5px/1 var(--ui);
+  cursor: pointer; } #studioOv .st-fig span.st-rol { cursor: default; } #studioOv .st-fig .st-popw { width: 100%; } #studioOv .st-fig .st-rol .ic { width: 13px; height: 13px; color: var(--z-gris); } #studioOv .st-fig button.st-rol:hover { background: var(--z-suave); }
+:root #studioOv .st-fig .st-fx { position: absolute; top: 5px; right: 5px; width: 26px; height: 26px; padding: 0; border: 0; border-radius: 50%; background: #0b0c0dcc; color: #fff; display: grid; place-items: center; } #studioOv .st-fig .st-fx .ic { width: 13px; height: 13px; }
+/* el modelo: nombre y para qué sirve */
+:root #studioOv .st-mpick { padding: 9px 14px; min-height: 58px; gap: 2px; border: 0; border-radius: 12px; background: var(--z-campo); box-shadow: none; } :root #studioOv .st-mpick:is(:hover, [aria-expanded="true"]) { background: var(--z-suave); }
+:root #studioOv .st-mpick .st-mp-top { flex-wrap: nowrap; align-items: center; } #studioOv .st-mpick .st-mp-caret .ic { width: 15px; height: 15px; display: block; } #studioOv .st-mpick .st-mp-name { font: 600 14px/1.3 var(--ui); }
+  #studioOv .st-mpick :is(.st-mp-eng, .st-tags, .st-mp-why) { display: none; } #studioOv .st-mpick.st-mp-off .st-mp-eng { display: inline; letter-spacing: 0; text-transform: none; font-size: 12.5px; } #studioOv .st-mpick .st-mp-cost { font-size: 12.5px; }
+#studioOv .st-mpick .st-mp-note { font-size: 13px; line-height: 1.35; color: var(--z-gris); } #studioOv .st-mpick:not(.st-mp-off) .st-mp-note { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+:root #studioOv .st-mlist { background: var(--z-panel); border: 1px solid var(--z-linea); border-radius: 16px; box-shadow: var(--z-sombra); } :root #studioOv .st-mlist :is(.st-mq, select) { background: var(--z-campo); border-color: transparent; }
+#studioOv .st-ops { display: flex; gap: 8px; } #studioOv .st-ops > .st-popw { flex: 1 1 0; } :root #studioOv .st-ops .st-op { padding: 6px 12px; gap: 8px; } #studioOv .st-ops .st-op > span { white-space: nowrap; } #studioOv .st-dib { flex: none; border: 1.8px solid currentColor;
+  border-radius: 3px; box-sizing: border-box; }
+:root #studioOv .st-ops .st-pop.st-ratios { width: 330px; } #studioOv .st-ratios .st-ars { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; } :root #studioOv .st-ars .st-ar { width: auto; min-height: 74px; padding: 8px 2px 6px; justify-content: flex-end; border: 0;
+  border-radius: 10px; background: none; box-shadow: none; color: var(--z-tinta); } #studioOv .st-ar b { font: 600 13px var(--ui); } #studioOv .st-ar small { font-size: 11.5px; color: var(--z-gris); }
+:root #studioOv .st-ars .st-ar:hover { background: var(--z-suave); } :root #studioOv .st-ars .st-ar.on { background: var(--z-fuerte); color: var(--z-enfuerte); } #studioOv .st-ar.on :is(small, i) { color: inherit; }
+:root #studioOv .st-qch .st-qc { display: flex; align-items: center; width: 100%; min-height: 40px; padding: 0 12px; margin: 0; border: 0; border-radius: 10px; background: none; color: var(--z-tinta); font: 400 14px var(--ui); text-align: left; }
+  :root #studioOv .st-qch .st-qc:hover { background: var(--z-suave); } :root #studioOv .st-qch .st-qc.on { background: var(--z-fuerte); color: var(--z-enfuerte); font-weight: 600; }
+#studioOv .st-avanz { display: flex; flex-direction: column; gap: 8px; padding-top: 14px; border-top: 1px solid var(--z-linea); } #studioOv .st-avanz > h2 { margin: 0 0 2px; font: 400 21px/1.2 var(--serif); } #studioOv .st-avanz.st-son { border: 0; padding: 0; }
+#studioOv .bk-av .bk-ci { display: grid; place-items: center; width: 20px; flex: none; } #studioOv .bk-av .bk-ci svg { width: 19px; height: 19px; } #studioOv .bk-av .bk-cn { min-width: 0; } #studioOv .bk-av :is(b, small) { display: block; }
+  #studioOv .bk-av b { font: 600 14px/1.3 var(--ui); } #studioOv .bk-av small { font: 400 12.5px/1.35 var(--ui); color: var(--z-gris); }
+#studioOv .st-calc { padding: 4px 2px 0; }
+:root #studioOv .st-foot { display: block; background: var(--z-panel); border-top: 1px solid var(--z-linea); padding: 14px 18px; }
+:root #studioOv .st-go { display: flex; align-items: center; justify-content: center; gap: 12px; width: 100%; min-height: 50px; padding: 8px 16px; border: 0; border-radius: 14px; background: var(--z-fuerte); color: var(--z-enfuerte); font: 600 16px/1.2 var(--ui);
+  letter-spacing: 0; text-transform: none; cursor: pointer; } :root #studioOv .st-go:hover:not(:disabled) { background: color-mix(in srgb, var(--z-fuerte) 86%, var(--z-riel)); } #studioOv .st-go .st-precio { padding: 7px 11px; border-radius: 9px; font-size: 14px; }
+  #studioOv .st-go:disabled { opacity: 1; background: var(--z-suave); color: var(--z-gris); }
+#studioOv .st-foot :is(.st-est, .st-msg) { margin-top: 8px; font-size: 13px; line-height: 1.4; min-height: 0; } #studioOv .st-foot :is(.st-est, .st-msg):empty { display: none; } #studioOv .st-foot :is(.st-est.over, .st-msg.bad) { color: var(--z-coral); }
+  #studioOv .st-foot .st-keyhelp { margin-top: 10px; border-color: var(--z-linea); background: var(--z-campo); }
+body:has(#studioOv .st-prompt:focus) #aoDictado:not([aria-pressed="true"]) { opacity: 0; pointer-events: none; } /* «Mejorar» y el micrófono ya van en la caja */
+
+/* ---------- la imagen abierta: el panel toma la forma de la imagen ---------- */
+:root #studioOv .st-light { position: fixed; inset: 0; background: #0b0c0dd9; padding: 24px; }
+:root #studioOv .st-light .st-lbox { --alto: clamp(440px, calc(100vh - 48px), 860px); display: flex; gap: 0; width: auto; max-width: calc(100vw - 48px); height: var(--alto); max-height: none; padding: 0; border: 0; border-radius: 18px; overflow: hidden; background: var(--z-panel); }
+:root #studioOv .st-light .st-lmedia { position: relative; display: block; flex: 0 1 auto; width: min(calc(var(--alto) * var(--r)), calc(100vw - 364px)); min-width: 300px; height: 100%; padding: 0; background: #0b0c0d; }
+:root #studioOv .st-light .st-lmedia > :is(img, video) { display: block; width: 100%; height: 100%; max-width: none; max-height: none; object-fit: contain; border-radius: 0; }
+:root #studioOv .st-light .st-lfull { position: absolute; right: 10px; bottom: 10px; width: 38px; height: 38px; padding: 0; border: 0; border-radius: 10px; background: #0b0c0d99; color: #fff; display: grid; place-items: center; cursor: pointer; }
+  #studioOv .st-light .st-lfull:hover { background: #0b0c0d; } #studioOv .st-lmedia:has(video) .st-lfull { bottom: auto; top: 10px; }
+:root #studioOv .st-light .st-linfo { flex: 0 0 316px; width: 316px; display: flex; flex-direction: column; min-height: 0; padding: 0; border: 0; overflow: hidden; background: var(--z-panel); color: var(--z-tinta); }
+#studioOv .st-light .st-lpos { display: flex; align-items: center; gap: 0; padding: 8px 8px 0; margin: 0; } #studioOv .st-light .st-lpos span { font-size: 13px; color: var(--z-gris); font-variant-numeric: tabular-nums; }
+:root #studioOv .st-light :is(.st-lnav, .st-lx) { position: static; transform: none; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 10px; background: none; box-shadow: none; color: var(--z-tinta); display: grid; place-items: center; font-size: 0;
+  cursor: pointer; } #studioOv .st-light .st-lx { margin-left: auto; } #studioOv .st-light :is(.st-lnav, .st-lx):hover:not(:disabled) { background: var(--z-suave); } #studioOv .st-light .st-lnav:disabled { opacity: .35; }
+#studioOv .st-light .st-ltxt { flex: 1; min-height: 0; overflow: auto; padding: 12px 20px; } #studioOv .st-light .st-ltxt .st-lp { margin: 0 0 10px; font-size: 15px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
+  #studioOv .st-light .st-meta { margin: 0 0 6px; font-size: 13px; line-height: 1.4; } #studioOv .st-light :is(.st-lslab, .st-lvers h3) { font: 600 13px var(--ui); margin: 0 0 6px; }
+:root #studioOv .st-light .st-lacts { position: static; display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin: 0; padding: 10px; border-top: 1px solid var(--z-linea); background: none; }
+:root #studioOv .st-light .st-lacts .st-la { justify-content: flex-start; gap: 10px; min-height: 44px; padding: 0 14px; border: 0; border-radius: 10px; background: none; color: var(--z-tinta); font: 500 14px var(--ui); text-decoration: none; }
+  :root #studioOv .st-light .st-la:hover { background: var(--z-suave); } #studioOv .st-light .st-la .ic { width: 18px; height: 18px; } :root #studioOv .st-light .st-lacts .st-la.pri { grid-column: 1 / -1; justify-content: center; background: var(--z-fuerte); color: var(--z-enfuerte); }
+:root #studioOv .st-light .st-lsolo { height: auto; max-height: calc(100vh - 48px); } #studioOv .st-light .st-lsolo .st-lmedia { width: 420px; min-height: 360px; height: auto; display: grid; place-items: center; }
+#studioOv .st-light .st-laud { color: #F7F7F6; }
+
+/* ---------- las otras ventanas del Estudio ---------- */
+:root #studioOv .st-hist { background: #0b0c0dd9; } :root #studioOv .st-hbox { border-radius: 22px; padding: 22px 24px; background: var(--z-panel); } #studioOv .st-hhead h2 { font-size: 25px; } :root #studioOv .st-hx { border: 0; border-radius: 10px; width: 40px; height: 40px; }
+  :root #studioOv .st-hx:hover { background: var(--z-suave); }
+:root #studioOv .st-toast { background: var(--z-barra); color: #F7F7F6; border-radius: 14px; box-shadow: var(--z-sombra); } :root #studioOv .st-toast button { background: #ffffff1f; color: #F7F7F6; border-radius: 9px; letter-spacing: 0; font: 600 13px var(--ui); text-transform: none; }
+:root #studioOv .st-start { background: var(--z-panel); border: 0; border-radius: 18px; padding: 24px 26px; margin: 24px auto; } #studioOv .st-start h3 { font: 400 25px var(--serif); }
+
+/* ---------- el aviso de precio ---------- */
+.ao-precio { position: fixed; inset: 0; z-index: 200; display: grid; grid-template-columns: minmax(0, 400px); justify-content: center; align-items: center; padding: 16px; background: #0b0c0dd9; font-family: var(--ui); }
+.ao-precio-c { width: 400px; max-width: 100%; max-height: 100%; overflow: auto; box-sizing: border-box; padding: 24px; border-radius: 22px; background: var(--z-panel); color: var(--z-tinta); box-shadow: var(--z-sombra); }
+.ao-precio h2 { margin: 0; font: 400 25px/1.2 var(--serif); } .ao-precio p { margin: 8px 0 0; font-size: 14px; line-height: 1.45; color: var(--z-gris); }
+.ao-precio-n { display: block; margin: 16px 0 0; padding: 12px 18px; border-radius: 14px; background: var(--z-oro); color: var(--z-entoro); font: 400 44px/1.1 var(--serif); font-variant-numeric: tabular-nums; } .ao-precio-n.largo { font-size: 28px; }
+.ao-precio-b { display: flex; gap: 8px; margin-top: 20px; } .ao-precio-b button { flex: 1; min-height: 46px; border: 1px solid var(--z-linea); border-radius: 12px; background: none; color: var(--z-tinta); font: 600 14.5px var(--ui); cursor: pointer; }
+  .ao-precio-b [data-si] { background: var(--z-fuerte); border-color: var(--z-fuerte); color: var(--z-enfuerte); }
+.ao-precio-b button:focus-visible { outline: 2px solid var(--z-foco); outline-offset: 2px; }
+
+@media (max-width: 1180px) { #studioOv .st-body { grid-template-columns: 340px 1fr; } :root #studioOv .st-head { padding: 0 12px; } :root #studioOv .st-selbar .st-b { padding: 0 8px; font-size: 13px; gap: 6px; } }
+@media (prefers-reduced-motion: reduce) { #studioOv .st-job .bl { animation: none; } }
+/* últimos detalles (29 dic 2026) */
+@media (min-width: 761px) { :root #studioOv .st-ptabs { display: none; } } /* con ratón, plegar y desplegar Crear basta: sin pestañas ni con Dimitri al lado */
+:root #studioOv .st-mpick.st-mp-off .st-mp-eng { display: none; } /* debajo ya dice cómo activarlo */
+:root #studioOv .st-mpick.st-mp-off .st-mp-cost { display: none; } /* apagado, lo que importa es cómo se activa */
+:root #studioOv .st-mpick .st-mp-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+:root #studioOv .st-mpick .st-mp-caret { flex: none; }
+:root #studioOv .st-ops:has(> .st-dw:not([hidden])) .st-op { padding: 6px 9px; gap: 4px; }
+:root #studioOv .st-ops:has(> .st-dw:not([hidden])) .st-dib { display: none; } /* tres en fila: el dibujo del formato cede su sitio a la palabra */
+:root #studioOv .bk-main > .st-h > b { display: none; } :root #studioOv .bk-main > .st-h { font: 600 14px/1.3 var(--ui); color: var(--ink); } :root #studioOv .bk-main > .st-h .st-hn { display: none; }
+/* el buscador de modelos: un solo borde al escribir */
+:root #studioOv .st-mq input:focus, :root #studioOv .st-mq input:focus-visible { outline: none; box-shadow: none; }

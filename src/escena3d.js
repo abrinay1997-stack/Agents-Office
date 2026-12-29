@@ -39,18 +39,18 @@ export function initEscena3d(host, { value, onChange, familia = 'conversacional'
   root.innerHTML = `
     <div class="e3d-tabs" role="tablist" aria-label="Vistas del escenario">
       <button type="button" role="tab" id="${id}-t1" aria-controls="${id}-p1" aria-selected="true" data-tab="escenario">Escenario</button>
-      <button type="button" role="tab" id="${id}-t2" aria-controls="${id}-p2" aria-selected="false" tabindex="-1" data-tab="camara">Lo que ve la cámara</button>
+      <button type="button" role="tab" id="${id}-t2" aria-controls="${id}-p2" aria-selected="false" tabindex="-1" data-tab="camara">Tu vista</button>
     </div>
     <div class="e3d-views">
       <section class="e3d-stage" id="${id}-p1" role="tabpanel" aria-labelledby="${id}-t1">
         <div class="e3d-hrow"><h4 class="e3d-h">Escenario</h4><button type="button" class="e3d-mini" data-act="ver">Ver todo</button></div>
-        <div class="e3d-canvas" tabindex="0" role="application" aria-roledescription="escenario 3D" aria-label="Escenario: la cámara y el producto" aria-describedby="${id}-ay">
+        <div class="e3d-canvas" tabindex="0" role="application" aria-roledescription="escenario 3D" aria-label="Escenario: tu punto de vista y el producto" aria-describedby="${id}-ay">
           <div class="e3d-labels" aria-hidden="true"></div>
         </div>
-        <p class="e3d-ayuda" id="${id}-ay">Arrastra la cámara para moverla alrededor y arriba o abajo, el producto para girarlo y la manija ▲ para subirlo. Con el teclado: ← → alrededor · ↑ ↓ arriba o abajo · [ ] girar el producto · Re Pág / Av Pág subirlo · + − acercar o alejar.</p>
+        <p class="e3d-ayuda" id="${id}-ay">Arrastra el punto de vista para moverlo alrededor y arriba o abajo, el producto para girarlo y la manija ▲ para subirlo. Con el teclado: ← → alrededor · ↑ ↓ arriba o abajo · [ ] girar el producto · Re Pág / Av Pág subirlo · + − acercar o alejar.</p>
       </section>
       <section class="e3d-cam" id="${id}-p2" role="tabpanel" aria-labelledby="${id}-t2">
-        <div class="e3d-hrow"><h4 class="e3d-h">Lo que ve la cámara <span class="e3d-prop"></span></h4></div>
+        <div class="e3d-hrow"><h4 class="e3d-h">Tu vista <span class="e3d-prop"></span></h4></div>
         <div class="e3d-frame"><canvas class="e3d-guia" role="img"></canvas></div>
         <p class="e3d-nota">Esta guía va al modelo como referencia de composición: el ángulo, el horizonte y el tamaño de la caja. La caja no se dibuja.</p>
       </section>
@@ -61,11 +61,11 @@ export function initEscena3d(host, { value, onChange, familia = 'conversacional'
     <div class="e3d-row"><span class="e3d-lbl" id="${id}-ld">Distancia</span>
       <div class="e3d-chips" role="group" aria-labelledby="${id}-ld">${C.DISTANCIAS.map(d => chip(`data-dist="${d.id}" aria-pressed="false"`, d.es, `~${Math.round(d.ocupacion * 100)} %`)).join('')}</div></div>
     <div class="e3d-ctls">
-      <details class="e3d-fino"><summary>Cámara (ajuste fino): distancia, altura, ángulo y lente</summary><fieldset class="e3d-set"><legend>Cámara</legend>
+      <details class="e3d-fino"><summary>Punto de vista (ajuste fino): distancia, altura, ángulo y lente</summary><fieldset class="e3d-set"><legend>Punto de vista</legend>
         <div class="e3d-units" role="group" aria-label="Unidad de distancia y altura">
           <button type="button" class="e3d-mini" data-unidad="cm" aria-pressed="false">cm</button><button type="button" class="e3d-mini" data-unidad="m" aria-pressed="false">m</button></div>
         ${num('distancia', 'Distancia al producto', 'm', 'min="0"')}
-        ${num('altura', 'Altura de la cámara', 'm', 'min="0"')}
+        ${num('altura', 'Altura del punto de vista', 'm', 'min="0"')}
         ${num('azimut', 'Alrededor', '°', 'min="-180" max="180" step="5"')}
         <label class="e3d-f"><span>Lente</span><select data-k="lente">${C.LENTES.map(l => `<option value="${l}">${l} mm</option>`).join('')}</select></label>
       </fieldset></details>
@@ -95,7 +95,7 @@ export function initEscena3d(host, { value, onChange, familia = 'conversacional'
   let gl = null; // todo lo de three, o null si este navegador no tiene WebGL (los controles y la guía siguen)
   try { gl = crearEscenario(); } catch (err) {
     const p = document.createElement('p'); p.className = 'e3d-sin3d';
-    p.textContent = 'Este navegador no puede dibujar el escenario 3D. Los controles de abajo y «Lo que ve la cámara» funcionan igual.';
+    p.textContent = 'Este navegador no puede dibujar el escenario 3D. Los controles de abajo y «Tu vista» funcionan igual.';
     stageEl.appendChild(p);
   }
 
@@ -213,7 +213,7 @@ export function initEscena3d(host, { value, onChange, familia = 'conversacional'
   const aPantalla = v => { const r = gl.canvas.getBoundingClientRect(), q = v.clone().project(gl.vista); return { x: (q.x + 1) / 2 * r.width, y: (1 - q.y) / 2 * r.height, z: q.z }; };
   function rotulos() {
     const fm = C.formatoDistancia, items = [
-      ['Cámara', posCamara(), 'cam', 0, -26],
+      ['Tu vista', posCamara(), 'cam', 0, -26],
       ['Frente', new THREE.Vector3(Math.sin(e.producto.giro * Math.PI / 180), 0, Math.cos(e.producto.giro * Math.PI / 180)).multiplyScalar((e.producto.fondo / 2) * S + Math.max(Math.min(e.producto.ancho, e.producto.fondo) * S * 0.35, 0.08) * 1.3), 'fr', 0, 12],
       [`altura ${fm(e.camara.altura)}`, posCamara().setY(posCamara().y / 2), 'alt', 0, 0],
     ];

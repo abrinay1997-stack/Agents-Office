@@ -45,7 +45,7 @@ export function entregasDe(pieza = {}) {
         clave: `${variante}:${i++}`, variante, redes: g.redes, texto: g.texto, comentario: g.comentario,
         medios: mediosDe(base).map(m => m.src), momento, formato: g.formato,
         ...(cuentasDe(pieza, g.redes) ? { cuentas: cuentasDe(pieza, g.redes) } : {}), // 9 oct 2026: la página y el Instagram elegidos (sin elegir, no va: lo de siempre)
-        extras: { colaboradores: variante === 'post' ? colaboradoresDe(post) : [], youtube: pieza.youtube || null, pinterest: pieza.pinterest || null, tiktok: pieza.tiktok || null },
+        extras: { colaboradores: variante === 'post' ? colaboradoresDe(post) : [], youtube: pieza.youtube || null, pinterest: pieza.pinterest || null, tiktok: pieza.tiktok || null, ...(variante === 'post' && g.redes.includes('instagram') && pieza.instagram ? { instagram: pieza.instagram } : {}) },
       });
     }
   }

@@ -35,7 +35,7 @@ const TYPING = t =>/^(INPUT|TEXTAREA|SELECT)$/.test(t?.tagName || '') || !!t?.is
 let uid = 0;
 
 export function initBanco(ctx) {
-  const { esc, api, src, live, say, pick, subir, idea, n: cantidad, onState, mostrarGaleria } = ctx;
+  const { esc, api, src, live, say, idea, n: cantidad, onState, mostrarGaleria } = ctx;
   const U = 'bk' + (++uid);
   let fab = ctx.fabrica || { presets: [], grupos: [], canales: [], iconos: {}, sinonimos: { frases: {} } };
   // F5/F6 (10 oct 2026): el banco sirve a la imagen y al video (en Avanzado, cada uno con su receta guardada) y deja fichas
@@ -63,8 +63,7 @@ export function initBanco(ctx) {
   const el = document.createElement('div'); el.className = 'st-step bk'; el.setAttribute('role', 'group'); el.setAttribute('aria-labelledby', U + 'T');
   const main = document.createElement('div'); main.className = 'bk-main';
   const toastC = document.createElement('div'); toastC.className = 'bk-toast'; toastC.setAttribute('role', 'status'); toastC.hidden = true;
-  const file = document.createElement('input'); file.type = 'file'; file.accept = 'image/png,image/jpeg,image/webp'; file.hidden = true; let fileFor = null;
-  el.append(main, toastC, file);
+  el.append(main, toastC);
   /* la hoja sobre la galería */
   const sheet = document.createElement('aside'); sheet.className = 'st-bank'; sheet.hidden = true; sheet.setAttribute('role', 'region'); sheet.setAttribute('aria-label', 'Banco de presets');
   const $ = s => main.querySelector(s), $$ = s => sheet.querySelector(s);
@@ -80,6 +79,7 @@ export function initBanco(ctx) {
   }
   const foco = (box, f) => box?.querySelector(`[data-f="${CSS.escape(f)}"]`)?.focus({ preventScroll: true });
 
+  const deImagen = () => kv() === 'image' && !sonido(); // tu foto y las referencias propias del banco solo existen en imagen
   const activo = () => !sonido() && (st.pila.length > 0 || !!st.escena);
   const hojaBanco = () => !sheet.hidden && sheet.dataset.modo === 'banco';
 
@@ -123,39 +123,23 @@ export function initBanco(ctx) {
           ${p.frase ? `<p>${esc(p.frase)}</p>` : ''}${p.honestidad ? `<p class="bk-hon">${esc(p.honestidad)}</p>` : ''}</div></li>`;
     }).join('')}</ol>`;
   }
-  function refsHTML() {
-    return st.refs.map((r, i) => { const at = K.atajoDe(r.ejes), on = core.EJES_REF.filter(k => r.ejes[k] > 0);
-      return `<div class="bk-ref"><img src="${esc(src(r.id))}" alt=""><div class="bk-refb"><div class="bk-refh"><b>Referencia ${i + 1}</b><button type="button" class="bk-x" data-unref="${i}" data-f="unref-${i}" aria-label="Quitar la referencia ${i + 1}">✕</button></div>
-      <div class="bk-atajos" role="group" aria-label="Qué copiar de la referencia ${i + 1}">${K.ATAJOS_REF.map(a => `<button type="button" data-atajo="${a.id}" data-ri="${i}" data-f="at-${i}-${a.id}" aria-pressed="${at === a.id}">${a.es}</button>`).join('')}</div>
-      <details class="bk-ejes" data-d="ejes-${i}"><summary data-f="ejs-${i}">Ejes: ${on.map(k => core.EJES_REF_ES[k].toLowerCase()).join(', ') || 'ninguno'}</summary>
-      ${core.EJES_REF.map(k => { const inf = K.EJE_INFO[k], nota = k === 'producto' && !st.foto ? 'necesita tu foto' : inf.local ? 'aquí, sin IA' : 'la IA rehace la imagen';
-        return `<div class="bk-eje"><button type="button" role="switch" aria-checked="${r.ejes[k] > 0}" data-eje="${k}" data-ri="${i}" data-f="ej-${i}-${k}" title="${esc(inf.ayuda)}">${esc(inf.es)} <small>${nota}</small></button>
-        <span class="bk-seg" role="group" aria-label="Fuerza de ${esc(inf.es)}">${[1, 2, 3].map(v => `<button type="button" data-fz="${v}" data-eje="${k}" data-ri="${i}" data-f="fz-${i}-${k}-${v}" aria-pressed="${r.ejes[k] === v}"${r.ejes[k] > 0 ? '' : ' disabled'}>${K.INTENSIDADES[v - 1][1]}</button>`).join('')}</span></div>`; }).join('')}</details></div></div>`; }).join('');
+  /** Los dos botones de «Avanzado» (28 dic 2026): el banco de presets y el escenario 3D, cada uno con lo que tiene puesto. */
+  function boton(attrs, icono, titulo, sub) { return `<button type="button" class="bk-av" ${attrs}><span class="bk-ci">${iconoSVG(icono, { tam: 20 })}</span><span class="bk-cn"><b>${titulo}</b><small>${esc(sub)}</small></span></button>`; }
+  function presetsHTML() {
+    const cs = K.chipsDe(st.pila, byId).filter(c => c.preset), v = kv() === 'video';
+    return boton(`data-f="open" aria-expanded="${hojaBanco()}" title="Presets (B)"`, 'M12 3l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.4 6.8 19.1l1-5.8L3.5 9.2l5.9-.9z', 'Presets', cs.length ? cs.map(c => c.nombre).join(', ') : v ? 'Movimientos, luz, transiciones' : 'Fondos, luz, color, sombras').replace('class="bk-av"', 'class="bk-av bk-open"') + chipsHTML('c');
   }
-  /* ---------- F5: el paso en el compositor de VIDEO. El material es el del paso 4 del compositor (ctx.material) ---------- */
-  function materialHTML() {
-    const m = st.mat || {}, guia = K.pideGuia(st.pila, byId), n = r => arr(m[r]).length;
-    const hay = [n('start') && 'primer fotograma', n('end') && 'último fotograma', n('reference') && `${n('reference')} ${n('reference') === 1 ? 'referencia' : 'referencias'}`, n('video') && (guia ? 'el video de guía' : 'tu video')].filter(Boolean);
-    return `<p class="bk-mat"><span class="bk-lbl">Tu material <small>el del paso 4</small></span>${hay.length ? esc(hay.join(' · ')) : 'Nada todavía: el clip sale solo de tu idea y los presets.'}</p>`;
+  function escenaHTML() {
+    const delPlan = st.escena && kv() === 'video' && plan ? String(arr(plan.pasos_es).find(p => /^Escenario 3D: /.test(p)) || '').replace(/^Escenario 3D: /, '') : '';
+    return `<div class="bk-esc">${boton(`data-escena="abrir" data-f="esc-abrir" aria-expanded="${!sheet.hidden && sheet.dataset.modo === 'escena'}"`, 'M12 3l8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9', 'Escenario 3D', st.escena ? 'Encendido: tu ángulo guía ' + (kv() === 'video' ? 'el video' : 'la foto') : 'Coloca el producto y elige el ángulo')}
+        ${st.escena ? `<p class="bk-escl">${esc(delPlan || E3.describirEscena(st.escena, plan?.familia || 'conversacional').resumen || '')}</p><button type="button" class="bk-link" data-escena="quitar" data-f="esc-quitar">Quitar la escena</button>` : ''}</div>`;
   }
-  function escenaHTML() { // en video, la frase del plan: dónde empieza la cámara «al empezar» y el movimiento del preset
-    const delPlan = st.escena && plan ? String(arr(plan.pasos_es).find(p => /^Escenario 3D: /.test(p)) || '').replace(/^Escenario 3D: /, '') : '';
-    return `<div class="bk-esc"><span class="bk-lbl">Escenario 3D <small>dónde empieza la cámara; el preset dice hacia dónde va</small></span>${st.escena ? `<p class="bk-escl">${esc(delPlan || E3.describirEscena(st.escena, plan?.familia || 'conversacional').resumen || '')}</p>` : ''}
-        <span class="bk-addrow"><button type="button" class="bk-add" data-escena="abrir" data-f="esc-abrir" aria-expanded="${!sheet.hidden && sheet.dataset.modo === 'escena'}">${st.escena ? 'Cambiar la escena' : 'Usar un escenario 3D'}</button>${st.escena ? '<button type="button" class="bk-add" data-escena="quitar" data-f="esc-quitar">Quitar la escena</button>' : ''}</span></div>`;
-  }
-  const bancoBtn = () => `<div class="bk-pilah"><span class="bk-lbl">Lo que se hará</span><button type="button" class="bk-open" data-f="open" aria-expanded="${hojaBanco()}" title="Abrir el banco de presets (B)">${iconoSVG('M4 5h7v6H4zM13 5h7v6h-7zM4 13h7v6H4zM13 13h7v6h-7z', { tam: 16 })}<span>Banco · B</span></button></div>`;
+  const pieHTML = () => (guardarPara ? guardarHTML() : st.pila.length || st.escena ? '<button type="button" class="bk-link" data-guardar="receta" data-f="g-receta">Guardar esta receta como preset…</button>' : '');
   function pintarVideo() {
-    const ep = K.estadoPuertaK(st, { intentado, kind: 'video', byId }), propio = st.pila.length || st.escena;
-    const mov = st.pila.some(x => x.id === K.MOVIMIENTO_SUJETO), reglas = activo() && plan ? K.reglasVideo(plan, st.pila, byId, { proporcion: ctx.proporcion?.() || null }) : [], sug = activo() ? K.sugerirModelo(plan) : null, fmt = reglas.find(r => r.formato)?.formato;
-    rehacer(main, `<div class="st-h" id="${U}T"><b>${iconoSVG('M12 3l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.4 6.8 19.1l1-5.8L3.5 9.2l5.9-.9z', { tam: 14 })}</b> Presets de video <span class="st-hn">opcional · combínalos</span></div>
-      <div class="bk-doors bk-doors4" role="group" aria-label="¿De dónde partes? (atajos: nada se borra al cambiar)">${K.PUERTAS_VIDEO.map(p => `<button type="button" data-puerta="${p.id}" data-f="door-${p.id}" aria-pressed="${st.puerta === p.id}" title="${esc(p.ayuda)}">${esc(p.es)}</button>`).join('')}</div>
-      <p class="bk-modo" aria-live="polite">Ahora: <b>${esc(ep.etiqueta)}</b>${st.escena ? ' · con escenario 3D' : ''}${ep.falta ? ` · <span class="${ep.grave ? 'bk-falta' : 'bk-pista'}">${esc(ep.falta)}</span>` : ''}</p>
-      ${materialHTML()}${bancoBtn()}
-      ${chipsHTML('c') || '<p class="bk-vacio">Ningún preset todavía: ábrelo con «Banco» o escribe <kbd>/</kbd> al principio de la idea.</p>'}
-      <div class="bk-movs"><button type="button" class="bk-add bk-mov" data-movsuj data-f="movsuj" aria-pressed="${mov}"><b>Movimiento del sujeto</b><small>${mov ? 'Copia el movimiento del video de guía (paso 4)' : 'Copia el de un video de guía: baile, gesto, recorrido'}</small></button></div>
+    const reglas = activo() && plan ? K.reglasVideo(plan, st.pila, byId, { proporcion: ctx.proporcion?.() || null }) : [], sug = activo() ? K.sugerirModelo(plan) : null, fmt = reglas.find(r => r.formato)?.formato;
+    rehacer(main, `<span class="st-sr" id="${U}T">Presets de video</span>${presetsHTML()}
       ${reglas.length ? `<div class="bk-reglas" role="group" aria-labelledby="${U}-rg"><span class="bk-lbl" id="${U}-rg">Reglas del clip</span><ul>${reglas.map(r => `<li${r.grave ? ' class="bk-grave"' : ''}>${r.grave ? '<b>No se puede:</b> ' : ''}${esc(r.texto)}</li>`).join('')}</ul>${sug || fmt ? `<span class="bk-addrow">${sug ? `<button type="button" class="bk-add" data-usarm="${esc(sug.id)}" data-f="usarm">Usar ${esc(sug.nombre)}</button>` : ''}${fmt ? `<button type="button" class="bk-add" data-arfmt="${esc(fmt)}" data-f="arfmt">Poner ${esc(fmt)}</button>` : ''}</span>` : ''}</div>` : ''}
-      ${escenaHTML()}
-      ${guardarPara ? guardarHTML() : propio ? '<button type="button" class="bk-link" data-guardar="receta" data-f="g-receta">Guardar esta receta como preset…</button>' : ''}`);
+      ${escenaHTML()}${pieHTML()}`);
     pintarLado();
   }
   /* ---------- F6: fichas rápidas en Voz y Música (solo rellenan los ajustes del modelo elegido; nada se genera aquí) ---------- */
@@ -165,27 +149,14 @@ export function initBanco(ctx) {
       const r = K.ajustesDeFicha(p, aj.settings), on = K.fichaActiva(p, aj.settings, aj.valores), nada = !Object.keys(r.valores).length, d = `${U}-fi-${p.id}`;
       return `<li><button type="button" class="bk-ficha" data-ficha="${esc(p.id)}" data-f="fi-${esc(p.id)}" aria-pressed="${on}"${nada ? ' aria-disabled="true"' : ''} aria-describedby="${d}"><span class="bk-ci">${ico(p, 18)}</span><span class="bk-cn"><b>${esc(p.nombre)}</b>${p.frase ? `<small>${esc(p.frase)}</small>` : ''}<small class="bk-fq${nada ? ' bk-fz' : ''}" id="${d}">${esc(nada ? `No sirve con ${aj.name}: ${r.fuera[0]?.motivo || 'sin ajustes que poner'}` : (on ? 'Puesta: ' : 'Pone: ') + K.fichaEs(r.valores))}</small></span></button></li>`;
     }).join('') : '';
-    rehacer(main, `<div class="st-h" id="${U}T"><b>${iconoSVG('M9 18V5l11-2v13M3 18a3 3 0 1 0 6 0a3 3 0 1 0 -6 0M14 16a3 3 0 1 0 6 0a3 3 0 1 0 -6 0', { tam: 14 })}</b> Fichas rápidas <span class="st-hn">opcional · rellenan los ajustes</span></div>
-      ${!fs.length ? `<p class="bk-vacio">Todavía no hay fichas de ${que}.</p>` : !aj ? `<p class="bk-vacio">Elige un modelo de ${que} (paso 2) para usar las fichas.</p>` : `<ul class="bk-fichas" aria-label="Fichas de ${que}">${lis}</ul>`}
-      <p class="bk-pista">Lo que pone se ve y se cambia en «Formato y ajustes». ${kind === 'music' ? 'La letra (o la idea) va en el paso 3.' : 'El texto que se dirá va en el paso 3; la voz es la que elijas.'}</p>`);
+    rehacer(main, `<div class="st-h" id="${U}T"><b>${iconoSVG('M9 18V5l11-2v13M3 18a3 3 0 1 0 6 0a3 3 0 1 0 -6 0M14 16a3 3 0 1 0 6 0a3 3 0 1 0 -6 0', { tam: 14 })}</b> Fichas rápidas</div>
+      ${!fs.length ? `<p class="bk-vacio">Todavía no hay fichas de ${que}.</p>` : !aj ? `<p class="bk-vacio">Elige un modelo de ${que} para usar las fichas.</p>` : `<ul class="bk-fichas" aria-label="Fichas de ${que}">${lis}</ul>`}
+      <p class="bk-pista">Lo que pone se ve y se cambia en «Calidad y ajustes».</p>`);
   }
   function pintar() {
     if (sonido()) { pintarFichas(); onState?.(); return; }
     if (kv() === 'video') { pintarVideo(); onState?.(); return; }
-    const propio = st.pila.length || st.escena, ep = K.estadoPuerta(st, { intentado });
-    const chips = chipsHTML('c');
-    rehacer(main, `<div class="st-h" id="${U}T"><b>${iconoSVG('M12 3l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.4 6.8 19.1l1-5.8L3.5 9.2l5.9-.9z', { tam: 14 })}</b> Presets <span class="st-hn">opcional · combínalos</span></div>
-      <div class="bk-doors" role="group" aria-label="¿De dónde partes? (atajos: nada se borra al cambiar)">${K.PUERTAS.map(p => `<button type="button" data-puerta="${p.id}" data-f="door-${p.id}" aria-pressed="${st.puerta === p.id}" title="${esc(p.ayuda)}">${esc(p.es)}</button>`).join('')}</div>
-      <p class="bk-modo" aria-live="polite">Ahora: <b>${esc(ep.etiqueta)}</b>${st.escena ? ' · con escenario 3D' : ''}${ep.falta ? ` · <span class="${ep.grave ? 'bk-falta' : 'bk-pista'}">${esc(ep.falta)}</span>` : ''}</p>
-      <div class="bk-in">
-        <div class="bk-slot"><span class="bk-lbl">Tu foto <small>se conserva</small></span>${st.foto ? `<span class="bk-th"><img src="${esc(src(st.foto))}" alt=""><button type="button" class="bk-x" data-unfoto data-f="unfoto" aria-label="Quitar tu foto">✕</button></span>` : `<button type="button" class="bk-add" data-subir="foto" data-f="sub-foto">Subir</button><button type="button" class="bk-add" data-galeria="foto" data-f="gal-foto">De la galería</button>`}</div>
-        <div class="bk-slot bk-slotr"><span class="bk-lbl">Referencias <small>se imita, nunca se copia su producto</small></span>${refsHTML()}${st.refs.length < 3 ? `<span class="bk-addrow"><button type="button" class="bk-add" data-subir="ref" data-f="sub-ref">Subir</button><button type="button" class="bk-add" data-galeria="ref" data-f="gal-ref">De la galería</button></span>` : ''}</div>
-      </div>
-      <div class="bk-pilah"><span class="bk-lbl">Lo que se hará</span><button type="button" class="bk-open" data-f="open" aria-expanded="${hojaBanco()}" title="Abrir el banco de presets (B)">${iconoSVG('M4 5h7v6H4zM13 5h7v6h-7zM4 13h7v6H4zM13 13h7v6h-7z', { tam: 16 })}<span>Banco · B</span></button></div>
-      ${chips || '<p class="bk-vacio">Ningún preset todavía: ábrelo con «Banco» o escribe <kbd>/</kbd> al principio de la idea.</p>'}
-      <div class="bk-esc"><span class="bk-lbl">Escenario 3D <small>la cámara a una distancia, en cm o m</small></span>${st.escena ? `<p class="bk-escl">${esc(E3.describirEscena(st.escena, plan?.familia || 'conversacional').resumen || '')}</p>` : ''}
-        <span class="bk-addrow"><button type="button" class="bk-add" data-escena="abrir" data-f="esc-abrir" aria-expanded="${!sheet.hidden && sheet.dataset.modo === 'escena'}">${st.escena ? 'Cambiar la escena' : 'Usar un escenario 3D'}</button>${st.escena ? '<button type="button" class="bk-add" data-escena="quitar" data-f="esc-quitar">Quitar la escena</button>' : ''}</span></div>
-      ${guardarPara ? guardarHTML() : propio ? '<button type="button" class="bk-link" data-guardar="receta" data-f="g-receta">Guardar esta receta como preset…</button>' : ''}`);
+    rehacer(main, `<span class="st-sr" id="${U}T">Presets</span>${presetsHTML()}${escenaHTML()}${pieHTML()}`);
     pintarLado();
     onState?.();
   }
@@ -219,7 +190,7 @@ export function initBanco(ctx) {
     }, now ? 0 : 220); });
   }
   /** El modelo y el formato son los del compositor (Modelo · Formato y ajustes): el banco los lee, nunca los decide. El cuadro del
-   *  escenario 3D sigue al formato (si el escenario lo tiene), así «Lo que ve la cámara» es lo que saldrá. */
+   *  escenario 3D sigue al formato (si el escenario lo tiene), así «Tu vista» es lo que saldrá. */
   function sincronizar() {
     st.modelo = ctx.modelo?.() || null;
     if (kv() === 'video') st.mat = ctx.material?.() || {};
@@ -304,7 +275,7 @@ export function initBanco(ctx) {
         <div class="bk-tabs" aria-label="Partes del banco">${K.PESTANAS.map(([k, t]) => `<button type="button" id="${U}-t-${k}" data-tab="${k}" aria-controls="${U}-p-${k}" aria-selected="${tab === k}"${tab === k ? '' : ' tabindex="-1"'}>${t}<span class="bk-tn" data-tn="${k}" aria-hidden="true"></span><span class="bk-sr" data-tns="${k}"></span></button>`).join('')}</div>
         <div class="bk-cols">
           <section class="bk-pane bk-pe" id="${U}-p-elegir" data-pane="elegir" aria-labelledby="${U}-t-elegir">
-            <div class="bk-qw"><label class="bk-q"><span class="e3d-vh">Buscar un preset</span><input type="search" class="bk-qi" data-f="q" placeholder="${kv() === 'video' ? 'Qué quieres: «la cámara se acerca», «giro 360», «reel», «bucle»…' : 'Qué quieres: «se ve oscura», «fondo blanco», «como este anuncio»…'}" value="${esc(q)}" autocomplete="off" spellcheck="false" aria-describedby="${U}-qn"></label>
+            <div class="bk-qw"><label class="bk-q"><span class="e3d-vh">Buscar un preset</span><input type="search" class="bk-qi" data-f="q" placeholder="${kv() === 'video' ? 'Qué quieres: «acercarse», «giro 360», «reel», «bucle»…' : 'Qué quieres: «se ve oscura», «fondo blanco», «como este anuncio»…'}" value="${esc(q)}" autocomplete="off" spellcheck="false" aria-describedby="${U}-qn"></label>
             <p class="bk-n" id="${U}-qn" aria-live="polite"></p></div><div class="bk-body"></div></section>
           <div class="bk-side">
             <section class="bk-pane bk-pr" id="${U}-p-receta" data-pane="receta" aria-labelledby="${U}-h-receta"><h3 class="bk-pt" id="${U}-h-receta">Mi receta</h3><div class="bk-pl"></div></section>
@@ -316,7 +287,7 @@ export function initBanco(ctx) {
       setTimeout(() => { if (tab === 'elegir' || !estrecho) $$('.bk-qi')?.focus(); else $$(`.bk-tabs [data-tab="${tab}"]`)?.focus(); }, 30);
     } else {
       sheet.innerHTML = `<div class="bk-sh"><b>Escenario 3D</b><span class="sp"></span><button type="button" class="bk-pri" data-cerrar>Listo</button><button type="button" class="bk-x" data-cerrar aria-label="Cerrar el escenario" title="Cerrar (Esc)">✕</button></div>
-        <p class="bk-ayuda">${kv() === 'video' ? 'Es dónde EMPIEZA la cámara: su distancia, su altura y su lente. El preset de cámara dice hacia dónde se mueve. En video la escena va en palabras (sin imagen guía).' : 'El producto se achica por la distancia de la cámara; el fondo no cambia y nada se recorta. La imagen gris de «Lo que ve la cámara» va al modelo como guía de composición.'}</p><div class="bk-e3d"></div>`;
+        <p class="bk-ayuda">${kv() === 'video' ? 'Es el ángulo con el que EMPIEZA el video: la distancia, la altura y el lente. El preset de movimiento dice hacia dónde va. En video la escena va en palabras (sin imagen guía).' : 'El producto se ve más chico cuanto más lejos lo miras; el fondo no cambia y nada se recorta. La imagen gris de «Tu vista» va al modelo como guía de composición.'}</p><div class="bk-e3d"></div>`;
       if (!st.escena) { toco('escena'); st.escena = E3.normalizar({ ...E3.ESCENA_DEFECTO, cuadro: { proporcion: [ctx.proporcion?.()].find(p => p && E3.PROPORCIONES.includes(p)) || E3.ESCENA_DEFECTO.cuadro.proporcion } }); cambio(); }
       editor = initEscena3d($$('.bk-e3d'), { value: st.escena, familia: plan?.familia || 'conversacional', onChange: e => { toco('escena'); if (e.cuadro?.proporcion && e.cuadro.proporcion !== st.proporcion) ctx.setProporcion?.(e.cuadro.proporcion); st.escena = e; keep(); const l = $('.bk-escl'); if (l) l.textContent = E3.describirEscena(e, plan?.familia || 'conversacional').resumen || ''; else pintar(); replan(); } });
       setTimeout(() => sheet.querySelector('.e3d-canvas, button')?.focus(), 30);
@@ -351,24 +322,19 @@ export function initBanco(ctx) {
     const antes = snap('pila'); st.pila.splice(i, 1); if (chipAbierto === x.id) chipAbierto = null;
     avisar(`Quitado: «${byId.get(x.id)?.nombre || x.id}»`, antes); cambio(); pintarHoja();
   }
-  function tomar(rol, f) {
-    if (/\.(mp4|webm|mp3|wav|flac|m4a|ogg)$/i.test(f)) return say?.('Ahí va una imagen.', true);
-    toco(rol === 'foto' ? 'foto' : 'refs');
-    if (rol === 'foto') { st.foto = f; if (st.puerta === 'cero') st.puerta = 'foto'; }
-    else if (!st.refs.some(r => r.id === f) && st.refs.length < 3) st.refs.push({ id: f, ejes: { ...core.EJES_REF_DEF } });
-    cambio();
-  }
   /** IMG-41: GENERAR con un plan imposible lleva a lo que falta (tu foto, la referencia) en vez de no hacer nada. */
   function enfocarFalta() {
-    const e = plan?.errores?.[0] || '', f = /tu foto/i.test(e) && !st.foto ? 'sub-foto' : /referencia/i.test(e) && !st.refs.length ? 'sub-ref' : '';
-    const b = f && main.querySelector(`[data-f="${f}"]`); if (b) { b.scrollIntoView({ block: 'center', behavior: 'smooth' }); b.focus({ preventScroll: true }); }
+    const e = plan?.errores?.[0] || ''; if (/tu foto|referencia|material|video/i.test(e)) ctx.verMaterial?.();
   }
-  /** IMG-39: las referencias del paso 4 del compositor pasan a «Referencias» del banco (como mucho 3). Devuelve las que entraron. */
-  function anadirRefs(files) {
-    const ok = [];
-    for (const f of files || []) { if (st.refs.length >= 3) break; if (/\.(mp4|webm|mp3|wav|flac|m4a|ogg)$/i.test(f) || st.refs.some(r => r.id === f)) continue; st.refs.push({ id: f, ejes: { ...core.EJES_REF_DEF } }); ok.push(f); }
-    if (ok.length) { if (st.puerta === 'cero') { st.puerta = 'ref'; keep(); } toco('refs'); cambio(); } // como la foto (arriba): la puerta sigue a lo que pusiste (IMG-40)
-    return ok;
+  /** Las imágenes son las de «Crear» (28 dic 2026: un solo sitio para ponerlas): la que se conserva y las que solo dan el estilo. Igual que antes = nada. */
+  function ponerMaterial({ foto = null, refs = [] } = {}) {
+    if (!deImagen()) return;
+    const de = r => { const x = st.refs.find(y => y.id === r.id); return x && x.papel === r.papel ? x.ejes || null : r.ejes || null; }; // cambiar «Se conserva / Solo el estilo» manda sobre lo de antes
+    const rs = refs.slice(0, 3).map(r => ({ id: r.id, papel: r.papel, ejes: de(r) }));
+    if (st.foto === foto && JSON.stringify(st.refs) === JSON.stringify(rs)) return;
+    st.foto = foto; st.refs = rs; if (st.puerta === 'cero' && (foto || rs.length)) st.puerta = foto ? 'foto' : 'ref';
+    if (deshacer && K.tocaDeshacer(deshacer.antes, ['foto', 'refs'])) deshacer = null;
+    replan();
   }
   /** F6: una ficha de Voz o Música pone sus ajustes en el modelo elegido (con DESHACER). No genera nada. */
   function ponerFicha(id) {
@@ -398,7 +364,7 @@ export function initBanco(ctx) {
     await replan(true);
     if (plan?.errores?.length) { intentado = true; pintar(); onState?.(); enfocarFalta(); return say?.(plan.errores[0], true); }
     const c = plan?.costo?.usd || 0;
-    if (ctx.confirmar ? !ctx.confirmar(c) : c >= 0.5 && !confirm(`Esto cuesta aprox. ${K.usd(c)}. ¿Generar?`)) return; // IMG-11: the Estudio's second click
+    if (ctx.confirmar && !(await ctx.confirmar(c, { nota: plan?.soloLocal ? 'Se hace en la oficina, sin IA' : `Con ${models.find(m => m.id === plan?.model)?.name || 'el modelo elegido'}` }))) return; // el aviso de precio, siempre
     try {
       const r = await api('POST', '/api/media/presets/apply', K.pedidoDeK({ ...st, idea: idea?.() || '', n: cantidad?.() || 1 }, kv(), byId));
       say?.(r.plan?.soloLocal ? 'Haciéndose en tu máquina: gratis, en unos segundos. Sale en la galería.' : `En marcha con ${models.find(m => m.id === r.plan?.model)?.name || r.plan?.model}: sale en la galería, con su comprobación.`);
@@ -455,30 +421,6 @@ export function initBanco(ctx) {
     if (t.dataset.ficha) { ponerFicha(t.dataset.ficha); return; }
     if (t.dataset.usarm) { ctx.usarModelo?.(t.dataset.usarm); return; } // el dueño decide el modelo: el botón solo lo pone en el paso 2
     if (t.dataset.arfmt) { ctx.setProporcion?.(t.dataset.arfmt); firma = ''; sync(kind); return; } // y el formato: lo pone en el paso 5
-    if (t.hasAttribute('data-movsuj')) { // «Movimiento del sujeto»: el preset de copiar movimiento y, si falta, el video de guía
-      const p = byId.get(K.MOVIMIENTO_SUJETO); if (!p) return;
-      const quitando = st.pila.some(x => x.id === p.id); usar(p);
-      if (!quitando && !arr(st.mat?.video).length) ctx.elegir?.('video');
-      return;
-    }
-    if (t.dataset.puerta && kv() === 'video') { // en video, la puerta pide su material en el paso 4 del compositor
-      const pu = t.dataset.puerta; st.puerta = pu; keep(); pintar();
-      const rol = { foto: 'start', ref: 'reference', video: 'video' }[pu];
-      if (rol && !arr(st.mat?.[rol]).length) ctx.elegir?.(rol); else if (pu === 'cero') abrir('banco'); else pintarHoja();
-      return;
-    }
-    if (t.dataset.puerta) {
-      const pu = t.dataset.puerta; st.puerta = pu; keep(); pintar();
-      if (pu === 'foto' && !st.foto) pick('Elige tu foto', f => tomar('foto', f)); else if (pu === 'ref' && !st.refs.length) pick('Elige la referencia', f => tomar('ref', f)); else if (pu === 'cero') abrir('banco'); else pintarHoja();
-      return;
-    }
-    if (t.dataset.subir) { fileFor = t.dataset.subir; file.click(); return; }
-    if (t.dataset.galeria) { cerrar(false); const rol = t.dataset.galeria; pick(rol === 'foto' ? 'Elige tu foto' : 'Elige la referencia', f => tomar(rol, f)); return; }
-    if (t.hasAttribute('data-unfoto')) { const antes = snap('foto'); st.foto = null; avisar('Quitaste tu foto', antes); cambio(); foco(main, 'gal-foto'); return; }
-    if (t.dataset.unref != null) { const antes = snap('refs'), i = +t.dataset.unref; st.refs.splice(i, 1); avisar(`Quitaste la referencia ${i + 1}`, antes); cambio(); foco(main, st.refs.length ? `unref-${Math.min(i, st.refs.length - 1)}` : 'gal-ref'); return; }
-    if (t.dataset.atajo) { toco('refs'); st.refs = K.conAtajo(st.refs, +t.dataset.ri, t.dataset.atajo); cambio(); return; }
-    if (t.getAttribute('role') === 'switch' && t.dataset.eje) { const r = st.refs[+t.dataset.ri]; if (r) { toco('refs'); r.ejes[t.dataset.eje] = r.ejes[t.dataset.eje] > 0 ? 0 : 2; cambio(); } return; }
-    if (t.dataset.fz) { const r = st.refs[+t.dataset.ri]; if (r) { toco('refs'); r.ejes[t.dataset.eje] = +t.dataset.fz; cambio(); } return; }
     if (t.classList.contains('bk-open')) { toggle(); return; }
     if (t.dataset.escena === 'abrir') { abrir('escena'); return; }
     if (t.dataset.escena === 'quitar') { toco('escena'); st.escena = null; cerrar(false); cambio(); foco(main, 'esc-abrir'); return; }
@@ -486,7 +428,6 @@ export function initBanco(ctx) {
   });
   toastC.addEventListener('click', e => { const t = e.target.closest('button'); if (t) accionComun(t, el); });
   main.addEventListener('submit', e => { if (e.target.matches('[data-form="guardar"]')) { e.preventDefault(); guardar(e.target); } });
-  file.addEventListener('change', async () => { const fs = [...file.files]; file.value = ''; if (!fs.length) return; const items = await subir(fs); if (items[0]) tomar(fileFor === 'ref' ? 'ref' : 'foto', items[0].file); });
   el.addEventListener('keydown', e => {
     if (e.key === 'Escape' && escape(e, false)) { e.preventDefault(); e.stopPropagation(); return; } // si no, el Estudio: cierra la hoja o el Estudio
     if (e.key === '/' && !TYPING(e.target) && !ignorarTecla(e) && hojaBanco()) { e.preventDefault(); e.stopPropagation(); ponTab('elegir'); $$('.bk-qi')?.focus(); $$('.bk-qi')?.select(); }
@@ -545,7 +486,6 @@ export function initBanco(ctx) {
   }
   pintar(); replan();
   if (typeof location !== 'undefined' && location.protocol === 'file:') refrescar(); // la demo: la fábrica junto a la página
-  const deImagen = () => kv() === 'image' && !sonido(); // tu foto y las referencias propias del banco solo existen en imagen
   return {
     el, sheet, activo, generar, toggle, abrir, cerrar, abierto: () => !sheet.hidden, refrescar, sync,
     setModels(l) { models = Array.isArray(l) ? l : []; if (!live()) replan(); },
@@ -556,10 +496,7 @@ export function initBanco(ctx) {
     costo: () => (plan ? plan.costo?.texto || '—' : 'calculando…'),
     /** El primer problema del plan (o ''), para decirlo junto a GENERAR. */
     error: () => (plan?.errores?.[0] || ''),
-    anadirRefs: files => (deImagen() ? anadirRefs(files) : []), enfocarFalta, // en video el material es el del paso 4: nada pasa al banco
-    /** IMG-39 (Fase 6): tu foto y las referencias, para que GENERAR sin presets las use y Básico las recupere. */
-    material: () => (deImagen() ? [st.foto, ...st.refs.map(r => r.id)].filter(Boolean) : []),
-    vaciarMaterial() { if (!deImagen()) return []; const out = [st.foto, ...st.refs.map(r => r.id)].filter(Boolean); if (out.length) { toco('foto', 'refs'); st.foto = null; st.refs = []; cambio(); } return out; },
+    ponerMaterial, enfocarFalta,
     /** IMG-41: el texto de GENERAR cuando el plan no se puede hacer (o ''). */
     bloqueado: () => K.botonBloqueado(plan?.errores?.[0]),
     /** Para la tarjeta de la galería: el resumen de la QA de un archivo que salió de un preset. */

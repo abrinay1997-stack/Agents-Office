@@ -226,7 +226,7 @@ export function piezasDe(post, redes = post?.redes ?? ["instagram"]) {
 /** La publicación tal como sale en una variante: la historia es otra publicación con los medios de la historia. */
 export function publicacionDeVariante(post, variante = "post") {
   if (variante !== "historia") return post;
-  return { ...post, format: "historia", medios: historiasDe(post), image: null, colaboradores: [] };
+  return { ...post, format: "historia", medios: historiasDe(post), image: null, colaboradores: [], instagram: null };
 }
 
 /** A qué hora sale una variante: la historia, unos minutos después del post. */
@@ -432,6 +432,14 @@ function revisarGrupo(post, redes, solo, navegador, conHistoriaTambien) {
     if (colab.length && post?.format === "historia") {
       con(avisos, "Las historias no llevan colaboradores: sólo se invitan en posts, carruseles y reels.", { codigo: "quitar-colaboradores", etiqueta: "Quitar colaboradores" });
     }
+    // 29 dic 2026: lo de Instagram que esa forma no lleva se guarda, pero no sale: se dice
+    const ig = post?.instagram;
+    if (ig && post?.format !== "historia" && destinoInstagram(post) !== "reel" && (ig.musica || ig.portada)) {
+      avisos.push(`${ig.musica && ig.portada ? "La música y la portada solo salen" : ig.musica ? "La música solo sale" : "La portada solo sale"} en reels: en esta publicación no va${ig.musica && ig.portada ? "n" : ""}.`);
+    }
+    if (ig && post?.format === "historia" && (ig.musica || ig.portada || ig.lugar || ig.etiquetas)) {
+      avisos.push("En una historia Meta no deja poner música, portada, ubicación ni etiquetas: ponlas en Instagram después de publicar.");
+    }
   }
 
   if (mira("facebook")) {
@@ -563,7 +571,7 @@ export function postDePieza(p = {}) {
     descripcion: p.texto ?? "", hashtagsFinales: p.hashtags ?? "", hashtagsEnComentario: !!p.hashtagsEnComentario,
     primerComentario: p.comentario ?? "", textoFacebook: p.textoFacebook ?? "",
     historias: (p.historias ?? []).map(conMedida), historiaTambien: !!p.historiaTambien, formatos: p.formatos ?? {}, // C1: el formato de cada red que sale distinto
-    colaboradores: p.colaboradores ?? [], ajusteIG: p.ajusteIG, adaptados: p.adaptados,
+    colaboradores: p.instagram?.colaboradores ?? p.colaboradores ?? [], instagram: p.instagram ?? null, ajusteIG: p.ajusteIG, adaptados: p.adaptados,
     textos: p.textos ?? {}, pinterest: p.pinterest ?? null, youtube: p.youtube ?? null, tiktok: p.tiktok ?? null, // M2
   };
 }

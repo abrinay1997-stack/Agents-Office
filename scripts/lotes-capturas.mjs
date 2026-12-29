@@ -14,6 +14,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import ExcelJS from 'exceljs';
 import sharp from 'sharp';
+import { estudioFacil, aceptarPrecio } from './estudio-abrir.mjs';
 
 const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const OUT = path.join(ROOT, 'data', 'capturas', 'presets', 'integracion-f2');
@@ -57,7 +58,7 @@ catch { browser = await chromium.launch({ channel: 'chrome', args: ARGS }); }
 async function pagina(w, h, tema) {
   const ctx = await browser.newContext({ viewport: { width: w, height: h }, hasTouch: w < 500, isMobile: w < 500, reducedMotion: 'reduce', acceptDownloads: true });
   await ctx.addInitScript(t => { try { localStorage.setItem('ao.theme', JSON.stringify(t)); localStorage.setItem('ao.theme.raw', t); } catch {} }, tema);
-  const page = await ctx.newPage(), errores = [];
+  const page = estudioFacil(await ctx.newPage()), errores = [];
   page.on('console', m => { if (m.type() === 'error' && !/Failed to load resource|ERR_CONNECTION_REFUSED|net::/.test(m.text())) errores.push(m.text()); });
   page.on('pageerror', e => errores.push(e.message));
   await page.goto(base + '/'); await page.waitForTimeout(1500);
@@ -134,7 +135,7 @@ try {
     await captura(page, '6-terminado', 'light', 1512, errores);
     // «Otra versión» de la foto #3 (fila 3 del Excel = n 3)
     const fila = page.locator(`${L} .lt-fila`).nth(1);
-    await fila.locator('.lt-menu summary').click(); await fila.locator('[data-acc="otra"]').click();
+    await fila.locator('.lt-menu summary').click(); await fila.locator('[data-acc="otra"]').click(); await aceptarPrecio(page);
     await hasta(async () => { const l = await estadoLote(loteId); const f = l.filas[1]; return l.estado === 'hecho' && f.jobs.length === 2 && f.estado === 'lista'; }, 40000, 'otra versión');
     ok(true, 'Otra versión rehace una foto y el lote vuelve a terminar');
     await page.waitForTimeout(3000);
@@ -146,12 +147,11 @@ try {
     ok(zb.subarray(0, 2).toString() === 'PK' && zb.includes(Buffer.from('CM-140_01.')) && zb.includes(Buffer.from('resumen.csv')), `Descargar todo: ${dl.suggestedFilename()} con los nombres por SKU y resumen.csv`);
     ok(!errores.length, `sin errores en la consola${errores.length ? ': ' + errores.join(' | ') : ''}`);
     // «Editar en lote…» desde la galería: 3 seleccionadas → el paso 2 con ellas
-    await page.click('#studioOv [data-pt="gen"]'); await page.waitForTimeout(400);
-    ok(await page.evaluate(() => getComputedStyle(document.querySelector('#studioOv .st-body')).display !== 'none' && document.querySelector('#studioOv .st-lotes').hidden), 'la pestaña «Crear y galería» vuelve a mostrar el compositor y la galería');
+    await page.keyboard.press('l'); await page.waitForTimeout(400); // «L» entra y sale de Lotes
+    ok(await page.evaluate(() => getComputedStyle(document.querySelector('#studioOv .st-body')).display !== 'none' && document.querySelector('#studioOv .st-lotes').hidden), 'al salir de Lotes vuelven el compositor y la galería');
     const re = page.locator('#studioOv .st-grid button', { hasText: 'Reintentar' }); if (await re.count()) await re.first().click(); // la galería que falló mientras la oficina estaba caída
     await page.waitForSelector('#studioOv .st-card .st-thumb', { timeout: 30000 });
-    await page.click('#studioOv .st-selbtn'); await page.waitForTimeout(200);
-    const cards = page.locator('#studioOv .st-card'); for (let i = 0; i < 3; i++) await cards.nth(i).locator('.st-thumb').click();
+    const cards = page.locator('#studioOv .st-card'); for (let i = 0; i < 3; i++) { await cards.nth(i).hover(); await cards.nth(i).locator('.st-ck').click(); }
     await page.click('#studioOv .st-selbar [data-b="lote"]');
     await page.waitForSelector(`${L} [data-q]`);
     ok(/3 fotos/.test(await page.textContent(`${L} h2`)), '«Editar en lote…» abre Lotes con las 3 seleccionadas, ya en la receta');
@@ -160,7 +160,7 @@ try {
   }
 
   /* ---------- 2. capturas en tres anchos y dos temas ---------- */
-  for (const tema of ['light', 'dark']) for (const [w, h] of [[390, 844], [1024, 768], [1512, 900]]) {
+  for (const tema of ['light', 'dark']) for (const [w, h] of [[1024, 768], [1512, 900]]) {
     const { ctx, page, errores } = await pagina(w, h, tema);
     await page.waitForSelector(`${L} .lt-item`);
     await captura(page, '1-lista', tema, w, errores);

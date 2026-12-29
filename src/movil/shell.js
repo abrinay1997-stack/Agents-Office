@@ -155,7 +155,7 @@ export function crearShell() {
     document.body.classList.toggle('mv-esc', enEsc);
     if (enEsc) previa = 'esc:' + fondo.item.id; else if (id !== 'dimitri') previa = id;
     document.body.classList.toggle('mv-ventana', enEsc && !!fondo.item.ventana);
-    document.body.classList.toggle('mv-estudio', !enEsc && id === 'estudio'); pintarTema(); // el Estudio, siempre en oscuro
+    document.body.classList.toggle('mv-estudio', !enEsc && id === 'estudio'); pintarTema();
     if (!enEsc) {
       const r = montar(id);
       if (r) {

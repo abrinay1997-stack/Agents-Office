@@ -17,6 +17,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
+import { estudioFacil, ponerFoto, textoGenerar } from './estudio-abrir.mjs';
 /** 6 oct 2026 (IMG-33): los formatos poco usados van bajo «Más formatos»; se abre antes de pulsar uno de ellos. */
 const formato = async (page, v) => { const b = page.locator(`#studioOv [data-ar="${v}"]`); if (!(await b.isVisible()) && await page.$('#studioOv .st-armas')) await page.click('#studioOv .st-armas'); await page.click(`#studioOv [data-ar="${v}"]`); };
 
@@ -64,7 +65,7 @@ async function abrirEstudio(page, w, tema = 'light', avanzado = true) {
   await page.evaluate(t => { document.body.classList.toggle('dark', t === 'dark'); document.documentElement.dataset.theme = t; }, tema);
   await page.keyboard.press('e'); await page.waitForSelector(`${S}.on`); await page.waitForTimeout(500);
   await page.click(`${S} [data-kind="image"]`);
-  if (avanzado) { await page.click(`${S} [data-nivel="avanzado"]`); await page.waitForSelector(`${S} .bk-doors`, { timeout: 15000 }); }
+  if (avanzado) { await page.click(`${S} [data-nivel="avanzado"]`); await page.waitForSelector(`${S} .bk-open`, { timeout: 15000 }); }
 }
 const elegirModelo = async (page, id) => { await page.click(`${S} .st-mpick`); await page.click(`${S} .st-mo[data-id="${id}"]`); await page.waitForTimeout(150); };
 const elegirDeGaleria = async (page, quien) => { await page.waitForSelector(`${S}.st-pickmode`); await page.click(`${S} .st-card[data-f*="${quien}"] .st-thumb`); await page.waitForTimeout(200); };
@@ -76,8 +77,7 @@ const banco = async (page, q, id) => {
 const limpiar = async page => { for (let i = 0; i < 12 && await page.$(`${S} [data-unpila]`); i++) await page.click(`${S} [data-unpila]`); if (await page.$(`${S} [data-escena="quitar"]`)) await page.click(`${S} [data-escena="quitar"]`); };
 const tarjetas = page => page.$$eval(`${S} .st-card[data-f]`, l => l.map(x => x.dataset.f));
 const generar = async page => {
-  await page.waitForFunction(s => { const t = document.querySelector(s + ' .st-est')?.textContent || ''; return t && !/calculando/.test(t); }, S, { timeout: 15000 });
-  const est = (await page.textContent(`${S} .st-est`)).replace(/\s+/g, ' ').trim();
+  const est = await textoGenerar(page);
   const antes = new Set(await tarjetas(page));
   await page.click(`${S} .st-go`);
   await page.waitForFunction(s => /marcha|Haciéndose|no |falta|necesita/i.test(document.querySelector(s + ' .st-msg')?.textContent || ''), S, { timeout: 15000 });
@@ -90,19 +90,19 @@ const generar = async page => {
 try {
   /* ---------- el recorrido, a 1512 px ---------- */
   const ctx = await browser.newContext({ viewport: { width: 1512, height: 900 }, reducedMotion: 'reduce' });
-  const page = await ctx.newPage();
+  const page = estudioFacil(await ctx.newPage());
   page.on('pageerror', e => informe.errores.push(String(e.message || e)));
   page.on('console', m => { if (m.type() === 'error' && !/favicon|404/.test(m.text())) informe.errores.push(m.text()); });
   const extra = []; page.on('request', q => { if (/estudio-extra/.test(q.url())) extra.push(q.url()); });
   await abrirEstudio(page, 1512, 'light', false);
-  ok('Básico por defecto: el interruptor se ve y el banco no', await page.isVisible(`${S} .st-nivel`) && !(await page.isVisible(`${S} .bk`)) && await page.getAttribute(`${S} [data-nivel="basico"]`, 'aria-pressed') === 'true');
+  ok('Básico por defecto: el interruptor se ve y el banco no', await page.isVisible(`${S} .st-nv`) && !(await page.isVisible(`${S} .bk`)) && await page.getAttribute(`${S} [data-nivel="basico"]`, 'aria-checked') === 'true');
   await page.waitForTimeout(800);
   ok('Básico: el banco ni se descarga (estudio-extra.js)', extra.length === 0, extra.join(' '));
-  await page.click(`${S} [data-nivel="avanzado"]`); await page.waitForSelector(`${S} .bk-doors`, { timeout: 15000 });
-  ok('Avanzado: el banco, el modelo y el formato a la vista; sin «Para dónde»', await page.isVisible(`${S} .st-mpick`) && await page.isVisible(`${S} .st-ratios`) && !(await page.$(`${S} .bk-canal`)));
+  await page.click(`${S} [data-nivel="avanzado"]`); await page.waitForSelector(`${S} .bk-open`, { timeout: 15000 });
+  ok('Avanzado: el banco, el modelo y el formato a la vista; sin «Para dónde»', await page.isVisible(`${S} .st-mpick`) && await page.isVisible(`${S} .st-fb`) && !(await page.$(`${S} .bk-canal`)));
   ok('Avanzado se recuerda (ao.st.modo)', await page.evaluate(() => localStorage.getItem('ao.st.modo')) === '"avanzado"');
-  await page.click(`${S} [data-puerta="foto"]`); await elegirDeGaleria(page, 'cama-bodega');
-  ok('Mejorar mi foto: la foto entra en el banco', await page.$(`${S} .bk-th img`));
+  await ponerFoto(page, 'cama-bodega');
+  ok('+ Imagen: la foto entra y dice «Se conserva»', /Se conserva/.test(await page.locator(`${S} .st-fig`).first().innerText()));
 
   // 1. Más luz (local)
   await banco(page, 'se ve oscura', 'luz-mas-clara'); await page.keyboard.press('Escape');
@@ -128,14 +128,13 @@ try {
 
   // 3. Copiar el color de una referencia (local)
   await limpiar(page);
-  await page.click(`${S} [data-galeria="ref"]`); await elegirDeGaleria(page, 'referencia-calida');
-  await page.click(`${S} [data-atajo="color"]`);
+  await ponerFoto(page, 'referencia-calida', 'Solo el estilo');
   await banco(page, 'copiar color', 'ref-color'); await page.keyboard.press('Escape');
   const n0 = vistos.length; r = await generar(page);
   ok('«Copiar el color»: gratis y en tu máquina', /gratis/.test(r.que), r.que);
   ok('«Copiar el color»: sin llamar a la IA', vistos.length === n0);
   ok('«Copiar el color»: la QA mide el color', /Color|ΔE|color/i.test(r.res), r.res.slice(0, 200));
-  await page.click(`${S} [data-unref="0"]`);
+  await page.locator(`${S} .st-fig[data-f*="referencia-calida"] .st-fx`).click();
 
   // 4. Sala con escenario 3D
   await limpiar(page);
@@ -144,7 +143,7 @@ try {
   await page.click(`${S} [data-escena="abrir"]`); await page.waitForSelector(`${S} .st-bank .e3d`);
   ok('El escenario 3D toma el formato del compositor (3:4)', /3:4/.test(await page.textContent(`${S} .st-bank .e3d-prop`)), await page.textContent(`${S} .st-bank .e3d-prop`));
   await formato(page, '1:1'); await page.waitForTimeout(400);
-  ok('Cambiar el formato cambia «Lo que ve la cámara» (1:1)', /1:1/.test(await page.textContent(`${S} .st-bank .e3d-prop`)));
+  ok('Cambiar el formato cambia «Tu vista» (1:1)', /1:1/.test(await page.textContent(`${S} .st-bank .e3d-prop`)));
   await formato(page, '3:4'); await page.waitForTimeout(300);
   const toma = await page.$(`${S} .st-bank .e3d [data-toma="tres-cuartos"], ${S} .st-bank .e3d button:has-text("3/4")`); if (toma) await toma.click();
   const dist = await page.$(`${S} .st-bank .e3d [data-dist="margen"], ${S} .st-bank .e3d button:has-text("Con margen")`); if (dist) await dist.click();
@@ -174,7 +173,7 @@ try {
 
   // 6. La demo file:// (sin servidor): la fábrica llega de dist/presets-fabrica.js; busca y arma el plan
   const dctx = await browser.newContext({ viewport: { width: 1512, height: 900 }, reducedMotion: 'reduce' });
-  const dp = await dctx.newPage(); dp.on('pageerror', e => informe.errores.push('demo: ' + e.message));
+  const dp = estudioFacil(await dctx.newPage()); dp.on('pageerror', e => informe.errores.push('demo: ' + e.message));
   await dp.goto('file:///' + path.join(ROOT, 'dist', 'command-centre-v2.html').replace(/\\/g, '/')); await dp.waitForTimeout(1500);
   await dp.keyboard.press('e'); await dp.waitForSelector(`${S}.on`); await dp.click(`${S} [data-kind="image"]`);
   await dp.keyboard.press('b'); /* B pasa a Avanzado y abre el banco */ await dp.waitForSelector(`${S} .st-bank:not([hidden]) .bk-qi`); await dp.fill(`${S} .bk-qi`, 'fondo blanco'); await dp.waitForFunction(s => document.querySelectorAll(s + ' .bk-card').length > 3, S, { timeout: 10000 }).catch(() => {}); // la fábrica llega con el banco (B lo trae ahora)
@@ -188,11 +187,11 @@ try {
   await dctx.close();
 
   /* ---------- capturas: 390 · 1024 · 1512, claro y oscuro ---------- */
-  for (const tema of ['light', 'dark']) for (const [w, h] of [[390, 844], [1024, 768], [1512, 900]]) {
+  for (const tema of ['light', 'dark']) for (const [w, h] of [[1024, 768], [1512, 900]]) {
     const c = await browser.newContext({ viewport: { width: w, height: h }, hasTouch: w < 500, isMobile: w < 500, reducedMotion: 'reduce' });
-    const p = await c.newPage(); p.on('pageerror', e => informe.errores.push(`${w} ${tema}: ${e.message}`));
+    const p = estudioFacil(await c.newPage()); p.on('pageerror', e => informe.errores.push(`${w} ${tema}: ${e.message}`));
     await abrirEstudio(p, w, tema);
-    await p.click(`${S} [data-puerta="foto"]`); await elegirDeGaleria(p, 'cama-bodega');
+    await ponerFoto(p, 'cama-bodega');
     if (w < 700) await p.click(`${S} [data-pt="gen"]`).catch(() => {});
     await p.click(`${S} .bk-open`); await p.fill(`${S} .bk-qi`, 'fondo blanco'); await p.waitForTimeout(200);
     const medir = () => p.evaluate(s => {

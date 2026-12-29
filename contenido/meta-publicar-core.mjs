@@ -23,6 +23,7 @@
 // serve.mjs, solo en modo real) hace el trabajo: programar en Facebook, preparar y publicar en Instagram, y mirar si salió. El token
 // nunca toca la agenda ni un error (meta.sinToken).
 import { createHash } from 'node:crypto';
+import { detallesQueSalen, etiquetasDe } from '../src/contenido-instagram.js';
 import { mensajeMeta, permisosQueFaltan, ErrorMeta, NOMBRE_FUNCION } from './meta-nucleo.mjs';
 import { porDefectoCuentas, motivoNoPublica, cuentaResuelta, FALTA_CUENTA } from '../src/contenido-cuentas.js'; // 9 oct 2026: la cuenta de cada pieza
 
@@ -127,7 +128,8 @@ export function crearConductorMeta({ meta = null, medios: mediosIO = null, agend
   const programar = e => enFila(() => programarYa(e));
   async function programarYa(e) {
     const l = listo(); if (!l.ok) throw propio(l.motivo);
-    const grupo = 'mt-' + createHash('sha256').update(JSON.stringify([e.clave, e.momento, e.redes, e.texto, e.medios, ...(e.cuentas && Object.keys(e.cuentas).length ? [e.cuentas] : [])])).digest('hex').slice(0, 12); // otra cuenta = otro grupo
+    const conIG = (e.redes || []).includes('instagram') && e.extras?.instagram; // cambiar la música, la portada… también es otro grupo; sin detalles, el grupo es el de siempre
+    const grupo = 'mt-' + createHash('sha256').update(JSON.stringify([e.clave, e.momento, e.redes, e.texto, e.medios, ...(e.cuentas && Object.keys(e.cuentas).length ? [e.cuentas] : []), ...(conIG ? [e.extras.instagram] : [])])).digest('hex').slice(0, 12); // otra cuenta = otro grupo
     const d = await leer(), ya = Object.values(d.trabajos).filter(j => j.grupo === grupo);
     if (ya.length) return { id: grupo, uuid: '', zona: '', redes: redesDe(ya, d.otras?.[grupo]) };
     const medios = []; for (const id of e.medios || []) { const tipo = await medios0.tipo(id); if (!tipo) throw propio(`el Estudio ya no tiene «${id}»: quizá se fue a la papelera`); medios.push({ id, tipo }); }
@@ -142,6 +144,7 @@ export function crearConductorMeta({ meta = null, medios: mediosIO = null, agend
       nuevos.push({ id, grupo, red, pagina: fb.paginaId, ig: red === 'instagram' ? ig.externoId : '', cuenta: red === 'instagram' ? ig.id : fb.id || '', como: plan.como, variante: e.variante || 'post', momento: e.momento,
         texto: red === 'instagram' && plan.como === 'historia' ? '' : String(e.texto || ''), comentario: plan.como === 'historia' ? '' : String(e.comentario || ''),
         colaboradores: red === 'instagram' && plan.como !== 'historia' ? (e.extras?.colaboradores || []).slice(0, 3) : [], medios,
+        ...(red === 'instagram' && detallesQueSalen(e.extras?.instagram, plan.como) ? { detalles: detallesQueSalen(e.extras.instagram, plan.como) } : {}), // 29 dic 2026: música, portada, ubicación y etiquetas
         modo: vaNativa(red, plan.como, e.momento, t) ? 'nativa' : 'local', estado: 'programada', remoto: null, contenedores: {}, padre: '', temporales: [], url: '', error: '', detalle: '', intentos: 0, proximo: 0, creada: t });
     }
     if (!nuevos.length) throw propio(Object.entries(otras).map(([r, x]) => `${nombreRed(r)}: ${x}`).join(' · ') || 'no hay ninguna red que Meta pueda publicar');
@@ -360,12 +363,18 @@ export function crearConductorMeta({ meta = null, medios: mediosIO = null, agend
     const carrusel = j.como === 'carrusel';
     for (const [i, m] of j.medios.entries()) {
       if (j.contenedores[i]) continue;
-      const campos = {};
+      const campos = {}, det = j.detalles || {}, et = etiquetasDe(det, m.id, { indice: i, conSitio: m.tipo === 'imagen' });
       if (carrusel) campos.is_carousel_item = true;
-      else { if (j.como !== 'historia') { campos.caption = j.texto; if (j.colaboradores.length) campos.collaborators = j.colaboradores; } }
+      else { if (j.como !== 'historia') { campos.caption = j.texto; if (j.colaboradores.length) campos.collaborators = j.colaboradores; if (det.lugar) campos.location_id = det.lugar.id; } }
+      if (et.length && (!carrusel || m.tipo === 'imagen')) campos.user_tags = et;
       if (m.tipo === 'video') {
         Object.assign(campos, { media_type: carrusel ? 'VIDEO' : j.como === 'historia' ? 'STORIES' : 'REELS', upload_type: 'resumable' });
-        if (j.como === 'reel') campos.share_to_feed = true;
+        if (j.como === 'reel') {
+          campos.share_to_feed = true;
+          if (det.musica) campos.audio_configuration = { audio_id: det.musica.id, audio_volume: det.musica.volMusica, video_volume: det.musica.volVideo };
+          if (det.portada?.medio) campos.cover_url = await urlDeImagen(j, { id: det.portada.medio });
+          else if (det.portada?.ms) campos.thumb_offset = det.portada.ms;
+        }
         const r = await meta.enviar(tk, `/${j.ig}/media`, { campos });
         await meta.subirReanudable(tk, r.id, (await bytes(m.id, false)).datos, r.uri);
         j.contenedores[i] = r.id;
@@ -379,6 +388,7 @@ export function crearConductorMeta({ meta = null, medios: mediosIO = null, agend
     if (carrusel && !j.padre) {
       const campos = { media_type: 'CAROUSEL', children: j.medios.map((_, i) => j.contenedores[i]).join(','), caption: j.texto };
       if (j.colaboradores.length) campos.collaborators = j.colaboradores;
+      if (j.detalles?.lugar) campos.location_id = j.detalles.lugar.id;
       j.padre = (await meta.enviar(tk, `/${j.ig}/media`, { campos })).id;
     }
     if (!carrusel) j.padre = j.contenedores[0];

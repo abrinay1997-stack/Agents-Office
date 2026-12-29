@@ -63,7 +63,7 @@ export function limpiarPedido(b, { por = 'you' } = {}) {
   const ids = (v) => (Array.isArray(v) ? v : []).filter((x) => typeof x === 'string').map((x) => x.replace(/\\/g, '/')).slice(0, 30);
   const m = b?.media && typeof b.media === 'object' ? Object.fromEntries(['start', 'end', 'reference', 'video', 'audio'].map((k) => [k, ids(b.media[k])]).filter(([, v]) => v.length)) : {};
   return { prompt: b?.prompt, n: b?.n, kind: b?.kind, model: typeof b?.model === 'string' ? b.model : undefined, provider: typeof b?.provider === 'string' ? b.provider : undefined, ratio: b?.ratio, seconds: b?.seconds,
-    settings: b?.settings && typeof b.settings === 'object' && !Array.isArray(b.settings) ? b.settings : {}, media: m, by: por, folder: typeof b?.folder === 'string' ? b.folder : undefined,
+    settings: b?.settings && typeof b.settings === 'object' && !Array.isArray(b.settings) ? b.settings : {}, media: m, estilo: ids(b?.estilo), by: por, folder: typeof b?.folder === 'string' ? b.folder : undefined,
     retryOf: typeof b?.retryOf === 'string' && /^j[a-z0-9]{4,30}$/.test(b.retryOf) ? b.retryOf : undefined,
     agent: null, task: typeof b?.task === 'string' && /^[a-z0-9]{4,20}$/i.test(b.task) ? b.task : null };
 }
@@ -155,7 +155,7 @@ async function propiaCancelacion(env, engine, url) {
 export async function retry(env, db, id, { usuario } = {}) {
   const j = await cargar(db, id); if (!j) return null;
   if (j.state !== 'failed' && j.state !== 'done') throw new ErrorPedido('ese trabajo sigue en marcha: espera a que termine para reintentarlo', 409);
-  return pedir(env, db, { model: j.model, kind: j.kind, prompt: j.prompt, n: j.n - j.items.length || j.n, settings: j.s, media: j.media, task: j.task, folder: j.folder, versionOf: j.versionOf, purpose: j.purpose, preset: j.preset, receta: j.receta, canal: j.canal, esEscena: j.esEscena, retryOf: j.id }, { usuario, presets: true });
+  return pedir(env, db, { model: j.model, kind: j.kind, prompt: j.prompt, n: j.n - j.items.length || j.n, settings: j.s, media: j.media, estilo: j.estilo, task: j.task, folder: j.folder, versionOf: j.versionOf, purpose: j.purpose, preset: j.preset, receta: j.receta, canal: j.canal, esEscena: j.esEscena, retryOf: j.id }, { usuario, presets: true });
 }
 export async function forget(db, id) { const r = await db.prepare(`delete from estudio_trabajos where id = ? and estado in ('done','failed')`).bind(id).run(); return !!r.meta?.changes; }
 export async function markAttached(db, id) { const j = await cargar(db, id); if (j) { j.attached = true; await guardarFila(db, j); } }

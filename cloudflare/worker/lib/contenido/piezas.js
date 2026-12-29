@@ -2,6 +2,7 @@
 // marcarEntregada, borrar, usos), pero asíncrona y contra la tabla `contenido_piezas` en vez de notas .md. TODA la regla (normalizar lo que llega,
 // la huella de lo aprobado, qué se puede aprobar, «Publicar ya») es la de la oficina local: se importa de contenido/piezas-core.mjs y de src/contenido-reglas.js.
 // Una diferencia a propósito: borrar manda la pieza a la papelera (`borrada = 1`) y ahí se queda 30 días (`purgarPapelera`), como `.papelera/` en la oficina local.
+import { portadaDe } from '../../../../src/contenido-instagram.js';
 import { revisarPublicacion, postDePieza, medidaDeItem, revisarMomento } from '../../../../src/contenido-reglas.js';
 import { cuentasLimpias } from '../../../../src/contenido-cuentas.js';
 import { huella, normalizar, ID_RE, FECHA_RE, PRONTO_MIN, ahoraMas, ahoraAbajo, nuevoId } from '../../../../contenido/piezas-core.mjs';
@@ -37,7 +38,7 @@ export function crearAlmacenD1({ db, medioExiste = async () => true, medida = as
   const buscar = async id => (ID_RE.test(String(id)) ? deFila(await db.prepare('select id, json from contenido_piezas where id = ? and borrada = 0').bind(id).first()) : null);
   const conEstado = async p => ({ ...p, medidas: p.medidas || {}, cambiadaTrasAprobar: p.estado === 'aprobada' && !!p.aprobada && p.aprobada.huella !== huella(p) });
   const revisar = async p => revisarPublicacion(postDePieza({ ...p, medidas: await medidas(p) }), p.redes);
-  const mediosMalos = async (p, previa = null) => { for (const m of [...p.medios, ...p.historias]) if (!previa?.medios?.includes(m) && !previa?.historias?.includes(m) && !(await medioExiste(m))) return `el Estudio no tiene «${m}»`; return null; };
+  const mediosMalos = async (p, previa = null) => { for (const m of [...p.medios, ...p.historias, ...portadaDe(p)]) if (m !== portadaDe(previa)[0] && !previa?.medios?.includes(m) && !previa?.historias?.includes(m) && !(await medioExiste(m))) return `el Estudio no tiene «${m}»`; return null; };
 
   return {
     revisar,
@@ -118,7 +119,7 @@ export function crearAlmacenD1({ db, medioExiste = async () => true, medida = as
       await db.prepare('update contenido_piezas set borrada = ? where id = ?').bind(ahora(), p.id).run(); return { ok: true };
     },
     /** Las piezas que usan un archivo del Estudio (para no dejar que la papelera se lo lleve). */
-    async usos(medio) { return (await this.listar({})).filter(p => p.medios.includes(medio) || p.historias.includes(medio)).map(p => ({ id: p.id, titulo: p.titulo, fecha: p.fecha })); },
+    async usos(medio) { return (await this.listar({})).filter(p => p.medios.includes(medio) || p.historias.includes(medio) || portadaDe(p).includes(medio)).map(p => ({ id: p.id, titulo: p.titulo, fecha: p.fecha })); },
     /** Lo que lleva más de 30 días en la papelera se borra de verdad. */
     async purgarPapelera() { const r = await db.prepare('delete from contenido_piezas where borrada > 0 and borrada < ?').bind(ahora() - DIAS_PAPELERA * 864e5).run(); return r.meta?.changes ?? 0; },
   };

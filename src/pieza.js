@@ -7,11 +7,11 @@
 // C1 (8 oct 2026, pedido del dueño tras comparar con Metricool): el editor SE ESCRIBE PRIMERO. Arriba, una ficha por red con SU formato
 // (reel en Instagram, post en Facebook: `formatos`, ver contenido-reglas.js) y «N problemas» que se despliega con sus arreglos de un clic;
 // en medio, un solo cuadro con el texto, los archivos dentro (se ordenan arrastrando) y una barra: emoji, hashtags (tus juegos y los que más
-// usas), primer comentario, enlace, textos guardados (una nota del Cerebro) y «✨ Mejorar con Marketing» (la propuesta de TU agente de
+// usas), primer comentario, enlace, textos guardados (una nota del Cerebro) y «✨ Mejorar» (la propuesta de TU agente de
 // contenido, con la voz de la marca; nada se guarda solo), con un contador por red. «Editar por red» pone pestañas sobre el mismo cuadro.
 // Lo de cada red (la historia de Instagram, Pinterest, YouTube, TikTok) y las notas, plegados. Al pie, siempre a la vista: cuándo sale
 // (con las horas rápidas y la mejor hora, que se despliegan) y «Aprobar ▾» (pasar a revisión, volver a borrador, «Publicar ya»).
-//   initPieza({ host, datos, esc, pickMedia, openEstudio, onChange, note, otras, cuenta, medidaDe, redesUsadas, mejorHora, fuenteHora, zona, modal })
+//   initPieza({ host, datos, esc, pickMedia, openSettings, apuntar, onChange, note, otras, cuenta, medidaDe, redesUsadas, mejorHora, fuenteHora, zona, modal })
 //     → { open, close, isOpen, current, addMedios, flush, refresh, repaintPreview }
 // `datos` es lo de contenido-datos.js; `pickMedia()` abre el selector de la galería del Estudio y devuelve los ids elegidos; `otras()` las
 // demás piezas (choques, huecos, la cuadrícula del perfil); `cuenta()` con qué cuenta sale; `medidaDe(id)` las medidas de un archivo.
@@ -25,9 +25,11 @@ import { initPreview } from './contenido-preview.js';
 import { iconoRed } from './redes-iconos.js';
 import { choqueDe, siguienteHueco, diasRapidos, textoSalida } from './contenido-cola.js';
 import { mejoresDelDia, siguienteBuena } from './contenido-hora.js';
-import { CADA, MAX_VECES } from './contenido-repetir.js';
-import { cuentaDe, nombreCorto, cuentasLimpias } from './contenido-cuentas.js'; // 9 oct 2026: «Publicar en» (qué página, qué Instagram)
-import { copiasDeMedios, tipoDeMedio, avisosDeLectura, PIDE_DESDE_IMAGEN } from './vision-copia.js'; // 28 oct 2026: «Mejorar con Marketing» MIRA las fotos y unos cuadros de los videos de la pieza
+import { CADA } from './contenido-repetir.js';
+import { cuentaDe, nombreCorto } from './contenido-cuentas.js'; // 9 oct 2026: «Publicar en» (qué página, qué Instagram)
+import { copiasDeMedios, tipoDeMedio, avisosDeLectura, PIDE_DESDE_IMAGEN } from './vision-copia.js'; // 28 oct 2026: «Mejorar» MIRA las fotos y unos cuadros de los videos de la pieza
+import { crearFlotante, filasIG, IC } from './pieza-detalles.js'; // 29 dic 2026: los menús y los cinco detalles de Instagram
+import { sinHuerfanas } from './contenido-instagram.js';
 export { ESTADO, FORMATO, RED, FICON, HORAS_RAPIDAS, mediaUrl, thumbHTML };
 
 // M2 (6 oct 2026): las redes que llevan su propio texto si hace falta (Instagram usa el principal; Facebook, «Texto de Facebook»)
@@ -88,12 +90,12 @@ export function conHashtag(hashtags, tag, poner = true) {
   return lista.filter(x => x.toLowerCase() !== t.toLowerCase()).join(' ');
 }
 
-export function initPieza({ host, datos, esc, pickMedia, openEstudio, onChange = () => {}, note = () => {}, otras = () => [], cuenta = () => ({}), cuentasMeta = () => null, medidaDe = () => null, redesUsadas = () => ['instagram', 'facebook'], mejorHora = async () => null, fuenteHora = () => '', zona = () => null, modal = { open() {}, close() {} } }) { // `modal`: el de la página (este archivo va en otro paquete: una sola pila de ventanas)
+export function initPieza({ host, datos, esc, pickMedia, openSettings = () => {}, apuntar = () => {}, onChange = () => {}, note = () => {}, otras = () => [], cuenta = () => ({}), cuentasMeta = () => null, medidaDe = () => null, redesUsadas = () => ['instagram', 'facebook'], mejorHora = async () => null, fuenteHora = () => '', zona = () => null, telefono = null, modal = { open() {}, close() {} } }) { // `modal`: el de la página (este archivo va en otro paquete: una sola pila de ventanas)
   const id0 = ++uid, I = k => `pz${id0}-${k}`;
   let escritorio = false; try { escritorio = localStorage.getItem('ao.ct.pv') === 'pc'; } catch {}
   host.innerHTML = `<div class="pz-head"></div>
     <div class="pz-swap" role="tablist" aria-label="Qué ver"><button type="button" role="tab" data-swap="edit" aria-selected="true">Editar</button><button type="button" role="tab" data-swap="ver" aria-selected="false">Vista previa</button></div>
-    <div class="pz-body"><div class="pz-scroll" tabindex="-1"></div><aside class="pz-side" aria-label="Vista previa"><div class="pz-side-h"><span>Así se verá</span><span class="pz-dev" role="group" aria-label="Ver en"><button type="button" data-dev="tel" aria-pressed="${!escritorio}" title="En el teléfono">${SVG.tel}<span>Teléfono</span></button><button type="button" data-dev="pc" aria-pressed="${escritorio}" title="En la computadora">${SVG.pc}<span>Computadora</span></button></span></div><div class="pz-preview"></div><p class="pz-help pz-pvnota">Una aproximación: cada red decide al final cómo corta y encuadra.</p></aside></div>
+    <div class="pz-body"><div class="pz-scroll" tabindex="-1"></div><aside class="pz-side" aria-label="Vista previa"><div class="pz-side-h"><span>Así se verá</span><span class="pz-dev" role="group" aria-label="Ver en"><button type="button" data-dev="tel" aria-pressed="${!escritorio}" title="En el teléfono" aria-label="Teléfono">${SVG.tel}</button><button type="button" data-dev="pc" aria-pressed="${escritorio}" title="En la computadora" aria-label="Computadora">${SVG.pc}</button></span></div><div class="pz-preview"></div><p class="pz-help pz-pvnota">Una aproximación: cada red decide al final cómo corta y encuadra.</p></aside></div>
     <div class="pz-foot"></div>`;
   const head = host.querySelector('.pz-head'), scroll = host.querySelector('.pz-scroll'), foot = host.querySelector('.pz-foot');
   // 9 oct 2026: la vista previa dice la cuenta ELEGIDA de cada red (su nombre y su foto), no la de Ajustes
@@ -102,10 +104,8 @@ export function initPieza({ host, datos, esc, pickMedia, openEstudio, onChange =
   preview.escritorio?.(escritorio); host.classList.toggle('pz-pc', escritorio);
   let horaK = '', horaSug = null; // plan M3: la mejor hora de las redes de esta pieza
   let horaRed = ''; try { horaRed = JSON.parse(localStorage.getItem('ao.ct.horaRed') || '""') || ''; } catch {} // C2 (8 oct 2026): las mejores horas de UNA red (vacío = las de la pieza, juntas)
-  let masRedes = false, repAbierto = false, tplAbierto = false; // C3 (8 oct 2026): «Guardar como plantilla» abierto en el pie // plan M5 · U7: «Repetir…» abierto en el pie // «Más redes»: las que el negocio no usa, a la vista solo si se piden
   let cur = null, dirty = {}, timer = null, saving = Promise.resolve(), opener = null, isModal = false, gone = false, stateText = '', stateBad = false;
   // C1: lo que el editor recuerda mientras la pieza está abierta
-  let ctaAbierta = ''; // 9 oct 2026: la lista de cuentas de esa red, desplegada
   let porRed = false, tab = '', pop = '', verCom = false, verHash = false, verTextoHist = false, avisos = false, cuando = false, menu = false, confirmaYa = 0, aj = null, ahoraConf = 0, armadoEn = 0, publicando = false; // `aj`: los ajustes de Contenido (¿está encendido «Publicar ahora»?, modo, conductor)
   let abiertos = new Set(), lastSel = null, dragI = null, guard = null, mej = { cargando: false, pide: '', propuesta: null, error: '', anterior: null, red: '', mirar: true, paso: '', lectura: null }, gConfirma = '', cacheVision = new Map();
   // la revisión se calcula aquí, con las mismas reglas que el servidor: se ve al instante, sin esperar al guardado. El servidor la vuelve a comprobar al aprobar.
@@ -113,13 +113,13 @@ export function initPieza({ host, datos, esc, pickMedia, openEstudio, onChange =
     const r = revisarPublicacion(postDePieza(cur), cur.redes), m = revisarMomento(cur.fecha, cur.hora);
     return { errores: [...m.errores, ...r.errores], avisos: [...m.avisos, ...r.avisos], arreglos: r.arreglos, momento: m };
   };
-  /** Las redes que se ven en el panel: las del negocio y las de esta pieza; con «Más redes», todas. */
-  const redesVisibles = () => { if (masRedes) return Object.keys(RED); const u = new Set([...redesUsadas(), ...(cur?.redes || [])]); return Object.keys(RED).filter(r => u.has(r)); };
+  /** Las redes que se ven en el panel: las que el negocio usa (Ajustes → Contenido) y las de esta pieza; las demás, en «+». */
+  const redesVisibles = () => { const u = new Set([...redesUsadas(), ...(cur?.redes || [])]); return Object.keys(RED).filter(r => u.has(r)); };
   const isOpen = () => !host.hidden;
   const soloHistoria = () => cur.redes.every(r => formatoDe(cur, r) === 'historia');
 
   /* ---------- guardar ---------- */
-  const hayAlgo = p => !!(p.titulo || p.texto || (p.medios || []).length || p.comentario || p.hashtags || p.notas);
+  const hayAlgo = p => !!(p.titulo || p.texto || (p.medios || []).length || p.comentario || p.hashtags || p.notas || p.instagram);
   function schedule() { clearTimeout(timer); timer = setTimeout(flush, 700); setState('Escribiendo…'); }
   function set(patch) { if (!cur) return; Object.assign(cur, patch); Object.assign(dirty, patch); schedule(); paintReview(); paintFoot(); }
   function flush() {
@@ -141,15 +141,18 @@ export function initPieza({ host, datos, esc, pickMedia, openEstudio, onChange =
     if (p.medidas) cur.medidas = { ...(cur.medidas || {}), ...p.medidas };
     paintHead(); paintReview(); paintFoot();
   }
-  function setState(t, bad) { stateText = t; stateBad = !!bad; const s = foot.querySelector('.pz-state'); if (s) { s.textContent = t; s.classList.toggle('bad', !!bad); } }
+  function setState(t, bad) { stateText = t; stateBad = !!bad; const s = foot.querySelector('.pz-state'); if (s) { s.textContent = t; s.classList.toggle('bad', !!bad); s.classList.toggle('callado', callado()); } const g = head.querySelector('.pz-guardado'); if (g) g.textContent = guardadoTxt(); }
+  const callado = () => !stateBad && /^(|Guardado|Guardando…|Escribiendo…)$/.test(stateText); // eso ya lo dice la cabecera
+  const guardadoTxt = () => (callado() ? (stateText === 'Guardado' ? 'Guardado ✓' : stateText) : '');
 
   /* ---------- pintar ---------- */
   const est = () => ESTADO[cur.estado] || ESTADO.borrador;
   function paintHead() {
     const e = est();
-    head.innerHTML = `<span class="pz-chip pz-tone" style="--c:${e.color};--cd:${e.dark}" title="${esc(e.help)}"><i aria-hidden="true">${e.glyph}</i>${e.name}${cur.cambiadaTrasAprobar ? ' · CAMBIÓ' : ''}</span>
-      <input class="pz-title" id="${I('t')}" maxlength="140" placeholder="Título (solo se ve aquí)" aria-label="Título de la pieza" value="${esc(cur.titulo)}">
-      <button type="button" class="pz-x" data-a="close" aria-label="Cerrar la pieza" title="Cerrar (Esc)">✕</button>`;
+    head.innerHTML = `<h1 class="pz-h1" id="${I('t')}">${telefono ? 'Publicar' : cur.id ? 'Publicación' : 'Nueva publicación'}</h1>
+      <span class="pz-chip pz-tone${cur.estado === 'borrador' ? ' borrador' : ''}" style="--c:${e.color};--cd:${e.dark}" title="${esc(e.help)}"><i aria-hidden="true">${e.glyph}</i>${e.name}${cur.cambiadaTrasAprobar ? ' · CAMBIÓ' : ''}</span><span class="pz-guardado">${esc(guardadoTxt())}</span>
+      ${telefono ? `<button type="button" class="pz-ib pz-verb" data-swap="${host.dataset.swap === 'ver' ? 'edit' : 'ver'}" aria-pressed="${host.dataset.swap === 'ver'}" aria-label="Ver cómo queda" title="Ver cómo queda">${SVG.tel}</button>` : ''}<button type="button" class="pz-ib" data-a="mas" aria-haspopup="dialog" aria-expanded="false" aria-label="Más acciones" title="Más acciones">${IC.puntos}</button>
+      <button type="button" class="pz-ib pz-x" data-a="close" aria-label="Cerrar la publicación" title="Cerrar (Esc)">${IC.x}</button>`;
   }
   const cnt = (n, max) => `${n.toLocaleString('es')} / ${max.toLocaleString('es')}`;
   function paintCuando() {
@@ -190,40 +193,18 @@ export function initPieza({ host, datos, esc, pickMedia, openEstudio, onChange =
     return v?.grid ? siguienteBuena(v.grid, { ocupadas: ocup }) : null;
   }
 
-  /** Las fichas de las redes: cada una con su formato (un desplegable si la red tiene más de uno). */
+  /** Las redes conectadas, cada una con su icono, su formato y su cuenta. Una apagada se agrega con un clic; una encendida abre su menú. */
   function redesHTML() {
-    const p = cur;
+    const p = cur, info = cuentasMeta();
     const ficha = k => {
-      const on = p.redes.includes(k), b = `<button type="button" class="pz-net" data-red="${k}" aria-pressed="${on}" title="${on ? 'Quitar' : 'Añadir'} ${RED[k].name}">${nbRed(k)} ${RED[k].name}</button>`;
-      if (!on) return b;
-      const f = formatoDe(p, k), ops = FORMATOS_RED[k] || ['post'], valida = formatoValido(k, f);
-      const fmt = ops.length > 1 || !valida
-        ? `<select class="pz-fsel" data-fmt-red="${k}" aria-label="Formato en ${RED[k].name}">${valida ? '' : `<option value="${f}" selected>${esc(FORMATO[f] || f)} (no la tiene)</option>`}${ops.map(o => `<option value="${o}"${valida && nombreFormato(k, f) === nombreFormato(k, o) ? ' selected' : ''}>${esc(nombreFormato(k, o))}</option>`).join('')}</select>`
-        : `<span class="pz-fstat">${FICON[formatoDe(p, k)] || ''}${esc(nombreFormato(k, f))}</span>`;
-      return `<span class="pz-rc${valida ? '' : ' bad'}">${b}${fmt}</span>`;
+      const on = p.redes.includes(k), f = formatoDe(p, k), bien = !on || formatoValido(k, f), c = info?.cuentas?.length ? cuentaDe(p, k, info) : null;
+      const sub = on ? [bien ? nombreFormato(k, f) : `${FORMATO[f] || f}: no la tiene`, c ? nombreCorto(c) : ''].filter(Boolean).join(' · ') : 'Agregar';
+      return `<button type="button" class="pz-net${bien ? '' : ' bad'}" data-red="${k}" aria-pressed="${on}"${on ? ' aria-haspopup="dialog" aria-expanded="false"' : ''} title="${on ? `${RED[k].name}: formato y cuenta` : `Agregar ${RED[k].name}`}"><span class="pz-nlogo">${nbRed(k)}</span><span class="pz-ntx"><b>${RED[k].name}</b><small>${esc(sub)}</small></span>${on ? IC.ab : ''}</button>`;
     };
-    const resto = Object.keys(RED).length - redesVisibles().length;
-    return `<div class="pz-nets" role="group" aria-labelledby="${I('rd')}">${redesVisibles().map(ficha).join('')}${resto > 0 || masRedes ? `<button type="button" class="pz-net more" data-a="mas-redes" aria-expanded="${masRedes}">${masRedes ? 'Menos redes' : `+ Más redes (${resto})`}</button>` : ''}</div>`;
+    const resto = Object.keys(RED).length > redesVisibles().length;
+    return `<div class="pz-nets" role="group" aria-labelledby="${I('rd')}">${redesVisibles().map(ficha).join('')}${resto ? `<button type="button" class="pz-net more" data-a="mas-redes" aria-haspopup="dialog" aria-expanded="false" aria-label="Conectar otra red" title="Conectar otra red">${IC.mas}</button>` : ''}</div>`;
   }
-
-  /** 9 oct 2026: «Publicar en» — la cuenta de Instagram y la página de Facebook en que sale, siempre a la vista, y las demás para elegir. */
-  function ctasHTML() {
-    const redes = ['instagram', 'facebook'].filter(r => cur.redes.includes(r)); if (!redes.length) return '';
-    const info = cuentasMeta();
-    if (!info?.cuentas?.length) return `<p class="pz-help pz-ctnone">Sin Meta conectada: saldrá por la cuenta de Ajustes.</p>`;
-    const av = c => `<span class="pz-cav" aria-hidden="true">${c?.foto ? `<img src="${esc(c.foto)}" alt="" referrerpolicy="no-referrer" loading="lazy">` : esc((nombreCorto(c) || '·').replace('@', '').slice(0, 1).toUpperCase())}</span>`;
-    const quien = c => `<b>${esc(nombreCorto(c))}</b>${c.usuario && c.nombre ? ` <small>${esc(c.nombre)}</small>` : ''}`;
-    const fila = red => {
-      const c = cuentaDe(cur, red, info), todas = info.cuentas.filter(x => x.red === red), elegida = !!cuentasLimpias(cur.cuentas)[red], abierta = ctaAbierta === red && todas.length > 1;
-      const linea = c ? `${av(c)}<span class="pz-ctt">Sale en ${quien(c)}${elegida ? '' : ' <small>(la de siempre)</small>'}${c.puedePublicar === false ? ` <em class="pz-ctmal">· ${esc(c.motivo || 'no puede publicar')}</em>` : ''}</span>` : `<span class="pz-ctt">Sin cuenta de ${RED[red].name}: el token de Meta no ve ninguna</span>`;
-      const head = todas.length > 1 ? `<button type="button" class="pz-ctbtn" data-ctred="${red}" aria-expanded="${abierta}" aria-controls="${I('ctl-' + red)}" aria-label="${esc(`${RED[red].name}: sale en ${nombreCorto(c) || '—'}. Cambiar la cuenta`)}">${nbRed(red)}${linea}<span class="pz-ctc" aria-hidden="true">Cambiar ${abierta ? '▴' : '▾'}</span></button>`
-        : `<div class="pz-ctbtn solo">${nbRed(red)}${linea}</div>`;
-      const lista = abierta ? `<div class="pz-ctl" id="${I('ctl-' + red)}" role="radiogroup" aria-label="Cuenta de ${RED[red].name}">${todas.map((x, i) => `<label class="pz-cto${x.puedePublicar ? '' : ' no'}"><input type="radio" name="${I('ctr-' + red)}" value="${esc(x.id)}" data-cta="${red}"${c && x.id === c.id ? ' checked' : ''}${x.puedePublicar ? '' : ` disabled aria-describedby="${I(`ctm-${red}-${i}`)}"`}>${av(x)}<span>${quien(x)}${x.id === info.porDefecto?.[red] ? ' <small>· la de siempre</small>' : ''}${x.puedePublicar ? '' : `<small class="pz-ctmal" id="${I(`ctm-${red}-${i}`)}">${esc(x.motivo || '')}</small>`}</span></label>`).join('')}</div>` : '';
-      return `<div class="pz-ct1">${head}${lista}</div>`;
-    };
-    return `<span class="pz-lab">Publicar en</span>${redes.map(fila).join('')}`;
-  }
-  function paintCtas() { const b = scroll.querySelector('.pz-ctas'); if (b && cur) b.innerHTML = ctasHTML(); }
+  function paintRedes() { const b = scroll.querySelector('.pz-nets'); if (b && cur && !b.contains(document.activeElement)) b.outerHTML = redesHTML(); }
 
   /** El cuadro de escribir: pestañas por red (si se pidieron), el texto, los archivos y la barra con sus ventanitas. */
   function compHTML() {
@@ -234,30 +215,25 @@ export function initPieza({ host, datos, esc, pickMedia, openEstudio, onChange =
     const tabs = pv ? `<div class="pz-ttabs" role="tablist" aria-label="Texto de cada red">${['', ...conTexto].map(r => { const propio = r && textoPropio(p, r).trim(); return `<button type="button" role="tab" id="${I('tt-' + (r || 'p'))}" data-ttab="${r}" aria-selected="${tab === r}" tabindex="${tab === r ? 0 : -1}" aria-controls="${I('tpanel')}"${r ? ` aria-label="${RED[r].name}${propio ? ' (texto propio)' : ' (usa el principal)'}"` : ''}>${r ? `${nbRed(r)} ${RED[r].name}${propio ? '<i class="pz-dot" aria-hidden="true"></i>' : ''}` : 'Principal'}</button>`; }).join('')}</div>` : '';
     const campo = !tab ? `data-f="texto"` : tab === 'facebook' ? `data-f="textoFacebook"` : `data-tx="${tab}"`;
     const vacioRed = tab && !textoPropio(p, tab).trim();
-    const ph = !tab ? 'Escribe aquí lo que se publica, listo para salir. La primera línea es el gancho: es lo que se lee antes de «más».'
+    const ph = !tab ? 'Escribe la descripción…'
       : `Vacío = ${RED[tab].name} lleva el texto principal${p.hashtags && tab !== 'facebook' ? ' con sus hashtags' : ''}. Lo que escribas aquí sale tal cual en ${RED[tab].name}.`;
     const escribir = !hist || verTextoHist || p.texto;
     const texto = escribir ? `<div class="pz-tpanel" role="${pv ? 'tabpanel' : 'group'}" id="${I('tpanel')}"${pv ? ` aria-labelledby="${I('tt-' + (tab || 'p'))}"` : ''}>
-        <label class="pz-lab pz-tlab" for="${I('tx')}">${tab ? `Texto para ${RED[tab].name}` : pv ? 'Texto principal' : 'Texto de la publicación'}${tab ? '' : pv ? ' <small class="pz-hn">· Instagram y las redes sin texto propio</small>' : ''}</label>
-        <textarea id="${I('tx')}" class="pz-ta pz-main" ${campo} rows="${hist ? 3 : 7}" placeholder="${esc(ph)}">${esc(textoPropio(p, tab))}</textarea>
+        <label class="pz-lab pz-tlab${pv ? '' : ' st-sr'}" for="${I('tx')}">${tab ? `Texto para ${RED[tab].name}` : pv ? 'Texto principal' : 'Texto de la publicación'}${tab ? '' : pv ? ' <small class="pz-hn">· Instagram y las redes sin texto propio</small>' : ''}</label>
+        <textarea id="${I('tx')}" class="pz-ta pz-main" ${campo} rows="${hist ? 3 : 5}" placeholder="${esc(ph)}">${esc(textoPropio(p, tab))}</textarea>
         ${vacioRed ? `<button type="button" class="pz-lk" data-a="copiar-principal">Partir del texto principal</button>` : ''}
       </div>` : `<p class="pz-help">Una historia no muestra texto ni hashtags: lo que deba leerse va dentro de la imagen o el video. <button type="button" class="pz-lk" data-a="texto-hist">Escribir texto de todos modos</button></p>`;
     const tools = escribir ? `<div class="pz-tools" role="toolbar" aria-label="Escribir">
+        <button type="button" class="pz-tb wide${pop === 'mejorar' ? ' on' : ''}" data-pop="mejorar" aria-expanded="${pop === 'mejorar'}" aria-controls="${I('pop')}"><span aria-hidden="true">✨</span> Mejorar</button>
         ${toolBtn('emoji', 'Emoji', SVG.emoji)}${hist ? '' : toolBtn('hash', 'Hashtags', SVG.hash)}
-        ${hist ? '' : `<button type="button" class="pz-tb" data-a="comentario" aria-pressed="${!!(verCom || p.comentario)}" title="Primer comentario" aria-label="Primer comentario">${SVG.com}</button>`}
-        ${toolBtn('enlace', 'Poner un enlace', SVG.enlace)}${toolBtn('guardados', 'Textos guardados', SVG.guardados)}
-        <button type="button" class="pz-tb wide${pop === 'mejorar' ? ' on' : ''}" data-pop="mejorar" aria-expanded="${pop === 'mejorar'}" aria-controls="${I('pop')}"><span aria-hidden="true">✨</span> Mejorar<span class="pz-tbx">con Marketing</span></button>
         <span class="pz-cnts" aria-live="off">${cntsHTML()}</span>
       </div>` : '';
-    const porRedBtn = conTexto.length && !hist ? `<button type="button" class="pz-switch" data-a="por-red" aria-pressed="${porRed}"><span class="pz-sw" aria-hidden="true"></span>Editar por red</button>` : '';
+    const porRedBtn = pv && !hist ? `<div class="pz-comph"><button type="button" class="pz-lk" data-a="por-red" aria-pressed="true">Volver a un solo texto</button></div>` : '';
     return `<div class="pz-comp${pv ? ' tabs' : ''}">
-      <div class="pz-comph"><span class="pz-lab">Lo que se publica</span>${porRedBtn}</div>
-      ${tabs}${texto}
-      <div class="pz-medios" role="list" aria-label="Imágenes y videos, en el orden en que salen"></div>
+      ${porRedBtn}${tabs}${texto}
       ${tools}
       <div class="pz-pop" id="${I('pop')}" ${pop ? '' : 'hidden'}>${popHTML()}</div>
     </div>
-    <p class="pz-help pz-mhelp">${mediosAyuda()}</p>
     ${!hist && (verHash || p.hashtags) ? `<div class="pz-extra" data-x="hash"><label for="${I('ht')}" class="pz-lab">Hashtags ${p.redes.includes('instagram') ? `<small class="pz-cnt" data-cnt="hashtags">${contarHashtags(p.hashtags)} / ${LIMITES.instagram.hashtags}</small>` : ''}</label>
         <input id="${I('ht')}" class="pz-in" data-f="hashtags" value="${esc(p.hashtags)}" placeholder="#optica #gafas">
         <label class="pz-chk"><input type="checkbox" data-f="hashtagsEnComentario"${p.hashtagsEnComentario ? ' checked' : ''}> Los hashtags van en el primer comentario, no en el texto</label></div>` : ''}
@@ -298,15 +274,15 @@ export function initPieza({ host, datos, esc, pickMedia, openEstudio, onChange =
     }
     if (pop === 'mejorar') {
       const red = tab, donde = red ? RED[red].name : 'el texto principal';
-      if (mej.cargando) return `<p class="pz-help" role="status"><span class="pz-spin" aria-hidden="true"></span> ${mej.paso ? esc(mej.paso) : `Tu agente de Marketing está escribiendo la propuesta para ${esc(donde)}… (suele tardar de 10 a 30 segundos)`}</p>`;
+      if (mej.cargando) return `<p class="pz-help" role="status"><span class="pz-spin" aria-hidden="true"></span> ${mej.paso ? esc(mej.paso) : `Escribiendo la propuesta para ${esc(donde)}… (suele tardar de 10 a 30 segundos)`}</p>`;
       if (mej.propuesta) {
         const n = longitudPara(mej.propuesta.texto, red || 'instagram'), max = LIMITES[red || 'instagram']?.caracteres;
-        return `<p class="pz-lab">Propuesta de ${esc(mej.propuesta.agente || 'Marketing')} para ${esc(donde)} ${max ? `<small class="pz-cnt${n > max ? ' over' : ''}">${cnt(n, max)}</small>` : ''}</p>
-          <blockquote class="pz-prop">${esc(mej.propuesta.texto)}</blockquote>${mej.propuesta.porque ? `<p class="pz-help">${esc(mej.propuesta.porque)}</p>` : ''}${lecturaHTML()}
-          <div class="pz-row"><button type="button" class="pz-go sm" data-a="usar-prop">Usar este texto</button><button type="button" class="pz-btn" data-a="otra-prop">Otra versión</button><button type="button" class="pz-lk" data-a="descartar-prop">Descartar</button></div>`;
+        return `<p class="pz-lab">Propuesta para ${esc(donde)} ${max ? `<small class="pz-cnt${n > max ? ' over' : ''}">${cnt(n, max)}</small>` : ''}</p>
+          <blockquote class="pz-prop">${esc(mej.propuesta.texto)}</blockquote>${mej.propuesta.porque ? `<p class="pz-help">${esc(mej.propuesta.porque)}</p>` : ''}${vozHTML()}${lecturaHTML()}
+          <div class="pz-row"><button type="button" class="pz-go sm" data-a="usar-prop">Usar este texto</button><button type="button" class="pz-btn" data-a="otra-prop">Otra versión</button><button type="button" class="pz-lk" data-a="descartar-prop">Dejar el mío</button></div>`;
       }
       const ml = legibles();
-      return `<p class="pz-help">Tu agente de contenido reescribe ${esc(donde)} con la voz de tu marca, sus instrucciones y tus cifras${ml.n ? ' — y mira ' + esc(ml.que) + ' de la publicación para escribir a partir de ' + (ml.fotos && ml.videos ? 'ellos' : ml.fotos ? (ml.fotos === 1 ? 'ella' : 'ellas') : (ml.videos === 1 ? 'él' : 'ellos')) : ''}. Tú decides si lo usas: no se guarda nada solo.</p>
+      return `<p class="pz-help">Reescribe ${esc(donde)} con la voz de la cuenta elegida${ml.n ? ' — y mira ' + esc(ml.que) + ' de la publicación para escribir a partir de ' + (ml.fotos && ml.videos ? 'ellos' : ml.fotos ? (ml.fotos === 1 ? 'ella' : 'ellas') : (ml.videos === 1 ? 'él' : 'ellos')) : ''}. Tú decides si lo usas: no se guarda nada solo.</p>
         ${ml.n ? `<label class="pz-chk"><input type="checkbox" data-mmirar${mej.mirar ? ' checked' : ''}> Que mire ${esc(ml.que)}${ml.videos ? ' <small>(de un video ve unos cuadros, no oye el sonido)</small>' : ''}</label>` : '<p class="pz-help">Si le pones una foto o un video a la publicación, también puede escribirla a partir de lo que ve.</p>'}
         ${mej.anterior ? `<p class="pz-inline ok" role="status">Puse la propuesta. <button type="button" class="pz-lk" data-a="deshacer-prop">Deshacer</button></p>` : ''}
         ${mej.error ? `<p class="pz-inline err" role="status">${esc(mej.error)}</p>` : ''}
@@ -328,24 +304,31 @@ export function initPieza({ host, datos, esc, pickMedia, openEstudio, onChange =
     const det = (k, titulo, cuerpo, abre) => `<details class="pz-cfg" data-cfg="${k}"${k !== 'notas' ? ` data-op-red="${k}"` : ''}${abre || abiertos.has(k) ? ' open' : ''}><summary>${titulo}</summary><div class="pz-cfgb">${cuerpo}</div></details>`;
     const op = (red, k) => esc(String(p[red]?.[k] ?? ''));
     const out = [];
-    if (p.redes.includes('instagram') && formatoDe(p, 'instagram') !== 'historia') {
-      out.push(det('instagram', 'Configuración de Instagram', `<label class="pz-chk"><input type="checkbox" data-f="historiaTambien"${p.historiaTambien ? ' checked' : ''}> También como historia, 15 minutos después${p.historiaTambien ? ` <small class="pz-hn">· ${(p.historias || []).length ? `con ${(p.historias || []).length === 1 ? 'su imagen' : (p.historias || []).length + ' archivos'}` : 'falta su imagen'}</small>` : ''}</label>${p.historiaTambien ? `<div class="pz-row"><button type="button" class="pz-btn" data-a="hist-post"${p.medios.length ? '' : ' disabled'}>Usar la del post</button><button type="button" class="pz-btn" data-a="hist-pick">Elegir para la historia</button></div>` : ''}`, p.historiaTambien));
+    if (p.redes.includes('instagram') && formatoDe(p, 'instagram') !== 'historia' && p.historiaTambien) {
+      out.push(det('instagram', 'También como historia', `<label class="pz-chk"><input type="checkbox" data-f="historiaTambien"${p.historiaTambien ? ' checked' : ''}> También como historia, 15 minutos después${p.historiaTambien ? ` <small class="pz-hn">· ${(p.historias || []).length ? `con ${(p.historias || []).length === 1 ? 'su imagen' : (p.historias || []).length + ' archivos'}` : 'falta su imagen'}</small>` : ''}</label>${p.historiaTambien ? `<div class="pz-row"><button type="button" class="pz-btn" data-a="hist-post"${p.medios.length ? '' : ' disabled'}>Usar la del post</button><button type="button" class="pz-btn" data-a="hist-pick">Elegir para la historia</button></div>` : ''}`, p.historiaTambien));
     }
     if (p.redes.includes('pinterest')) out.push(det('pinterest', 'Configuración de Pinterest', `<label class="pz-lab" for="${I('pi-t')}">Tablero <small class="pz-hn">su id en Pinterest o Metricool</small></label><input id="${I('pi-t')}" class="pz-in" data-op="pinterest.tablero" value="${op('pinterest', 'tablero')}" maxlength="80"><label class="pz-lab" for="${I('pi-n')}">Título del pin <small class="pz-hn">hasta 100</small></label><input id="${I('pi-n')}" class="pz-in" data-op="pinterest.titulo" value="${op('pinterest', 'titulo')}" maxlength="100"><label class="pz-lab" for="${I('pi-l')}">Enlace <small class="pz-hn">opcional · https://</small></label><input id="${I('pi-l')}" class="pz-in" data-op="pinterest.enlace" type="url" inputmode="url" value="${op('pinterest', 'enlace')}" placeholder="https://">`, falta('pinterest')));
     if (p.redes.includes('youtube')) out.push(det('youtube', `Configuración de YouTube${formatoDe(p, 'youtube') === 'reel' ? ' · Short' : ''}`, `<label class="pz-lab" for="${I('yt-t')}">Título <small class="pz-hn">obligatorio · hasta 100 · el texto principal es la descripción</small></label><input id="${I('yt-t')}" class="pz-in" data-op="youtube.titulo" value="${op('youtube', 'titulo')}" maxlength="100"><label class="pz-lab" for="${I('yt-p')}">Quién lo ve</label><select id="${I('yt-p')}" class="pz-sel" data-op="youtube.privacidad">${PRIV.youtube.map(([k, t]) => `<option value="${k}"${(p.youtube?.privacidad || 'public') === k ? ' selected' : ''}>${t}</option>`).join('')}</select><label class="pz-chk"><input type="checkbox" data-op="youtube.paraNinos"${p.youtube?.paraNinos ? ' checked' : ''}> Es contenido para niños</label>`, falta('youtube')));
     if (p.redes.includes('tiktok')) out.push(det('tiktok', 'Configuración de TikTok', `<label class="pz-lab" for="${I('tt-p')}">Quién lo ve</label><select id="${I('tt-p')}" class="pz-sel" data-op="tiktok.privacidad">${PRIV.tiktok.map(([k, t]) => `<option value="${k}"${(p.tiktok?.privacidad || 'PUBLIC_TO_EVERYONE') === k ? ' selected' : ''}>${t}</option>`).join('')}</select>`, falta('tiktok')));
-    out.push(det('notas', `Notas para el equipo <small class="pz-hn">no se publican</small>`, `<label for="${I('nt')}" class="pz-lab">Notas</label><textarea id="${I('nt')}" class="pz-ta" data-f="notas" rows="2" placeholder="Por qué esta idea, qué falta, qué dato confirmar.">${esc(p.notas)}</textarea>`, !!p.notas));
+    if (p.notas || abiertos.has('notas')) out.push(det('notas', `Notas para el equipo <small class="pz-hn">no se publican</small>`, `<label for="${I('nt')}" class="pz-lab">Notas</label><textarea id="${I('nt')}" class="pz-ta" data-f="notas" rows="2" placeholder="Por qué esta idea, qué falta, qué dato confirmar.">${esc(p.notas)}</textarea>`, !!p.notas));
     return out.join('');
   }
 
+  /** Los cinco detalles de Instagram: solo los que admite la forma en que sale (la música y la portada, en reels). */
+  function detallesHTML() {
+    const f = filasIG(cur); if (!f.length) return '';
+    return `<section class="pz-sec"><h2>Detalles de Instagram</h2><div class="pz-dets">${f.map(x => `<button type="button" class="pz-det" data-det="${x.det}" aria-haspopup="dialog" aria-expanded="false">${x.ic}<span>${x.t}</span><small class="${x.v ? 'si' : ''}">${esc(x.v || x.vacio)}</small>${IC.fl}</button>`).join('')}</div></section>`;
+  }
   function paintBody() {
+    const cfg = cfgHTML(), hist = soloHistoria();
     scroll.innerHTML = `
-      <div class="pz-redesh"><span class="pz-lab" id="${I('rd')}">Redes y formato</span><span class="pz-avbox"></span></div>
-      ${redesHTML()}
-      <div class="pz-ctas">${ctasHTML()}</div>
+      <section class="pz-sec"><h2 id="${I('rd')}">¿Dónde la publicas?</h2>${redesHTML()}</section>
       <section class="pz-review" aria-label="¿Puede salir?" ${avisos ? '' : 'hidden'}><div class="pz-rv" aria-live="polite"></div></section>
-      ${compHTML()}
-      <div class="pz-cfgs">${cfgHTML()}</div>`;
+      <section class="pz-sec"><h2>${telefono ? '¿Qué vas a publicar?' : '¿Con qué imagen o video?'}</h2><div class="pz-medios" role="list" aria-label="Imágenes y videos, en el orden en que salen"></div><p class="pz-help pz-mhelp">${mediosAyuda()}</p></section>
+      <section class="pz-sec pz-qd-sec"><h2>¿Qué dice?</h2>${compHTML()}</section>
+      ${detallesHTML()}
+      ${cfg ? `<div class="pz-cfgs">${cfg}</div>` : ''}
+      ${hist ? '' : `<button type="button" class="pz-det pz-mops" data-a="opciones" aria-haspopup="dialog" aria-expanded="false">${IC.puntos}<span>Más opciones</span><small>Comentario, enlace, notas</small>${IC.fl}</button>`}`;
     paintMedios(); paintPreview(); paintReview();
   }
   function paintMedios() {
@@ -354,14 +337,12 @@ export function initPieza({ host, datos, esc, pickMedia, openEstudio, onChange =
     const n = cur.medios.length;
     box.innerHTML = cur.medios.map((m, i) => `<div class="pz-m" role="listitem" draggable="true" data-i="${i}" title="${esc(`${i + 1}. ${m.split('/').pop()}${md(m) ? ' · ' + md(m) : ''} — arrástrala para cambiar el orden`)}">${thumbHTML(m, esc, 'pz-mt')}<span class="pz-mi" aria-hidden="true">${i + 1}</span>
         <span class="pz-ma"><button type="button" data-mv="${i}:-1" aria-label="Mover el archivo ${i + 1} antes"${i === 0 ? ' disabled' : ''}>‹</button><button type="button" data-mv="${i}:1" aria-label="Mover el archivo ${i + 1} después"${i === n - 1 ? ' disabled' : ''}>›</button><button type="button" data-rm="${i}" aria-label="Quitar el archivo ${i + 1}">✕</button></span></div>`).join('')
-      + `<div class="pz-madds" role="listitem"><button type="button" class="pz-madd pz-btn" data-a="pick">+ Del Estudio</button><button type="button" class="pz-madd pz-btn" data-a="estudio">Crear con el Estudio</button></div>`;
+      + `<div class="pz-madds" role="listitem"><button type="button" class="pz-madd" data-a="importar" aria-haspopup="dialog" aria-expanded="false">${IC.subir}<span>Importar</span></button></div>`;
   }
   function paintPreview() { if (cur) preview.paint(cur); }
   function paintReview() {
     if (!cur) return;
     const r = rev(), nE = r.errores.length, nA = r.avisos.length;
-    const chip = scroll.querySelector('.pz-avbox');
-    if (chip) chip.innerHTML = `<button type="button" class="pz-avchip ${nE ? 'bad' : nA ? 'warn' : 'ok'}" data-a="avisos" aria-expanded="${avisos}">${nE ? `${nE} ${nE === 1 ? 'problema' : 'problemas'}` : nA ? `✓ Puede salir · ${nA} ${nA === 1 ? 'aviso' : 'avisos'}` : '✓ Puede salir'}${nE && nA ? ` · ${nA} ${nA === 1 ? 'aviso' : 'avisos'}` : ''} <span aria-hidden="true">${avisos ? '▴' : '▾'}</span></button>`;
     const box = scroll.querySelector('.pz-rv'); if (!box) return;
     const fix = t => { const a = r.arreglos?.[t]; return a ? `<button type="button" class="pz-fix" data-fix="${esc(a.codigo)}">${esc(a.etiqueta)}</button>` : ''; };
     box.innerHTML = (nE ? `<ul class="pz-list">${r.errores.map(t => `<li class="err"><span><b class="pz-k">No puede salir:</b> ${esc(t)}</span>${fix(t)}</li>`).join('')}</ul>` : '<p class="pz-ok"><b>✓</b> Cumple las reglas de cada red y tiene día y hora.</p>')
@@ -370,7 +351,7 @@ export function initPieza({ host, datos, esc, pickMedia, openEstudio, onChange =
   function abrirAvisos(foco) {
     avisos = true; const sec = scroll.querySelector('.pz-review'); if (sec) sec.hidden = false; paintReview(); swap('edit');
     sec?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
-    if (foco) (sec?.querySelector('.pz-fix') || scroll.querySelector('[data-a="avisos"]'))?.focus({ preventScroll: true });
+    if (foco) (sec?.querySelector('.pz-fix') || foot.querySelector('[data-a="avisos"]'))?.focus({ preventScroll: true });
   }
   const cuandoTexto = p => (p.fecha ? etiquetaDia(p.fecha, p.hora, Date.now()).texto : 'Sin día');
   function paintCuandoBtn() { const b = foot.querySelector('[data-a="cuando"] .pz-cbt'); if (b && cur) b.textContent = cuandoTexto(cur); }
@@ -415,7 +396,7 @@ export function initPieza({ host, datos, esc, pickMedia, openEstudio, onChange =
     const cuandoL = p.fecha ? fmtLong(new Date(`${p.fecha}T${p.hora || '00:00'}:00`).getTime()).replace(/, \d{2}:\d{2}$/, p.hora ? `, ${p.hora}` : ' (sin hora)') : '';
     const paso = p.fecha && p.hora && new Date(`${p.fecha}T${p.hora}:00`).getTime() < Date.now();
     const sal = textoSalida(p); // M1: lo que pasó al entregarla, cuando la cola la conoce
-    const veredicto = p.estado === 'aprobada' && sal ? `<span class="pz-verd ${sal.malo ? 'bad' : 'ok'}">${esc(sal.texto)}</span>${sal.enlaces.map(l => ` <a class="pz-lk" href="${esc(l.url)}" target="_blank" rel="noopener noreferrer">Ver en ${esc(l.red)}</a>`).join('')}` : p.estado === 'aprobada' ? (paso ? `<span class="pz-verd bad">Vencida: era para el ${esc(cuandoL)} y no salió. Cámbiale el día.</span>` : `<span class="pz-when">✓ Sale ${esc(cuandoL)}</span>`) : listo ? `<span class="pz-verd ok">✓ Lista para salir${p.fecha ? ' el ' + esc(cuandoL) : ''}</span>` : `<button type="button" class="pz-verd bad" data-a="ver-problemas">${n === 1 ? '1 problema' : n + ' problemas'}: ${esc(r.errores[0])}</button>`;
+    const veredicto = p.estado === 'aprobada' && sal ? `<span class="pz-verd ${sal.malo ? 'bad' : 'ok'}">${esc(sal.texto)}</span>${sal.enlaces.map(l => ` <a class="pz-lk" href="${esc(l.url)}" target="_blank" rel="noopener noreferrer">Ver en ${esc(l.red)}</a>`).join('')}` : p.estado === 'aprobada' ? (paso ? `<span class="pz-verd bad">Vencida: era para el ${esc(cuandoL)} y no salió. Cámbiale el día.</span>` : `<span class="pz-when">✓ Sale ${esc(cuandoL)}</span>`) : !hayAlgo(p) ? '' : `<button type="button" class="pz-verd ${listo ? 'ok' : 'bad'}" data-a="avisos" aria-expanded="${avisos}">${listo ? `✓ Lista para salir${r.avisos.length ? ` · ${r.avisos.length === 1 ? '1 aviso' : r.avisos.length + ' avisos'}` : ''}` : `${esc(r.errores[0])}${n > 1 ? ` <b>y ${n - 1} más</b>` : ''}`}</button>`;
     const reglas = revisarPublicacion(postDePieza(p), p.redes), puedeYa = !reglas.errores.length;
     const yaTxt = confirmaYa > Date.now() ? `Pulsa otra vez: sale en ${PRONTO_TXT} en ${p.redes.map(x => RED[x].name).join(', ')}` : `Publicar ya · sale en ${PRONTO_TXT}`;
     const menuHTML = `<div class="pz-menu" role="menu" id="${I('menu')}" aria-label="Más formas de guardarla"${menu ? '' : ' hidden'}>
@@ -425,17 +406,14 @@ export function initPieza({ host, datos, esc, pickMedia, openEstudio, onChange =
     const imp = impulsables(p, sal); // A4 (9 oct 2026): lo publicado en Instagram o Facebook se puede impulsar (un borrador de anuncio, en pausa)
     const impHTML = imp.length ? `<div class="pz-imp" role="group" aria-label="Impulsar con un anuncio">${imp.map(r => `<button type="button" class="pz-btn" data-a="impulsar" data-red="${r}" aria-describedby="${I('imp')}">${imp.length > 1 ? `Impulsar en ${RED[r].name}` : 'Impulsar'}</button>`).join('')}<small class="pz-hn" id="${I('imp')}">Crea una campaña en pausa con esta publicación; activarla te pedirá los dos clics.</small></div>` : '';
     foot.innerHTML = `<div class="pz-cuando" ${cuando ? '' : 'hidden'}></div>
-      <div class="pz-vline">${veredicto}</div>${ahoraAvisoHTML()}${impHTML}
+      ${veredicto ? `<div class="pz-vline">${veredicto}</div>` : ''}${ahoraAvisoHTML()}${impHTML}
       <div class="pz-acts">
-        <button type="button" class="pz-cbtn" data-a="cuando" aria-expanded="${cuando}" title="Cuándo sale">${SVG.cal}<span class="pz-cbt">${esc(cuandoTexto(p))}</span><span aria-hidden="true">${cuando ? '▴' : '▾'}</span></button>
+        <span class="pz-cq">¿Cuándo sale?</span><button type="button" class="pz-cbtn" data-a="cuando" aria-expanded="${cuando}" title="Cuándo sale">${SVG.cal}<span class="pz-cbt">${esc(cuandoTexto(p))}</span>${IC.ab}</button>
         <span class="sp"></span>
         ${p.estado === 'aprobada' ? `<button type="button" class="pz-btn" data-a="back"${sal && ['en_red', 'entregando'].includes(sal.clave) ? ' title="Vuelve a revisión y se retira del conductor"' : ''}>${sal && ['en_red', 'entregando'].includes(sal.clave) ? 'Quitar el OK y retirarla' : 'Quitar el OK'}</button>`
-          : `<span class="pz-split"><button type="button" class="pz-go${listo ? '' : ' locked'}" data-a="approve"${listo ? '' : ' aria-disabled="true"'} title="${listo ? 'Aprobarla: queda lista para salir a su hora' : 'Todavía no puede salir: ' + esc(r.errores[0] || '')}">${listo ? 'Aprobar' : '<span aria-hidden="true">🔒</span> Aprobar'}</button><button type="button" class="pz-go pz-gomas" data-a="menu" aria-haspopup="menu" aria-expanded="${menu}" aria-controls="${I('menu')}" aria-label="Más formas de guardarla">▾</button>${menuHTML}</span>`}
+          : `<span class="pz-split"><button type="button" class="pz-go${listo ? '' : ' locked'}" data-a="approve"${listo ? '' : ' aria-disabled="true"'} title="${listo ? 'Aprobarla: queda lista para salir a su hora' : 'Todavía no puede salir: ' + esc(r.errores[0] || '')}">Aprobar</button><button type="button" class="pz-go pz-gomas" data-a="menu" aria-haspopup="menu" aria-expanded="${menu}" aria-controls="${I('menu')}" aria-label="Más formas de guardarla">${IC.ab}</button>${menuHTML}</span>`}
       </div>
-      <div class="pz-links"><button type="button" class="pz-lk" data-a="dup">Duplicar</button><button type="button" class="pz-lk" data-a="rep" aria-expanded="${repAbierto}">Repetir…</button><button type="button" class="pz-lk" data-a="tpl" aria-expanded="${tplAbierto}">Guardar como plantilla</button><button type="button" class="pz-lk warn" data-a="delete">Eliminar</button></div>
-      ${tplAbierto ? `<div class="pz-rep pz-tpl" role="group" aria-label="Guardar como plantilla"><label>Nombre <input class="pz-in" data-tpl="nombre" maxlength="60" value="${esc((p.titulo || '').slice(0, 60))}" placeholder="Por ejemplo: Promo del mes"></label><button type="button" class="pz-btn" data-a="tpl-ok">Guardar la plantilla</button><small class="pz-hn">Guarda el formato, las redes, el texto, el primer comentario y los hashtags (no los archivos ni la fecha). Es una nota del Cerebro que viaja con el equipo: nada privado.</small></div>` : ''}
-      ${repAbierto ? `<div class="pz-rep" role="group" aria-label="Repetir esta pieza">${p.fecha ? `<label>Cada <select class="pz-sel" data-rep="cada">${Object.entries(CADA).map(([k, l]) => `<option value="${k}"${k === 'semana' ? ' selected' : ''}>${l.replace('Cada ', '')}</option>`).join('')}</select></label><label>Veces <select class="pz-sel" data-rep="veces">${Array.from({ length: MAX_VECES }, (_, i) => i + 1).map(n => `<option${n === 4 ? ' selected' : ''}>${n}</option>`).join('')}</select></label><button type="button" class="pz-btn" data-a="rep-ok">Crear los borradores</button><small class="pz-hn">Salen como borradores: cada una se revisa y se aprueba.</small>` : '<small class="pz-hn">Ponle un día primero: las copias se cuentan desde ese día.</small>'}</div>` : ''}
-      <div class="pz-state${stateBad ? ' bad' : ''}" role="status" aria-live="polite">${esc(stateText)}</div>`;
+      <div class="pz-state${stateBad ? ' bad' : ''}${callado() ? ' callado' : ''}" role="status" aria-live="polite">${esc(stateText)}</div>`;
     if (cuando) paintCuando();
   }
 
@@ -463,7 +441,7 @@ export function initPieza({ host, datos, esc, pickMedia, openEstudio, onChange =
 
   /* ---------- eventos ---------- */
   host.addEventListener('input', e => {
-    const f = e.target.dataset?.f; if (e.target.classList.contains('pz-title')) { set({ titulo: e.target.value }); return; }
+    const f = e.target.dataset?.f;
     if (e.target.dataset?.tx) { set({ textos: { ...(cur.textos || {}), [e.target.dataset.tx]: e.target.value } }); contadores(); preview.text(cur); return; }
     if (e.target.dataset?.op && e.target.tagName === 'INPUT' && e.target.type !== 'checkbox') { opcion(e.target.dataset.op, e.target.value); return; }
     if ('mpide' in (e.target.dataset || {})) { mej.pide = e.target.value; return; }
@@ -474,10 +452,8 @@ export function initPieza({ host, datos, esc, pickMedia, openEstudio, onChange =
   /** Una opción de red (Pinterest, YouTube, TikTok): se guarda el objeto entero de esa red. */
   function opcion(ruta, v) { const [red, k] = ruta.split('.'); set({ [red]: { ...(cur[red] || {}), [k]: v } }); preview.text(cur); }
   host.addEventListener('change', e => {
-    if (e.target.dataset?.cta) { const red = e.target.dataset.cta, v = e.target.value; set({ cuentas: { ...cuentasLimpias(cur.cuentas), [red]: v } }); keep(paintCtas, `[data-cta="${red}"][value="${CSS.escape(v)}"]`); /* la lista sigue abierta: con las flechas se recorre */ paintPreview(); setState(`Sale en ${nombreCorto(cuentaDe(cur, red, cuentasMeta()))}.`); return; } // 9 oct 2026: la cuenta de esa red
     if (e.target.dataset?.op && (e.target.tagName === 'SELECT' || e.target.type === 'checkbox')) { opcion(e.target.dataset.op, e.target.type === 'checkbox' ? e.target.checked : e.target.value); return; }
     if (e.target.dataset?.hred !== undefined) { horaRed = e.target.value; try { localStorage.setItem('ao.ct.horaRed', JSON.stringify(horaRed)); } catch {} const b = foot.querySelector('.pz-best'); if (b) b.innerHTML = bestHTML(); b?.querySelector('[data-hred]')?.focus(); return; } // C2: la red de las mejores horas
-    if (e.target.dataset?.fmtRed) { const red = e.target.dataset.fmtRed; set(ponFormato(cur, red, e.target.value)); keep(() => paintBody(), `[data-fmt-red="${red}"]`); return; } // C1: el formato de esa red
     const f = e.target.dataset?.f; if (!f) return;
     if (e.target.type === 'checkbox') {
       if (f === 'historiaTambien') { abiertos.add('instagram'); set({ historiaTambien: e.target.checked, ...(e.target.checked && !(cur.historias || []).length && cur.medios[0] ? { historias: [cur.medios[0]] } : {}) }); keep(() => paintBody(), `[data-f="historiaTambien"]`); return; }
@@ -488,8 +464,8 @@ export function initPieza({ host, datos, esc, pickMedia, openEstudio, onChange =
   host.addEventListener('toggle', e => { const d = e.target; if (d?.dataset?.cfg) { if (d.open) abiertos.add(d.dataset.cfg); else abiertos.delete(d.dataset.cfg); } }, true);
   /** Repinta y deja el foco donde estaba (un select o una casilla que se vuelve a crear). */
   function keep(fn, sel) { fn(); const el = host.querySelector(sel); if (el) el.focus({ preventScroll: true }); }
-  const swapMedios = list => { const extra = {}; for (const m of list) if (!cur.medidas?.[m]) { const x = medidaDe(m); if (x) extra[m] = x; } if (Object.keys(extra).length) cur.medidas = { ...(cur.medidas || {}), ...extra }; set({ medios: list }); paintMedios(); paintPreview(); const h = scroll.querySelector('.pz-mhelp'); if (h) h.textContent = mediosAyuda(); };
-  function swap(to) { host.dataset.swap = to; host.querySelectorAll('[data-swap]').forEach(b => b.setAttribute('aria-selected', b.dataset.swap === to)); if (to === 'ver') paintPreview(); }
+  const swapMedios = list => { const extra = {}; for (const m of list) if (!cur.medidas?.[m]) { const x = medidaDe(m); if (x) extra[m] = x; } if (Object.keys(extra).length) cur.medidas = { ...(cur.medidas || {}), ...extra }; const ig = sinHuerfanas(cur.instagram, list), otro = JSON.stringify(ig) !== JSON.stringify(cur.instagram || null); set({ medios: list, ...(otro ? { instagram: ig ? { etiquetas: null, ...ig } : null } : {}) }); if (otro) paintBody(); paintMedios(); paintPreview(); const h = scroll.querySelector('.pz-mhelp'); if (h) h.textContent = mediosAyuda(); };
+  function swap(to) { host.dataset.swap = to; if (telefono && cur) { const f = head.contains(document.activeElement); paintHead(); if (f) head.querySelector('.pz-verb')?.focus({ preventScroll: true }); } host.querySelectorAll('.pz-swap [data-swap]').forEach(b => b.setAttribute('aria-selected', b.dataset.swap === to)); if (to === 'ver') paintPreview(); }
   function abrirPop(k) { pop = pop === k ? '' : k; if (k === 'mejorar' && pop) { mej.error = ''; } paintPop(); const b = scroll.querySelector('.pz-pop'); if (pop) (b?.querySelector('input, button') || b)?.focus?.({ preventScroll: true }); }
   /** Qué lleva la pieza que el agente puede mirar: fotos (JPEG, PNG, WebP) y videos (unos cuadros). */
   function legibles() {
@@ -502,6 +478,8 @@ export function initPieza({ host, datos, esc, pickMedia, openEstudio, onChange =
     if (!mej.propuesta) return '';
     return avisosDeLectura(mej.propuesta, { sinLeer: mej.lectura?.sinLeer, omitidos: mej.lectura?.omitidos, que: legibles().que }).map(a => a.tipo === 'aviso' ? `<p class="pz-inline err">${esc(a.texto)}</p>` : `<p class="pz-help${a.tipo === 'vio' ? ' pz-vi' : ''}">${esc(a.texto)}</p>`).join('');
   }
+  /** Con la voz de qué cuenta se escribió, y si a esa cuenta le falta la suya. */
+  function vozHTML() { const x = mej.propuesta; return x?.cuenta ? `<p class="pz-help">${x.sinVoz ? `${esc(x.cuenta)} todavía no tiene su nota de voz en el Cerebro: lo escribí en un tono neutro.` : `Con la voz de ${esc(x.cuenta)}.`}</p>` : ''; }
   async function pedirPropuesta(pide, { aPartirDe = false } = {}) {
     if (pide !== undefined) mej.pide = pide;
     if (aPartirDe) mej.mirar = true;
@@ -514,32 +492,43 @@ export function initPieza({ host, datos, esc, pickMedia, openEstudio, onChange =
         const c = await copiasDeMedios(cur.medios, { urlDe: mediaUrl, cache: cacheVision });
         if (!cur) return;
         vision = { vision: c.imagenes, sinLeer: c.sinLeer, omitidos: c.omitidos };
-        mej = { ...mej, paso: c.imagenes.length ? 'Tu agente de Marketing está mirando y escribiendo la propuesta… (suele tardar de 10 a 40 segundos)' : '' }; paintPop();
+        mej = { ...mej, paso: c.imagenes.length ? 'Mirando y escribiendo la propuesta… (suele tardar de 10 a 40 segundos)' : '' }; paintPop();
         if (!c.imagenes.length && !base.trim() && !String(cur.titulo || '').trim() && !String(cur.notas || '').trim()) throw new Error('No pude abrir ' + legibles().que + ' para que el agente lo mire' + (c.sinLeer[0] ? ` («${c.sinLeer[0].motivo}»)` : '') + ' y no hay texto de donde partir.');
       }
-      const r = await datos.mejorar({ titulo: cur.titulo, texto: base, redes: cur.redes, formato: formatoDe(cur, red || cur.redes[0] || 'instagram'), hashtags: cur.hashtags, notas: cur.notas, medios: cur.medios }, red, mej.pide, vision);
+      const r = await datos.mejorar({ titulo: cur.titulo, texto: base, redes: cur.redes, formato: formatoDe(cur, red || cur.redes[0] || 'instagram'), hashtags: cur.hashtags, notas: cur.notas, medios: cur.medios, cuentas: cur.cuentas }, red, mej.pide, vision);
       if (!cur) return; mej = { ...mej, cargando: false, paso: '', propuesta: r, lectura: vision ? { sinLeer: vision.sinLeer, omitidos: vision.omitidos } : null };
     }
     catch (err) { mej = { ...mej, cargando: false, paso: '', error: err.message || 'No llegó la propuesta' }; }
     if (pop === 'mejorar') { paintPop(); scroll.querySelector('.pz-pop [data-a="usar-prop"], .pz-pop [data-a="pedir-prop"]')?.focus({ preventScroll: true }); }
   }
   function cerrarMenu(foco = true) { if (!menu) return; menu = false; const m = foot.querySelector('.pz-menu'); if (m) m.hidden = true; const t = foot.querySelector('[data-a="menu"]'); if (t) { t.setAttribute('aria-expanded', 'false'); if (foco) t.focus({ preventScroll: true }); } }
+  function cerrarCuando(foco) { cuando = false; const c = foot.querySelector('.pz-cuando'); if (c) c.hidden = true; const t = foot.querySelector('[data-a="cuando"]'); if (t) { t.setAttribute('aria-expanded', 'false'); if (foco) t.focus({ preventScroll: true }); } }
   async function aprobar(o = {}) {
     await flush(); if (!cur.id) { setState('Escribe algo antes de aprobarla.', true); return; }
     if (!o.pronto) { const r = rev(); if (r.errores.length) { setState(r.errores[0], true); abrirAvisos(true); return; } }
+    if (telefono && !o.pronto && !(await telefono.confirmar(cur))) return; // en el teléfono, aprobar pide un segundo toque en una hoja
     try { setState(o.pronto ? `Aprobando para dentro de ${PRONTO_MIN} minutos…` : 'Aprobando…'); const res = await datos.approve(cur.id, o); cur.fecha = res.pieza.fecha; cur.hora = res.pieza.hora; adopt(res.pieza); paintBody(); onChange(res.pieza, { aprobada: true }); setState(o.pronto ? `Aprobada para las ${res.pieza.hora}: sale en ${PRONTO_TXT}.` : 'Aprobada'); note(o.pronto ? `Aprobada para las ${res.pieza.hora}. Sale sola en unos minutos (Programación dice cómo va).` : 'Aprobada. Queda lista en Programación.'); }
     catch (err) { setState(err.message, true); }
   }
+  const agregarMedios = ids => { if (!cur) return; swapMedios([...cur.medios, ...ids.filter(x => !cur.medios.includes(x))]); if (telefono) formaDeLoElegido(); };
+  /** En el teléfono: varias fotos en Instagram son un carrusel y un video solo es un reel (si no elegiste otra forma). */
+  function formaDeLoElegido() {
+    if (cur.formato !== 'post' || !cur.redes.includes('instagram')) return;
+    const v = cur.medios.filter(m => tipoDeMedio(m) === 'video').length, a = cur.medios.length > 1 && !v ? 'carrusel' : cur.medios.length === 1 && v ? 'reel' : '';
+    if (a) { set(ponFormato(cur, 'instagram', a)); paintBody(); paintFoot(); }
+  }
+  const flot = crearFlotante({ host, esc, datos, telefono, cur: () => cur, set, setState, cuentasMeta, pickMedia, apuntar, openSettings, agregar: agregarMedios, pinta: () => { paintBody(); paintFoot(); }, redes: () => { const u = new Set(redesVisibles()); return Object.keys(RED).filter(x => !u.has(x)); } });
   host.addEventListener('click', async e => {
     if (menu && !e.target.closest('.pz-menu, [data-a="menu"]')) cerrarMenu(false); // un clic fuera cierra el menú de Aprobar
+    if (cuando && !e.target.closest('.pz-cuando, [data-a="cuando"]')) cerrarCuando();
     const b = e.target.closest('button'); if (!b || !cur || b.closest('.pz-preview')) return;
     if (b.dataset.swap) { swap(b.dataset.swap); return; }
     if (b.dataset.dev) { escritorio = b.dataset.dev === 'pc'; try { localStorage.setItem('ao.ct.pv', escritorio ? 'pc' : 'tel'); } catch {} host.querySelectorAll('[data-dev]').forEach(x => x.setAttribute('aria-pressed', x.dataset.dev === b.dataset.dev)); host.classList.toggle('pz-pc', escritorio); preview.escritorio?.(escritorio); paintPreview(); return; }
     if (b.dataset.qd) { set({ fecha: b.dataset.qd }); keep(paintCuando, `[data-qd="${b.dataset.qd}"]`); paintCuandoBtn(); paintPreview(); return; }
     if (b.dataset.buena) { const [f, h] = b.dataset.buena.split('|'); set({ fecha: f, hora: h }); keep(paintCuando, `[data-qh="${h}"]`); paintCuandoBtn(); paintPreview(); setState(`Sale el ${fmtDay(new Date(f + 'T00:00:00').getTime())} a las ${h}: una buena hora.`); return; }
     if (b.dataset.qh) { set({ hora: b.dataset.qh }); keep(paintCuando, `[data-qh="${b.dataset.qh}"]`); paintCuandoBtn(); paintPreview(); return; }
-    if (b.dataset.ctred) { const red = b.dataset.ctred; ctaAbierta = ctaAbierta === red ? '' : red; keep(paintCtas, `[data-ctred="${red}"]`); return; } /* un desplegable: el foco se queda en su botón */
-    if (b.dataset.red) { const red = b.dataset.red, on = cur.redes.includes(red); const next = on ? cur.redes.filter(r => r !== red) : [...cur.redes, red]; if (!next.length) { setState('Elige al menos una red.', true); return; } set({ redes: next, ...formatosConRedes(cur, next) }); keep(() => paintBody(), `[data-red="${red}"]`); return; }
+    if (b.dataset.det) { flot.abrir(b.dataset.det, b); return; }
+    if (b.matches('.pz-net[data-red]')) { const red = b.dataset.red; if (cur.redes.includes(red)) { flot.abrir('red', b, red); return; } const next = [...cur.redes, red]; set({ redes: next, ...formatosConRedes(cur, next) }); keep(() => paintBody(), `[data-red="${red}"]`); return; }
     if (b.dataset.ttab !== undefined) { tab = b.dataset.ttab; mej = { ...mej, propuesta: null, error: '', anterior: null }; keep(() => paintBody(), `[data-ttab="${tab}"]`); return; }
     if (b.dataset.pop) { abrirPop(b.dataset.pop); return; }
     if (b.dataset.emo) { insertar(b.dataset.emo); return; }
@@ -560,19 +549,22 @@ export function initPieza({ host, datos, esc, pickMedia, openEstudio, onChange =
       return;
     }
     if (b.dataset.fix) { if (b.dataset.fix === 'medios') { const ids = await pickMedia(cur.medios); if (ids?.length) swapMedios([...cur.medios, ...ids.filter(x => !cur.medios.includes(x))]); return; } const patch = parchePorArreglo(cur, b.dataset.fix); if (Object.keys(patch).length) { set(patch); await flush(); paintBody(); scroll.querySelector('[data-a="avisos"]')?.focus({ preventScroll: true }); } return; }
-    if (b.dataset.rm !== undefined) { swapMedios(cur.medios.filter((_, i) => i !== +b.dataset.rm)); scroll.querySelector('.pz-m [data-rm], [data-a="pick"]')?.focus({ preventScroll: true }); return; }
+    if (b.dataset.rm !== undefined) { swapMedios(cur.medios.filter((_, i) => i !== +b.dataset.rm)); scroll.querySelector('.pz-m [data-rm], [data-a="importar"]')?.focus({ preventScroll: true }); return; }
     if (b.dataset.mv) { const [i, d] = b.dataset.mv.split(':').map(Number), l = [...cur.medios], j = i + d; if (j < 0 || j >= l.length) return; [l[i], l[j]] = [l[j], l[i]]; swapMedios(l); scroll.querySelector(`[data-mv="${j}:${d}"]:not([disabled])`)?.focus({ preventScroll: true }) || scroll.querySelector(`[data-mv="${j}:${-d}"]`)?.focus({ preventScroll: true }); return; }
     const a = b.dataset.a; if (!a) return;
     if (a === 'close') return close();
-    if (a === 'avisos') { avisos = !avisos; const sec = scroll.querySelector('.pz-review'); if (sec) sec.hidden = !avisos; paintReview(); scroll.querySelector('[data-a="avisos"]')?.focus({ preventScroll: true }); return; }
+    if (['mas', 'opciones', 'importar'].includes(a)) { flot.abrir(a, b); return; }
+    if (a === 'mas-redes') { flot.abrir('masredes', b); return; }
+    if (a === 'notas') { abiertos.add('notas'); keep(() => paintBody(), '[data-f="notas"]'); return; }
+    if (a === 'avisos') { avisos = !avisos; const sec = scroll.querySelector('.pz-review'); if (sec) { sec.hidden = !avisos; if (avisos) { swap('edit'); sec.scrollIntoView({ block: 'nearest' }); } } paintFoot(); foot.querySelector('[data-a="avisos"]')?.focus({ preventScroll: true }); return; }
     if (a === 'por-red') {
       const con = redesConTexto(cur).filter(r => textoPropio(cur, r).trim());
       if (porRed && con.length) { setState(`${con.map(r => RED[r].name).join(' y ')} ${con.length === 1 ? 'lleva' : 'llevan'} su propio texto: vacíalo${con.length === 1 ? '' : 's'} para volver a uno solo.`, true); return; }
-      porRed = !porRed; tab = ''; keep(() => paintBody(), '[data-a="por-red"]'); return;
+      porRed = !porRed; tab = ''; keep(() => paintBody(), porRed ? '[data-ttab]' : '.pz-ta.pz-main'); if (porRed && !redesConTexto(cur).length) setState('Solo hay una red: con más de una puedes escribir un texto para cada una.'); return;
     }
     if (a === 'copiar-principal') { const ta = activeTA(); if (ta) { ta.value = String(cur.texto || ''); ta.dispatchEvent(new Event('input', { bubbles: true })); ta.focus(); } b.remove(); return; }
     if (a === 'texto-hist') { verTextoHist = true; keep(() => paintBody(), '.pz-ta.pz-main'); return; }
-    if (a === 'comentario') { if (!cur.comentario) verCom = !verCom; keep(() => paintBody(), verCom || cur.comentario ? '[data-f="comentario"]' : '[data-a="comentario"]'); return; }
+    if (a === 'comentario') { verCom = true; keep(() => paintBody(), '[data-f="comentario"]'); return; }
     if (a === 'escribir-hash') { verHash = true; pop = ''; keep(() => paintBody(), '[data-f="hashtags"]'); return; }
     if (a === 'poner-enlace') { const u = String(scroll.querySelector('[data-enlace]')?.value || '').trim(); if (!/^https?:\/\/\S+\.\S+/.test(u)) { setState('Escribe una dirección completa, que empiece por https://', true); scroll.querySelector('[data-enlace]')?.focus(); return; } pop = ''; paintPop(); insertar(u, { espacio: true }); return; }
     if (a === 'guardar-texto') {
@@ -609,36 +601,30 @@ export function initPieza({ host, datos, esc, pickMedia, openEstudio, onChange =
       if (dispatchEvent(ev)) setState('Impulsar está en Anuncios (J): abre Anuncios → Borradores.', true);
       return;
     }
-    if (a === 'rep') { repAbierto = !repAbierto; paintFoot(); foot.querySelector(repAbierto ? '[data-rep="cada"], [data-a="rep"]' : '[data-a="rep"]')?.focus(); return; }
-    if (a === 'tpl') { tplAbierto = !tplAbierto; paintFoot(); foot.querySelector(tplAbierto ? '[data-tpl="nombre"]' : '[data-a="tpl"]')?.focus(); return; }
     if (a === 'tpl-ok') { // C3: la pieza como plantilla (nota del Cerebro, Contenido/Plantillas/<nombre>.md)
-      const nombre = foot.querySelector('[data-tpl="nombre"]')?.value.trim() || '';
-      if (!nombre) { setState('Ponle un nombre a la plantilla.', true); foot.querySelector('[data-tpl="nombre"]')?.focus(); return; }
-      try { await datos.guardarPlantilla(nombre, cur); tplAbierto = false; paintFoot(); setState(`Plantilla «${nombre}» guardada: la usas desde «+ Crear» → «Desde una plantilla».`); foot.querySelector('[data-a="tpl"]')?.focus(); }
+      const nombre = host.querySelector('[data-tpl="nombre"]')?.value.trim() || '';
+      if (!nombre) { setState('Ponle un nombre a la plantilla.', true); host.querySelector('[data-tpl="nombre"]')?.focus(); return; }
+      try { await datos.guardarPlantilla(nombre, cur); flot.cerrar({ foco: true }); setState(`Plantilla «${nombre}» guardada: la usas desde «+ Crear» → «Desde una plantilla».`); }
       catch (err) { setState(err.message, true); }
       return;
     }
     if (a === 'rep-ok') {
       await flush(); if (!cur.id) return;
-      const cada = foot.querySelector('[data-rep="cada"]').value, veces = +foot.querySelector('[data-rep="veces"]').value;
-      try { setState('Creando…'); const r = await datos.repetir(cur.id, cada, veces); for (const c of r.creadas || []) onChange(c, { creada: true }); repAbierto = false; paintFoot(); setState(`${(r.creadas || []).length} borradores creados (${CADA[cada].toLowerCase()}): revísalos en el calendario.`); }
+      const cada = host.querySelector('[data-rep="cada"]').value, veces = +host.querySelector('[data-rep="veces"]').value;
+      try { setState('Creando…'); const r = await datos.repetir(cur.id, cada, veces); for (const c of r.creadas || []) onChange(c, { creada: true }); flot.cerrar({ foco: true }); setState(`${(r.creadas || []).length} borradores creados (${CADA[cada].toLowerCase()}): revísalos en el calendario.`); }
       catch (err) { setState(err.message, true); }
       return;
     }
-    if (a === 'mas-redes') { masRedes = !masRedes; keep(() => paintBody(), '[data-a="mas-redes"]'); return; }
     if (a === 'hueco') { const f = siguienteHueco(cur.redes, otras().filter(o => o.id !== cur.id)); set({ fecha: f, hora: cur.hora || '18:00' }); keep(paintCuando, '[data-a="hueco"]'); paintCuandoBtn(); paintPreview(); setState(`Siguiente hueco: ${fmtDay(new Date(f + 'T00:00:00').getTime())}.`); return; }
     if (a === 'hist-post') { if (cur.medios[0]) { set({ historias: [cur.medios[0]] }); keep(() => paintBody(), '[data-a="hist-post"]'); } return; }
     if (a === 'hist-pick') { const ids = await pickMedia(cur.historias || []); if (ids?.length) { set({ historias: ids.slice(0, 10) }); keep(() => paintBody(), '[data-a="hist-pick"]'); } return; }
-    if (a === 'ver-problemas') { abrirAvisos(true); return; }
-    if (a === 'pick') { const ids = await pickMedia(cur.medios); if (ids?.length) swapMedios([...cur.medios, ...ids.filter(x => !cur.medios.includes(x))]); return; }
-    if (a === 'estudio') { await flush(); if (!cur.id) { if (!hayAlgo(cur)) set({ titulo: cur.titulo || 'Pieza nueva' }); await flush(); } openEstudio(cur); return; }
     if (a === 'approve') { await aprobar(); return; }
     if (a === 'review' || a === 'draft') { cerrarMenu(false); await flush(); if (!cur.id) return; try { const p = await datos.back(cur.id, a === 'review' ? 'revision' : 'borrador'); adopt(p); onChange(p, {}); setState(a === 'review' ? 'Pasó a revisión' : 'Vuelve a ser borrador'); } catch (err) { setState(err.message, true); } return; }
     if (a === 'back') { await flush(); try { const p = await datos.back(cur.id, 'revision'); adopt(p); paintBody(); onChange(p, {}); setState('Ya no está aprobada'); } catch (err) { setState(err.message, true); } return; }
     if (a === 'dup') {
-      await flush(); const src = cur; const copia = {}; for (const k of ['titulo', 'fecha', 'hora', 'formato', 'formatos', 'redes', 'medios', 'historiaTambien', 'historias', 'texto', 'comentario', 'hashtags', 'hashtagsEnComentario', 'textoFacebook', 'notas', 'textos', 'pinterest', 'youtube', 'tiktok', 'cuentas']) copia[k] = JSON.parse(JSON.stringify(src[k] ?? (['textos', 'formatos', 'pinterest', 'youtube', 'tiktok', 'cuentas'].includes(k) ? null : '')));
+      await flush(); const src = cur; const copia = {}; for (const k of ['titulo', 'fecha', 'hora', 'formato', 'formatos', 'redes', 'medios', 'historiaTambien', 'historias', 'texto', 'comentario', 'hashtags', 'hashtagsEnComentario', 'textoFacebook', 'notas', 'textos', 'pinterest', 'youtube', 'tiktok', 'cuentas', 'instagram']) copia[k] = JSON.parse(JSON.stringify(src[k] ?? (['textos', 'formatos', 'pinterest', 'youtube', 'tiktok', 'cuentas', 'instagram'].includes(k) ? null : '')));
       if (!copia.textos) delete copia.textos; if (!copia.formatos) delete copia.formatos;
-      copia.titulo = (src.titulo || 'Pieza') + ' (copia)'; copia.fecha = ''; copia.hora = ''; copia.estado = 'borrador';
+      copia.titulo = src.titulo ? src.titulo + ' (copia)' : ''; copia.fecha = ''; copia.hora = ''; copia.estado = 'borrador';
       try { const nueva = await datos.create(copia); nueva.medidas = { ...(src.medidas || {}), ...(nueva.medidas || {}) }; onChange(nueva, { creada: true }); open(nueva); setState('Duplicada sin día: elige cuándo sale.'); } catch (err) { setState(err.message, true); }
       return;
     }
@@ -646,10 +632,11 @@ export function initPieza({ host, datos, esc, pickMedia, openEstudio, onChange =
   });
   host.addEventListener('ao:guardar', () => { flush(); }); // Ctrl+Enter (src/ventana-pasos.js): guardar ya; guardar no aprueba
   host.addEventListener('keydown', e => {
-    if (e.key === 'Enter' && e.target.matches?.('[data-tpl="nombre"]')) { e.preventDefault(); foot.querySelector('[data-a="tpl-ok"]')?.click(); return; } // C3
+    if (e.key === 'Enter' && e.target.matches?.('[data-tpl="nombre"]')) { e.preventDefault(); host.querySelector('[data-a="tpl-ok"]')?.click(); return; } // C3
     if (e.key === 'Escape') {
       e.stopPropagation();
       if (menu) { cerrarMenu(); return; }
+      if (cuando) { cerrarCuando(true); return; }
       if (pop) { const k = pop; pop = ''; paintPop(); scroll.querySelector(`[data-pop="${k}"]`)?.focus({ preventScroll: true }); return; }
       close(); return;
     }
@@ -670,23 +657,23 @@ export function initPieza({ host, datos, esc, pickMedia, openEstudio, onChange =
   /* ---------- abrir y cerrar ---------- */
   function open(p) {
     gone = false; if (!isOpen()) opener = document.activeElement;
-    cur = p.id ? JSON.parse(JSON.stringify(p)) : { id: '', titulo: '', fecha: p.fecha || '', hora: p.hora || '', formato: p.formato || 'post', formatos: {}, redes: p.redes || [...redesUsadas()], estado: 'borrador', responsable: '', medios: p.medios || [], historiaTambien: false, historias: [], texto: '', comentario: '', hashtags: '', hashtagsEnComentario: false, textoFacebook: '', notas: '', textos: {}, pinterest: null, youtube: null, tiktok: null, origen: 'dueno', tarea: '', aprobada: null, medidas: {}, ...(p.extra || {}) };
-    cur.medidas ||= {}; cur.textos ||= {}; cur.formatos ||= {}; masRedes = false; repAbierto = false; tplAbierto = false; ctaAbierta = ''; horaK = ''; horaSug = null;
+    cur = p.id ? JSON.parse(JSON.stringify(p)) : { id: '', titulo: '', fecha: p.fecha || '', hora: p.hora || '', formato: p.formato || 'post', formatos: {}, redes: p.redes || [...redesUsadas()], estado: 'borrador', responsable: '', medios: p.medios || [], historiaTambien: false, historias: [], texto: '', comentario: '', hashtags: '', hashtagsEnComentario: false, textoFacebook: '', notas: '', textos: {}, pinterest: null, youtube: null, tiktok: null, instagram: null, origen: 'dueno', tarea: '', aprobada: null, medidas: {}, ...(p.extra || {}) };
+    cur.medidas ||= {}; cur.textos ||= {}; cur.formatos ||= {}; flot.cerrar(); horaK = ''; horaSug = null;
     if (!p.id) Object.assign(cur, p.extra?.formatos ? formatosConRedes(cur, cur.redes) : formatosConRedes({ ...cur, redes: [] }, cur.redes)); // C1: una red sin ese formato (X en una historia) entra con el suyo; C3: la de una plantilla trae el suyo
     porRed = false; tab = ''; pop = ''; verCom = false; verHash = false; verTextoHist = false; avisos = false; cuando = false; menu = false; confirmaYa = 0; ahoraConf = 0; armadoEn = 0; publicando = false; abiertos = new Set(); lastSel = null; guard = null; gConfirma = ''; mej = { cargando: false, pide: '', propuesta: null, error: '', anterior: null, red: '', mirar: true, paso: '', lectura: null }; cacheVision.clear();
     dirty = {}; stateText = ''; stateBad = false; if (!cur.id && (cur.medios.length || cur.fecha)) dirty = { medios: cur.medios, ...(cur.fecha ? { fecha: cur.fecha, hora: cur.hora, formato: cur.formato, formatos: cur.formatos } : {}) };
     if (!cur.id && p.extra) dirty = { ...dirty, ...p.extra, formato: cur.formato, formatos: cur.formatos, redes: cur.redes }; // C3: lo que trae una plantilla se guarda solo
     host.hidden = false; host.classList.add('on'); isModal = true; host.setAttribute('role', 'dialog'); host.setAttribute('aria-modal', 'true'); // ventana centrada (25 oct 2026)
-    host.setAttribute('aria-label', 'Pieza de contenido'); if (isModal) modal.open(host);
+    host.setAttribute('aria-label', cur.id ? 'Publicación' : 'Nueva publicación'); if (isModal) modal.open(host);
     preview.reset(); swap('edit');
     paintHead(); paintBody(); paintFoot(); if (!cur.id && (cur.medios.length || p.extra)) schedule();
     cargarAjustes();
-    (cur.id ? scroll : head.querySelector('.pz-title')).focus({ preventScroll: true });
+    scroll.focus({ preventScroll: true });
   }
   async function close(o = {}) {
     if (!isOpen()) return;
     if (!o.discard) await flush();
-    if (isModal) modal.close(host);
+    flot.cerrar(); if (isModal) modal.close(host);
     host.classList.remove('on'); host.hidden = true; const was = cur; cur = null; dirty = {};
     if (opener && document.contains(opener) && !o.quiet) opener.focus({ preventScroll: true });
     if (o.after) o.after(was);
@@ -694,8 +681,8 @@ export function initPieza({ host, datos, esc, pickMedia, openEstudio, onChange =
   }
   return {
     open, close, isOpen, flush, current: () => cur,
-    addMedios(ids) { if (!cur) return; swapMedios([...cur.medios, ...ids.filter(x => !cur.medios.includes(x))]); },
+    addMedios: agregarMedios,
     refresh(p) { if (cur && p && p.id === cur.id) { adopt(p); if (p.fecha !== cur.fecha || p.hora !== cur.hora) { cur.fecha = p.fecha; cur.hora = p.hora; paintCuando(); paintCuandoBtn(); paintPreview(); } } },
-    repaintPreview: () => { paintPreview(); paintCtas(); }, // y «Publicar en» (llegan las cuentas)
+    repaintPreview: () => { paintPreview(); paintRedes(); }, // y «Publicar en» (llegan las cuentas)
   };
 }

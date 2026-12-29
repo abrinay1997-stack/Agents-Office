@@ -91,7 +91,7 @@ export function pedidoDe(st) {
   return {
     pila: st.pila.map(x => ({ id: x.id, ...(x.params && Object.keys(x.params).length ? { params: x.params } : {}) })),
     params: st.canal ? { canal: st.canal } : {},
-    entradas: { foto: st.foto ? [st.foto] : [], referencias: st.refs.map(r => ({ id: r.id, ejes: { ...r.ejes } })) },
+    entradas: { foto: st.foto ? [st.foto] : [], referencias: st.refs.map(r => (r.ejes ? { id: r.id, ejes: { ...r.ejes } } : { id: r.id })) },
     idea: st.idea || '', ...(st.escena ? { escena: st.escena } : {}), ...(st.modelo ? { model: st.modelo } : {}), ...(st.proporcion ? { proporcion: st.proporcion } : {}), n: st.n || 1,
   };
 }
@@ -194,7 +194,7 @@ export const conAtajo = (refs, i, atajo) => { const a = ATAJOS_REF.find(x => x.i
 /* ---------- DESHACER ---------- */
 const copiar = {
   pila: v => (v || []).map(x => ({ ...x, params: { ...(x.params || {}) } })),
-  refs: v => (v || []).map(r => ({ ...r, ejes: { ...(r.ejes || {}) } })),
+  refs: v => (v || []).map(r => ({ ...r, ejes: r.ejes ? { ...r.ejes } : null })),
   escena: v => (v == null ? v : JSON.parse(JSON.stringify(v))),
 };
 /** Lo que DESHACER devolverá: solo los campos que cambia la acción que avisa ('pila', 'foto', 'refs', 'canal', 'escena'),
@@ -310,9 +310,9 @@ export function reglasVideo(plan, pila = [], byId = new Map(), { proporcion = nu
   const exp = core.expandir(pila, by, { kind: 'video' });
   const cam = exp.lista.filter(it => arr(it.preset.ejes).includes('camara') && it.preset.capa === 'ajuste').at(-1);
   const receta = exp.lista.find(it => it.preset.capa === 'receta');
-  pon(!cam ? (exp.lista.length ? 'Sin movimiento de cámara elegido: la cámara se queda quieta' : '')
-    : cam.id === 'cam-fija' ? `La cámara se queda quieta${receta ? `: lo que se mueve es el producto («${nombreDe(receta.preset)}»)` : ''}. Un movimiento por clip`
-    : `Un movimiento de cámara por clip: «${nombreDe(cam.preset)}»`);
+  pon(!cam ? (exp.lista.length ? 'Sin movimiento elegido: la vista se queda quieta' : '')
+    : cam.id === 'cam-fija' ? `La vista se queda quieta${receta ? `: lo que se mueve es el producto («${nombreDe(receta.preset)}»)` : ''}. Un movimiento por clip`
+    : `Un movimiento por clip: «${nombreDe(cam.preset)}»`);
   // el formato del compositor manda (V5.1); si un preset de formato pide otro, se dice y se ofrece ponerlo con un clic
   for (const it of exp.lista) { const ar = it.preset.ajustesModelo?.aspectRatio; if (ar && proporcion && ar !== proporcion) pon(`«${nombreDe(it.preset)}» es ${ar}; tu formato (paso 5) es ${proporcion} y manda el tuyo`, false, { formato: ar }); }
   for (const it of exp.lista) if (it.preset.bucle) pon('Bucle: la misma foto al principio y al final (se pone sola)');

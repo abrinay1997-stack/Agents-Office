@@ -6,7 +6,7 @@ import { esqueleto, falla } from '../ui.js';
 
 export const PANTALLAS = [
   { id: 'contenido', titulo: 'Contenido', icono: 'contenido', grupo: 'mas', sec: 'trabajo', texto: 'Lo que publicas en redes' },
-  { id: 'crear', titulo: 'Crear publicación', icono: 'mas1', grupo: 'oculta' },
+  { id: 'crear', titulo: 'Publicar', icono: 'mas1', grupo: 'oculta' },
   { id: 'analiticas', titulo: 'Analíticas', icono: 'analiticas', grupo: 'mas', sec: 'negocio', texto: 'Cómo rinden tus redes' },
   { id: 'anuncios', titulo: 'Anuncios', icono: 'anuncios', grupo: 'mas', sec: 'negocio', texto: 'Tus campañas de Meta' },
   { id: 'anuncios-asistente', titulo: 'Nueva campaña', icono: 'anuncios', grupo: 'oculta' },

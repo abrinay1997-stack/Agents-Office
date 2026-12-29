@@ -11,6 +11,7 @@ import os from 'node:os';
 import path from 'node:path';
 import zlib from 'node:zlib';
 import { fileURLToPath } from 'node:url';
+import { estudioFacil } from './estudio-abrir.mjs';
 
 const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const [nombre = 'antes'] = process.argv.slice(2);
@@ -56,7 +57,7 @@ try {
   for (const tema of ['light', 'dark']) for (const [w, h] of ANCHOS) {
     const ctx = await browser.newContext({ viewport: { width: w, height: h }, hasTouch: w < 500, isMobile: w < 500, reducedMotion: 'reduce' });
     await ctx.addInitScript(t => { try { localStorage.setItem('ao.theme', JSON.stringify(t)); localStorage.setItem('ao.theme.raw', t); } catch {} }, tema);
-    const page = await ctx.newPage();
+    const page = estudioFacil(await ctx.newPage());
     await page.goto(base + '/'); await page.waitForTimeout(1500);
     await page.evaluate(t => { document.body.classList.toggle('dark', t === 'dark'); document.documentElement.dataset.theme = t; }, tema);
     await page.keyboard.press('e'); await page.waitForTimeout(600);

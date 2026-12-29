@@ -15,6 +15,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { estudioFacil } from './estudio-abrir.mjs';
 
 const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const OUT = path.join(ROOT, 'data', 'capturas', 'dimitri-recorrido'); fs.mkdirSync(OUT, { recursive: true });
@@ -51,7 +52,7 @@ let browser; try { browser = await chromium.launch(); } catch { browser = await 
 try {
   if (MODO !== 'lote') for (const [w, h, tema] of [[1512, 900, 'light'], [1512, 900, 'dark'], [390, 844, 'light']]) {
     const ctx = await browser.newContext({ viewport: { width: w, height: h }, hasTouch: w < 500, isMobile: w < 500 });
-    const page = await ctx.newPage(); const errs = []; const known = new Set((await (await fetch(base + '/api/media/jobs')).json()).jobs.map(j => j.id)); page.on('pageerror', e => errs.push(e.message));
+    const page = estudioFacil(await ctx.newPage()); const errs = []; const known = new Set((await (await fetch(base + '/api/media/jobs')).json()).jobs.map(j => j.id)); page.on('pageerror', e => errs.push(e.message));
     await page.goto(base + '/'); await page.waitForTimeout(1500);
     await page.evaluate(t => { document.body.classList.toggle('dark', t === 'dark'); }, tema);
     await page.evaluate(() => fetch('/api/sub/clear', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' }));
@@ -117,7 +118,7 @@ async function recorridoLote() {
   };
   for (const [w, h, tema] of [[390, 844, 'light'], [390, 844, 'dark'], [1024, 768, 'light'], [1024, 768, 'dark'], [1512, 900, 'light'], [1512, 900, 'dark']]) {
     const tag = `${w}-${tema}`, ctx = await browser.newContext({ viewport: { width: w, height: h }, hasTouch: w < 500, isMobile: w < 500 });
-    const page = await ctx.newPage(); const errs = []; page.on('pageerror', e => errs.push(e.message));
+    const page = estudioFacil(await ctx.newPage()); const errs = []; page.on('pageerror', e => errs.push(e.message));
     const antes = new Set((await api('/api/media/lotes')).lotes.map(l => l.id));
     await page.goto(base + '/'); await page.waitForTimeout(1500);
     await page.evaluate(t => { document.body.classList.toggle('dark', t === 'dark'); }, tema);

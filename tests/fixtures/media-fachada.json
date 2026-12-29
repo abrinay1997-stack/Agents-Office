@@ -18437,7 +18437,14 @@
     "up": 2,
     "voice": 0,
     "music": 0,
-    "none": 1
+    "none": 1,
+    "photo": 4,
+    "audio": 0,
+    "bots": 0,
+    "dimitri": 2,
+    "modelos": {
+     "Prueba (gratis)": 2
+    }
    },
    "folders": [
     {
@@ -18501,7 +18508,14 @@
     "up": 2,
     "voice": 0,
     "music": 0,
-    "none": 1
+    "none": 1,
+    "photo": 4,
+    "audio": 0,
+    "bots": 0,
+    "dimitri": 2,
+    "modelos": {
+     "Prueba (gratis)": 2
+    }
    },
    "folders": [
     {
@@ -18624,7 +18638,14 @@
     "up": 2,
     "voice": 0,
     "music": 0,
-    "none": 1
+    "none": 1,
+    "photo": 4,
+    "audio": 0,
+    "bots": 0,
+    "dimitri": 2,
+    "modelos": {
+     "Prueba (gratis)": 2
+    }
    },
    "folders": [
     {
@@ -18666,7 +18687,14 @@
     "up": 2,
     "voice": 0,
     "music": 0,
-    "none": 1
+    "none": 1,
+    "photo": 4,
+    "audio": 0,
+    "bots": 0,
+    "dimitri": 2,
+    "modelos": {
+     "Prueba (gratis)": 2
+    }
    },
    "folders": [
     {
@@ -18746,7 +18774,14 @@
     "up": 2,
     "voice": 0,
     "music": 0,
-    "none": 1
+    "none": 1,
+    "photo": 4,
+    "audio": 0,
+    "bots": 0,
+    "dimitri": 2,
+    "modelos": {
+     "Prueba (gratis)": 2
+    }
    },
    "folders": [
     {

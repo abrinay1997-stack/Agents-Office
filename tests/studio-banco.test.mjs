@@ -38,6 +38,11 @@ test('el pedido del compositor: las puertas son atajos; el modo sale de lo que p
   assert.deepEqual(p.pila, [{ id: 'luz-mas-clara', params: { intensidad: 'fuerte' } }, { id: 'color-blancos' }]);
   assert.deepEqual(p.params, { canal: 'web' });
   assert.deepEqual(p.entradas, { foto: ['f.png'], referencias: [{ id: 'r.png', ejes: { color: 2 } }] });
+  // «Solo el estilo» no trae ejes: manda el preset. «Copiar el color» debe quedar gratis, en local (29 dic 2026)
+  const solo = B.pedidoDe({ ...st, refs: [{ id: 'r.png', papel: 'estilo', ejes: null }] }).entradas.referencias;
+  assert.deepEqual(solo, [{ id: 'r.png' }]);
+  const color = core.ejesDeReferencia(solo[0], [{ preset: byId.get('ref-color'), params: {} }]);
+  assert.ok(color.color > 0 && color.estilo === 0, 'con «Copiar el color» solo se copia el color');
   assert.equal(p.idea, 'que se vea la madera'); assert.equal(p.escena, undefined);
   assert.equal(B.modoDeEstado({ foto: null, refs: [] }), 'cero');
   // modo avanzado (2 oct 2026): el modelo y el formato del compositor viajan en el pedido

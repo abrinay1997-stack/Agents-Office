@@ -367,7 +367,18 @@ export function crearMetaStand(o = {}) {
     if (pgPub?.[2] === 'feed') { const id = `${pgPub[1]}_${nuevo('feed')}`; st.posts[id] = { programada: Number(campos.scheduled_publish_time || 0), texto: campos.message }; return json({ id }); }
     if (pgPub?.[2] === 'videos') { const id = nuevo('V'); st.posts[id] = { programada: Number(campos.scheduled_publish_time || 0), video: true }; return json({ id }); }
     if (pgPub?.[2] === 'photo_stories') return json({ success: true, post_id: `${pgPub[1]}_historia` });
+    // 29 dic 2026: buscar canciones y lugares, y las reglas de los detalles de Instagram
+    if (metodo === 'GET' && ruta === '/ig_audio') {
+      if (!q.get('audio_type') || !q.get('user_id')) return errorGraph('(#100) The parameter audio_type is required', 100);
+      return json({ audio: [{ audio_id: '901', title: 'Amanecer', display_artist: 'La Vía', duration_in_ms: 31000, audio_type: 'music', download_url: null, on_platform_audio_preview_link: 'https://www.instagram.com/reels/audio/901/' }, {
+        audio_id: '902', title: 'Costa', display_artist: 'Avalon', duration_in_ms: 182000, audio_type: 'music' }].filter(a => !q.get('search_query') || a.title.toLowerCase().includes(q.get('search_query').toLowerCase())) });
+    }
+    if (metodo === 'GET' && ruta === '/pages/search') return json({ data: [{ id: '7001', name: 'Casco Antiguo', location: { city: 'Panamá', country: 'Panama', latitude: 8.95, longitude: -79.53 } }, { id: '7002', name: 'Página sin dirección' }] });
     if (metodo === 'POST' && igPub?.[2] === 'media') {
+      const reel = campos.media_type === 'REELS', deCarrusel = String(campos.is_carousel_item) === 'true';
+      if ((campos.audio_configuration || campos.thumb_offset || campos.cover_url) && !reel) return errorGraph('(#100) solo en REELS', 100);
+      if (campos.location_id && deCarrusel) return errorGraph('(#100) location_id no va en los hijos de un carrusel', 100);
+      if (campos.user_tags && !reel && JSON.parse(campos.user_tags).some(e => !(e.x >= 0 && e.x <= 1 && e.y >= 0 && e.y <= 1))) return errorGraph('(#100) user_tags necesita x, y', 100);
       const id = nuevo('C'); st.cont[id] = { ...campos, estado: campos.upload_type === 'resumable' ? 'IN_PROGRESS' : 'FINISHED' };
       return json(campos.upload_type === 'resumable' ? { id, uri: `${RUP}/ig-api-upload/v26.0/${id}` } : { id });
     }

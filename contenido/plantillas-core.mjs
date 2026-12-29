@@ -11,8 +11,8 @@ const basename = (f, ext = '') => { const n = String(f || '').split(/[\\/]/).pop
 
 export const DIR_PLANTILLAS = 'Contenido/Plantillas'; // relativa al Cerebro (con / siempre)
 export const MAX_PLANTILLAS = 60, MAX_NOMBRE = 60;
-const CAMPOS = ['formato', 'formatos', 'redes', 'historiaTambien', 'hashtagsEnComentario', 'texto', 'comentario', 'hashtags', 'textoFacebook', 'textos', 'notas', 'pinterest', 'youtube', 'tiktok'];
-const CABECERA = new Set(['tipo', 'titulo', 'formato', 'formatos', 'redes', 'historiaTambien', 'hashtagsEnComentario', 'pinterest', 'youtube', 'tiktok']);
+const CAMPOS = ['formato', 'formatos', 'redes', 'historiaTambien', 'hashtagsEnComentario', 'texto', 'comentario', 'hashtags', 'textoFacebook', 'textos', 'notas', 'pinterest', 'youtube', 'tiktok', 'instagram'];
+const CABECERA = new Set(['tipo', 'titulo', 'formato', 'formatos', 'redes', 'historiaTambien', 'hashtagsEnComentario', 'pinterest', 'youtube', 'tiktok', 'instagram']);
 
 /** Un nombre que sirve de nombre de archivo en Windows: sin \ / : * ? " < > | ni # ni saltos, sin puntos al principio. */
 export const nombreLimpio = n => String(n ?? '').replace(/[\\/:*?"<>|#\r\n\t]+/g, ' ').replace(/\s+/g, ' ').replace(/^[.\s]+/, '').trim().slice(0, MAX_NOMBRE).replace(/[.\s]+$/, '');

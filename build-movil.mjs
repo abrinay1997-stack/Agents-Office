@@ -29,8 +29,8 @@ export async function construirMovil({ cssCorto = s => s, versionD = '', version
 // una de esas pantallas (src/movil/vistas/diferidas.js). Su estilo (movil-d.css) viaja dentro. Lo que ya está en movil.js (ui.js…) se repite: es poco.
 export const ENTRADA_D = 'src/movil/d/index.js';
 export const CSS_MOVIL_D = ['movil-d.css'];
-export async function construirMovilD({ cssCorto = s => s } = {}) {
-  const r = await build({ entryPoints: [ENTRADA_D], bundle: true, format: 'iife', minify: true, write: false, target: 'es2020', metafile: true, logLevel: 'silent' });
+export async function construirMovilD({ cssCorto = s => s, versionPieza = '' } = {}) {
+  const r = await build({ entryPoints: [ENTRADA_D], bundle: true, format: 'iife', minify: true, write: false, target: 'es2020', metafile: true, define: { __AO_PIEZA_VERSION__: JSON.stringify(versionPieza) }, logLevel: 'silent' });
   const ins = Object.keys(r.metafile.outputs[Object.keys(r.metafile.outputs)[0]].inputs).map(f => f.replace(/\\/g, '/'));
   const aparte = ins.filter(f => f.startsWith('src/movil/'));
   const css = CSS_MOVIL_D.map(f => `/* ---- src/css/${f} ---- */\n${cssCorto(readFileSync('src/css/' + f, 'utf8'))}`).join('\n');

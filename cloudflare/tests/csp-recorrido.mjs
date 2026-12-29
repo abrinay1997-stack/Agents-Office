@@ -13,9 +13,9 @@ export const MINI = (n) => `https://scontent-mia3-1.cdninstagram.com/v/t51/pub${
 const hace = (h) => new Date(Date.now() - h * 3600e3).toISOString();
 
 /** El mundo de la auditoría: la nube con 2 páginas de Facebook y 2 Instagram (con foto), publicaciones con miniatura, anuncios con creativo, comentarios y mensajes. */
-export async function montarMundo() {
+export async function montarMundo({ redes = ['instagram', 'facebook', 'linkedin', 'x'] } = {}) {
   const paginas = [1, 2].map((n) => ({ id: n === 1 ? 'P1' : 'P' + n, name: 'Página ' + n, picture: { data: { url: AVATAR_FB(n) } }, access_token: 'EAAG-TOKEN-DE-PAGINA-NUBE-9876543210', instagram_business_account: { id: n === 1 ? 'IG1' : 'IG' + n, username: 'cuenta' + n, name: 'Cuenta ' + n, profile_picture_url: AVATAR_IG(n) } })); // secrets-ok: de mentira
-  const o = await nube({ permisos: [...PERMISOS_LECTURA, ...PERMISOS_PUBLICAR, ...PERMISOS_ANUNCIOS, ...PERMISOS_MENSAJES], stand: { paginas }, config: { anuncios: { cuenta: 'act_1001', whatsapp: '50760001111', topeDiario: 30, topeMensual: 300, topeCampana: 150 }, contenido: { modo: 'simulacro', conductor: 'meta', redes: ['instagram', 'facebook', 'linkedin', 'x'] } } });
+  const o = await nube({ permisos: [...PERMISOS_LECTURA, ...PERMISOS_PUBLICAR, ...PERMISOS_ANUNCIOS, ...PERMISOS_MENSAJES], stand: { paginas }, config: { anuncios: { cuenta: 'act_1001', whatsapp: '50760001111', topeDiario: 30, topeMensual: 300, topeCampana: 150 }, contenido: { modo: 'simulacro', conductor: 'meta', redes } } });
   // Meta de mentira, pero lo que baja de sus CDN es una imagen que el navegador puede dibujar
   o.env.AO_FETCH = async (u, i) => (/(fbcdn\.net|cdninstagram\.com)$/.test(new URL(String(u)).hostname) ? new Response(PNG_1x1, { status: 200, headers: { 'content-type': 'image/png' } }) : o.g.fetchFn(u, i));
   // el archivo de cada foto: un PNG que el navegador SÍ puede dibujar

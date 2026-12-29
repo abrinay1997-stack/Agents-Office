@@ -444,8 +444,11 @@ export function initLotes(host, ctx = {}) {
     catch (e) { errs = [e.message]; }
     ocupado = false; if (vista.v === 'crear' && b.paso === 3) pintarCrear();
   }
+  /** El aviso de precio (lo pinta la página: ctx.aviso). Sin él, como antes: el botón ya lleva la cifra. */
+  const aviso = (n, costo, nota) => (ctx.aviso ? ctx.aviso({ n, costo, nota }) : Promise.resolve(true));
   async function lanzar(accion) {
     if (!b.loteId || ocupado) return;
+    const pr = accion === 'probar'; if (!(await aviso(pr ? Math.min(3, num(previa?.total)) : num(previa?.total), pr ? num(previa?.muestraCosto) : num(previa?.costo), pr ? 'Una prueba. Las demás esperan tu OK.' : 'Un lote con la misma receta.')) || !b.loteId || ocupado) return;
     ocupado = true; cuerpo.querySelectorAll('[data-lanzar]').forEach(x => { x.disabled = true; });
     try { const r = await api('PATCH', `/api/media/lotes/${encodeURIComponent(b.loteId)}`, { accion }); const l = r.lote || r; const idL = l.id || b.loteId; b = nuevoBorrador(); previa = null; ocupado = false; say(accion === 'probar' ? 'Pruebo con 3. Te aviso al terminar.' : 'Lote en marcha. Puedes seguir con otras cosas.'); seguir(idL, l); }
     catch (e) { ocupado = false; errs = [e.message]; pintarCrear(); }
@@ -549,11 +552,20 @@ export function initLotes(host, ctx = {}) {
       if (vista.v === 'seguir') actualizarSeguir();
     } catch (e) { say(e.message, true); }
   }
+  const porFoto = () => { const r = resumen(lote); return r.total ? r.estimado / r.total : 0; };
   async function patchLote(accion) {
+    if (['probar', 'iniciar', 'continuar', 'autorizar'].includes(accion)) { // los que ponen el lote a gastar
+      const r = resumen(lote), n = accion === 'probar' ? Math.min(3, r.por.cola || r.total) : r.por.cola || r.total;
+      if (!(await aviso(n, porFoto() * n, 'Un lote con la misma receta.'))) return;
+    }
     try { const r = await api('PATCH', `/api/media/lotes/${encodeURIComponent(lote.id)}`, { accion }); const n = r.lote || r; anunciar(anuncio(lote, n) || agenteDice(n)); lote = n; actualizarSeguir(); }
     catch (e) { say(e.message, true); anunciar(e.message); }
   }
   async function accionFila(accion, ns, extra) {
+    if (accion !== 'aprobar' && accion !== 'omitir') { // otra versión o con otro modelo: vuelve a generar
+      const m = extra?.modelo && arr(ctx.modelos?.()).find(x => x.id === extra.modelo);
+      if (!(await aviso(ns.length, (m?.cost != null ? num(m.cost) : porFoto()) * ns.length, m ? `Con ${m.name}` : ''))) return;
+    }
     try { const r = await api('POST', `/api/media/lotes/${encodeURIComponent(lote.id)}/filas`, pedidoFila(accion, ns, extra)); lote = r.lote || r; actualizarSeguir(); const no = arr(r.filas).filter(x => x && x.ok === false); if (no.length) say(no.map(x => `#${x.n}: ${x.motivo}`).join(' · '), true); anunciar(no.length ? `No se pudo con ${no.length === 1 ? `la foto #${no[0].n}: ${no[0].motivo}` : `${no.length} fotos`}.` : `${ACCION_ES[accion]}: ${ns.length === 1 ? `foto #${ns[0]}` : `${ns.length} fotos`}.`); }
     catch (e) { say(e.message, true); anunciar(e.message); }
   }

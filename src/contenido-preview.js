@@ -11,6 +11,7 @@
 // C1 (8 oct 2026): «Teléfono · Computadora». En la computadora el feed es más ancho (unos 500 px): caben más letras por línea antes del «más»
 // y la tarjeta se ve a ese ancho; reels e historias siguen en vertical, como allí.
 import { nbRed, RED } from './pieza-base.js';
+import { detallesQueSalen, resumenDetalle } from './contenido-instagram.js'; // 29 dic 2026: música, ubicación y colaboradores
 import { textoPara, primerComentario, postDePieza, PROPORCION_FEED, REDES, LIMITES, longitudPara, formatoDe } from './contenido-reglas.js';
 
 export const ZONAS = Object.freeze({ reel: { arriba: 0.14, abajo: 0.35, lados: 0.06 }, historia: { arriba: 0.14, abajo: 0.20, lados: 0.06 } });
@@ -233,9 +234,16 @@ export function initPreview(box, { esc, cuenta = () => ({}), otras = () => [] })
       m = `<div class="pv-media pv-cut" style="${ancho}aspect-ratio:${ar}">${medio(cur_.src, esc, 'cover')}<i class="pv-shade ${vertical ? 'tb' : 'lr'}" style="--c:${cut.toFixed(1)}%" aria-hidden="true"></i>${nav(n)}</div><p class="pv-flag">${recorta ? 'Instagram recorta lo sombreado: el carrusel toma la proporción de la primera.' : pr0.fuera === 'alta' ? 'Fuera del feed: más alta que 4:5, Instagram no la acepta así. Lo sombreado es lo que sobra.' : 'Fuera del feed: más ancha que 1.91:1, Instagram no la acepta así. Lo sombreado es lo que sobra.'}</p>`;
     } else m = `<div class="pv-media" style="aspect-ratio:${pr0.ratio}">${medio(cur_.src, esc, 'cover')}${nav(n)}</div>`;
     const dots = n > 1 ? `<div class="pv-dots" aria-hidden="true">${ms.map((_, i) => `<i class="${i === slide ? 'on' : ''}"></i>`).join('')}</div>` : '';
-    return `<div class="pv-card pv-igfeed"><div class="pv-h"><span class="pv-av">${avatar(d.ac, esc)}</span><b>${esc(d.ac.nombre)}</b><span class="pv-sp"></span>${ic('dots')}</div>${m}
+    const { lugar, quien } = conDetalles(p, d);
+    return `<div class="pv-card pv-igfeed"><div class="pv-h"><span class="pv-av">${avatar(d.ac, esc)}</span>${lugar ? `<span class="pv-fbn"><b>${quien}</b><small>${esc(lugar)}</small></span>` : `<b>${quien}</b>`}<span class="pv-sp"></span>${ic('dots')}</div>${m}
       <div class="pv-bar">${ic('heart')}${ic('comment')}${ic('send')}${dots}<span class="pv-sp"></span>${ic('save')}</div>
       <div class="pv-likes">Les gusta a <b>…</b></div>${caption(p, d)}${comentario(p, d)}<div class="pv-time">${p.fecha ? 'PROGRAMADA · ' + esc(fechaCorta(p)).toUpperCase() : 'SIN DÍA'}</div></div>`;
+  }
+
+  /** Lo de Instagram que se ve en la publicación: el lugar, quién más firma y la canción (solo lo que esa forma admite). */
+  function conDetalles(p, d) {
+    const v = d.v.red === 'instagram' ? detallesQueSalen(p.instagram, d.v.vista === 'reel' ? 'reel' : formatoDe(p, 'instagram') === 'historia' ? 'historia' : 'carrusel') : null, co = v?.colaboradores || [];
+    return { lugar: resumenDetalle(v, 'lugar'), musica: resumenDetalle(v, 'musica'), quien: esc(d.ac.nombre) + (co.length ? ` y ${esc(co[0])}${co.length > 1 ? ` y ${co.length - 1} más` : ''}` : '') };
   }
 
   function vertical(p, d) {
@@ -244,10 +252,11 @@ export function initPreview(box, { esc, cuenta = () => ({}), otras = () => [] })
     const z = ZONAS[reel ? 'reel' : 'historia'];
     const capa = !n ? `<span class="pv-empty dk">${reel ? 'Un reel necesita un video' : 'Una historia necesita una imagen o un video'}</span>` : medio(m.src, esc, no916 ? 'contain' : 'cover');
     const zon = zonas ? `<i class="pv-zone t" style="height:${z.arriba * 100}%" aria-hidden="true"><span>lo tapa la interfaz</span></i><i class="pv-zone b" style="height:${z.abajo * 100}%" aria-hidden="true"><span>lo tapa la interfaz · ${Math.round(z.abajo * 100)} %</span></i><i class="pv-zone l" style="width:${z.lados * 100}%" aria-hidden="true"></i><i class="pv-zone r" style="width:${z.lados * 100}%" aria-hidden="true"></i>` : '';
-    let ui;
+    let ui; const x = conDetalles(p, d);
     if (reel) ui = `<div class="pv-ui" aria-hidden="true"><div class="pv-top"><b>${d.v.red === 'tiktok' ? 'Para ti' : d.v.red === 'youtube' ? 'Shorts' : 'Reels'}</b>${d.v.red === 'youtube' ? titulo(p, d) : ''}<span class="pv-sp"></span>${ic('cam')}</div>
         <div class="pv-side">${ic(fb ? 'like' : 'heart')}${ic('comment')}${ic(fb ? 'share' : 'send')}${ic('dots')}</div></div>
-        <div class="pv-low"><div class="pv-who"><span class="pv-av sm">${avatar(d.ac, esc)}</span><b>${esc(d.ac.nombre)}</b><span class="pv-follow" aria-hidden="true">Seguir</span></div>${caption(p, d)}<div class="pv-audio" aria-hidden="true">${ic('music')} Audio original · ${esc(d.ac.nombre)}</div></div>`;
+        <div class="pv-low"><div class="pv-who"><span class="pv-av sm">${avatar(d.ac, esc)}</span><b>${x.quien}</b><span class="pv-follow" aria-hidden="true">Seguir</span></div>${caption(p, d)}<div class="pv-audio" aria-hidden="true">${ic('music')} ${esc(x.musica ||
+          `Audio original · ${d.ac.nombre}`)}${x.lugar ? ` · ${esc(x.lugar)}` : ''}</div></div>`;
     else ui = `<div class="pv-ui" aria-hidden="true"><div class="pv-prog">${(n ? ms : [0]).map((_, i) => `<i class="${i < slide ? 'done' : i === slide ? 'on' : ''}"></i>`).join('')}</div>
         <div class="pv-top st"><span class="pv-av sm">${avatar(d.ac, esc)}</span><b>${esc(d.ac.nombre)}</b><span class="pv-ago">${p.hora ? esc(p.hora) : ''}</span><span class="pv-sp"></span>${ic('dots')}</div></div>
         <div class="pv-low st" aria-hidden="true"><span class="pv-msg">${fb ? 'Responder…' : 'Enviar mensaje'}</span>${ic(fb ? 'like' : 'heart')}${ic('send')}</div>`;
@@ -297,7 +306,7 @@ export function initPreview(box, { esc, cuenta = () => ({}), otras = () => [] })
       ${conZonas ? `<label class="pv-zt"><input type="checkbox" data-pv-zonas${zonas ? ' checked' : ''}> Ver ${d.v.vista === 'feed' ? 'recortes' : 'zonas que tapa la interfaz'}</label>` : ''}${notas(p, d)}</div>`;
     mediaKey = key(p);
   }
-  const key = p => JSON.stringify([pc, tab, slide, zonas, p.formato, p.formatos, p.redes, p.medios, p.medidas, p.historiaTambien, p.fecha, p.hora, p.youtube?.privacidad, p.pinterest?.enlace, cuenta()]);
+  const key = p => JSON.stringify([pc, tab, slide, zonas, p.formato, p.formatos, p.redes, p.medios, p.medidas, p.historiaTambien, p.fecha, p.hora, p.youtube?.privacidad, p.pinterest?.enlace, p.instagram, cuenta()]);
   /** Al teclear: si solo cambió el texto, se cambia solo el pie (los <img> y <video> se quedan). */
   function text(p) {
     if (!box.firstChild || key(p) !== mediaKey) return paint(p);

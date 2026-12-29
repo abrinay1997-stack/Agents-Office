@@ -12,7 +12,8 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { standIn, KEY } from '../tests/minimax-stand.mjs';
-const abrirVoces = async pg => { if (await pg.$('#studioOv [data-pt="gen"]:visible')) await pg.click('#studioOv [data-pt="gen"]').catch(() => {}); await pg.waitForSelector('#studioOv [data-kind="audio"]'); if (await pg.getAttribute('#studioOv [data-kind="audio"]', 'aria-pressed') !== 'true') await pg.click('#studioOv [data-kind="audio"]'); await pg.click('#studioOv .st-vcta'); }; // 6 oct 2026 (IMG-49): «Voces» ya no está en la galería; se abre desde Voz
+import { estudioFacil } from './estudio-abrir.mjs';
+const abrirVoces = async pg => { if (await pg.$('#studioOv [data-pt="gen"]:visible')) await pg.click('#studioOv [data-pt="gen"]').catch(() => {}); await pg.waitForSelector('#studioOv .st-tipo'); if (await pg.getAttribute('#studioOv [data-kind="audio"]', 'aria-checked') !== 'true') await pg.click('#studioOv [data-kind="audio"]'); await pg.click('#studioOv .st-vcta'); }; // 6 oct 2026 (IMG-49): «Voces» ya no está en la galería; se abre desde Voz
 
 const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const OUT = path.join(ROOT, 'data', 'capturas', process.env.AO_CAPTURAS || 'voz-clonar'); fs.mkdirSync(OUT, { recursive: true });
@@ -43,7 +44,7 @@ const V = s => '#studioOv .st-vocov ' + s;
 const txt = (page, s) => page.evaluate(q => document.querySelector(q)?.textContent || '', s);
 try {
   const ctx = await browser.newContext({ viewport: { width: 1512, height: 900 } }); await ctx.grantPermissions(['microphone'], { origin: base });
-  const page = await ctx.newPage(); const errs = []; page.on('pageerror', e => errs.push(e.message));
+  const page = estudioFacil(await ctx.newPage()); const errs = []; page.on('pageerror', e => errs.push(e.message));
   await page.goto(base + '/'); await page.waitForTimeout(1500);
   await page.keyboard.press('e'); await abrirVoces(page);
   await page.waitForSelector(V('[data-vo="go-clone"]'));
@@ -81,7 +82,7 @@ try {
   await page.click(V('[data-vo="clone"]'), { force: true }); await page.waitForTimeout(300); // aria-disabled: Playwright lo cree apagado, pero se pulsa y dice qué falta
   step(!mm.seen.some(x => x.path === '/v1/voice_clone') && await page.evaluate(() => document.activeElement?.classList.contains('st-vok')), 'sin el permiso no se clona: el foco va a la casilla');
   await page.screenshot({ path: path.join(OUT, 'nombre.png') });
-  const headBefore = await txt(page, '#studioOv .st-budget');
+  const gastado = async () => Number((await media()).budget?.cost || 0), headBefore = await gastado();
   await page.check(V('.st-vok')); await page.click(V('[data-vo="clone"]'));
   await page.waitForSelector(V('.st-vdone'), { timeout: 20000 }).catch(() => {});
   const up = mm.seen.find(x => x.path === '/v1/files/upload'), cl = mm.seen.find(x => x.path === '/v1/voice_clone');
@@ -92,8 +93,8 @@ try {
   const recBuf = rec ? fs.readFileSync(path.join(brain, 'Agents Office', 'media', rec.file)) : null;
   step(!!rec && rec.folder === fRec?.id && recBuf && recBuf.readUInt32LE(24) === 24000 && Math.abs(wavSeconds(recBuf) - 12) < 2.5, `la toma clonada quedó en «Grabaciones de voz»: WAV de 24 kHz, ${recBuf ? wavSeconds(recBuf).toFixed(1) : '?'} s`);
   await page.waitForTimeout(800);
-  const headAfter = await txt(page, '#studioOv .st-budget'), done = await page.evaluate(() => ({ foco: document.activeElement?.classList.contains('st-vdone'), h: document.querySelector('#studioOv .st-vdone')?.textContent, players: document.querySelectorAll('#studioOv .st-vcompare audio').length }));
-  step(/1\.50/.test(headAfter) && !/1\.50/.test(headBefore), `la cabecera suma el gasto al momento: «${headBefore}» → «${headAfter}»`);
+  const headAfter = await gastado(), done = await page.evaluate(() => ({ foco: document.activeElement?.classList.contains('st-vdone'), h: document.querySelector('#studioOv .st-vdone')?.textContent, players: document.querySelectorAll('#studioOv .st-vcompare audio').length }));
+  step(headAfter >= headBefore + 1.5, `el gasto del día suma la clonación: «${headBefore}» → «${headAfter}»`);
   step(done.foco && /Lista: «Mi voz»/.test(done.h || '') && done.players === 2, `resultado «${done.h}» con el foco, original y clon para comparar`);
   await page.screenshot({ path: path.join(OUT, 'lista.png') });
   const t2a = () => mm.seen.filter(x => x.path === '/v1/t2a_v2').length, t2a0 = t2a();

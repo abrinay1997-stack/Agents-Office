@@ -110,57 +110,9 @@ export async function correr({ capturas = false } = {}) {
     const h1 = await huella(); paso(h1.h !== h0.h, 'Cerebro: el pellizco acerca el mapa'); await foto('cerebro-mapa-zoom');
     paso(await page.evaluate(() => { const h = document.querySelector('.mv-hoja.mv-mapa'); return !!h; }), 'Cerebro: el mapa tiene su salida «Ver como lista»'); await cerrarHoja();
 
-    // =============== ESTUDIO ===============
-    await tocar('.mv-tab[data-tab="inicio"]'); toques = 0; await abrirMas('estudio'); await page.waitForSelector('.mv-tile', { timeout: 10000 });
-    const nTiles = await page.locator('[data-vista="estudio"] .mv-tile').count(); paso(nTiles >= 5, `Estudio: la galería en cuadrícula (${nTiles} piezas)`);
-    paso((await page.locator('.mv-grid').first().evaluate(g => getComputedStyle(g).gridTemplateColumns.split(' ').length)) === 2, 'Estudio: 2 columnas a 390 px');
-    paso(/hoy/i.test(await page.locator('[data-vista="estudio"] .mv-gh').first().innerText()), 'Estudio: el día es el título de cada grupo («Hoy»)'); await foto('estudio-galeria'); await medir('Estudio (galería)'); await axe('Estudio (galería)');
-    // visor
-    toques = 0; await tocar('[data-vista="estudio"] .mv-tile'); await page.waitForSelector('.mv-hoja.mv-visor .mv-stage img'); await espera(500); paso(toques === 1, 'Estudio: abrir una pieza es 1 toque');
-    paso(await page.evaluate(() => { const h = document.querySelector('.mv-hoja.mv-visor').getBoundingClientRect(); return h.width >= innerWidth - 1 && h.height >= innerHeight - 1; }), 'Estudio: el visor ocupa toda la pantalla');
-    await foto('estudio-visor'); await medir('Estudio (visor)'); await axe('Estudio (visor)');
-    const tit0 = await page.locator('.mv-visor h2').innerText();
-    const sb = await page.locator('.mv-stage').boundingBox(), sy = sb.y + sb.height / 2;
-    await dedos(Array.from({ length: 10 }, (_, i) => [{ id: 1, x: sb.x + sb.width - 40 - i * 28, y: sy }]));
-    const tit1 = await page.locator('.mv-visor h2').innerText(); paso(tit0.startsWith('1 de') && tit1.startsWith('2 de'), `Estudio: deslizar a la izquierda pasa de «${tit0}» a «${tit1}»`);
-    await dedos(Array.from({ length: 10 }, (_, i) => [{ id: 1, x: sb.x + 40 + i * 28, y: sy }])); paso((await page.locator('.mv-visor h2').innerText()).startsWith('1 de'), 'Estudio: deslizar a la derecha vuelve');
-    await dedos(Array.from({ length: 10 }, (_, i) => [{ id: 1, x: sb.x + sb.width / 2 - 20 - i * 5, y: sy }, { id: 2, x: sb.x + sb.width / 2 + 20 + i * 5, y: sy }]));
-    const tr = await page.locator('.mv-stage img').evaluate(e => e.style.transform); paso(/scale\((?!1\.0000)/.test(tr), `Estudio: el pellizco acerca la imagen (${tr.match(/scale\([\d.]+\)/)?.[0]})`); await foto('estudio-visor-zoom');
-    // acciones
-    toques = 0; await tocar('.mv-visor [data-acc]'); await page.waitForSelector('.mv-hoja:not(.mv-visor) [data-a="variar"]'); await foto('estudio-acciones'); await medir('Estudio (acciones)');
-    const acc = await page.locator('.mv-hoja:not(.mv-visor) [data-a]').evaluateAll(l => l.map(b => b.dataset.a));
-    paso(['ref', 'variar', 'animar', 'descargar', 'papelera'].every(a => acc.includes(a)), `Estudio: la hoja de acciones trae ${acc.join(', ')}`);
-    // variar → compositor listo, sin gastar
-    let pedidosJobs = 0; page.on('request', r => { if (r.method() === 'POST' && /\/api\/media\/jobs$/.test(r.url())) pedidosJobs++; });
-    await tocar('.mv-hoja:not(.mv-visor) [data-a="variar"]'); await page.waitForSelector('[data-p="crear"]:not([hidden]) #mvIdea'); await espera(500);
-    paso((await page.locator('#mvIdea').inputValue()).length > 3 && pedidosJobs === 0, 'Estudio: «Variar» deja el pedido listo en el compositor y NO genera solo');
-    paso(/aprox|gratis/.test(await page.locator('[data-gen] .mv-generar').innerText()) , `Estudio: el costo va junto a GENERAR («${(await page.locator('[data-gen] .mv-generar').innerText()).trim()}»)`);
-    paso(await page.locator('[data-modelo]').isVisible() && await page.locator('[data-set="aspectRatio"]').count() >= 1, 'Estudio: el modelo y el formato están siempre a la vista'); await foto('estudio-crear'); await medir('Estudio (crear)'); await axe('Estudio (crear)');
-    // generar con el motor gratis: 1 toque (la idea ya está)
-    toques = 0; await tocar('[data-generar]'); await page.waitForSelector('[data-p="curso"]:not([hidden]) .mv-trabajo', { timeout: 8000 }); paso(toques === 1 && pedidosJobs === 1, `Estudio: GENERAR (gratis) manda un pedido en ${toques} toque`);
-    await foto('estudio-curso'); await medir('Estudio (en curso)'); await page.waitForSelector('.mv-trabajo.done, .mv-trabajo.running, .mv-trabajo.queued'); paso(true, 'Estudio: el trabajo aparece en «En curso»');
-    await page.waitForFunction(() => document.querySelector('.mv-trabajo.done'), null, { timeout: 20000 }).catch(() => {}); paso(await page.locator('.mv-trabajo.done').count() >= 1, 'Estudio: el trabajo termina y dice «Listo»');
-    // el segundo toque desde US$0,50 (motor de pago de mentira: la respuesta del catálogo se cambia, el pedido se intercepta)
-    await page.route(/\/api\/media\?.*catalog=1/, async r => { const resp = await r.fetch(); const j = await resp.json(); j.models.push({ id: 'caro-x', name: 'Modelo caro (prueba)', engine: 'fal', engineName: 'fal', kind: 'image', cost: 0.9, per: 'item', seconds: null, roles: {}, needs: [], settings: { aspectRatio: { type: 'enum', values: ['1:1', '9:16'], default: '1:1' } }, on: true, tier: 4, speed: 'normal', uses: ['prueba'] }); j.default = { ...j.default, image: 'caro-x' }; await r.fulfill({ response: resp, json: j }); });
-    await page.route(/\/api\/media\/jobs$/, async r => { if (r.request().method() === 'POST') { await r.fulfill({ json: { job: { id: 'falso1', state: 'queued', kind: 'image', model: 'caro-x', modelName: 'Modelo caro (prueba)', prompt: 'x', n: 1, at: Date.now() }, budget: {} } }); } else await r.continue(); });
-    await page.reload(); await page.waitForSelector('#mvRoot .mv-tabs'); await abrirMas('estudio'); await tocar('[data-tab="crear"]'); await page.waitForFunction(() => /caro/i.test(document.querySelector('[data-modelo]')?.innerText || ''), null, { timeout: 8000 }).catch(() => {});
-    paso(true, 'Estudio: motor de pago simulado');
-    const hay = /caro/i.test(await page.locator('[data-modelo]').innerText().catch(() => ''));
-    if (hay) {
-      await page.fill('#mvIdea', 'una foto de prueba'); await page.locator('#mvIdea').blur(); const antesJ = pedidosJobs;
-      paso(/0,90/.test(await page.locator('[data-generar]').innerText()), 'Estudio: GENERAR dice el precio exacto (US$0,90)');
-      await tocar('[data-generar]'); paso(pedidosJobs === antesJ && /Confirmar/.test(await page.locator('[data-generar]').innerText()), 'Estudio: desde US$0,50 el primer toque NO gasta: pide confirmar');
-      await tocar('[data-generar]'); await espera(500); paso(pedidosJobs === antesJ + 1, 'Estudio: el segundo toque envía el pedido');
-    } else paso(false, 'Estudio: no apareció el modelo de pago simulado');
-    await page.unroute(/\/api\/media\?.*catalog=1/); await page.unroute(/\/api\/media\/jobs$/);
-    // lotes en solo lectura
-    await page.reload(); await page.waitForSelector('#mvRoot .mv-tabs'); await abrirMas('estudio'); await tocar('[data-tab="lotes"]'); await page.waitForSelector('[data-p="lotes"]:not([hidden]) .mv-intro, [data-p="lotes"] .mv-vacio'); paso(/escritorio/i.test(await page.locator('[data-p="lotes"]').innerText()), 'Estudio: los lotes se siguen aquí y se piden en escritorio'); await foto('estudio-lotes'); await medir('Estudio (lotes)');
-    // papelera con deshacer desde el visor
-    await tocar('[data-tab="galeria"]'); await page.waitForSelector('.mv-tile'); const nAntes = await page.locator('[data-vista="estudio"] .mv-tile').count(); await tocar('[data-vista="estudio"] .mv-tile'); await page.waitForSelector('.mv-visor .mv-stage'); await tocar('.mv-visor [data-acc]'); await page.waitForSelector('[data-a="papelera"]'); await tocar('[data-a="papelera"]');
-    await page.waitForSelector('.mv-toast:has-text("papelera")'); paso(true, 'Estudio: «A la papelera» avisa con DESHACER'); await page.locator('.mv-toast-b').first().tap(); await espera(900);
-    await page.waitForFunction(n => document.querySelectorAll('[data-vista="estudio"] .mv-tile').length >= n, nAntes, { timeout: 6000 }).catch(() => {}); await cerrarHoja().catch(() => {});
-    paso((await o.api('/api/media?n=100')).items.length >= nAntes, 'Estudio: Deshacer recupera la pieza');
-    for (const w of [320, 360, 430]) { await page.setViewportSize({ width: w, height: 800 }); await espera(300); await desborda(`${w} px · Estudio`); } await page.setViewportSize({ width: 390, height: 844 });
+    // =============== ESTUDIO: tiene su propio recorrido (scripts/movil-carpetas-recorrido.mjs) ===============
+    const cerradas = () => page.locator('.mv-hoja').count();
+    paso(await cerradas() === 0, 'Cerebro: al salir no queda ninguna hoja abierta');
 
     // =============== BUSCAR ===============
     await page.waitForSelector('.mv-hoja', { state: 'detached' }).catch(() => {}); await tocar('.mv-tab[data-tab="inicio"]');
@@ -199,7 +151,7 @@ export async function correr({ capturas = false } = {}) {
 
     // =============== oscuro y anchos ===============
     await page.evaluate(() => window.CC?.setDark(true)); await espera(300);
-    for (const [id, sel] of [['cerebro', '.mv-notas-l'], ['estudio', '.mv-tile']]) { await abrirMas(id).catch(async () => { await tocar('.mv-tab[data-tab="inicio"]'); await abrirMas(id); }); await page.waitForSelector(sel); await axe(id + ' (oscuro)'); if (id === 'cerebro') await foto('cerebro-oscuro'); else await foto('estudio-oscuro'); }
+    for (const [id, sel] of [['cerebro', '.mv-notas-l'], ['estudio', '#studioOv.st-tel .st-card']]) { await abrirMas(id).catch(async () => { await tocar('.mv-tab[data-tab="inicio"]'); await abrirMas(id); }); await page.waitForSelector(sel); await axe(id + ' (oscuro)'); if (id === 'cerebro') await foto('cerebro-oscuro'); else await foto('estudio-oscuro'); }
     await page.evaluate(() => { window.CC?.setDark(false); localStorage.setItem('ao.theme', 'light'); });
     for (const w of [320, 360, 390, 430]) {
       await page.setViewportSize({ width: w, height: 800 }); await espera(250);

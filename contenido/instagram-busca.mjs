@@ -1,0 +1,38 @@
+// Agents Office (29 dic 2026) — buscar en Meta la canción y el lugar de una publicación de Instagram. Solo LEE. Sin disco ni servidor: la oficina
+// de la computadora y el Worker lo usan igual, con su cliente de contenido/meta-nucleo.mjs.
+//   · canciones: GET /ig_audio (audio_type, user_id, search_query) → { audio: [...] }. Sin búsqueda da las que están en tendencia.
+//   · lugares: GET /pages/search (q, fields) → las páginas; solo valen las que traen dirección.
+import { mensajeMeta } from './meta-nucleo.mjs';
+const corto = (v, n) => String(v ?? '').replace(/[\r\n]+/g, ' ').trim().slice(0, n);
+const https = u => (/^https:\/\//.test(String(u || '')) ? String(u) : '');
+
+export function crearBuscaInstagram({ meta = null, porDefecto = () => '' } = {}) {
+  /** El Instagram elegido en la pieza (`instagram:<id>`), o el de siempre, o el primero que ve el token. */
+  function cuentaIG(cuenta) {
+    const l = (meta.estado().cuentas || []).filter(c => c.red === 'instagram');
+    return l.find(c => c.id === cuenta) || l.find(c => c.id === porDefecto()) || l[0] || null;
+  }
+  const falta = () => (!meta?.configurado?.() ? 'Conecta Meta en Ajustes para buscar en Instagram.' : '');
+  const fallo = e => ({ items: [], motivo: corto(meta.sinToken ? meta.sinToken(mensajeMeta(e)) : mensajeMeta(e), 300) });
+  return {
+    async musica({ q = '', cuenta = '' } = {}) {
+      const m = falta(); if (m) return { items: [], motivo: m };
+      const ig = cuentaIG(cuenta); if (!ig) return { items: [], motivo: 'No encuentro tu Instagram de empresa en Meta.' };
+      try {
+        const r = await meta.graph(await meta.tokenDe({}), '/ig_audio', { params: { audio_type: 'music', user_id: ig.externoId, search_query: corto(q, 80) } });
+        const l = Array.isArray(r?.audio) ? r.audio : Array.isArray(r?.data) ? r.data : [];
+        return { items: l.filter(a => /^\d+$/.test(String(a?.audio_id ?? ''))).slice(0, 25).map(a => ({ id: String(a.audio_id), titulo: corto(a.title, 120), artista: corto(a.display_artist || a.ig_username, 120), segundos: Math.round(Number(a.duration_in_ms || 0) / 1000),
+          escuchar: https(a.on_platform_audio_preview_link) })), motivo: '' };
+      } catch (e) { return fallo(e); }
+    },
+    async lugares({ q = '' } = {}) {
+      const m = falta(); if (m) return { items: [], motivo: m };
+      if (corto(q, 80).length < 2) return { items: [], motivo: '' };
+      try {
+        const r = await meta.graph(await meta.tokenDe({}), '/pages/search', { params: { q: corto(q, 80), fields: 'id,name,location' } });
+        return { items: (r?.data || []).filter(x => /^\d+$/.test(String(x?.id ?? '')) && x.location && (x.location.latitude || x.location.city || x.location.street)).slice(0, 20).map(x => ({
+          id: String(x.id), nombre: corto(x.name, 120), donde: [x.location.street, x.location.city, x.location.country].map(y => corto(y, 60)).filter(Boolean).join(', ') })), motivo: '' };
+      } catch (e) { return fallo(e); }
+    },
+  };
+}

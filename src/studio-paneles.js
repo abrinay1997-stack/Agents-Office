@@ -17,10 +17,10 @@
 
 import { anchosN, bordeArrastrable } from './panel-ancho.js';
 
-export const IZQ = { min: 420, max: 760 }; // el compositor: hoy mide 420 (su tamaño más angosto)
+export const IZQ = { min: 392, max: 760 }; // el compositor: su tamaño más angosto (diseño del 29 dic 2026)
 export const DER = { min: 460, max: 1100 }; // el banco y el escenario: hoy miden 460
 export const GALERIA_MIN = 320, PASO = 24;
-export const DESDE = IZQ.min + DER.min + GALERIA_MIN; // 1200
+export const DESDE = IZQ.min + DER.min + GALERIA_MIN; // 1172
 export const PLEGAR_BAJO = 740;
 
 export const nivelAncho = w => (w >= DESDE ? 'ancho' : w >= PLEGAR_BAJO ? 'medio' : 'estrecho');

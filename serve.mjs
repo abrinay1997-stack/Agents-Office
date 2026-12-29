@@ -99,11 +99,14 @@ import * as understand from './understand.mjs'; // V4.8: video and audio → tex
 import * as voces from './minimax-voices.mjs'; // V4.10: the owner's MiniMax voices (cloned and designed), data/minimax-voices.json
 import { crearAlmacen } from './contenido/piezas.mjs'; // V4.7: the content pieces (notes in the brain) and their routes
 import { crearRutas } from './contenido/rutas.mjs';
+import { crearBuscaInstagram } from './contenido/instagram-busca.mjs'; // 29 dic 2026: la canción y el lugar de una publicación
 import { prepararSubida } from './media/formatos-imagen.mjs'; // CON-02: gif/avif/bmp/tiff al subir → JPEG
 import { porDefecto as porDefectoCuentasContenido, motivoNoPublica, listaCuentas, MOTIVO_METRICOOL } from './src/contenido-cuentas.js'; // 9 oct 2026: la cuenta de cada pieza
 import { crearHistoriasAuto, interaccionesDe } from './contenido/historias-auto.mjs'; // 11 nov 2026: lo ya publicado vuelve como historia
 import { crearGuardados } from './contenido/guardados.mjs'; // C1 (8 oct 2026): los textos guardados de Contenido, una nota del Cerebro
-import { agenteDeContenido, promptMejorar, leerPropuesta, prepararVistas } from './contenido/mejorar.mjs'; // C1: «✨ Mejorar con Marketing»
+import { agenteDeContenido, promptMejorar, leerPropuesta, prepararVistas } from './contenido/mejorar.mjs';
+import { vozDe } from './contenido/voz-cuenta.mjs';
+import { sistemaIdea, leerIdea } from './media/mejorar-idea.mjs'; // C1: «✨ Mejorar con Marketing»
 import { crearPlantillas as crearPlantillasContenido } from './contenido/plantillas.mjs'; // C3: plantillas de publicación
 import { LIMITES as LIMITES_RED, formatoDe as formatoDeRed } from './src/contenido-reglas.js'; // C1: el tope y el formato de la red que se mejora
 import { crearMeta } from './contenido/meta.mjs'; // V4.7 (F2): Meta, solo lectura — su token vive en META_ACCESS_TOKEN y no toca el disco
@@ -1790,7 +1793,7 @@ function mediaReq(b, by) { // what the page or an agent may ask the Estudio for
   const ids = v => (Array.isArray(v) ? v : []).filter(x => typeof x === 'string').slice(0, 30);
   const m = b.media && typeof b.media === 'object' ? Object.fromEntries(['start', 'end', 'reference', 'video', 'audio'].map(k => [k, ids(b.media[k])]).filter(([, v]) => v.length)) : {};
   return { prompt: b.prompt, n: b.n, kind: b.kind, model: typeof b.model === 'string' ? b.model : undefined, provider: typeof b.provider === 'string' ? b.provider : undefined, ratio: b.ratio, seconds: b.seconds,
-    settings: b.settings && typeof b.settings === 'object' && !Array.isArray(b.settings) ? b.settings : {}, media: m, by: by || (b.by === 'agent' ? 'agent' : 'you'), folder: typeof b.folder === 'string' ? b.folder : undefined,
+    settings: b.settings && typeof b.settings === 'object' && !Array.isArray(b.settings) ? b.settings : {}, media: m, estilo: ids(b.estilo), by: by || (b.by === 'agent' ? 'agent' : 'you'), folder: typeof b.folder === 'string' ? b.folder : undefined,
     agent: b.agent && AGENTS.some(a => a.id === b.agent) ? b.agent : null, task: typeof b.task === 'string' && /^[a-z0-9]{4,20}$/i.test(b.task) ? b.task : null };
 }
 /* ---------- E8 (banco de presets, §8.4 y §15.5): el lote que pide un agente → ⚠ Aprobaciones ----------
@@ -1986,9 +1989,11 @@ async function mejorarPieza({ pieza, red, pide, imagenes = [], sinLeer = [], omi
   const index = vaultIndex(), lim = red ? LIMITES_RED[red]?.caracteres : 0;
   // 28 oct 2026: el agente MIRA las fotos de la pieza (y unos cuadros de sus videos) que el navegador redujo; con un modelo que no ve (Meta, DeepSeek…) no se finge: se dice
   const ver = prepararVistas({ imagenes, sinLeer, omitidos, puedeVer: PUEDE_VER, motivo: `el modelo que usa esta oficina (${PROVIDER.name}) no mira imágenes (si el tuyo sí, pon AO_VISION=1 en las variables de entorno)` });
-  const { system, user } = promptMejorar({ empresa: NEGOCIO, agente: a, instrucciones: agentBrief(a), voz: index.get('voice') || '', contexto: index.get('contexto-marketing') || '', cifras: cifrasText(), pieza, red, formato: red ? formatoDeRed(pieza, red) : '', limite: lim || 0, pide, vistas: ver.vistas });
+  const v = vozDe({ pieza, red, negocio: NEGOCIO, cuentas: meta.estado().cuentas || [], metaPagina: cfg.contenido?.metaPagina || '', notas: [...index.keys()] }); // 28 dic 2026: la voz de la cuenta elegida; el contexto y las cifras, solo si es la del negocio
+  const { system, user } = promptMejorar({ empresa: v.empresa, propia: v.propia, notaVoz: v.nota, agente: a, instrucciones: agentBrief(a), voz: (v.nota && index.get(v.nota)) || '', contexto: (v.propia && index.get('contexto-marketing')) || '',
+    cifras: v.propia ? cifrasText() : '', pieza, red, formato: red ? formatoDeRed(pieza, red) : '', limite: lim || 0, pide, vistas: ver.vistas });
   const raw = await ask(system, user, { maxTokens: 2500, timeout: 120000, kind: 'contenido', agent: a, model: a.model || cfg.model, images: ver.enviar.length ? ver.enviar : null }); // sin herramientas (ask): solo escribe; el gasto, a su nombre
-  return { ...leerPropuesta(raw), agente: a.name, red, ...ver.info };
+  return { ...leerPropuesta(raw), agente: a.name, red, ...(v.cuenta ? { cuenta: v.cuenta } : {}), ...(v.aviso ? { sinVoz: v.aviso } : {}), ...ver.info };
 }
 // Fase A3 (9 oct 2026): «✨ Mejorar con el agente de anuncios» — ada propone el texto o el titular de un creativo (sin herramientas, sin guardar nada)
 async function mejorarAnuncio({ borrador, creativo, campo, pide }) {
@@ -2017,6 +2022,7 @@ const contenidoRoutes = crearRutas({ almacen: contenido, historias: historiasAut
   encargar: async ({ texto, titulo }) => { const a = agenteDeContenido(AGENTS, CONTENIDO_DEPTS); const t = await newTask({ dept: a?.department || 'marketing', text: texto, agent: a?.id || null, title: titulo, needsOk: false }); return { id: t.id, titulo: t.title, agente: AGENTS.find(x => x.id === t.agent)?.name || t.agent }; },
   quienLlena: () => agenteDeContenido(AGENTS, CONTENIDO_DEPTS)?.name || '',
   plantillas: crearPlantillasContenido({ cerebro: BRAIN }), // C3: las plantillas de publicación (notas del Cerebro)
+  buscaInstagram: crearBuscaInstagram({ meta, porDefecto: () => porDefectoCuentasContenido(cuentasMeta(), cfg.contenido?.metaPagina || '').instagram }),
   cuentas: () => listaCuentas({ cuentas: cuentasMeta(), metaPagina: cfg.contenido?.metaPagina || '', conductor: conductorActual().id }), // 9 oct 2026: a qué cuenta sale
   alBorrador: p => TG?.pieza?.(p, 'Un agente dejó un borrador'), // C3: aprobar desde el teléfono, con la vista previa
   analiticasTexto: async (dias, redes, cuenta = '') => resumenAnaliticas(metricas.leer({ dias: Math.max(90, dias * 2) }), { dias, cuenta, cuentas: meta.estado().cuentas || [], hora: await mejorHora.horas(redes) }), ajustes: () => ({ publicarYa: cfg.contenido?.publicarYa === true, departamentos: CONTENIDO_DEPTS, modo: contenidoModo(), conductor: conductorActual().id, zona: zonaHoraria(), redes: Array.isArray(cfg.contenido?.redes) && cfg.contenido.redes.length ? cfg.contenido.redes : ['instagram', 'facebook'] }) });
@@ -3248,19 +3254,9 @@ const server = http.createServer(async (req, res) => {
       return res.end(z.buf);
     }
     if (url.pathname === '/api/media/enhance' && req.method === 'POST') { // the owner's idea into a production prompt (Claude, no tools)
-      const { prompt, kind, lang } = await body(req); const en = lang !== 'es';
+      const { prompt, kind, lang } = await body(req);
       const idea = String(prompt || '').trim(); if (!idea) return json(res, 400, { error: 'escribe primero la idea' }); if (idea.length > 3000) return json(res, 400, { error: 'la idea es muy larga' });
-      const sys = `Eres director de arte de ${NEGOCIO}. Convierte la idea del dueño en UN prompt de producción para un motor de ${kind === 'video' ? 'VIDEO: sujeto, acción, movimiento de cámara, ritmo, luz, estilo, sonido si aplica' : 'IMAGEN: sujeto, composición y encuadre, lente, luz, paleta, estilo, fondo'}. ` +
-        'Conserva todo lo que pidió (marca, colores, texto exacto entre comillas si lo pidió); no inventes texto, logos ni personas que no pidió. ' +
-        (en ? 'Escríbelo en inglés (los motores lo entienden mejor), una sola línea, máximo 90 palabras. Devuelve SOLO un objeto JSON, sin bloque de código: {"prompt":"<el prompt en inglés>","es":"<el mismo prompt traducido al español, para que el dueño lo lea>"}.'
-          : 'Escríbelo en español, una sola línea, máximo 90 palabras. Devuelve solo el prompt, sin comillas ni explicación.');
-      const clean = x => String(x || '').trim().replace(/^["'`]+|["'`]+$/g, '').split('\n').filter(Boolean).join(' ').slice(0, 1500);
-      try { // V4.2 (audit A2): it used to turn a Spanish idea into English without a word; now the owner picks, and English comes with its Spanish reading
-        const raw = String(await ask(sys, idea, { maxTokens: 900, timeout: 90000 }));
-        let out = { prompt: clean(raw), es: '' };
-        if (en) { try { const j = parseJSON(raw); if (j && j.prompt) out = { prompt: clean(j.prompt), es: clean(j.es) }; } catch {} }
-        return json(res, 200, { ...out, lang: en ? 'en' : 'es' });
-      }
+      try { return json(res, 200, leerIdea(await ask(sistemaIdea({ kind, lang }), idea, { maxTokens: 900, timeout: 90000 }), { kind, lang })); } // sin agente ni marca: media/mejorar-idea.mjs
       catch (e) { return json(res, 502, { error: 'no pude mejorarlo ahora: ' + e.message }); }
     }
     const mm = url.pathname.match(/^\/api\/media\/item\/(.+)$/);

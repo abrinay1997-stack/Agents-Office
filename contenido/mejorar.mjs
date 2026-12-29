@@ -2,7 +2,7 @@
 // el texto de una pieza con la voz de la marca, sus instrucciones, sus skills y sus lecciones, las cifras y el contexto de marketing del
 // Cerebro. No es una IA genérica: es TU agente. Devuelve una PROPUESTA; el dueño la usa, la cambia o la descarta (nada se guarda solo).
 //   agenteDeContenido(agentes, departamentos) → el puesto que escribe (redes, Instagram, contenido) o el jefe de Marketing
-//   promptMejorar({ empresa, agente, instrucciones, voz, contexto, cifras, pieza, red, limite, pide, vistas }) → { system, user }
+//   promptMejorar({ empresa, propia, agente, instrucciones, voz, notaVoz, contexto, cifras, pieza, red, limite, pide, vistas }) → { system, user }
 //   describirVistas(vistas, { sinLeer, omitidos }) → lo que el modelo VE de la pieza (28 oct 2026: las fotos y unos cuadros de sus videos; sin ellas el prompt es el de siempre)
 //   leerPropuesta(texto) → { texto, porque, vi? }   (lanza un error en palabras si la respuesta no sirve; `vi` = qué vio en las imágenes)
 // Puro (sin red ni disco): serve.mjs le pone el modelo; tests/contenido-editor.test.mjs lo prueba.
@@ -55,14 +55,17 @@ export function prepararVistas({ imagenes = [], sinLeer = [], omitidos = 0, pued
   return { enviar, vistas: ims.length || fuera.length ? describirVistas(vistas, { sinLeer: fuera, omitidos }) : null, info: ims.length ? { vio: ims.length, miro: resumenDeVistas(vistas) } : {} }; // sin imágenes, la respuesta es la de siempre
 }
 
-export function promptMejorar({ empresa = 'la empresa', agente = {}, instrucciones = '', voz = '', contexto = '', cifras = '', pieza = {}, red = '', formato = '', limite = 0, pide = '', vistas = null } = {}) {
+export function promptMejorar({ empresa = 'la empresa', agente = {}, instrucciones = '', voz = '', contexto = '', cifras = '', pieza = {}, red = '', formato = '', limite = 0, pide = '', vistas = null, propia = true, notaVoz = 'voice' } = {}) {
   const donde = red ? NOMBRE_RED[red] || red : 'todas sus redes';
   const ve = vistas?.lista?.length > 0;
   const system = [
-    `Eres ${agente.name || 'el agente de contenido'} (${agente.role || 'contenido para redes'}) de ${empresa}. ${agente.does || ''}`.trim(),
+    `Eres ${agente.name || 'el agente de contenido'} (${agente.role || 'contenido para redes'})${propia ? ` de ${empresa}` : ''}. ${agente.does || ''}`.trim(),
     'El dueño está escribiendo una publicación en el calendario de Contenido y te pide que mejores el TEXTO. Tú propones; el dueño decide. Nada se publica por esto.',
     instrucciones ? `\n${corta(instrucciones, 7000)}` : '',
-    voz ? `\nVOZ DE LA MARCA (nota voice del Cerebro: síguela)\n${corta(voz, 2500)}` : '',
+    // 28 dic 2026: la cuenta elegida manda. Tus instrucciones enseñan el oficio; si nombran otra marca, esa marca no entra en esta publicación
+    propia ? '' : `\nESTA PUBLICACIÓN ES DE ${empresa}, no de otra marca. De tus instrucciones usa solo el oficio (cómo se escribe): no menciones ni uses la marca, los servicios, los precios, los lemas ni los contactos que salgan en ellas.${voz ? '' :
+      ` ${empresa} no tiene su voz escrita: tono natural y cercano, sin inventarle una personalidad ni datos.`}`,
+    voz ? `\nVOZ DE LA MARCA (nota ${notaVoz} del Cerebro: síguela)\n${corta(voz, 2500)}` : '',
     contexto ? `\nCONTEXTO DE MARKETING (nota contexto-marketing)\n${corta(contexto, 3000)}` : '',
     cifras ? corta(cifras, 2500) : '',
     '\nREGLAS',

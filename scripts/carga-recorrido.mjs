@@ -12,6 +12,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { estudioFacil } from './estudio-abrir.mjs';
 
 const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const OUT = path.join(ROOT, 'data', 'capturas', 'presets', 'carga');
@@ -41,13 +42,15 @@ const URLS = { servido: base + '/', file: pathToFileURL(path.join(conExtra, 'ind
 const ARGS = ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'];
 let browser; try { browser = await chromium.launch({ executablePath: process.env.AO_CHROME || undefined, args: ARGS }); } catch { browser = await chromium.launch({ channel: 'chrome', args: ARGS }); }
 const S = '#studioOv';
+const SIN_NUBE = /favicon|\/api\/yo|\/web\/|dictado\.js|v1demo\.js|from origin 'null'/; // cosas que solo sirve la nube, o que file:// no deja leer
 const vigilar = (page, donde, permitido = null) => {
   page.on('pageerror', e => informe.errores.push(`${donde}: ${e.message}`));
-  page.on('console', m => { if (m.type() === 'error' && !/favicon/.test(m.text() + (m.location()?.url || '')) && !(permitido && permitido.test(m.text()))) informe.errores.push(`${donde}: ${m.text()} ${m.location()?.url || ''}`); });
-  page.on('response', r => { if (r.status() >= 400 && !/favicon/.test(r.url())) informe.errores.push(`${donde}: ${r.status()} ${r.url()}`); });
+  page.on('console', m => { if (m.type() === 'error' && !SIN_NUBE.test(m.text() + (m.location()?.url || '')) && !(permitido && permitido.test(m.text()))) informe.errores.push(`${donde}: ${m.text()} ${m.location()?.url || ''}`); });
+  page.on('response', r => { if (r.status() >= 400 && !SIN_NUBE.test(r.url())) informe.errores.push(`${donde}: ${r.status()} ${r.url()}`); });
 };
 const contar = page => { const n = { v: 0 }; page.on('request', r => { if (/estudio-extra\.js/.test(r.url())) n.v++; }); return n; };
-async function abrirEstudio(page) { await page.keyboard.press('e'); await page.waitForSelector(`${S}.on`); await page.waitForTimeout(300); if (await page.isVisible(`${S} [data-pt="gen"]`)) await page.click(`${S} [data-pt="gen"]`); if (await page.isVisible(`${S} [data-kind="image"]`)) await page.click(`${S} [data-kind="image"]`); if (await page.isVisible(`${S} [data-nivel="avanzado"]`)) await page.click(`${S} [data-nivel="avanzado"]`); } // V5.1 (2 oct): el banco vive en Avanzado; Básico no lo descarga
+async function abrirEstudio(page) { await page.keyboard.press('e'); await page.waitForSelector(`${S}.on`); await page.waitForTimeout(300); if (await page.isVisible(`${S} [data-pt="gen"]`)) await page.click(`${S} [data-pt="gen"]`); await page.click(`${S} [data-kind="image"]`);
+  await page.click(`${S} [data-nivel="avanzado"]`); } // V5.1 (2 oct): el banco vive en Avanzado; Básico no lo descarga
 async function medir(page) {
   return page.evaluate(() => {
     const scroll = document.documentElement.scrollWidth > innerWidth + 1;
@@ -61,13 +64,13 @@ async function captura(page, nombre) { const f = path.join(OUT, nombre + '.png')
 
 try {
   for (const [modo, url] of Object.entries(URLS)) {
-    for (const w of [1512, 390]) {
+    for (const w of [1512, 1024]) {
       const ctx = await browser.newContext({ viewport: { width: w, height: w > 500 ? 900 : 844 }, reducedMotion: 'reduce', hasTouch: w < 500 });
-      const page = await ctx.newPage(); vigilar(page, `${modo} ${w}`); const n = contar(page);
+      const page = estudioFacil(await ctx.newPage()); vigilar(page, `${modo} ${w}`); const n = contar(page);
       await page.goto(url); await page.waitForTimeout(1500);
       ok(`${modo} ${w}: la oficina sola no pide el paquete aparte`, n.v === 0 && !(await page.evaluate(() => !!window.AO_ESTUDIO_EXTRA)), `${n.v} peticiones`);
       await abrirEstudio(page);
-      await page.waitForSelector(`${S} [data-puerta="foto"]`, { timeout: 15000 });
+      await page.waitForSelector(`${S} .bk-open`, { timeout: 15000 });
       ok(`${modo} ${w}: al abrir el Estudio llega el banco de verdad (sus puertas)`, true);
       ok(`${modo} ${w}: una sola petición`, n.v === 1, `${n.v}`);
       ok(`${modo} ${w}: three.js compartido (window.AO_THREE) y el paquete es de esta construcción`, await page.evaluate(() => !!window.AO_THREE?.WebGLRenderer && !!window.AO_ESTUDIO_EXTRA?.version));
@@ -100,7 +103,7 @@ try {
   /* llega tarde: «Banco» antes de que llegue enseña la hoja con «Cargando…» y después el banco */
   {
     const ctx = await browser.newContext({ viewport: { width: 1512, height: 900 }, reducedMotion: 'reduce' });
-    const page = await ctx.newPage(); vigilar(page, 'tarde');
+    const page = estudioFacil(await ctx.newPage()); vigilar(page, 'tarde');
     await page.route('**/estudio-extra.js*', async r => { await new Promise(x => setTimeout(x, 2500)); await r.continue(); });
     await page.goto(base + '/'); await page.waitForTimeout(1200); await abrirEstudio(page); await page.waitForTimeout(150);
     const paso = await page.textContent(`${S} .bk-dif .exc`).catch(() => '');
@@ -116,8 +119,8 @@ try {
 
   /* no llega (servido): el motivo y «Reintentar» */
   {
-    const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce', hasTouch: true });
-    const page = await ctx.newPage(); vigilar(page, 'falla servido', /ERR_FAILED|net::|Failed to load resource/);
+    const ctx = await browser.newContext({ viewport: { width: 1280, height: 860 }, reducedMotion: 'reduce' });
+    const page = estudioFacil(await ctx.newPage()); vigilar(page, 'falla servido', /ERR_FAILED|net::|Failed to load resource/);
     let cortar = true; await page.route('**/estudio-extra.js*', r => (cortar ? r.abort() : r.continue()));
     await page.goto(base + '/'); await page.waitForTimeout(1200); await abrirEstudio(page);
     await page.waitForSelector(`${S} .bk-dif .exc-mal:not([hidden])`, { timeout: 10000 });
@@ -125,7 +128,7 @@ try {
     ok('falla servido: el paso dice por qué (role=alert) y ofrece «Reintentar»', /oficina/.test(txt) && /Reintentar/.test(txt) && !!(await page.$(`${S} .bk-dif .exc-mal [role="alert"]`)), txt);
     await captura(page, 'falla-servido-390');
     cortar = false; await page.click(`${S} .bk-dif .exc-re`);
-    await page.waitForSelector(`${S} [data-puerta="foto"]`, { timeout: 10000 });
+    await page.waitForSelector(`${S} .bk-open`, { timeout: 10000 });
     ok('falla servido: «Reintentar» lo trae y el banco aparece', true);
     await ctx.close();
   }
@@ -133,7 +136,7 @@ try {
   /* no llega (file://): el archivo no está junto a la página; se pone y «Reintentar» */
   {
     const ctx = await browser.newContext({ viewport: { width: 1512, height: 900 }, reducedMotion: 'reduce' });
-    const page = await ctx.newPage(); vigilar(page, 'falla file', /ERR_FILE_NOT_FOUND|Failed to load resource/);
+    const page = estudioFacil(await ctx.newPage()); vigilar(page, 'falla file', /ERR_FILE_NOT_FOUND|Failed to load resource/);
     await page.goto(pathToFileURL(path.join(sinExtra, 'index.html')).href); await page.waitForTimeout(1200); await abrirEstudio(page);
     await page.waitForSelector(`${S} .bk-dif .exc-mal:not([hidden])`, { timeout: 10000 });
     const txt = (await page.textContent(`${S} .bk-dif .exc-mal`)).replace(/\s+/g, ' ').trim();

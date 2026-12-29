@@ -28,7 +28,7 @@ export function panelBajoDemanda(opts) {
   async function open(p) {
     if (real) return real.open(p);
     ultima = p; host.hidden = false; host.classList.add('on'); host.innerHTML = '<p class="pz-cargando" role="status">Cargando la pieza…</p>';
-    try { const r = await cargar(); if (ultima !== p) return; host.innerHTML = ''; return r.open(p); }
+    try { const r = await cargar(); if (ultima !== p) return; return r.open(p); } // el editor ya puso su contenido al nacer: vaciar el panel aquí lo dejaría en blanco
     catch (e) {
       if (ultima !== p) return;
       host.innerHTML = `<div class="pz-cargando" role="alert"><p>${String(e.message).replace(/</g, '&lt;')}</p><button type="button" class="pz-btn" data-reintentar>Reintentar</button> <button type="button" class="pz-lk" data-cerrar>Cerrar</button></div>`;

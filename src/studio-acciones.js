@@ -1,14 +1,11 @@
-// LO QUE SE PUEDE HACER CON UN ARCHIVO DEL ESTUDIO, una sola lista (auditoría del Estudio de imagen, IMG-09 e IMG-48, 6 oct 2026).
-// Antes había cuatro juegos distintos para la misma imagen: la fila de 6 iconos de la tarjeta, su menú «⋯», los 20 controles del
-// visor y las 2 acciones de la ficha de un pedido; «Repetir» estaba en unos y no en otros, «Favorita» se llamaba de dos maneras y
-// las integraciones de la oficina (calendario, Dimitri, departamento) iban al mismo nivel que editar la imagen. Ahora la página
-// pinta esta lista en tres densidades:
-//   tarjeta  → `fila`: las primarias con su nombre y, como iconos, Usar de referencia, Descargar y la papelera (pedido del dueño,
-//              6 oct 2026: «las uso demasiado, no deberían estar en los tres puntitos»); el resto en «⋯», por grupos, sin repetirlas
-//   visor    → las primarias como botones; los grupos como filas con su nombre
-// acciones(it, cap) → { primarias, grupos: [{ id, titulo, items }], borrar, fila }   cada acción: { id, label, corto, icon, title }
+// LO QUE SE PUEDE HACER CON UN ARCHIVO DEL ESTUDIO, una sola lista para la tarjeta y para la imagen abierta
+// (IMG-09 e IMG-48; rehecha el 29 dic 2026 con el diseño aprobado: una foto se ve limpia y todo lo demás vive en «Más»).
+// acciones(it, cap) → { tipo, fila, grupos: [{ id, titulo, items }], borrar }   cada acción: { id, label, corto, icon, title, precio? }
+//   fila     lo que asoma sobre la foto (Descargar; «Más» lo pone la página)
+//   grupos   el menú «Más»: a mano · «Crean algo nuevo» · organizar y mandar. La papelera SIEMPRE va de última (`borrar`).
 //   cap: { calendario, dimitri, tarea, preset, voz, precioVariar }  (lo que esta oficina y este archivo permiten)
-// Puro, con test (tests/studio-acciones.test.mjs). Los `id` son los data-a / data-l que ya entiende src/studio.js.
+// La edición con IA ya no sale aquí por decisión del dueño: «Editar» será el editor a mano. Dimitri y los lotes la siguen usando.
+// Puro, con test (tests/studio-acciones.test.mjs). Los `id` son los data-a / data-l que entiende src/studio.js.
 
 const A = (id, label, icon, title, corto) => ({ id, label, icon, title: title || label, corto: corto || label });
 
@@ -20,34 +17,29 @@ export function tipoDe(it) {
 }
 
 export function acciones(it, cap = {}) {
-  const t = tipoDe(it), subida = !!it?.upload;
-  const variar = A('vary', 'Variar', 'spark', `Otra parecida: su prompt, su modelo y esta imagen como referencia${cap.precioVariar ? ` (${cap.precioVariar})` : ''}. Tu compositor no cambia`);
-  const repetir = A('again', 'Repetir', 'again', 'Al compositor con el mismo prompt, modelo y ajustes (lo que tenías se guarda)');
-  const descargar = A('dl', 'Descargar', 'down', 'Descargar el archivo');
-  const primarias = t === 'img' ? [A('edit', 'Editar', 'pen', 'Pide un cambio: sale una versión nueva y la original no se toca'), variar, descargar]
-    : t === 'vid' ? [...(subida ? [] : [repetir]), descargar]
-    : [...(cap.voz ? [A('othervoice', 'Repetir con otra voz', 'mic', 'El mismo texto con otra voz', 'Otra voz')] : subida ? [] : [repetir]), descargar];
-  const crear = t === 'img' ? [A('ref', 'Usar de referencia', 'ref', 'Tu producto, logo, personaje o estilo en lo próximo que crees'), A('anim', 'Animar', 'anim', 'Convertirla en video: será su primer fotograma'), ...(subida ? [] : [repetir])]
-    : t === 'aud' && cap.voz && !subida ? [repetir] : [];
+  const t = tipoDe(it), subida = !!it?.upload, voz = t === 'aud' && !!cap.voz;
+  const mano = [
+    A('fav', it?.fav ? 'Quitar de favoritas' : 'Favorita', 'corazon'),
+    ...(cap.calendario && t !== 'aud' ? [A('cal', 'Publicar', 'send', 'La lleva a Contenido, a una publicación nueva')] : []),
+  ];
+  const crear = [
+    ...(t === 'img' ? [{ ...A('vary', 'Variar', 'spark', 'Otra parecida: la misma idea y esta foto como referencia. Te avisa del precio antes'), ...(cap.precioVariar ? { precio: cap.precioVariar } : {}) }] : []),
+    ...(voz ? [A('othervoice', 'Repetir con otra voz', 'mic', 'El mismo texto con otra voz')] : []),
+    ...(subida ? [] : [A('again', 'Repetir', 'again', 'Lleva la misma idea, modelo y ajustes a Crear. No genera sola')]),
+    ...(t === 'img' ? [A('anim', 'Animar', 'anim', 'La lleva a Crear para hacer un video con ella. No genera sola'), A('ref', 'Usar de referencia', 'ref', 'Tu producto, logo, personaje o estilo en lo próximo que crees')] : []),
+  ];
   const organizar = [
-    A('fav', it?.fav ? 'Quitar de favoritas' : 'Marcar favorita', 'star'),
-    A('move', 'Mover a una carpeta…', 'folder'),
-    ...(cap.preset ? [A('preset', 'Guardar como preset…', 'star', 'La receta de este resultado, como un preset tuyo')] : []),
+    A('copy', t === 'aud' ? 'Copiar el texto' : 'Copiar la idea', 'copiar', 'Copiar al portapapeles'),
+    A('move', 'Mover a carpeta', 'folder'),
+    ...(cap.dimitri ? [A('dimitri', 'Pedírselo a Dimitri', 'chat', 'Abre el chat de Dimitri con este archivo adjunto')] : []),
+    A('dept', 'Mandar a un departamento', 'send', 'Crea una tarea con este archivo de referencia'),
+    ...(cap.preset ? [A('preset', 'Guardar como preset', 'star', 'La receta de este resultado, como un preset tuyo')] : []),
     ...(cap.tarea ? [A('task', 'Abrir su tarea', 'send', 'La tarea del agente que la pidió')] : []),
   ];
-  const enviar = [
-    ...(cap.calendario && t !== 'aud' ? [A('cal', 'Al calendario de contenido', 'cal', 'Crea una idea en Contenido con este archivo', 'Calendario')] : []),
-    ...(cap.dimitri ? [A('dimitri', 'A Dimitri', 'chat', 'Abre el chat de Dimitri con este archivo adjunto', 'Dimitri')] : []),
-    A('dept', 'A un departamento…', 'send', 'Crea una tarea para un departamento con este archivo de referencia', 'Departamento…'),
-  ];
-  const grupos = [
-    { id: 'crear', titulo: 'Crear a partir de esta', items: crear },
-    { id: 'organizar', titulo: 'Organizar', items: organizar },
-    { id: 'enviar', titulo: 'Enviar a…', items: enviar },
-  ].filter(g => g.items.length);
-  const borrar = A('del', 'Mover a la papelera', 'trash', 'Mover a la papelera (30 días para recuperarla)', 'Papelera');
-  const icono = x => ({ ...x, icono: true });
-  const ref = crear.find(x => x.id === 'ref');
-  const fila = [...primarias.filter(x => x.id !== 'dl'), ...(ref ? [icono(ref)] : []), icono(descargar), icono(borrar)];
-  return { tipo: t, primarias, grupos, borrar, fila };
+  return {
+    tipo: t,
+    fila: [A('dl', 'Descargar', 'down', 'Descargar el archivo')],
+    grupos: [{ id: 'mano', titulo: '', items: mano }, { id: 'crear', titulo: 'Crean algo nuevo', items: crear }, { id: 'organizar', titulo: '', items: organizar }].filter(g => g.items.length),
+    borrar: A('del', 'Papelera', 'trash', 'A la papelera (30 días para recuperarla)'),
+  };
 }

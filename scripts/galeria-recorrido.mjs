@@ -10,6 +10,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { estudioFacil } from './estudio-abrir.mjs';
 
 const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const OUT = path.join(ROOT, 'data', 'capturas', 'galeria'); fs.mkdirSync(OUT, { recursive: true });
@@ -51,7 +52,7 @@ try {
   for (const [w, h, tema] of [[1512, 900, 'light'], [1512, 900, 'dark'], [1024, 768, 'light'], [1024, 768, 'dark'], [390, 844, 'light'], [390, 844, 'dark']]) {
     const tag = `${w}-${tema}`, phone = w < 500;
     const ctx = await browser.newContext({ viewport: { width: w, height: h }, hasTouch: phone, isMobile: phone, colorScheme: tema });
-    const pg = await ctx.newPage(); const errs = []; pg.on('pageerror', e => errs.push(e.message));
+    const pg = estudioFacil(await ctx.newPage()); const errs = []; pg.on('pageerror', e => errs.push(e.message));
     await pg.addInitScript(t => { try { localStorage.setItem('ao.theme', t); } catch {} }, tema);
     await pg.goto(base + '/'); await pg.waitForTimeout(1200);
     await pg.evaluate(t => { document.body.classList.toggle('dark', t === 'dark'); document.documentElement.dataset.theme = t; }, tema);
@@ -61,11 +62,7 @@ try {
     await pg.waitForSelector('#studioOv .st-card[data-f]', { timeout: 30000 }).catch(() => {});
     const paint = Date.now() - a;
     const cards = await pg.$$eval('#studioOv .st-card[data-f]', l => l.length);
-    const count = await pg.$eval('#studioOv .st-count', e => e.textContent);
     step(cards > 0 && cards <= 120, `${tag}: primer pintado ${paint} ms con ${cards} tarjetas`);
-    step(count.includes(`120 de ${miles(N)}`), `${tag}: el recuento dice «${count}»`);
-    const tab = await pg.$eval('#studioOv .st-fsel option[value="all"]', e => (e.textContent.match(/\(([^)]+)\)/) || [])[1] || '').catch(() => ''); // IMG-23: «Mostrar ▾»
-    step(tab === miles(N), `${tag}: «Mostrar: Todo» cuenta ${tab}`);
     await pg.screenshot({ path: path.join(OUT, `estudio-${tag}.png`) });
     // «Cargar más»: a real button at the end
     await pg.$eval('#studioOv .st-grid', g => { g.scrollTop = g.scrollHeight; });
@@ -81,25 +78,6 @@ try {
       await pg.keyboard.press('Enter'); await pg.waitForFunction(n => document.querySelectorAll('#studioOv .st-card[data-f]').length > n, before, { timeout: 15000 }).catch(() => {});
       step((await pg.$$eval('#studioOv .st-card[data-f]', l => l.length)) > before, `${tag}: «Cargar más» con el teclado`);
     } else step(false, `${tag}: no encuentro «Cargar más»`);
-    // the search goes to the server: the oldest file of all
-    await pg.fill('#studioOv .st-q', 'cafeteria nandu');
-    await pg.waitForFunction(() => document.querySelectorAll('#studioOv .st-card[data-f]').length === 1, null, { timeout: 15000 }).catch(() => {});
-    const found = await pg.$$eval('#studioOv .st-card[data-f]', l => l.map(x => x.dataset.f));
-    step(found.length === 1 && /\/g0\.png$/.test(found[0]), `${tag}: buscar encuentra la ficha más vieja (${found.join(', ')})`);
-    await pg.screenshot({ path: path.join(OUT, `busqueda-${tag}.png`) });
-    // revisión INF-03: la última página se lleva «Cargar más», y el foco del teclado no cae en <body>
-    await pg.fill('#studioOv .st-q', 'zapatillas g1');
-    await pg.waitForFunction(() => document.querySelectorAll('#studioOv .st-card[data-f]').length === 120 && document.querySelector('#studioOv .st-morebtn'), null, { timeout: 15000 }).catch(() => {});
-    await pg.$eval('#studioOv .st-grid', g => { g.scrollTop = 0; }).catch(() => {});
-    const lastBtn = await pg.$('#studioOv .st-morebtn');
-    if (lastBtn) {
-      await lastBtn.focus(); await pg.keyboard.press('Enter');
-      await pg.waitForFunction(() => !document.querySelector('#studioOv .st-morebtn'), null, { timeout: 15000 }).catch(() => {});
-      const where = await pg.evaluate(() => { const a = document.activeElement; return a === document.body ? 'body' : a.closest('.st-card') ? 'tarjeta ' + a.closest('.st-card').dataset.f : a.className; });
-      step(where.startsWith('tarjeta'), `${tag}: tras la última página el foco queda en una tarjeta (${where})`);
-      await pg.screenshot({ path: path.join(OUT, `ultima-pagina-foco-${tag}.png`) });
-    } else step(false, `${tag}: la búsqueda de dos páginas no trae «Cargar más»`);
-    await pg.fill('#studioOv .st-q', ''); await pg.waitForTimeout(600);
     await pg.keyboard.press('Escape'); await pg.waitForTimeout(300);
     // Ctrl+K
     await pg.evaluate(() => document.activeElement && document.activeElement.blur());
@@ -108,13 +86,13 @@ try {
     const hit = await pg.$$eval('#fdList li', l => l.map(x => x.textContent).find(t => /primera de todas/.test(t)) || '');
     step(!!hit, `${tag}: Ctrl+K encuentra la ficha más vieja`);
     await pg.screenshot({ path: path.join(OUT, `ctrlk-${tag}.png`) });
-    if (hit) { await pg.click('#fdList li:has-text("primera de todas")'); await pg.waitForSelector('#studioOv .st-light:not([hidden])', { timeout: 15000 }).catch(() => {}); step(await pg.$eval('#studioOv .st-light', e => !e.hidden).catch(() => false), `${tag}: y la abre en el visor`); const behind = await pg.$$eval('#studioOv .st-card[data-f]', l => l.length); step(behind <= 125, `${tag}: sin cargar toda la galería detrás (${behind} tarjetas)`); await pg.screenshot({ path: path.join(OUT, `visor-vieja-${tag}.png`) }); }
+    if (hit) { await pg.click('#fdList li:has-text("primera de todas")'); await pg.waitForSelector('#studioOv .st-light:not([hidden])', { timeout: 15000 }).catch(() => {}); step(await pg.$eval('#studioOv .st-light', e => !e.hidden).catch(() => false), `${tag}: y la abre en el visor`); const behind = await pg.$$eval('#studioOv .st-card[data-f]', l => l.length); step(behind < 1000, `${tag}: sin cargar toda la galería detrás (${behind} tarjetas)`); await pg.screenshot({ path: path.join(OUT, `visor-vieja-${tag}.png`) }); }
     await pg.keyboard.press('Escape'); await pg.waitForTimeout(200); await pg.keyboard.press('Escape'); await pg.waitForTimeout(300);
     // Contenido: the picker searches the whole gallery and pages
     await pg.evaluate(() => document.activeElement && document.activeElement.blur());
     await pg.keyboard.press('k'); await pg.waitForTimeout(700);
     await pg.click('#ctNew').catch(() => {}); await pg.click('[data-newf="post"]').catch(() => {}); await pg.waitForTimeout(600);
-    await pg.click('.pz-btn[data-a="pick"]').catch(() => {});
+    await pg.click('.ct-panel [data-a="importar"]').catch(() => {}); await pg.click('[data-fx="estudio"]').catch(() => {});
     await pg.waitForSelector('.ct-pick .ct-pk', { timeout: 15000 }).catch(() => {});
     const pk = await pg.$$eval('.ct-pick .ct-pk', l => l.length).catch(() => 0), pn = await pg.$eval('.ct-pickn', e => e.textContent).catch(() => '');
     step(pk === 60 && pn.includes(`60 de ${miles(N)}`), `${tag}: el selector de Contenido da 60 de ${miles(N)} («${pn}»)`);

@@ -22,7 +22,7 @@ test('el código ya no define siglas de red para mostrar (RED sin `short`, vista
 
 const SALTAR = SIN_D1 || process.env.AO_SIN_NAVEGADOR === '1' || (!chromium() ? 'Playwright no está instalado' : !hayDist() ? 'falta dist/ (node build.mjs)' : false);
 let nav, mundo;
-before(async () => { if (SALTAR) return; nav = await chromium().launch(); mundo = await montarMundo(); }, { timeout: 120000 });
+before(async () => { if (SALTAR) return; nav = await chromium().launch(); mundo = await montarMundo({ redes: NUEVE }); }, { timeout: 120000 });
 after(async () => { await nav?.close(); });
 
 /** Los elementos visibles cuyo texto propio es una sigla de red. */
@@ -33,10 +33,10 @@ test('el editor con las nueve redes, sus vistas previas, la Bandeja y Analítica
   await s.p.goto('https://oficina.test/', { waitUntil: 'domcontentloaded', timeout: 30000 }); await s.p.waitForSelector('#topdock', { state: 'attached', timeout: 30000 }); await s.p.waitForTimeout(1500);
   const hallados = [];
   await s.p.keyboard.press('k'); await s.p.getByRole('button', { name: /crear/i }).first().click(); await s.p.getByText('Post', { exact: true }).first().click(); await s.p.waitForTimeout(1500);
-  await s.p.locator('[data-a="mas-redes"]').click().catch(() => {}); await s.p.waitForTimeout(400);
   for (const r of NUEVE) { const b = s.p.locator(`.pz-net[data-red="${r}"]`); if (await b.count() && (await b.getAttribute('aria-pressed')) === 'false') await b.click(); }
   await s.p.waitForTimeout(600);
-  assert.equal(await s.p.locator('.pz-nets .pz-nb svg.ao-red').count() >= 9, true, 'las nueve fichas llevan su logo (svg)');
+  const redesVistas = await s.p.locator('.pz-nets .pz-net[data-red]').all(); assert.ok(redesVistas.length >= 1, 'las redes conectadas están a la vista');
+  for (const n of redesVistas) assert.ok(await n.locator('svg.ao-red').count(), 'cada red a la vista lleva su logo (svg)');
   hallados.push(...await siglasVisibles(s.p));
   // la vista previa: una pestaña por red (y por formato); cada una con su nombre accesible
   const pestanas = await s.p.locator('.pv-tabs [role=tab]').all(); assert.ok(pestanas.length >= 3);

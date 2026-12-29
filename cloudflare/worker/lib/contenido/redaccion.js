@@ -3,6 +3,7 @@
 // (la tabla `notas`) y quién habla con el modelo (worker/lib/ia.js: la API de Anthropic o de Meta, sin herramientas: solo escribe, nada se guarda ni se publica).
 // Lo que aún no está en la nube: las skills y las lecciones del agente (fase 4) — hoy se usa su brief fijo.
 import { agenteDeContenido, promptMejorar, leerPropuesta, prepararVistas } from '../../../../contenido/mejorar.mjs';
+import { vozDe } from '../../../../contenido/voz-cuenta.mjs';
 import { LIMITES, formatoDe } from '../../../../src/contenido-reglas.js';
 import { agentes as listaAgentes, agentePorId } from '../agentes.js';
 import { texto as hablar, modeloDeTexto, miraImagenes } from '../ia.js';
@@ -20,7 +21,7 @@ async function cifrasTexto(db) {
   return 'CIFRAS DE LA EMPRESA (úsalas tal cual)\n' + lista.slice(0, 60).map(c => `- ${c.name}: ${c.value}${c.unit ? ' ' + c.unit : ''}${c.note ? ` (${c.note})` : ''}`).join('\n');
 }
 
-export function crearMejorar({ env, db, config, fetchFn = (...a) => fetch(...a) }) {
+export function crearMejorar({ env, db, config, cuentas = () => [], fetchFn = (...a) => fetch(...a) }) {
   const quien = () => agenteDeContenido(listaAgentes(), config().departamentos);
   return {
     quien: () => quien()?.name || '',
@@ -31,15 +32,18 @@ export function crearMejorar({ env, db, config, fetchFn = (...a) => fetch(...a) 
       // 28 oct 2026: el agente MIRA las fotos de la pieza (y unos cuadros de sus videos) que el navegador redujo; con un modelo que no mira imágenes no se finge: se dice
       const modelo = await modeloDeTexto(env, { funcion: 'redactar', db });
       const ver = prepararVistas({ imagenes, sinLeer, omitidos, puedeVer: miraImagenes(modelo), motivo: `el modelo que usa esta oficina (${modelo.id}) no mira imágenes: cámbialo en Ajustes → Modelos → «Mejorar y redactar»` });
+      // 28 dic 2026: la voz es la de la CUENTA elegida; el contexto y las cifras son del negocio y solo entran si la cuenta es suya
+      const notas = ((await db.prepare("select nombre from notas where nombre >= 'voz-' and nombre < 'voz.' order by nombre limit 100").all()).results || []).map(n => n.nombre);
+      const v = vozDe({ pieza, red, negocio: EMPRESA, cuentas: cuentas(), metaPagina: config().metaPagina || '', notas });
       const { system, user } = promptMejorar({
-        empresa: EMPRESA, agente: a, instrucciones: [].concat(completo?.brief || '').join(' '),
-        voz: sinCabecera(await nota(db, 'voice')), contexto: sinCabecera(await nota(db, 'contexto-marketing')), cifras: await cifrasTexto(db),
+        empresa: v.empresa, propia: v.propia, notaVoz: v.nota, agente: a, instrucciones: [].concat(completo?.brief || '').join(' '),
+        voz: v.nota ? sinCabecera(await nota(db, v.nota)) : '', contexto: v.propia ? sinCabecera(await nota(db, 'contexto-marketing')) : '', cifras: v.propia ? await cifrasTexto(db) : '',
         pieza, red, formato: red ? formatoDe(pieza, red) : '', limite: lim || 0, pide, vistas: ver.vistas,
       });
       let raw;
       try { raw = (await hablar(env, { sistema: system, usuario: user, maxTokens: 2500, fetchFn, db, modelo, imagenes: ver.enviar.length ? ver.enviar : null })).texto; }
       catch (e) { throw Object.assign(new Error(e.message), { status: 502 }); }
-      return { ...leerPropuesta(raw), agente: a.name, red, ...ver.info };
+      return { ...leerPropuesta(raw), agente: a.name, red, ...(v.cuenta ? { cuenta: v.cuenta } : {}), ...(v.aviso ? { sinVoz: v.aviso } : {}), ...ver.info };
     },
   };
 }

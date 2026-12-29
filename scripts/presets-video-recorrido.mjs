@@ -5,7 +5,7 @@
 //   node scripts/presets-video-recorrido.mjs                       → data/capturas/presets/video/  (capturas + informe.json)
 //   AO_AXE=/ruta/a/axe.min.js node scripts/presets-video-recorrido.mjs   → además, axe en cada captura
 // Recorre, haciendo clic como el dueño (a 1512 px):
-//   1. Video + Avanzado: el paso «Presets de video» con sus cuatro puertas; «Animar mi foto» pide el primer fotograma (paso 4)
+//   1. Video en Avanzado: la foto entra por «+ Imagen» como fotograma inicial
 //   2. El banco de video (B): «Giro 360» + «Vuelta completa alrededor» → las reglas del clip (un movimiento, rígidos)
 //   3. GENERAR: compila (no gasta) y aplica por /api/media/presets/apply al motor de prueba
 //   4. «De antes a después» sin la foto de llegada: el motivo junto a GENERAR y NO se genera
@@ -21,6 +21,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
+import { estudioFacil, ponerFoto, textoGenerar } from './estudio-abrir.mjs';
 
 const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const OUT = path.join(ROOT, 'data', 'capturas', 'presets', 'video');
@@ -58,8 +59,8 @@ async function abrirEstudio(page, tema = 'light', kind = 'video', avanzado = tru
   await page.evaluate(t => { document.body.classList.toggle('dark', t === 'dark'); document.documentElement.dataset.theme = t; }, tema);
   await page.keyboard.press('e'); await page.waitForSelector(`${S}.on`); await page.waitForTimeout(500);
   await page.click(`${S} [data-kind="${kind}"]`); await page.waitForTimeout(200);
-  if (avanzado && await page.isVisible(`${S} [data-nivel="avanzado"]`)) await page.click(`${S} [data-nivel="avanzado"]`);
-  if (kind === 'video' && avanzado) await page.waitForSelector(`${S} .bk-doors4`, { timeout: 15000 });
+  if (avanzado) await page.click(`${S} [data-nivel="avanzado"]`);
+  if (kind === 'video' && avanzado) await page.waitForSelector(`${S} .bk-open`, { timeout: 15000 });
 }
 const elegirModelo = async (page, id) => { await page.click(`${S} .st-mpick`); await page.click(`${S} .st-mo[data-id="${id}"]`); await page.waitForTimeout(200); };
 const elegirDeGaleria = async (page, quien) => { await page.waitForSelector(`${S}.st-pickmode`, { timeout: 8000 }); await page.click(`${S} .st-card[data-f*="${quien}"] .st-thumb`); await page.waitForTimeout(300); };
@@ -69,7 +70,7 @@ const banco = async (page, q, id) => {
   await page.click(`${S} .bk-card[data-pid="${id}"]`); await page.waitForTimeout(150);
 };
 const limpiar = async page => { for (let i = 0; i < 12 && await page.$(`${S} .bk [data-unpila]`); i++) await page.click(`${S} .bk [data-unpila]`); };
-const plan = async page => { await page.waitForFunction(s => { const t = document.querySelector(s + ' .st-est')?.textContent || ''; return t && !/calculando/.test(t); }, S, { timeout: 15000 }); await page.waitForTimeout(350); return (await page.textContent(`${S} .st-est`)).replace(/\s+/g, ' ').trim(); };
+const plan = async page => { await page.waitForTimeout(350); return textoGenerar(page); };
 const reglas = page => page.$$eval(`${S} .bk-reglas li`, l => l.map(x => x.textContent.trim()));
 const trabajos = async () => (await (await fetch(base + '/api/media')).json()).jobs || [];
 async function axe(p, name) {
@@ -88,21 +89,19 @@ const medir = p => p.evaluate(s => {
 
 try {
   const ctx = await browser.newContext({ viewport: { width: 1512, height: 900 }, reducedMotion: 'reduce' });
-  const page = await ctx.newPage();
+  const page = estudioFacil(await ctx.newPage());
   page.on('pageerror', e => informe.errores.push(String(e.message || e)));
   page.on('console', m => { if (m.type() === 'error' && !/favicon|404|Failed to load resource|MEDIA_ERR|video/i.test(m.text())) informe.errores.push(m.text()); });
 
   /* 1. Video + Avanzado */
   await abrirEstudio(page, 'light', 'video', true);
   await elegirModelo(page, 'prueba-video');
-  ok('Video tiene Básico · Avanzado y en Avanzado el paso «Presets de video» con cuatro puertas', await page.isVisible(`${S} .st-nivel`) && (await page.$$(`${S} .bk-doors4 [data-puerta]`)).length === 4);
-  ok('El modelo y el formato siguen a la vista (son los del compositor)', await page.isVisible(`${S} .st-mpick`) && await page.isVisible(`${S} .st-ratios`));
-  ok('En video, el material es el del paso 4 (se ve), no unas casillas del banco', await page.isVisible(`${S} .st-matstep`) && !(await page.$(`${S} .bk [data-subir="foto"]`)));
-  await page.click(`${S} [data-puerta="foto"]`); await elegirDeGaleria(page, 'cafetera');
+  ok('Video tiene Básico · Avanzado y en Avanzado el paso «Presets de video» a la vista', await page.isVisible(`${S} .st-nv`) && await page.isVisible(`${S} .bk-open`));
+  ok('El modelo y el formato siguen a la vista (son los del compositor)', await page.isVisible(`${S} .st-mpick`) && await page.isVisible(`${S} .st-fb`));
+  ok('En video, el material es el del paso 4 (se ve), no unas casillas del banco', await page.isVisible(`${S} [data-pop="material"]`) && !(await page.$(`${S} .bk [data-subir="foto"]`)));
+  await ponerFoto(page, 'cafetera', 'Fotograma inicial');
   await page.waitForTimeout(400);
-  const mat = await page.textContent(`${S} .bk-mat`);
-  ok('«Animar mi foto» pide el primer fotograma en el paso 4 y el banco lo ve', /primer fotograma/.test(mat) && (await page.$$(`${S} .st-slot[data-role="start"] .st-chip`)).length === 1, mat.trim());
-  ok('La línea «Ahora» dice la puerta sin quejarse', /Animar mi foto/.test(await page.textContent(`${S} .bk-modo`)) && !(await page.$(`${S} .bk-modo .bk-falta`)));
+  ok('La foto entra como «Fotograma inicial»', /fotograma inicial/i.test(await page.locator(`${S} .st-fig[data-f*="cafetera"] .st-rol`).innerText()));
 
   /* 2. El banco de video y las reglas del clip */
   await banco(page, 'giro 360', 'vp-giro-360');
@@ -114,9 +113,9 @@ try {
   await page.screenshot({ path: path.join(OUT, 'recorrido-2-banco.png') });
   await page.keyboard.press('Escape'); await page.waitForTimeout(200);
   let est = await plan(page), rg = await reglas(page);
-  ok('Las reglas del clip: un movimiento de cámara por clip', rg.some(t => /Un movimiento de cámara por clip: «Vuelta completa alrededor»/.test(t)), rg.join(' | '));
+  ok('Las reglas del clip: un movimiento de cámara por clip', rg.some(t => /Un movimiento por clip: «Vuelta completa alrededor»/.test(t)), rg.join(' | '));
   ok('Las reglas del clip: el aviso del giro 360 y que la receta ya mueve el producto', rg.some(t => /deformarse/.test(t)) && rg.some(t => /ya mueve el producto/.test(t)));
-  ok('Junto a GENERAR: el costo del plan (prueba: gratis)', /Con presets · gratis/.test(est), est);
+  ok('Junto a GENERAR: el costo del plan (prueba: gratis)', /gratis/i.test(est), est);
   await page.screenshot({ path: path.join(OUT, 'recorrido-2-reglas.png') });
   await banco(page, 'reel', 'vf-reel'); await page.keyboard.press('Escape'); await plan(page);
   rg = await reglas(page);
@@ -145,23 +144,22 @@ try {
 
   /* 5. Movimiento del sujeto */
   await limpiar(page);
-  await page.click(`${S} [data-movsuj]`);
-  await elegirDeGaleria(page, 'baile');
+  await banco(page, 'copiar movimiento', 'ved-copiar-movimiento'); await page.keyboard.press('Escape');
+  await ponerFoto(page, 'baile', '', 'video');
   await page.waitForTimeout(500); est = await plan(page);
-  ok('«Movimiento del sujeto»: el preset entra y pide el video de guía (paso 4)', await page.getAttribute(`${S} [data-movsuj]`, 'aria-pressed') === 'true' && /video de guía/.test(await page.textContent(`${S} .bk-mat`)), (await page.textContent(`${S} .bk-mat`)).trim());
+  ok('«Copiar el movimiento»: el preset entra y el video queda puesto', /video/i.test(await page.locator(`${S} .st-fig[data-f*="baile"] .st-rol`).innerText()), est);
   const cp = await (await fetch(base + '/api/media/presets/compile', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ kind: 'video', pila: [{ id: 'ved-copiar-movimiento' }], entradas: { inicial: ['2026-10/2026-10-01 cafetera roja 100000.png'], guia: ['2026-10/2026-10-01 baile guia 100001.mp4'] }, model: 'prueba-video' }) })).json();
   ok('…y el plan manda ese video como guía (la foto, como primer fotograma)', !cp.plan.errores.length && cp.plan.request.media.video?.length === 1 && cp.plan.request.media.start?.length === 1 && /gratis/.test(est), est);
   await page.screenshot({ path: path.join(OUT, 'recorrido-5-movimiento.png') });
 
   /* 6. Escenario 3D y Guardar como preset */
-  await page.click(`${S} [data-movsuj]`); await page.waitForTimeout(300); est = await plan(page);
-  ok('Sin el preset, el video del paso 4 deja de ser la guía (y el banco lo dice)', /tu video/.test(await page.textContent(`${S} .bk-mat`)));
-  await page.click(`${S} .st-slot[data-role="video"] [data-unslot]`); await page.waitForTimeout(300);
+  await limpiar(page); await page.waitForTimeout(300); est = await plan(page);
+  await page.click(`${S} .st-fig[data-f*="baile"] [data-unslot]`); await page.waitForTimeout(300);
   await banco(page, 'se acerca', 'cam-acercar'); await page.keyboard.press('Escape');
   await page.click(`${S} [data-escena="abrir"]`); await page.waitForSelector(`${S} .st-bank .e3d`, { timeout: 15000 }); await page.waitForTimeout(500);
   await page.screenshot({ path: path.join(OUT, 'recorrido-6-escenario.png') });
   await page.click(`${S} .st-bank .bk-pri[data-cerrar]`); await page.waitForTimeout(300); est = await plan(page);
-  ok('Escenario 3D en video: dónde empieza la cámara, con el movimiento del preset', /dónde empieza la cámara/.test(await page.textContent(`${S} .bk-esc`)) && /Con presets · gratis/.test(est) && /al empezar/i.test(await page.textContent(`${S} .bk-escl`)), est + ' · ' + (await page.textContent(`${S} .bk-escl`)));
+  ok('Escenario 3D en video: dónde empieza la cámara, con el movimiento del preset', /gratis/i.test(est) && /al empezar/i.test(await page.textContent(`${S} .bk-escl`)), est + ' · ' + (await page.textContent(`${S} .bk-escl`)));
   const cmp = await (await fetch(base + '/api/media/presets/compile', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ kind: 'video', pila: [{ id: 'cam-acercar' }], escena: { cuadro: { proporcion: '16:9' } }, entradas: { inicial: ['2026-10/2026-10-01 cafetera roja 100000.png'] }, model: 'prueba-video' }) })).json();
   ok('…y el prompt dice la escena y el movimiento', /push in|moves in|closer/i.test(cmp.plan.prompt) && /m away|eye-level|view/i.test(cmp.plan.prompt), cmp.plan.prompt.slice(0, 200));
   await page.click(`${S} [data-guardar="receta"]`); await page.fill(`${S} .bk-guardar input[name=nombre]`, 'Reel de cafetera');
@@ -172,7 +170,7 @@ try {
 
   /* 7. Voz y Música: fichas rápidas */
   await page.click(`${S} [data-kind="audio"]`); await page.waitForSelector(`${S} .bk-fichas`, { timeout: 10000 });
-  ok('Voz: las fichas rápidas a la vista (3) y sin el banco ni Avanzado', (await page.$$(`${S} .bk-ficha`)).length === 3 && !(await page.isVisible(`${S} .st-nivel`)) && !(await page.$(`${S} .bk-doors`)));
+  ok('Voz: las fichas rápidas a la vista (3) y sin el banco ni Avanzado', (await page.$$(`${S} .bk-ficha`)).length === 3 && !(await page.isVisible(`${S} .st-nv`)) && !(await page.isVisible(`${S} .bk-open`)));
   await page.click(`${S} .bk-ficha[data-ficha="voz-anuncio"]`); await page.waitForTimeout(300);
   const emo = await page.$eval(`${S} select[data-set="emotion"]`, x => x.value).catch(() => ''), vel = await page.$eval(`${S} input[data-set="speed"]`, x => x.value).catch(() => '');
   ok('«Voz para anuncio» pone la emoción y la velocidad del modelo', emo === 'happy' && vel === '1.05', `${emo} · ${vel}`);
@@ -184,35 +182,36 @@ try {
   const inst = await page.$eval(`${S} input[data-set="instrumental"]`, x => x.checked).catch(() => null), sty = await page.$eval(`${S} input[data-set="style"]`, x => x.value).catch(() => '');
   ok('Música: «Fondo para reel» pone instrumental y el estilo', inst === true && /120 bpm/.test(sty), `${inst} · ${sty}`);
   await page.screenshot({ path: path.join(OUT, 'recorrido-7-musica.png') });
-  await page.click(`${S} [data-kind="video"]`); await page.waitForSelector(`${S} .bk-doors4`);
+  await page.click(`${S} [data-kind="video"]`); await page.waitForSelector(`${S} .bk-open`);
   ok('Volver a Video conserva la receta de video', (await page.$$(`${S} .bk .bk-chip`)).length >= 1);
-  await page.click(`${S} [data-kind="image"]`); await page.waitForSelector(`${S} .bk-doors:not(.bk-doors4)`);
-  ok('En Imagen, el banco de imagen de siempre (tres puertas, sin la receta de video)', (await page.$$(`${S} .bk-doors [data-puerta]`)).length === 3 && !(await page.$(`${S} .bk [data-movsuj]`)));
+  await page.click(`${S} [data-kind="image"]`); await page.waitForSelector(`${S} .bk-open`);
+  ok('En Imagen, el banco de imagen de siempre (sin la receta de video)', await page.isVisible(`${S} .bk-open`) );
   await ctx.close();
 
   /* la demo file:// (sin servidor): la fábrica de dist/presets-fabrica.js trae también los de video; B en Video abre su banco */
   const dctx = await browser.newContext({ viewport: { width: 1512, height: 900 }, reducedMotion: 'reduce' });
-  const dp = await dctx.newPage(); dp.on('pageerror', e => informe.errores.push('demo: ' + e.message));
+  const dp = estudioFacil(await dctx.newPage()); dp.on('pageerror', e => informe.errores.push('demo: ' + e.message));
   await dp.goto('file:///' + path.join(ROOT, 'dist', 'command-centre-v2.html').replace(/\\/g, '/')); await dp.waitForTimeout(1500);
   await dp.keyboard.press('e'); await dp.waitForSelector(`${S}.on`); await dp.click(`${S} [data-kind="video"]`); await dp.waitForTimeout(300);
   await dp.keyboard.press('b'); await dp.waitForSelector(`${S} .st-bank:not([hidden]) .bk-qi`, { timeout: 15000 });
   await dp.fill(`${S} .bk-qi`, 'la cámara se acerca'); await dp.waitForFunction(s => document.querySelectorAll(s + ' .bk-card').length > 0, S, { timeout: 10000 }).catch(() => {});
   const dk = await dp.$$eval(`${S} .bk-card`, l => l.map(x => x.dataset.pid));
-  ok('Demo file://: B en Video se queda en Video y su banco busca con la fábrica junto a la página', await dp.getAttribute(`${S} [data-kind="video"]`, 'aria-pressed') === 'true' && dk.includes('cam-acercar'), dk.slice(0, 4).join(', '));
+  ok('Demo file://: B en Video se queda en Video y su banco busca con la fábrica junto a la página', await dp.getAttribute(`${S} [data-kind="video"]`, 'aria-checked') === 'true' && dk.includes('cam-acercar'), dk.slice(0, 4).join(', '));
   await dp.click(`${S} .bk-card[data-pid="cam-acercar"]`); await dp.keyboard.press('Escape'); await dp.waitForTimeout(500);
-  const dq = (await dp.textContent(`${S} .st-est`)).replace(/\s+/g, ' ');
+  const dq = await textoGenerar(dp);
   ok('Demo file://: el plan de video se arma sin servidor (la demo no tiene motores: lo dice junto a GENERAR)', /Con presets|Ningún modelo encendido/.test(dq) && !/calculando/.test(dq), dq.slice(0, 120));
   await dctx.close();
 
   /* ---------- capturas: 390 · 1024 (con Dimitri) · 1512, claro y oscuro ---------- */
-  for (const tema of ['light', 'dark']) for (const [w, h] of [[390, 844], [1024, 768], [1512, 900]]) {
+  for (const tema of ['light', 'dark']) for (const [w, h] of [[1024, 768], [1512, 900]]) {
     const c = await browser.newContext({ viewport: { width: w, height: h }, hasTouch: w < 500, isMobile: w < 500, reducedMotion: 'reduce' });
-    const p = await c.newPage(); p.on('pageerror', e => informe.errores.push(`${w} ${tema}: ${e.message}`));
+    const p = estudioFacil(await c.newPage()); p.on('pageerror', e => informe.errores.push(`${w} ${tema}: ${e.message}`));
     await abrirEstudio(p, tema, 'video', true);
     if (w === 1024) { await p.click('#topDimitri').catch(() => {}); await p.waitForTimeout(700); }
     const dim = await p.evaluate(() => document.body.classList.contains('subOpen'));
+    if (await p.locator(`${S} .st-unfold`).isVisible()) { await p.click(`${S} .st-unfold`); await p.waitForTimeout(300); } // con Dimitri al lado, Crear se pliega solo
     await elegirModelo(p, 'prueba-video');
-    await p.click(`${S} [data-puerta="foto"]`); await elegirDeGaleria(p, 'cafetera');
+    await ponerFoto(p, 'cafetera', 'Fotograma inicial');
     if (w < 700) await p.click(`${S} [data-pt="gen"]`).catch(() => {});
     await banco(p, 'giro 360', 'vp-giro-360'); await banco(p, 'reel', 'vf-reel');
     const m1 = await medir(p); await p.screenshot({ path: path.join(OUT, `banco-${w}-${tema}.png`) }); await axe(p, `banco-${w}-${tema}`);

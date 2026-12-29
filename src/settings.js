@@ -50,7 +50,7 @@ export function initSettings({ served, esc, keys = [], runKey, theme, health = n
       <fieldset class="sg-theme"><legend>Versión</legend>${[['auto', 'Automática'], ['movil', 'Móvil'], ['escritorio', 'Escritorio']].map(([v, t]) => `<label class="sg-th"><input type="radio" name="sgMv" value="${v}"${(localStorage.getItem('ao.movil') || 'auto') === v ? ' checked' : ''}><b>${t}</b></label>`).join('')}</fieldset>
       <fieldset class="sg-theme"><legend>Página de inicio (solo en computadora)</legend>${[['nueva', 'En 3D'], ['clasica', 'Clásica']].map(([v, t]) => `<label class="sg-th">
         <input type="radio" name="sgIni" value="${v}"${(localStorage.getItem('ao.inicio') === 'clasica' ? 'clasica' : 'nueva') === v ? ' checked' : ''}><b>${t}</b></label>`).join('')}</fieldset>
-      <p class="sg-lead">¿Grabas la pantalla? El modo cámara (tecla V) pone un fondo neutro que no se quema en video.</p><p class="sg-lead">Versión 1.1.1 · © 2026 · Agents Office by Abrinay</p>`;
+      <p class="sg-lead">¿Grabas la pantalla? El modo para grabar (tecla V) pone un fondo neutro que no se quema en video.</p><p class="sg-lead">Versión 1.1.1 · © 2026 · Agents Office by Abrinay</p>`;
   }
   const keysHTML = () => `<div class="sg-keys"><label class="sg-k1"><input type="checkbox" class="sg-k1c"${unaTeclaOn() ? ' checked' : ''}> <span><b>Atajos de una tecla</b> (una letra sola, sin Ctrl). Apágalos si usas control por voz o si a veces pulsas teclas sin querer: Ctrl + K, Esc y las flechas siguen.</span></label><p class="sg-lead">Funcionan cuando no estás escribiendo. Pulsa una línea para hacerlo ahora. <kbd>?</kbd> abre esta lista desde cualquier sitio.</p>
     <div class="ks-grid">${keys.map(([h, rows]) => `<section><h3>${esc(h)}</h3>${rows.map(([k, t, key]) => key

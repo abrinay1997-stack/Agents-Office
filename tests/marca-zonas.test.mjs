@@ -1,4 +1,4 @@
-// Grafito y platino por zonas (26 dic 2026): el texto se lee en cada zona, Calendario y Contenido no son iguales, y el Estudio va siempre en oscuro.
+// Grafito y platino por zonas (26 dic 2026): el texto se lee en cada zona, Calendario y Contenido no son iguales, y el Estudio sigue el tema elegido (28 dic 2026).
 import { test } from 'node:test'; import assert from 'node:assert/strict'; import { readFileSync } from 'node:fs';
 import { pintarTema, elegirTema } from '../src/tema-estudio.js';
 const css = readFileSync('src/css/marca.css', 'utf8');
@@ -15,13 +15,13 @@ test('el texto de cada zona pasa 4,5:1 en claro y en oscuro', () => {
 test('Calendario y Contenido no comparten fondo', () => {
   for (const o of ['\n', 'body.dark ']) { const a = bloque(o + '#calOv'), b = bloque(o + '#ctOv'); assert.notEqual(a['--cream'], b['--cream']); assert.notEqual(a['--bd-fondo'], b['--bd-fondo']); }
 });
-test('el Estudio se pinta en oscuro y al salir vuelve el tema elegido', () => {
+test('el Estudio sigue el tema elegido; solo la página de inicio va siempre en oscuro', () => {
   const c = new Set(), b = { dataset: {}, classList: { contains: x => c.has(x), toggle: (x, on) => { if (on) c.add(x); else c.delete(x); } } };
   elegirTema(false, b); assert.ok(!c.has('dark'));
   for (const abierto of ['studioOpen', 'mv-estudio']) {
-    c.add(abierto); pintarTema(b); assert.ok(c.has('dark'), abierto);
-    elegirTema(false, b); assert.ok(c.has('dark'), 'cambiar el tema con el Estudio abierto no lo aclara');
-    c.delete(abierto); pintarTema(b); assert.ok(!c.has('dark'), 'vuelve al claro');
+    c.add(abierto); pintarTema(b); assert.ok(!c.has('dark'), abierto + ' en claro');
+    elegirTema(true, b); assert.ok(c.has('dark'), abierto + ' en oscuro');
+    elegirTema(false, b); c.delete(abierto);
   }
-  elegirTema(true, b); assert.ok(c.has('dark'));
+  c.add('ini-ve'); pintarTema(b); assert.ok(c.has('dark')); c.delete('ini-ve'); pintarTema(b); assert.ok(!c.has('dark'), 'vuelve al claro');
 });
