@@ -61,7 +61,7 @@ export async function crearServicio({ env, db, ahora = Date.now, fetchFn = (...a
   const programadorInterno = crearProgramadorD1({ db, almacen, conductor: cond.actual, porId: cond.porId, modo: () => config.modo, horasAntes: () => config.entregarHorasAntes, avisar: aviso, auditar, ahora, puedeSeguir, maxAcciones: pres.topeAcciones });
   const analit = crearAnaliticasD1({ db, bucket: env.MEDIA, meta: cond.meta, fetchFn: contado, ahora, puedeSeguir });
   const mejorHora = crearMejorHoraNucleo({ metricool: cond.metricool, metricas: analit, cache: { leer: async () => (await leerDoc(db, CLAVES.mejoresHoras, null)).valor, guardar: d => mutarDoc(db, CLAVES.mejoresHoras, {}, () => d) }, ahora });
-  const mejorar = crearMejorar({ env, db, config: cfg, fetchFn });
+  const mejorar = crearMejorar({ env, db, config: cfg, fetchFn, cuentas: cuentasMeta });
   const guardados = crearGuardadosD1({ db, ahora }), plantillas = crearPlantillasD1({ db, ahora });
 
   const publicadas = async () => ({ ...(await analit.leer({ dias: 120 })), conectado: cond.meta.configurado() });
