@@ -2420,7 +2420,7 @@ function officeStatus() {
     const h = mcp.health(), few = l => l.slice(0, 3).map(x => x.name).join(', ') + (l.length > 3 ? '…' : '');
     add('conectores', 'Conectores', h.usedFailed.length ? 'bad' : h.usedAuth.length || h.failed.length ? 'warn' : h.total ? 'ok' : 'info',
       !h.total ? 'No hay conectores (Gmail, CRM…) en esta máquina.' : [`${h.connected} conectados`, h.failed.length ? `${h.failed.length} fallan${h.usedFailed.length ? ` (los usa la oficina: ${few(h.usedFailed)})` : ''}` : '', h.auth.length ? `${h.auth.length} piden entrar${h.usedAuth.length ? ` (${few(h.usedAuth)})` : ''}` : ''].filter(Boolean).join(' · ') + '.',
-      h.usedFailed.length || h.usedAuth.length ? 'Abre el panel de conectores (la etiqueta de la barra): cada uno dice por qué falla y cómo volver a conectarlo.' : '');
+      h.usedFailed.length || h.usedAuth.length ? 'Abre Ajustes → Conectores: cada uno dice por qué falla y cómo volver a conectarlo.' : '');
   }
   // disk
   try { const st = fs.statfsSync(DATA_ROOT()); const free = st.bavail * st.bsize; add('disco', 'Disco', free < 200e6 ? 'bad' : free < 1e9 ? 'warn' : 'ok', `${(free / 1e9).toFixed(1)} GB libres.`, free < 1e9 ? 'Libera espacio: las tareas y las imágenes necesitan sitio para guardarse.' : ''); } catch { add('disco', 'Disco', 'info', 'No se pudo medir.'); }

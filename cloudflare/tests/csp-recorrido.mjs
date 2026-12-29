@@ -76,8 +76,8 @@ export const PASOS = [
   ['Tareas', async (p) => { await tecla(p, 'h'); }],
   ['Calendario de tareas', async (p) => { await tecla(p, 'p'); }],
   ['Dimitri', async (p) => { await tecla(p, 's'); }],
-  ['Ajustes (Mi perfil, Cuentas y roles, Contenido, Anuncios)', async (p) => { await tecla(p, ','); await p.waitForSelector('.sg-tabs', { timeout: 8000 }).catch(() => {}); // (las pestañas de Ajustes se repintan sin parar y Playwright no logra pulsarlas: se pulsan desde la página)
-    for (const t of ['Mi perfil', 'Cuentas y roles', 'Contenido', 'Anuncios', 'Conectores']) { const hecho = await p.evaluate((t) => { const b = [...document.querySelectorAll('.sg-tabs [role=tab]')].find((x) => x.textContent.trim() === t); b?.click(); return !!b; }, t); if (!hecho) FALTAS.push('Ajustes: ' + t); await esperar(p, 900); } }],
+  ['Ajustes (Mi perfil, Equipo, Contenido, Anuncios)', async (p) => { await tecla(p, ','); await p.waitForSelector('.sg-tabs', { timeout: 8000 }).catch(() => {}); // (las pestañas de Ajustes se repintan sin parar y Playwright no logra pulsarlas: se pulsan desde la página)
+    for (const t of ['Mi perfil', 'Equipo', 'Contenido', 'Anuncios', 'Conectores']) { const hecho = await p.evaluate((t) => { const b = [...document.querySelectorAll('.sg-tabs [role=tab]')].find((x) => x.textContent.trim() === t); b?.click(); return !!b; }, t); if (!hecho) FALTAS.push('Ajustes: ' + t); await esperar(p, 900); } }],
   ['Estado, Negocio y Costos', async (p) => { await tecla(p, 'o'); await tecla(p, 'n'); await tecla(p, 'u'); }],
 ];
 

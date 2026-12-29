@@ -75,8 +75,9 @@
 #inicio.habla :is(.q, .card, .sal, .tar, .ini-pista) { opacity: 0; pointer-events: none; transition-delay: 0s; } #inicio.habla :is(.q *, .back, .tar) { pointer-events: none; visibility: hidden; } #inicio.habla .card { transform: translateX(-14px); }
 
 body.ini-ficha #rail { display: flex !important; left: auto; right: 0; z-index: 60; } body.ini-ficha #railBack { display: none; }
-body.ini-ve #licence { left: auto; right: 26px; bottom: 20px; transform: none; background: none; border: 0; box-shadow: none; padding: 0; color: var(--grey); }
-body.ini-ve #cornerBL > * { background: none; border-color: transparent; box-shadow: none; color: var(--grey); }
+body.ini-ve #licence { right: 18px; bottom: 9px; }
+body.ini-ve #topDimitri { display: none; } /* aquí Dimitri está en persona; su botón sale en las demás páginas (Abrinay, 28 dic 2026) */
+body.ini-ve :is(#cornerBL, #licence) > * { background: none; border-color: transparent; box-shadow: none; color: var(--grey); }
 
 /* Dimitri, al lado de su figura: el mismo chat, sin caja (solo aquí; con una vista abierta es el panel de siempre) */
 @media (min-width: 900px) {

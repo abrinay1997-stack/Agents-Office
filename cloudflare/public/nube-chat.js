@@ -32,7 +32,7 @@
 
   /** DÓNDE VIVE EL BOTÓN. Nunca flota: la oficina ya tiene dos sitios para una herramienta y el chat usa el que toque.
    *   · teléfono  → la cabecera, justo antes de la lupa (`.mv-bar-der`), como el ⚠ de aprobaciones;
-   *   · escritorio → no tiene botón propio (28 dic 2026): es una opción del menú de la foto de perfil, que lleva el número sin leer (nube.js).
+   *   · escritorio → no tiene botón propio (28 dic 2026): es «Chat» dentro de Ajustes, que se abre con la foto de perfil; la foto lleva el número sin leer (nube.js).
    *  Antes era `position: fixed` con medidas a ojo y se montaba encima de las tarjetas. La versión móvil crea y destruye su
    *  armazón al cruzar los 820 px, así que esto se vuelve a mirar en cada repintado y el botón se muda solo. */
   function colocar() {

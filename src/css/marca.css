@@ -11,9 +11,11 @@ body.dark #topbar { --cream: #17181B; background: #17181B; border-bottom-color: 
 /* Los iconos van sin recuadro en todas las páginas (28 dic 2026, pedido de Abrinay): solo un velo al pasar por encima y en el que está abierto. Es la única regla que los pinta. */
 #topbar #topdock .tb-ic { background: transparent; border-color: transparent; color: var(--ink); }
 #topbar #topdock .tb-ic:hover { background: rgba(247,247,246,.08); }
-#topbar #topdock .tb-ic:is([aria-pressed="true"]:not(#topPanel), [aria-expanded="true"]) { background: rgba(247,247,246,.14); }
+#topbar #topdock .tb-ic:is([aria-pressed="true"]:not(#topPanel), [aria-expanded="true"]:not(#topPlegar)) { background: rgba(247,247,246,.14); }
 /* Los conectores viven en Ajustes → Conexiones: el nodo se queda (lo usan Ajustes y el teléfono), pero no se ve en la barra. */
 #topbar #topconn { display: none; } #topbar #topdock { margin-left: auto; }
+/* Los logos de las IA no hacían nada en la barra: el nodo se queda (lo pintan mcp.js y Modelos), pero no se ve (28 dic 2026). */
+#topbar #topmodels { display: none; }
 #topContenido.ct-news::after { background: #DEE0E2; color: #1E2023; }
 
 /* ---------- Calendario: blanco ---------- */

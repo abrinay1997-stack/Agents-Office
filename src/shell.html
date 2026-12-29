@@ -60,14 +60,10 @@
   #sahniMark::after { content: ''; position: absolute; inset: 0; pointer-events: none; opacity: .35; background: repeating-linear-gradient(to bottom, rgba(255,255,255,.08) 0 1px, transparent 1px 3px); }
   #sahniMark .by { font-family: var(--ui); font-size: 10.5px; letter-spacing: .2em; font-weight: 700; color: #8a8a94; }
   #sahniMark .wm { font-size: 14px; }
-  body.railLeft #sahniMark { left: calc(min(400px, 92vw) + 18px); bottom: auto; top: 64px; } /* a department in focus docks its chat rail on the left and the licence line sits centred: the mark moves to the top-left of the scene, under the bar (OVERVIEW has moved right) */
   body.calOpen #sahniMark, body.brainOpen #sahniMark { display: none; } /* the overlays carry their own headers; the licence line still rides over them */
-  #licence { position: fixed; left: 50%; transform: translateX(-50%); bottom: 9px; z-index: 60; display: inline-flex; align-items: center; gap: 9px; pointer-events: none; user-select: none;
-    font-family: var(--ui); font-size: 10.5px; letter-spacing: .08em; color: #fff; mix-blend-mode: difference; opacity: .55; white-space: nowrap; }
-  #licence .wm { font-size: 10.5px; text-shadow: none; }
-  #licence .wm i { animation: none; }
+  #licence { position: fixed; right: 506px; bottom: 20px; z-index: 35; pointer-events: none; user-select: none; }
+  #licence #sahniMark { position: relative; left: auto; bottom: auto; }
   body.hero #licence, body.hero #sahniMark { display: none; } /* the sahni.ai/custom hero embeds the office on its own page: no mark, no line, there */
-  body.dark #licence { mix-blend-mode: normal; color: rgba(240,241,242,.62); }
   #topbar .brand .ver { font-size: 13px; letter-spacing: .16em; color: var(--grey); vertical-align: 3px; margin-left: 2px; }
   /* INDUSTRY PROFILE (12 Sep 2026): the demo company beside the brand */
   #topbar .brand .co { font-size: 15px; letter-spacing: .02em; color: var(--grey); margin-left: 12px; white-space: nowrap; }
@@ -1164,7 +1160,6 @@
   button:focus-visible, [role="button"]:focus-visible, a:focus-visible, select:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; } /* no border-radius here: it turned round pills into rectangles on focus (the outline already follows the curve) */
   input:focus-visible, textarea:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
   body.dark { --focus: #DEE0E2; --acento: #A7ACB2; --acento-tinta: #131416; } body.dark :focus-visible { outline-color: var(--focus); }
-  #licence { z-index: 35; } /* was above the calendar and the Brain */
   body.calOpen #licence, body.brainOpen #licence { display: none; }
   @media (max-width: 900px) { /* a narrow window: the panel becomes a sheet at the bottom instead of covering the office */
     #tpanel { width: auto; left: 12px; right: 12px; top: auto; height: 46vh; }
@@ -1583,7 +1578,6 @@
 
   /* the plan's usage and the mark: the bottom-left corner, out of the way */
   #cornerBL { position: fixed; left: 18px; bottom: 9px; z-index: 23; display: flex; align-items: center; gap: 8px; }
-  #cornerBL #sahniMark, body.railLeft #cornerBL #sahniMark { position: relative; left: auto; top: auto; bottom: auto; }
   body.railLeft #cornerBL { left: calc(min(400px, 92vw) + 18px); }
   body.railLeft.railWide #cornerBL { left: calc(min(760px, 62vw) + 18px); }
   body.calOpen #cornerBL, body.brainOpen #cornerBL, body.studioOpen #cornerBL, body.hero #cornerBL { display: none; }
@@ -1594,8 +1588,8 @@
   #usageDock .tm-usage .ub { width: 36px; }
   body.dark #usageDock { background: rgba(26,28,31,.9); }
   @media (max-width: 1100px) { #usageDock { display: none; } }
-  @media (min-width: 1101px) and (max-width: 1700px) { #licence { bottom: 40px; } } /* V4.1: it ran into the usage line — now it sits just above it */
-  @media (max-width: 900px) { #licence { bottom: 2px; font-size: 9px; gap: 6px; } }
+  body.tpMin #licence { right: 114px; } /* la esquina derecha, junto a los controles del zoom */
+  @media (max-width: 900px) { #licence { right: 66px; bottom: calc(46vh + 30px); } body.tpMin #licence { right: 114px; bottom: 20px; } }
 
   /* the centre of the office: the Brain (an animated brain) and Dimitri beside it */
   .badge.brainTag { background: none !important; border: 0 !important; box-shadow: none !important; padding: 0 !important; display: flex; gap: 8px; align-items: center; min-width: 0; backdrop-filter: none !important; will-change: auto; } /* V4.5: it grows past 1× as you come near — no frozen raster, so the text stays sharp */
@@ -2139,7 +2133,6 @@
   /* A28: nothing on screen under 10.5px (9–9.5px labels could not be read at arm's length) */
   .ticket .tk-s, .tk-chip, .bd-lanes .more, .tp-team-chip, .cv-av, .st-ar small, #topbar .brand .bs, .cv-tg-h.lv { font-size: 10.5px; }
   #usageDock .tm-usage { font-size: 10.5px; }
-  @media (max-width: 900px) { #licence { font-size: 10.5px; } }
   @media (max-width: 760px) { .cv-num { font-size: 10.5px; } }
   /* A29: the Estudio fits a 320px screen (1.4.10 reflow) */
   @media (max-width: 400px) { #studioOv .st-gen, #studioOv .st-scroll, #studioOv .st-step, #studioOv .st-kind { min-width: 0; max-width: 100%; box-sizing: border-box; } #studioOv .st-kind button { min-width: 0; } .st-foot { grid-template-columns: minmax(0, auto) minmax(0, 1fr); padding: 10px 12px 12px; } .st-go { white-space: normal; letter-spacing: .06em; padding: 11px 14px; } }
@@ -2413,22 +2406,23 @@ c.add('ini-pronto');setTimeout(function(){c.remove('ini-pronto')},12000)})()</sc
     <div id="topmodels"></div>
     <button id="topAppr" type="button" style="display:none" title="Esperan tu visto bueno" aria-label="Esperan tu visto bueno">⚠ <span>0</span></button>
     <button id="topStudio" class="tb-ic" type="button" aria-label="Estudio: imágenes y video" aria-pressed="false" title="Estudio — imágenes y video (E)" data-tip="Estudio (E)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.2 6 3 11l-.9-2.4c-.3-1.1.3-2.2 1.3-2.5l13.5-4c1.1-.3 2.2.3 2.5 1.3Z"/><path d="m6.2 5.3 3.1 3.9"/><path d="m12.4 3.4 3.1 4"/><path d="M3 11h18v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/></svg></button>
+    <button id="topContenido" class="tb-ic" type="button" aria-label="Contenido: lo que se publica en Instagram y Facebook" aria-pressed="false" title="Contenido — el calendario de lo que se publica y su programación (K)" data-tip="Contenido (K)"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M9 3v18M15 3v18M3 9h18M3 15h18"/></svg></button>
+    <button id="topBrain" class="tb-ic" type="button" aria-label="El Cerebro: tus notas" aria-pressed="false" title="El Cerebro — tus notas y documentos (G)" data-tip="Cerebro (G)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5a3 3 0 1 0-5.997.125 4 4 0 0 0-2.526 5.77 4 4 0 0 0 .556 6.588A4 4 0 1 0 12 18Z"/><path d="M12 5a3 3 0 1 1 5.997.125 4 4 0 0 1 2.526 5.77 4 4 0 0 1-.556 6.588A4 4 0 1 1 12 18Z"/><path d="M15 13a4.5 4.5 0 0 1-3-4 4.5 4.5 0 0 1-3 4"/></svg></button>
     <button id="topCal" class="tb-ic" type="button" aria-label="Calendario" aria-pressed="false" title="Calendario — tareas y rutinas en sus días (P)" data-tip="Calendario (P)"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4.5" width="18" height="17" rx="2.5"/><path d="M16 2.5v4M8 2.5v4M3 10h18"/><path d="M8 14h.01M12 14h.01M16 14h.01M8 18h.01M12 18h.01"/></svg></button>
     <button id="topTareas" class="tb-ic" type="button" aria-label="Tareas: hoy, lista, tablero y proyectos" aria-pressed="false" title="Tareas — hoy, lista, tablero, proyectos y medidas (H)" data-tip="Tareas (H)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><path d="m3.5 6 1.2 1.2L7 5M3.5 12l1.2 1.2L7 11M3.5 18l1.2 1.2L7 17"/></svg></button>
-    <button id="topContenido" class="tb-ic" type="button" aria-label="Contenido: lo que se publica en Instagram y Facebook" aria-pressed="false" title="Contenido — el calendario de lo que se publica y su programación (K)" data-tip="Contenido (K)"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M9 3v18M15 3v18M3 9h18M3 15h18"/></svg></button>
+    <button id="topPanel" class="tb-ic" type="button" aria-label="Mostrar u ocultar el panel de tareas" aria-pressed="true" title="Panel de tareas (T)" data-tip="Panel de tareas (T)"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3.5" width="18" height="17" rx="2.5"/><path d="M15 3.5v17"/><path class="tb-fill" d="M15.5 4h3.5a1.5 1.5 0 0 1 1.5 1.5v13a1.5 1.5 0 0 1-1.5 1.5h-3.5Z"/></svg></button>
     <button id="topAnaliticas" class="tb-ic" type="button" aria-label="Analíticas: cómo rinden tus redes" aria-pressed="false" title="Analíticas — cómo rinden Instagram y Facebook (R)" data-tip="Analíticas (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20.5h18"/><rect x="5" y="11" width="3.4" height="9.5" rx=".8"/><rect x="10.3" y="4.5" width="3.4" height="16" rx=".8"/><rect x="15.6" y="8" width="3.4" height="12.5" rx=".8"/></svg></button>
     <button id="topAnuncios" class="tb-ic" type="button" aria-label="Anuncios: tus campañas de Meta" aria-pressed="false" title="Anuncios — cómo van tus campañas de Meta (J)" data-tip="Anuncios (J)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 11 18-5v12L3 14v-3z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/></svg></button><!-- Fase A1 (9 oct 2026): la vista Anuncios, en su propio paquete (src/anuncios-carga.js) -->
-    <button id="topBrain" class="tb-ic" type="button" aria-label="El Cerebro: tus notas" aria-pressed="false" title="El Cerebro — tus notas y documentos (G)" data-tip="Cerebro (G)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5a3 3 0 1 0-5.997.125 4 4 0 0 0-2.526 5.77 4 4 0 0 0 .556 6.588A4 4 0 1 0 12 18Z"/><path d="M12 5a3 3 0 1 1 5.997.125 4 4 0 0 1 2.526 5.77 4 4 0 0 1-.556 6.588A4 4 0 1 1 12 18Z"/><path d="M15 13a4.5 4.5 0 0 1-3-4 4.5 4.5 0 0 1-3 4"/></svg></button>
     <button id="topBiz" class="tb-ic" type="button" aria-label="Cómo va el negocio" aria-haspopup="dialog" aria-expanded="false" title="Cómo va el negocio — tus indicadores (N)" data-tip="Negocio (N)"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="18" height="13.5" rx="2.5"/><path d="M8.5 7V5.5A1.5 1.5 0 0 1 10 4h4a1.5 1.5 0 0 1 1.5 1.5V7"/><path d="M3 12.5h18M12 11.5v2"/></svg></button>
+    <button id="topPlegar" class="tb-ic" type="button" aria-label="Mostrar las herramientas" aria-expanded="false" title="Herramientas" data-tip="Herramientas"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="pl-abre" d="m14.5 5-7 7 7 7"/><path class="pl-cierra" d="m9.5 5 7 7-7 7"/></svg><i class="pl-aviso" aria-hidden="true"></i></button><!-- 28 dic 2026: las herramientas entran en este botón y se despliegan a su izquierda (src/dock.js) -->
     <button id="topDimitri" class="tb-ic" type="button" aria-label="Dimitri, tu mano derecha" aria-pressed="false" title="Dimitri, tu mano derecha (S)" data-tip="Dimitri (S)"><span class="tb-dav" aria-hidden="true">D</span></button><!-- Auditoría 1 oct 2026 (A11-04): Dimitri desde cualquier vista, también con el dedo -->
-    <button id="topPanel" class="tb-ic" type="button" aria-label="Mostrar u ocultar el panel de tareas" aria-pressed="true" title="Panel de tareas (T)" data-tip="Panel de tareas (T)"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3.5" width="18" height="17" rx="2.5"/><path d="M15 3.5v17"/><path class="tb-fill" d="M15.5 4h3.5a1.5 1.5 0 0 1 1.5 1.5v13a1.5 1.5 0 0 1-1.5 1.5h-3.5Z"/></svg></button>
     <button id="topSettings" class="tb-ic" type="button" aria-label="Ajustes" aria-haspopup="dialog" aria-expanded="false" title="Ajustes de la oficina: estado, apariencia, atajos de teclado, Estudio… (,)" data-tip="Ajustes (,)"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><i class="hl-badge" aria-hidden="true"></i></button>
   </div>
 </div>
 <div id="vignette"></div>
-<!-- Sahni.ai mark + licence line (17 Sep 2026): stays on every view; the PolyForm licence asks that notices be kept, so leave it in place -->
-<div id="cornerBL" role="region" aria-label="Marca y uso del plan"><div id="sahniMark" title="Agents Office by Abrinay"><span class="by">BY</span><span class="wm">agentsoffice<i>_</i></span></div><div id="usageDock" hidden></div></div>
-<div id="licence" role="contentinfo" aria-label="Licencia"><span class="wm">1.1.1<i>_</i></span><span>© 2026 · Agents Office by Abrinay</span></div>
+<!-- La firma (28 dic 2026, pedido de Abrinay): el gasto en la esquina izquierda y «by agentsoffice» donde salía la línea de licencia, que ahora se lee en Ajustes → Apariencia (la licencia pide conservarla: no quitarla de ahí) -->
+<div id="cornerBL" role="region" aria-label="Uso del plan"><div id="usageDock" hidden></div></div>
+<div id="licence" role="contentinfo" aria-label="Agents Office by Abrinay"><div id="sahniMark" title="Agents Office by Abrinay"><span class="by">BY</span><span class="wm">agentsoffice<i>_</i></span></div></div>
 <div id="rail" style="display:none" role="region" aria-label="Chat del departamento">
   <div id="railDept" class="rview">
     <div id="railHeader"></div>
