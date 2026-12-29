@@ -21,7 +21,7 @@
     const cab = movil ? document.querySelector('#mvRoot .mv-bar-der') : document.querySelector('#topdock');
     if (!cab) { if (campana.parentNode !== document.body) document.body.appendChild(campana); campana.classList.remove('nt-en-cab', 'nt-en-dock', 'mv-ic', 'tb-ic'); return; }
     for (const [clase, va] of [['nt-en-cab', movil], ['mv-ic', movil], ['nt-en-dock', !movil], ['tb-ic', !movil]]) campana.classList.toggle(clase, va);
-    const antes = movil ? cab.querySelector('#nbChatBtn') || cab.querySelector('.mv-buscar') : cab.querySelector('#topPlegar') || cab.querySelector('#topSettings'); // teléfono: junto al chat, y los dos antes de la lupa; escritorio: la última de las herramientas, dentro de «<»
+    const antes = movil ? cab.querySelector('#nbChatBtn') || cab.querySelector('.mv-buscar') : cab.querySelector('#topDimitri') || cab.querySelector('#topSettings'); // teléfono: junto al chat, y los dos antes de la lupa; escritorio: la última de las herramientas, dentro de «<»
     if (campana.parentNode === cab && (!antes || campana.nextElementSibling === antes)) return;
     if (antes) cab.insertBefore(campana, antes); else cab.appendChild(campana);
   }
