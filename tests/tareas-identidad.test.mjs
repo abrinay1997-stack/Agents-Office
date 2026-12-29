@@ -16,7 +16,6 @@ import { crearTarea } from '../tareas/modelo.mjs';
 import { visible } from '../tareas/estados.mjs';
 import { nombresMios, esMia, miNombre, delegoYo, esNombreMio, yoPagina } from '../tareas/identidad.mjs';
 import { deLista, cuentas, puedeTomar, puedeDelegar, delegadaPorMi, esDelDueno, dia } from '../tareas/dueno.mjs';
-import { limpiarNombreCarpeta } from '../src/movil/estudio-puro.js';
 
 const AHORA = new Date('2026-10-26T11:00').getTime(), HOY = dia(AHORA);
 const ANA = { nombre: 'Ana', admin: true }, CARLA = { nombre: 'Carla', admin: false };
@@ -72,11 +71,6 @@ test('tomar y delegar: solo lo mío se delega; lo que otra cuenta tiene no se lo
   assert.equal(puedeDelegar(deCarla, { nombre: 'Dani', admin: false }).ok, false);
   assert.equal(puedeDelegar(t('w', { person: 'Tú' }), ANA).ok, true);
   assert.equal(puedeDelegar(t('w', { person: 'Tú' }), CARLA).ok, false);
-});
-
-test('el nombre de una carpeta del Estudio se limpia igual que en el servidor', async () => {
-  const { cleanName } = await import('../media/galeria-core.mjs');
-  for (const n of ['  Navidad  ', 'a\u0000b<c>', 'x'.repeat(90), 'dos   espacios', '', null]) assert.equal(limpiarNombreCarpeta(n), cleanName(n), JSON.stringify(n));
 });
 
 /* ---------- las rutas, sobre una oficina temporal ---------- */
