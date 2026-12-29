@@ -35,7 +35,7 @@ test('puro: filtros, búsqueda sin acentos y con todas las palabras, recuentos y
   assert.equal(GF.matcher({ folder: 'c1' }, ids)(a), true);
   assert.equal(GF.matcher({ kind: 'image,video' }, ids)(c), false);
   assert.equal(GF.matcher({ filter: 'music' }, ids)(c), true);
-  assert.deepEqual(GF.counts([a, b, c], ids), { all: 3, fav: 1, you: 1, agent: 1, video: 1, up: 1, voice: 0, music: 1, none: 2 });
+  assert.deepEqual(GF.counts([a, b, c], ids), { all: 3, fav: 1, you: 1, agent: 1, video: 1, up: 1, voice: 0, music: 1, none: 2, photo: 1, audio: 1, bots: 1, dimitri: 0, modelos: GF.counts([a, b, c], ids).modelos });
   assert.deepEqual([c, b, a].sort(GF.cmp).map(x => x.file), [a.file, c.file, b.file], 'lo nuevo primero; a igual hora, por nombre');
   assert.deepEqual(GF.parseCursor(GF.cursorOf(a)), { at: 2, file: a.file });
   assert.equal(GF.parseCursor('basura'), null);

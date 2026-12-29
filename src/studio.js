@@ -12,10 +12,11 @@ import { listaDeptos } from './deptos-nombre.js';
 import { modal } from './modal.js'; // V4.1: the page outside an open window is inert
 import { views } from './views.js'; // V4.5: the Estudio, the calendar and the Brain take turns under the top bar
 import { textoFalloPapelera, sePuedeQuitar, textoQuitar, textoCarpeta, vaciarTodo, soltarCopia, huecoDeBorradas } from './estudio-papelera.js'; // EST-08: el motivo del 409 de la papelera
-import * as Z from './viewer-zoom.js'; // V4.9: the viewer's zoom, as tested arithmetic
+import { LOGO_SEDA } from './logo-seda.js';
 const NB = () => !!globalThis.AO_NUBE, minus = t => String(t || '').replace(/^G/, 'g'); // en la nube una key es un secreto del repositorio en GitHub (el servidor trae la frase en `how`), no un comando de Windows
 import * as SV from './studio-voz.js'; // V5.0: voice and music (MiniMax) — the words, limits, voices and sound cards, as tested functions
 import * as GF from './galeria-filtro.js';
+import * as LN from './studio-linea.js';
 import * as BR from './studio-borrador.js'; // 6 Oct 2026 (audit IMG-01/02): the composer's draft with DESHACER, and Variar as a request of its own
 import * as AV from './studio-avisos.js';
 import * as AC from './studio-acciones.js';
@@ -55,13 +56,14 @@ const I = { // line icons (stroke = currentColor)
   plus: '<circle cx="12" cy="12" r="8.5"/><path d="M12 8v8M8 12h8"/>', ref: '<rect x="3" y="7" width="13" height="13" rx="2.5"/><circle cx="7.8" cy="11.6" r="1.4"/><path d="m16 17-3.5-3.5L6 20"/><path d="M19.5 2.5v7M16 6h7"/>', again: '<path d="M4 12a8 8 0 0 1 13.7-5.6L20 8.5M20 4v4.5h-4.5M20 12a8 8 0 0 1-13.7 5.6L4 15.5M4 20v-4.5h4.5"/>',
   trash: '<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>', folder: '<path d="M3 7.5A2.5 2.5 0 0 1 5.5 5H9l2 2.2h7.5A2.5 2.5 0 0 1 21 9.7v7.8a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 17.5Z"/>', spark: '<path d="M12 3l1.8 4.7 4.7 1.8-4.7 1.8L12 16l-1.8-4.7-4.7-1.8 4.7-1.8z"/><path d="M19 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/>',
   pen: '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/>', chat: '<path d="M4 5.5h16v10.5H9.5L4 20z"/><path d="M8 9.5h8M8 12.5h5"/>', send: '<path d="M4 12h12M11 6l6 6-6 6"/><path d="M20.5 4v16"/>', full: '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>',
+  play: '<path d="M7.5 4.8v14.4L19 12z"/>',
   mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7"/>', note: '<path d="M9 18V5l11-2v13"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/>',
   anim: '<rect x="2.5" y="5" width="14" height="14" rx="3"/><path d="m7.8 9.3 4.4 2.7-4.4 2.7z"/><path d="M19 8.5v7M21.5 10.5v3"/>', // IMG-18: Animar has its own icon (the clapperboard is the Estudio and «Video»)
   panel: '<rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M9 4v16M15.5 9.5 13 12l2.5 2.5"/>', // IMG-51: fold the composer
-  cal: '<rect x="3" y="4.5" width="18" height="17" rx="2.5"/><path d="M8 2.5v4M16 2.5v4M3 10h18"/><path d="M12 13v5M9.5 15.5h5"/>', x: '<path d="M6 6l12 12M18 6 6 18"/>', dots: '<circle cx="5.5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="18.5" cy="12" r="1.3"/>', search: '<circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/>', grid: '<rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/>',
+  cal: '<rect x="3" y="4.5" width="18" height="17" rx="2.5"/><path d="M8 2.5v4M16 2.5v4M3 10h18"/><path d="M12 13v5M9.5 15.5h5"/>', x: '<path d="M6 6l12 12M18 6 6 18"/>', filtro: '<path d="M4 6h16M7 12h10M10 18h4"/>', importar: '<path d="M12 15V4M8 8l4-4 4 4M4 15v5h16v-5"/>', todas: '<path d="M4 7.5 10 13M3 12.5l3.5 3.5L15 7M10.5 16 21 7"/>', zip: '<path d="M5 3h14v18H5zM12 3v2M12 7v2M12 11v2M10.5 16h3"/>', comparar: '<path d="M4 5h7v14H4zM13 5h7v14h-7z"/>', lote: '<path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM16.5 13v7M13 16.5h7"/>', corazon: '<path d="M12 20S4 15.2 4 9.3A4.3 4.3 0 0 1 12 7a4.3 4.3 0 0 1 8 2.3C20 15.2 12 20 12 20z"/>', check: '<path d="m5 12.5 4.5 4.5L19 7.5"/>', izq: '<path d="m14.5 5-7 7 7 7"/>', der: '<path d="m9.5 5 7 7-7 7"/>', abajo: '<path d="m6 9.5 6 6 6-6"/>', ajustes: '<path d="M4 7h9M17 7h3M4 17h3M11 17h9M15 5v4M9 15v4"/>', reloj: '<path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7.5V12l3 2"/>',
+  dots: '<circle cx="5.5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="18.5" cy="12" r="1.3"/>', search: '<circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/>', grid: '<rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/>',
 };
 const svg = (k, cls = '') => `<svg class="ic ${cls}" viewBox="0 0 24 24" aria-hidden="true">${I[k]}</svg>`;
-const EDIT_EX = ['quita el fondo', 'pon el logo abajo', 'cámbiale la ropa a roja']; // V4.9: examples under «¿Qué cambio?»
 const store = { get(k, d) { try { const v = localStorage.getItem('ao.st.' + k); return v == null ? d : JSON.parse(v); } catch { return d; } }, set(k, v) { try { localStorage.setItem('ao.st.' + k, JSON.stringify(v)); } catch {} } };
 
 export function initStudio(ctx) {
@@ -74,9 +76,19 @@ export function initStudio(ctx) {
   const el = document.createElement('div'); el.id = 'studioOv'; el.setAttribute('role', 'dialog'); el.setAttribute('data-view', ''); el.setAttribute('aria-labelledby', 'stTitle'); el.tabIndex = -1; el.hidden = true;
   el.innerHTML = `
     <div class="st-head">
-      <span class="st-logo">${svg('vid')}</span><div><div class="st-name" id="stTitle">Estudio</div><div class="st-sub"${store.get('subSeen', false) ? ' hidden' : ''}>Imágenes y video reales. Sigue generando aunque cierres esta ventana; tus agentes también lo usan.</div></div>
-      <div class="st-ptabs" role="tablist" aria-label="Estudio"><button type="button" role="tab" data-pt="gen" aria-selected="true">Crear<span class="st-ptg"> y galería</span></button><button type="button" role="tab" data-pt="gal" aria-selected="false">Galería <b class="st-ptn"></b></button><button type="button" role="tab" data-pt="lotes" aria-selected="false" title="Muchas fotos con la misma receta (L)">Lotes <b class="st-ptl"></b></button></div> <!-- IMG-23 (6 Oct 2026): the tabs share the header row -->
-      <span class="sp"></span><button type="button" class="st-budget" aria-live="polite" title="Tus topes del Estudio: se cambian en Ajustes → Estudio"></button><button type="button" class="st-x" aria-label="Cerrar el Estudio" title="Cerrar (Esc)" data-tip="Cerrar (Esc)">${svg('x')}</button>
+      <h1 class="st-name" id="stTitle">Estudio</h1>
+      <div class="st-ptabs" role="tablist" aria-label="Estudio"><button type="button" role="tab" data-pt="gen" aria-selected="true">Crear</button><button type="button" role="tab" data-pt="gal" aria-selected="false">Galería <b class="st-ptn"></b></button></div>
+      <button type="button" class="st-b st-volver" data-pt="gen">${svg('izq')}<span>Volver a la galería</span></button>
+      <span class="sp"></span><span class="st-chips"></span>
+      <span class="st-popw st-solo"><button type="button" class="st-b" data-pop="filtrar" aria-haspopup="menu" aria-expanded="false">${svg('filtro')}<span>Filtrar</span></button><div class="st-pop st-pfiltrar" role="menu" aria-label="Filtrar" hidden></div></span>
+      <span class="st-popw st-solo"><button type="button" class="st-b" data-pop="carpetas" aria-haspopup="true" aria-expanded="false">${svg('folder')}<span>Carpetas</span></button><div class="st-pop" hidden><div class="st-folders" role="toolbar" aria-label="Carpetas: arrastra imágenes a una carpeta para guardarlas ahí"></div></div></span>
+      <button type="button" class="st-b st-upbtn st-solo" title="Trae fotos, videos o audios de tu computadora">${svg('importar')}<span>Importar</span></button>
+      <span class="st-popw st-solo"><button type="button" class="st-b st-ic" data-pop="mas" aria-haspopup="menu" aria-expanded="false" aria-label="Más" title="Más">${svg('dots')}</button><div class="st-pop" role="menu" aria-label="Más" hidden>
+        <button type="button" class="st-m" role="menuitem" data-pt="lotes" title="Muchas fotos con la misma receta (L)">${svg('lote')}<span>Lotes</span><small class="st-ptl"></small></button>
+        <button type="button" class="st-m st-histbtn" role="menuitem">${svg('reloj')}<span>Historial</span></button>
+        <button type="button" class="st-m st-engbtn" role="menuitem">${svg('ajustes')}<span>Motores</span></button><hr>
+        <button type="button" class="st-m st-binbtn" role="menuitem">${svg('trash')}<span>Papelera</span></button></div></span>
+      <div class="st-selbar" hidden role="toolbar" aria-label="Lo elegido"><button type="button" class="st-b st-ic" data-b="none" aria-label="Terminar de elegir" title="Terminar de elegir (Esc)">${svg('x')}</button><b class="st-seln" aria-live="polite"></b><button type="button" class="st-b" data-b="all">${svg('todas')}<span>Todas</span></button><button type="button" class="st-b" data-b="fav">${svg('corazon')}<span>Favoritas</span></button><button type="button" class="st-b" data-b="dl">${svg('down')}<span>Descargar</span></button><button type="button" class="st-b" data-b="zip">${svg('zip')}<span>ZIP</span></button><label class="st-b st-mvw">${svg('folder')}<select class="st-mv" aria-label="Mover las elegidas a una carpeta"></select></label><button type="button" class="st-b" data-b="cmp">${svg('comparar')}<span>Comparar</span></button><button type="button" class="st-b" data-b="lote" title="Aplica la misma receta a todas las elegidas">${svg('lote')}<span>Editar en lote</span></button><button type="button" class="st-b" data-b="del">${svg('trash')}<span>Papelera</span></button></div>
     </div>
     <div class="st-forpiece" hidden role="status"></div>
     <div class="st-body">
@@ -113,18 +125,6 @@ export function initStudio(ctx) {
         </div>
       </section>
       <section class="st-gal" aria-label="Galería">
-        <div class="st-filt">
-          <label class="st-fwrap"><span>Mostrar</span><select class="st-fsel" aria-label="Mostrar en la galería"><option value="all">Todo</option><option value="fav">Favoritas</option><option value="you">Tuyas</option><option value="agent">De agentes</option><option value="video">Videos</option><option value="voice">Voz</option><option value="music">Música</option><option value="up">Subidas</option></select></label>
-          <div class="st-folders" role="toolbar" aria-label="Carpetas: arrastra imágenes a una carpeta para guardarlas ahí"></div>
-          <label class="st-qwrap">${svg('search')}<input type="search" class="st-q" placeholder="Buscar…" aria-label="Buscar en la galería"></label>
-          <button type="button" class="st-upbtn" title="Sube tus fotos o videos (producto, logo, personaje) para usarlos de referencia o animarlos" aria-label="Subir" data-tip="Subir">${svg('up')}<span>Subir</span></button>
-          <button type="button" class="st-selbtn" aria-pressed="false" title="Elegir varias para descargarlas juntas, marcarlas o borrarlas" aria-label="Seleccionar" data-tip="Seleccionar">${svg('grid')}<span>Seleccionar</span></button>
-          <details class="st-gmas"><summary aria-label="Más: historial, papelera, motores" title="Historial, Papelera y Motores" data-tip="Historial, Papelera, Motores">${svg('dots')}</summary><div class="st-gmasl">
-            <button type="button" class="st-histbtn" title="Todos los trabajos de la última semana: hechos, fallados y cancelados, con el motivo">${svg('again')}<span>Historial</span></button>
-            <button type="button" class="st-binbtn" title="Lo que mandaste a la papelera: vuelve con un clic durante 30 días">${svg('trash')}<span>Papelera</span></button>
-            <button type="button" class="st-engbtn" title="Qué motores están listos y cómo activar los demás">${svg('spark')}<span>Motores y keys</span></button></div></details>
-        </div>
-        <div class="st-selbar" hidden><b class="st-seln"></b><button type="button" data-b="all">Todas las visibles</button><button type="button" data-b="clear">Ninguna</button><button type="button" data-b="fav">${svg('star')} Favoritas</button><button type="button" data-b="zip">${svg('down')} Descargar ZIP</button><label class="st-mvw">${svg('folder')}<select class="st-mv" aria-label="Mover las seleccionadas a una carpeta"></select></label><button type="button" data-b="del">${svg('trash')} Papelera</button><button type="button" data-b="cmp" title="Ver de 2 a 4 imágenes lado a lado; con dos, una cortina para el antes y el después">Comparar</button><button type="button" data-b="lote" title="Aplicar la misma receta a todas las seleccionadas, con su costo antes de gastar (L)">${svg('grid')} Editar en lote…</button><span class="sp"></span><button type="button" data-b="none">Listo</button></div>
         <div class="st-picking" hidden></div>
         <div class="st-count" aria-live="polite"></div>
         <div class="st-grid"></div>
@@ -152,7 +152,7 @@ export function initStudio(ctx) {
   const PAGE = 120; let total = 0, counts = null, nextCur = null, loadedKey = null, moreBusy = false, audioPool = []; const known = new Map(), gone = new Set(), jumped = new Map(); // jumped (file → its place in the view): an old file opened from afar (Ctrl+K), placed at the end before the pages between reach it
   const remember = l => { for (const it of l) if (it && it.file) known.set(it.file, it); return l; };
   let voices = { mine: [], system: [] }; // V5.0: the owner's MiniMax voices and the system's, for the voice picker (from /api/media, refreshed by the Voces panel)
-  let editModels = [], editBlock = null, deptIni = '', depts = []; // V4.9: the models that edit a picture (on), the engines to switch on when none is (a 409 says which), the departments a picture can be sent to
+  let deptIni = '', depts = []; // V4.9: the models that edit a picture (on), the engines to switch on when none is (a 409 says which), the departments a picture can be sent to
   // V4.6 (27 Sep 2026, the owner): folders — labels on each file (nothing moves on disk); drag pictures onto one, rename it, remove it
   let folders = [], folderF = store.get('folder', 'all'), dragFiles = null, fdEdit = null, fdNewFor = null; // fdEdit: 'new' or a folder id being renamed · fdNewFor: files waiting for the new folder
   const folderName = id => (folders.find(f => f.id === id) || {}).name || '';
@@ -446,14 +446,7 @@ export function initStudio(ctx) {
   // V4.5 (27 Sep 2026): the caps come from Ajustes → Estudio — a count a day (0 = none; a video counts 5) and, new, a spend
   // limit a day and a month in US$ (0 = none). null left = no cap of that kind.
   function moneyLeft() { if (!budget) return null; const l = [budget.costLeftDay, budget.costLeftMonth].filter(x => x != null); return l.length ? Math.min(...l) : null; }
-  function budgetHTML(b) {
-    const used = b.used ?? (b.limit - b.left), pct = Math.max(b.left == null ? 0 : (used + (b.reserved || 0)) / Math.max(1, b.limit), b.dailyBudget ? ((b.cost || 0) + (b.costReserved || 0)) / b.dailyBudget : 0, b.monthlyBudget ? ((b.monthCost || 0) + (b.costReserved || 0)) / b.monthlyBudget : 0);
-    const usd = n => 'US$' + (+n || 0).toFixed(2);
-    const long = [`Hoy ${used}${b.left == null ? '' : ` de ${b.limit}`}${b.reserved ? ` · ${b.reserved} en curso` : ''}`, `${usd(b.cost)}${b.dailyBudget ? ` de ${usd(b.dailyBudget)}` : ''}`, b.monthlyBudget ? `mes ${usd(b.monthCost)} de ${usd(b.monthlyBudget)}` : ''].filter(Boolean).join(' · ');
-    return `<span class="st-bm${pct >= 0.9 ? ' hot' : ''}" aria-hidden="true"><i style="width:${Math.min(100, Math.round(pct * 100))}%"></i></span><span class="st-bshort">${used}${b.left == null ? '' : '/' + b.limit} hoy</span><span class="st-blong">${long}</span><span class="vh">: cambiar los topes en Ajustes</span>`;
-  }
   function renderHead() {
-    $('.st-budget').innerHTML = budget ? budgetHTML(budget) : ''; $('.st-budget').hidden = !budget;
     $('.st-engs').innerHTML = engines.map(e => `<div class="st-eng${e.on ? ' on' : ''}"><b>${e.on ? '●' : '○'} ${esc(e.name)}</b> <span>${e.on ? `listo · ${e.models} modelos` : e.id === 'prueba' ? 'siempre listo' : `${e.models} modelos · <code>${esc(e.how || '')}</code>${e.site ? ` · ${esc(e.site)}` : ''}`}</span></div>`).join('');
   }
 
@@ -479,17 +472,15 @@ export function initStudio(ctx) {
     if (m.engine === 'prueba') return `Ahora usas <b>${esc(m.name)}</b>: tarjetas de muestra con tu texto, sin gastar. Para imágenes de verdad, elige otro modelo en «Modelo».`;
     return `Ahora usas <b>${esc(m.name)}</b> (${esc(price(m))}): cada archivo se cobra en tu cuenta del servicio.${free ? ` <button type="button" class="st-lk" data-free="${esc(free.id)}">Probar gratis primero</button>, con tarjetas de muestra.` : ''}`;
   }
-  function jobTile(j) {
+  function jobTile(j) { // 29 dic 2026: lo que se crea ocupa ya su sitio en la galería, con el logo latiendo; lo que falló dice por qué ahí mismo
     const live = j.state !== 'failed', t = Date.now() - (j.startedAt || j.at);
-    const typ = typical(j), pct = j.state === 'running' ? Math.min(95, Math.round(t / typ * 100)) : 0, slow = j.state === 'running' && t > typ * 1.6;
+    const typ = typical(j), slow = j.state === 'running' && t > typ * 1.6;
     const paid = j.state === 'running' && j.engine !== 'prueba';
-    return `<figure class="st-card st-job ${j.state}" data-job="${j.id}">
-      <div class="st-jbody" style="aspect-ratio:${SV.SOUND(j.kind) ? '16 / 9' : ar(j.s && j.s.aspectRatio) || '1 / 1'}">
-        ${live ? `<div class="st-spin" aria-hidden="true"></div><b>${j.state === 'queued' ? 'En cola' : SV.words(j.kind).busy}${j.n > 1 ? ` · ${j.items.length} de ${j.n}` : ''}</b><span class="st-jt">${esc(j.note || '')}${j.note ? ' · ' : ''}${fmtDur(t)} · ${slow ? 'tarda más de lo normal' : `suele tardar ${approx(typ)}`}</span>${j.state === 'running' ? `<span class="st-jbar" aria-hidden="true"><i style="width:${pct}%"></i></span>` : ''}` : `<b>No se pudo</b><span class="st-jerr">${esc(j.error || '')}</span>${j.errorRaw ? `<details class="st-jraw"><summary>Detalles técnicos</summary><code>${esc(j.errorRaw)}</code></details>` : ''}`}
-        <p>${esc(j.prompt)}</p><span class="st-meta">${esc(j.modelName)}${fromBots(j) ? ' · ' + esc(who(j)) : ''}${j.versionOf ? ' · versión' : ''}</span>
-      </div>
-      <div class="st-jacts">${live ? (askCancel.has(j.id) ? `<span class="st-jq">Ya se envió a ${esc(j.engineName || 'el motor')}: puede cobrarse igual.</span><button type="button" data-j="cancel-yes" class="warn">Cancelar igual</button><button type="button" data-j="cancel-no">Seguir</button>`
-        : `<button type="button" data-j="cancel" title="${j.state === 'queued' ? 'Aún no empezó: no se cobra' : paid ? 'Ya se envió al motor: puede cobrarse igual' : 'Gratis: no se cobra'}">Cancelar</button>`) : `<button type="button" data-j="retry" class="pri">Reintentar</button>${j.errorClass && !/^(key|saldo|cancelado)$/.test(j.errorClass) && !j.lote && !j.versionOf ? '<button type="button" data-j="other" title="Lleva este pedido al compositor para elegir otro modelo">Otro modelo…</button>' : ''}<button type="button" data-j="forget">Quitar</button>`}</div></figure>`;
+    return `<figure class="st-card st-job ${j.state}" data-job="${j.id}" style="--r:${(1 / aspect(j)).toFixed(3)}" title="${esc(j.prompt)}">
+      <div class="st-jbody">${live ? `${LOGO_SEDA}<b>${j.state === 'queued' ? 'En cola' : 'Creando…'}${j.n > 1 ? ` · ${j.items.length} de ${j.n}` : ''}</b><span class="st-jt">${slow ? 'tarda más de lo normal' : `suele tardar ${approx(typ)}`}</span>`
+        : `<b>No se pudo</b><span class="st-jerr">${esc(j.error || '')}</span>${j.errorRaw ? `<details class="st-jraw"><summary>Detalles técnicos</summary><code>${esc(j.errorRaw)}</code></details>` : ''}`}</div>
+      <div class="st-jacts">${live ? (askCancel.has(j.id) ? `<span class="st-jq">Ya se envió a ${esc(j.engineName || 'el motor')}: puede cobrarse igual.</span><button type="button" data-j="cancel-no">Seguir</button><button type="button" data-j="cancel-yes" class="warn">Cancelar igual</button>`
+        : `<button type="button" data-j="cancel" title="${j.state === 'queued' ? 'Aún no empezó: no se cobra' : paid ? 'Ya se envió al motor: puede cobrarse igual' : 'Gratis: no se cobra'}">Cancelar</button>`) : `<button type="button" data-j="retry" class="pri">Reintentar</button>${j.errorClass && !/^(key|saldo|cancelado)$/.test(j.errorClass) && !j.lote && !j.versionOf ? '<button type="button" data-j="other" title="Lleva este pedido a Crear para elegir otro modelo">Otro modelo</button>' : ''}<button type="button" data-j="forget">Quitar</button>`}</div></figure>`;
   }
   /** IMG-09: what this office and this file allow, for AC.acciones() */
   function capDe(it) {
@@ -497,64 +488,45 @@ export function initStudio(ctx) {
     return { calendario: !!ctx.toCalendar, dimitri: !!ctx.askDimitri, tarea: !!(it.task && ctx.openTask), preset: !!(it.receta || it.preset), voz: !!(cap && cap.badge === 'VOZ'), precioVariar: pv && pv.modelo ? price(pv.modelo) : '' };
   }
   const hid = s => { let h = 0; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) | 0; return (h >>> 0).toString(36); }; // a stable id: the card's html stays the same between refreshes
-  function menuHTML(it, ac) { // IMG-09 · IMG-48: «⋯» by groups — create from it, organise, send to (the office); what the row already shows is not repeated
-    const enFila = new Set((ac.fila || []).map(x => x.id));
-    const item = x => x.id === 'dl' || enFila.has(x.id) ? '' : `<button type="button" role="menuitem" tabindex="-1" data-a="${x.id}"${x.id === 'del' ? ' class="warn"' : ''} title="${esc(x.title)}">${svg(x.icon, x.id === 'fav' && it.fav ? 'fill' : '')}<span>${esc(x.label)}</span></button>`;
+  function menuHTML(it, ac) { // el mismo menú en la tarjeta y en la imagen abierta; la papelera, siempre la última
+    const item = x => `<button type="button" role="menuitem" tabindex="-1" data-a="${x.id}"${x.id === 'del' ? ' class="warn"' : ''} title="${esc(x.title)}">${svg(x.icon, x.id === 'fav' && it.fav ? 'fill' : '')}<span>${esc(x.label)}</span>${x.precio ? `<em class="st-oro">${esc(x.precio)}</em>` : ''}</button>`;
     const k = hid(it.file);
-    const gs = ac.grupos.map(g => ({ ...g, items: g.items.filter(x => !enFila.has(x.id)) })).filter(g => g.items.length);
-    const del = item(ac.borrar);
-    return `<div class="st-menu" role="menu" hidden>${gs.map(g => `<div role="group" aria-labelledby="m${k}${g.id}"><div class="st-mh" id="m${k}${g.id}">${esc(g.titulo)}</div>${g.items.map(item).join('')}</div>`).join('')}${del ? `<div class="st-msep" role="separator"></div>${del}` : ''}</div>`;
+    return `<div class="st-menu" role="menu" aria-label="Más" hidden>${ac.grupos.map(g => (g.titulo ? `<div role="group" aria-labelledby="m${k}${g.id}"><div class="st-mh" id="m${k}${g.id}">${esc(g.titulo)}</div>${g.items.map(item).join('')}</div><div class="st-msep" role="separator"></div>` : g.items.map(item).join(''))).join('')}${item(ac.borrar)}</div>`;
   }
-  /** One file's card. `sub`: inside a request's card (IMG-08), which already says the prompt, who and when. */
-  function card(it, { sub = false } = {}) {
-    const aud = it.kind === 'audio', vid = it.kind === 'video' || aud, on = sel.has(it.file), label = String(it.prompt).slice(0, 70); // V4.8: an audio (for Muse Spark to transcribe) is neither animated nor a reference
-    const cap = SV.soundCaption(it, voices); // V5.0: a voice or a song says what is read or sung, with which voice, and plays right on the card
-    // V4.4 (25–27 Sep 2026): a row under the caption, on the card's own background (it used to float over the picture, where a
-    // light image swallowed it). IMG-09 (6 Oct 2026): the row is the file's primary actions (Editar, Variar, Descargar for a
-    // picture) and «⋯» holds the rest by groups, from the same list as the viewer (src/studio-acciones.js).
-    const ac = AC.acciones(it, capDe(it));
-    const row = ac.fila.map(x => x.id === 'dl' ? `<a class="st-oi" href="${src(it)}" download="${esc(dlName(it))}" aria-label="Descargar: ${esc(label)}" title="Descargar" data-tip="Descargar">${svg('down')}</a>`
-      : x.icono ? `<button type="button" data-a="${x.id}" class="st-oi${x.id === 'del' ? ' st-oidel' : ''}" aria-label="${esc(x.label)}: ${esc(label)}" title="${esc(x.title)}" data-tip="${esc(x.corto)}">${svg(x.icon)}</button>`
-      : `<button type="button" data-a="${x.id}" class="st-oi st-oiw" aria-label="${esc(x.label)}: ${esc(label)}" title="${esc(x.title)}">${svg(x.icon)}<span class="st-oit">${esc(x.corto)}</span></button>`).join('');
-    return `<figure class="st-card${on ? ' sel' : ''}${sub ? ' st-sub' : ''}${nuevos.has(it.file) ? ' st-nueva' : ''}" data-f="${esc(it.file)}" draggable="true">
-      ${nuevos.has(it.file) ? '<span class="st-nuevo" aria-hidden="true">NUEVO</span>' : ''}
-      <label class="st-ck" title="Seleccionar (Mayús para un rango)"><input type="checkbox"${on ? ' checked' : ''} aria-label="Seleccionar: ${esc(label)}"></label>
-      <button type="button" class="st-thumb" style="${ratioOf(it) ? `aspect-ratio:${ratioOf(it)}` : ''}" aria-label="Ver en grande${nuevos.has(it.file) ? ' (nuevo)' : ''}: ${esc(label)}">${aud ? `<span class="st-aud${cap.badge === 'MÚSICA' ? ' st-aud-mus' : cap.badge === 'VOZ' ? ' st-aud-voz' : ''}" aria-hidden="true">${cap.badge === 'MÚSICA' ? svg('note') : cap.badge === 'VOZ' ? svg('mic') : '♪'}</span>` : vid ? `<video src="${src(it)}" preload="metadata" muted loop playsinline draggable="false"></video><span class="st-play" aria-hidden="true">▶</span>` : `<img src="${src(it)}" alt="" loading="lazy" decoding="async" draggable="false">`}
-        ${aud ? `<span class="st-badge">${cap.badge}</span>` : it.upload ? '<span class="st-badge">SUBIDA</span>' : it.provider === 'prueba' ? `<span class="st-badge">PRUEBA${it.wanted === 'video' ? ' · VIDEO' : ''}</span>` : ''}${it.fav && sub ? `<span class="st-favb">${svg('star', 'fill')}</span>` : ''}</button>
-      ${menuHTML(it, ac)}
+  /** La tarjeta de un archivo (diseño aprobado el 29 dic 2026): la foto entera y limpia. Al pasar el mouse o llegar con el teclado asoman el
+      círculo para elegirla, Descargar y «Más»; la idea, el modelo y la fecha se leen al abrirla. Un audio sí dice qué es: no hay foto que mirar. */
+  function card(it) {
+    const aud = it.kind === 'audio', vid = it.kind === 'video', on = sel.has(it.file), label = String(it.prompt).slice(0, 70);
+    const cap = SV.soundCaption(it, voices), ac = AC.acciones(it, capDe(it)), mus = cap.badge === 'MÚSICA';
+    const abre = `Ver en grande${nuevos.has(it.file) ? ' (nuevo)' : ''}: ${esc(label)}`;
+    return `<figure class="st-card${on ? ' sel' : ''}${aud ? ' st-cad' : ''}${nuevos.has(it.file) ? ' st-nueva' : ''}" data-f="${esc(it.file)}" draggable="true" style="--r:${(1 / aspect(it)).toFixed(3)}">
+      <button type="button" class="st-thumb" aria-label="${abre}">${aud ? `<span class="st-aud" aria-hidden="true">${svg(mus ? 'note' : 'mic')}</span><span class="st-audt"><b>${esc(cap.label || 'Audio')}</b>${cap.voice ? ` · ${esc(cap.voice)}` : cap.instrumental ? ' · instrumental' : ''}<i>${esc(it.prompt)}</i></span>` : vid ? `<video src="${src(it)}" preload="metadata" muted loop playsinline draggable="false"></video>` : `<img src="${src(it)}" alt="" loading="lazy" decoding="async" draggable="false">`}</button>
       ${aud ? `<audio class="st-cplay" src="${src(it)}" controls preload="metadata" aria-label="Escuchar: ${esc(label)}"></audio>` : ''}
-      ${sub ? '' : `<figcaption>${aud ? `<span class="st-slab">${cap.label}${cap.voice ? ` · voz <b>${esc(cap.voice)}</b>` : cap.instrumental ? ' · instrumental' : ''}</span>` : ''}<span class="st-p">${esc(it.prompt)}</span>${it.task && it.by === 'agent' ? `<button type="button" class="st-tchip" data-a="task" title="Abrir la tarea">para: ${esc((ctx.taskTitle && ctx.taskTitle(it.task)) || 'su tarea')}</button>` : ''}<span class="st-meta">${it.fav ? '<span class="st-fav" title="Favorita">★ favorita</span> · ' : ''}${it.upload ? 'subida por ti' : esc(who(it))}${it.versionOf ? ' · versión' : ''}${it.qa ? ' · ' + banco.qaHTML(it) : ''}${it.modelName || (it.model && !it.upload) ? ' · ' + esc(it.modelName || it.model) : ''} · ${esc(when(it.at))}${folderF === 'all' && inFolder(it) ? ` · <span class="st-infd">${svg('folder')}${esc(folderName(it.folder))}</span>` : ''}</span></figcaption>`}
+      ${it.fav || vid ? `<span class="st-tipo" aria-hidden="true">${it.fav ? svg('corazon', 'fill st-coral') : ''}${vid ? svg('play', 'fill') : ''}</span>` : ''}
+      <label class="st-ck" title="Elegir"><input type="checkbox"${on ? ' checked' : ''} aria-label="Elegir: ${esc(label)}">${svg('check')}</label>
       <div class="st-ov" role="group" aria-label="Acciones">
         ${pickFor ? `<button type="button" data-a="usar" class="st-use${pickFor.ids.includes(it.file) ? ' on' : ''}" aria-pressed="${pickFor.ids.includes(it.file)}" title="Usarla ${forW().en} «${esc(pickFor.target.titulo)}»">${pickFor.ids.includes(it.file) ? `✓ ${forW().En}` : `Usar ${forW().en}`}</button>` : ''}
-        ${row}
-        <button type="button" data-a="menu" class="st-oi st-more" data-tip="Más acciones" aria-haspopup="menu" aria-expanded="false" aria-label="Más acciones: ${esc(label)}" title="Más: ${esc(ac.grupos.flatMap(g => g.items).map(x => x.corto.toLowerCase()).join(', '))} y la papelera">${svg('dots')}</button>
+        <a class="st-oi" href="${src(it)}" download="${esc(dlName(it))}" aria-label="Descargar: ${esc(label)}" title="Descargar">${svg('down')}</a>
+        <button type="button" data-a="menu" class="st-oi st-more" aria-haspopup="menu" aria-expanded="false" aria-label="Más: ${esc(label)}" title="Más">${svg('dots')}</button>
       </div>
+      ${menuHTML(it, ac)}
     </figure>`;
   }
   // V4.2 (audit A17 · A18): the gallery is updated in place. A card whose content did not change keeps its node — a playing
   // preview, the keyboard focus and the scroll survive the 20-second refresh and the 2.5-second job ticks. The cards go into
   // columns in order, each to the shortest column, so the newest read left to right (CSS columns filled top to bottom).
   const nodes = new Map(); let layoutSig = '', lastWant = [];
-  const expanded = new Set(); // jobs the owner split into single cards
   const dayKey = ts => { const d = new Date(ts); return `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`; };
   function dayName(ts) { const d = new Date(ts), n = new Date(), y = new Date(n); y.setDate(n.getDate() - 1); if (d.toDateString() === n.toDateString()) return 'Hoy'; if (d.toDateString() === y.toDateString()) return 'Ayer'; const s = d.toLocaleDateString('es', { weekday: 'long', day: 'numeric', month: 'long', ...(d.getFullYear() !== n.getFullYear() ? { year: 'numeric' } : {}) }); return s.charAt(0).toUpperCase() + s.slice(1); }
-  function groupCard(its) { // V4.2 (audit A19): one request, one card. IMG-08 (6 Oct 2026): a header with the prompt once, then each picture as a normal card with its own actions (before: only «Ver por separado» and «Descargar las N»)
-    const f = its[0], n = its.length, vid = f.kind === 'video', shownIts = its.slice(0, 4);
-    return `<figure class="st-card st-group" data-g="${esc(f.job)}" draggable="true">
-      <figcaption class="st-ghead"><span class="st-p">${esc(f.prompt)}</span>${f.task && f.by === 'agent' ? `<span class="st-tchip st-tchip-s">para: ${esc((ctx.taskTitle && ctx.taskTitle(f.task)) || 'su tarea')}</span>` : ''}<span class="st-meta"><b>${n} ${vid ? 'videos' : 'imágenes'} de un pedido</b> · ${esc(who(f))}${f.modelName ? ' · ' + esc(f.modelName) : ''} · ${esc(when(f.at))}</span>
-      <span class="st-gacts"><button type="button" data-ga="split">Ver por separado</button><button type="button" data-ga="zip">${svg('down')} Descargar las ${n}</button></span></figcaption>
-      <div class="st-gsubs">${shownIts.map(it => card(it, { sub: true })).join('')}</div>${n > 4 ? `<button type="button" class="st-gmorebtn" data-ga="split">Ver las ${n}</button>` : ''}</figure>`;
-  }
   const aspect = it => { if (it.kind === 'audio' || SV.SOUND(it.kind)) return 0.85; /* V5.0: a 16:9 tile, its player and the text */ if (it.w && it.h) return it.h / it.w; const r = String(it.ratio || (it.s && it.s.aspectRatio) || '').split(':').map(Number); return r.length === 2 && r[0] && r[1] ? r[1] / r[0] : 1; };
-  const colCount = () => { const w = $('.st-grid').clientWidth - 36; return w > 0 ? Math.max(1, Math.floor((w + 14) / (230 + 14))) : 0; };
   function when(ts) { const d = new Date(ts), n = new Date(), y = new Date(n); y.setDate(n.getDate() - 1); const t = `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; return d.toDateString() === n.toDateString() ? `hoy ${t}` : d.toDateString() === y.toDateString() ? `ayer ${t}` : d.toLocaleDateString('es', { day: 'numeric', month: 'short', ...(d.getFullYear() !== n.getFullYear() ? { year: 'numeric' } : {}) }); }
   function renderGrid() {
-    const list = shown(), tj = tileJobs().filter(j => (folderF === 'all' || (folderF === 'none' ? !j.folder : j.folder === folderF)) && (filter === 'all' || (filter === 'you' && !fromBots(j)) || (filter === 'agent' && fromBots(j)) || (filter === 'video' && j.kind === 'video') || ((filter === 'voice' || filter === 'music') && SV.soundJobFilter(filter, j))));
+    const list = shown(), tj = tileJobs().filter(j => (folderF === 'all' || (folderF === 'none' ? !j.folder : j.folder === folderF)) && GF.passFilter(filter, comoFicha(j)));
     renderFolders();
     const active = tileJobs().filter(j => j.state !== 'failed').length;
     const cnt = counts || GF.counts(items, new Set(folders.map(f => f.id))), all = cnt.all; // INF-03: the server's counts, over the whole gallery
     $('.st-count').textContent = countLine(list.length, active); $('.st-count').classList.toggle('vh', !nextCur && !q.trim() && !active && !(counts && total !== counts.all)); // IMG-23: the line only when it says more than the day's heading
-    $('.st-fsel').querySelectorAll('option').forEach(o => { if (!o.dataset.lbl) o.dataset.lbl = o.textContent; o.textContent = `${o.dataset.lbl} (${GF.miles(cnt[o.value] || 0)})`; }); $('.st-fsel').value = filter; // IMG-23: the eight tabs, one «Mostrar ▾»
+    pintarLinea(cnt);
     $('.st-ptn').textContent = active ? `· ${active} en curso` : all ? GF.miles(all) : '';
     renderSel();
     const G = $('.st-grid');
@@ -565,14 +537,8 @@ export function initStudio(ctx) {
     if (empty && !list.length && nextCur && loadedKey === viewKey()) loadMore();
     if (empty) { if (G.innerHTML !== empty) G.innerHTML = empty; nodes.clear(); layoutSig = ''; lastWant = []; return; }
     let root = G.querySelector(':scope > .st-days'); if (!root) { G.innerHTML = '<div class="st-days"></div>'; root = G.firstElementChild; nodes.clear(); layoutSig = ''; }
-    const flat = selecting || sel.size || picking, byJob = new Map();
-    if (!flat) for (const it of list) if (it.job && !expanded.has(it.job) && it.kind !== 'audio') byJob.set /* V5.0: each audio keeps its own card and player */(it.job, [...(byJob.get(it.job) || []), it]);
-    const want = tj.map(j => ['j:' + j.id, jobTile(j), aspect(j), dayKey(Date.now()), 0, Date.now(), j.state]), placed = new Set(); // IMG-13: a job's tile is not a file: the day counts it apart
-    for (const it of list) {
-      const g = !flat && it.job && byJob.get(it.job);
-      if (g && g.length > 1) { if (placed.has(it.job)) continue; placed.add(it.job); const a = aspect(g[0]); want.push(['g:' + it.job, groupCard(g), 0.45 + g.slice(0, 4).reduce((t, x) => t + aspect(x) + 0.22, 0), dayKey(it.at), g.length, it.at]); continue; }
-      want.push(['f:' + it.file + '@' + it.at, card(it), aspect(it), dayKey(it.at), 1, it.at]);
-    }
+    const want = tj.map(j => ['j:' + j.id, jobTile(j), 0, dayKey(Date.now()), 0, Date.now(), j.state]); // IMG-13: a job's tile is not a file: the day counts it apart
+    for (const it of list) want.push(['f:' + it.file + '@' + it.at, card(it), 0, dayKey(it.at), 1, it.at]);
     const keep = new Set(), active_ = document.activeElement;
     for (const [k, html] of want) {
       keep.add(k); const n = nodes.get(k); if (n && n.html === html) continue;
@@ -609,28 +575,23 @@ export function initStudio(ctx) {
     (to?.querySelector('.st-thumb, button') || G.querySelector('.st-card .st-thumb'))?.focus();
   }
   function layout(root, force) {
-    const n = colCount(); if (!n) return; // hidden (a phone on the Crear tab): laid out when it shows
-    const sig = n + '|' + lastWant.map(w => w[3] + ':' + w[0] + (w[6] || '')).join(',');
+    const sig = lastWant.map(w => w[3] + ':' + w[0] + (w[6] || '')).join(',');
     if (!force && sig === layoutSig) return; layoutSig = sig;
     const days = []; for (const w of lastWant) { let d = days.find(x => x.k === w[3]); if (!d) days.push(d = { k: w[3], at: w[5], n: 0, fallo: 0, curso: 0, list: [] }); d.list.push(w); d.n += w[4]; if (w[6] === 'failed') d.fallo++; else if (w[6]) d.curso++; }
     const out = [];
-    for (const d of days) { // V4.2 (audit A23): a heading per day, the day's cards in their own columns
+    for (const d of days) { // V4.2 (audit A23): a heading per day, the day's pictures in rows, in order
       const hd = document.createElement('h3'); hd.className = 'st-day'; hd.innerHTML = `${esc(dayName(d.at))} <span>${d.n ? `${GF.miles(d.n)} ${d.n === 1 ? 'archivo' : 'archivos'}` : ''}${d.curso ? `${d.n ? ' · ' : ''}${d.curso} en curso` : ''}${d.fallo ? `${d.n || d.curso ? ' · ' : ''}${d.fallo} ${d.fallo === 1 ? 'falló' : 'fallaron'}` : ''}</span>`;
-      const cols = [...Array(n)].map(() => { const c = document.createElement('div'); c.className = 'st-col'; return c; }), h = new Array(n).fill(0);
-      for (const [k, , a] of d.list) { const j = h.indexOf(Math.min(...h)); cols[j].appendChild(nodes.get(k).el); h[j] += a + 0.3; } // 0.3: the caption under each picture
-      const box = document.createElement('div'); box.className = 'st-cols'; box.replaceChildren(...cols); out.push(hd, box);
+      const box = document.createElement('div'); box.className = 'st-muro'; box.replaceChildren(...d.list.map(w => nodes.get(w[0]).el)); out.push(hd, box); // filas justificadas en CSS: cada foto entera, con --r (ancho entre alto)
     }
     root.replaceChildren(...out);
   }
   function relayout() { const root = $('.st-grid > .st-days'); if (root) layout(root); }
-  if (window.ResizeObserver) new ResizeObserver(() => { if (!el.hidden) relayout(); }).observe($('.st-grid'));
   function renderSel() {
-    $('.st-selbar').hidden = !(selecting || sel.size); $('.st-seln').textContent = (sel.size ? `${sel.size} ${sel.size === 1 ? 'seleccionada' : 'seleccionadas'}` : 'Toca las que quieras') + ' · Mayús + clic elige un rango';
+    $('.st-selbar').hidden = !(selecting || sel.size); $('.st-seln').textContent = `Elegidas (${GF.miles(sel.size)})`;
     el.classList.toggle('st-selecting', selecting || sel.size > 0);
-    $('.st-selbtn').setAttribute('aria-pressed', selecting || sel.size > 0); $('.st-selbtn').classList.toggle('on', selecting || sel.size > 0);
     { const b = el.querySelector('.st-selbar [data-b="cmp"]'); b.disabled = sel.size < CMP.MIN || sel.size > CMP.MAX; b.title = sel.size > CMP.MAX ? `Se comparan hasta ${CMP.MAX} a la vez` : 'Ver de 2 a 4 imágenes lado a lado; con dos, una cortina para el antes y el después'; } // IMG-14
-    el.querySelectorAll('.st-selbar [data-b="fav"], .st-selbar [data-b="zip"], .st-selbar [data-b="del"], .st-selbar [data-b="lote"], .st-selbar .st-mv').forEach(b => { b.disabled = !sel.size; });
-    const mv = $('.st-mv'); if (mv && document.activeElement !== mv) mv.innerHTML = `<option value="">Mover a…</option>${folders.map(f => `<option value="${esc(f.id)}">${esc(f.name)}</option>`).join('')}<option value="none">Sin carpeta</option><option value="__new">+ Nueva carpeta…</option>`;
+    el.querySelectorAll('.st-selbar [data-b="fav"], .st-selbar [data-b="zip"], .st-selbar [data-b="dl"], .st-selbar [data-b="del"], .st-selbar [data-b="lote"], .st-selbar .st-mv').forEach(b => { b.disabled = !sel.size; });
+    const mv = $('.st-mv'); if (mv && document.activeElement !== mv) mv.innerHTML = `<option value="">Mover</option>${folders.map(f => `<option value="${esc(f.id)}">${esc(f.name)}</option>`).join('')}<option value="none">Sin carpeta</option><option value="__new">+ Nueva carpeta…</option>`;
     $('.st-picking').hidden = !picking;
     if (picking) $('.st-picking').innerHTML = typeof picking === 'object' ? `${esc(picking.label)}: haz clic en una imagen. <button type="button" data-b="unpick">Cancelar</button>` : `Elige ${picking === 'video' ? 'un video' : 'una imagen'} para «${roleName(picking)}»: haz clic en ella. <button type="button" data-b="unpick">Cancelar</button>`; // banco de presets: { label, take(file) }
     el.classList.toggle('st-pickmode', !!picking);
@@ -662,7 +623,6 @@ export function initStudio(ctx) {
         const sig = JSON.stringify((j.models || []).map(m => m.id + (m.on ? 1 : 0)));
         if (full || sig !== catalogSig) { models = j.models || []; engines = j.engines || []; def = j.default || {}; catalogSig = sig; full = true; banco.setModels(models); banco.refrescar(); } // the bank: which presets a model that is on can serve
         if (j.voices) voices = SV.normVoices(j.voices); // V5.0: only when MiniMax is on
-        editModels = (j.editModels || []).map(m => (typeof m === 'string' ? models.find(x => x.id === m) : m)).filter(m => m && m.on !== false); if (editModels.length) editBlock = null; // V4.9
       } catch (e) { loadErr = e.message; }
       for (const f of [...sel]) if (!itemOf(f)) sel.delete(f);
       renderHead(); if (full) renderModels(); else if (cur()) estimate(); renderGrid(); watch(); // V4.5: the cost line follows the caps too
@@ -833,7 +793,20 @@ export function initStudio(ctx) {
     C.onclick = e => { if (e.target === C || e.target.closest('.st-hx')) closeCmp(); };
   }
   function closeCmp() { const C = $('.st-cmpov'); if (!C || C.hidden) return; C.hidden = true; C.innerHTML = ''; modal.close(C); if (cmpFrom && document.contains(cmpFrom)) cmpFrom.focus({ preventScroll: true }); cmpFrom = null; }
-  function cerrarMas(foco) { const d = el.querySelector('details.st-gmas[open]'); if (!d) return false; d.open = false; if (foco) d.querySelector('summary').focus(); return true; }
+  /* La línea del título (28 dic 2026): los menús Filtrar, Carpetas y Más, y los chips de lo que está puesto. */
+  const comoFicha = j => ({ by: j.by, wanted: j.kind, kind: j.kind === 'music' ? 'audio' : j.kind || 'image', modelName: (models.find(m => m.id === j.model) || {}).name || j.model });
+  let cuentasL = null;
+  function pintarLinea(cnt) {
+    if (cnt) cuentasL = cnt;
+    const l = LN.puestos({ filtro: filter, carpeta: folderF, q, carpetas: folders }), c = $('.st-chips'), h = l.map(x => `<button type="button" class="st-chipf" data-quita="${x.que}" data-v="${esc(x.valor)}" aria-label="Quitar: ${esc(x.texto)}"><span>${esc(x.texto)}</span>${svg('x')}</button>`).join('');
+    if (c._h !== h) { c._h = h; c.innerHTML = h; }
+    const p = $('.st-pfiltrar'); if (!p.hidden) { const en = p.contains(document.activeElement) ? document.activeElement.dataset.filtro : null, nh = LN.filtrarHTML(filter, cuentasL, { esc, check: svg('check') }); if (p._h !== nh) { p._h = nh; p.innerHTML = nh; if (en) (p.querySelector(`[data-filtro="${CSS.escape(en)}"]`) || p.querySelector('button'))?.focus(); } }
+  }
+  function abrirPop(cual, { foco = true } = {}) {
+    const b = el.querySelector(`[data-pop="${cual}"]`), p = b.nextElementSibling, era = !p.hidden; cerrarMas(false); if (era) return;
+    p.hidden = false; b.setAttribute('aria-expanded', 'true'); if (cual === 'filtrar') { p._h = null; pintarLinea(); } if (foco) p.querySelector('button')?.focus({ preventScroll: true });
+  }
+  function cerrarMas(foco) { const p = el.querySelector('.st-popw > .st-pop:not([hidden])'); if (!p) return false; p.hidden = true; const b = p.previousElementSibling; b.setAttribute('aria-expanded', 'false'); if (foco) b.focus(); return true; }
   function closeHist() { const H = $('.st-hist'); if (H.hidden) return; H.hidden = true; H.innerHTML = ''; modal.close(H); if (histFrom && document.contains(histFrom)) histFrom.focus({ preventScroll: true }); }
   /* ---------- V5.0 (30 Sep 2026, the owner: «toda la plataforma MiniMax»): the Voces panel. Rebuilt on 1 Oct 2026 (the owner: «el panel
      de la clonación de voz tiene que verse más intuitivo»; audit EST-01…EST-22) as three screens:
@@ -1306,7 +1279,7 @@ export function initStudio(ctx) {
   function reuse(it, quiet) { return cargar(() => reuseRaw(it, quiet)); }
   function animate(it) { return cargar(() => animateRaw(it)); }
   function useAsRef(it) { if (avanzado() && banco && banco.anadirRefs([it.file]).length) { learn(it.file, 'ref'); showPane('gen'); return say('Puesta en «Referencias» (Avanzado).'); } return cargar(() => useAsRefRaw(it)); } // IMG-39
-  function moverA(it) { sel.clear(); sel.add(it.file); selecting = true; showPane('gal'); renderGrid(); $('.st-mv').focus(); say('Elige la carpeta en «Mover a…», arriba (o arrastra la imagen a una carpeta).'); }
+  function moverA(it) { sel.clear(); sel.add(it.file); selecting = true; showPane('gal'); renderGrid(); $('.st-mv').focus(); say('Elige la carpeta en «Mover», arriba (o arrastra la imagen a una carpeta).'); }
   function presetDe(it) { const k = isVid(it.file) ? 'video' : 'image'; if (kind !== k) setKind(k); setNivel('avanzado'); showPane('gen'); banco.guardarDesde(it); }
   /** The one gate before spending (GENERAR, Variar, the presets): from US$0.50 the first click arms and the second spends (IMG-11). */
   let armado = null, armadoT = 0;
@@ -1526,8 +1499,8 @@ export function initStudio(ctx) {
     const grid = $('.st-grid');
     grid.addEventListener('dragstart', e => {
       if (e.target.tagName === 'AUDIO') { e.preventDefault(); return; } // V5.0: moving along a card's player is not dragging the card
-      const g = e.target.closest?.('.st-group'), c = e.target.closest?.('.st-card[data-f]');
-      const files = c ? (sel.has(c.dataset.f) && sel.size > 1 ? [...sel] : [c.dataset.f]) : g ? items.filter(x => x.job === g.dataset.g).map(x => x.file) : null; // IMG-08: a picture inside a request's card drags alone
+      const c = e.target.closest?.('.st-card[data-f]');
+      const files = c ? (sel.has(c.dataset.f) && sel.size > 1 ? [...sel] : [c.dataset.f]) : null;
       if (!files || !files.length) return;
       dragFiles = files; el.classList.add('st-dragging');
       e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('application/x-ao-media', JSON.stringify(files)); e.dataTransfer.setData('text/plain', files.length + ' archivo(s)');
@@ -1585,42 +1558,9 @@ export function initStudio(ctx) {
   }
 
   /* ---------- the lightbox ---------- */
-  // V4.9 (30 Sep 2026, the owner: «las fotos grandes no caben» · «no se puede editar una imagen»): the picture always fits whole (its stage is a
-  // grid row of minmax(0, 1fr), src/css/estudio.css) and zooms (src/viewer-zoom.js): Ajustar / 100 %, the wheel and a pinch around the pointer,
-  // dragging, a double click, + − 0 and F (full screen). The panel gains Editar (a new version: the original is never touched), «Versión de…» and
-  // «Versiones (n)», «Pedírselo a Dimitri» and «Mandar a un departamento…».
-  let zs = Z.fitted(), zImg = null, lPanel = null, lPanelFrom = null;
-  const zDims = () => (zImg && zImg.naturalWidth && zImg.clientWidth ? { nw: zImg.naturalWidth, nh: zImg.naturalHeight, bw: zImg.clientWidth, bh: zImg.clientHeight } : null);
-  function zPaint() {
-    const L = $('.st-light'), d = zDims(); if (!zImg) return;
-    const on = Z.isZoomed(zs); zImg.style.transform = on ? Z.css(zs) : ''; L.classList.toggle('st-zoomed', on);
-    const pct = d ? Z.percent(zs, d) : 0, p = L.querySelector('.st-zpct'); if (p) p.textContent = d ? pct + ' %' : '';
-    L.querySelector('[data-z="fit"]')?.setAttribute('aria-pressed', String(!on));
-    L.querySelector('[data-z="real"]')?.setAttribute('aria-pressed', String(!!d && pct === 100));
-    const lim = d && Z.limits(d), inB = L.querySelector('[data-z="in"]'), outB = L.querySelector('[data-z="out"]');
-    const off = (b, v) => { if (!b) return; if (v && document.activeElement === b) (L.querySelector(b === outB ? '[data-z="in"]:not(:disabled)' : '[data-z="out"]:not(:disabled)') || L.querySelector('[data-z="fit"]'))?.focus({ preventScroll: true }); b.disabled = v; };
-    off(inB, !d || zs.scale >= lim.max - 1e-6); off(outB, !on); // a button that turns off under the focus passes it on first: a disabled one drops it to <body>, inert under modal.js
-  }
-  function zSet(s) { const d = zDims(); if (!d) return; zs = Z.clampPan(s, d); zPaint(); }
-  const zPoint = (cx, cy) => { const r = zImg.parentElement.getBoundingClientRect(); return { x: cx - (r.left + r.width / 2), y: cy - (r.top + r.height / 2) }; }; // from the stage's centre, which is the picture's
-  function wireZoom(im) {
-    zImg = im; zs = Z.fitted(); if (!im) return;
-    const ptr = new Map(); let drag = null, pin = null;
-    im.addEventListener('load', zPaint);
-    im.addEventListener('wheel', e => { const d = zDims(); if (!d) return; e.preventDefault(); const p = zPoint(e.clientX, e.clientY); zs = Z.zoomAt(zs, Z.wheelFactor(e.deltaY), p.x, p.y, d); zPaint(); }, { passive: false });
-    im.addEventListener('dblclick', e => { const d = zDims(); if (!d) return; const p = zPoint(e.clientX, e.clientY); zs = Z.toggle(zs, p.x, p.y, d); zPaint(); });
-    im.addEventListener('pointerdown', e => {
-      if (e.button > 0) return; ptr.set(e.pointerId, { x: e.clientX, y: e.clientY }); try { im.setPointerCapture(e.pointerId); } catch {}
-      if (ptr.size === 2) { const [a, b] = [...ptr.values()]; pin = { s: zs, p1: zPoint(a.x, a.y), p2: zPoint(b.x, b.y) }; drag = null; } else if (ptr.size === 1) drag = { x: e.clientX, y: e.clientY };
-    });
-    im.addEventListener('pointermove', e => {
-      if (!ptr.has(e.pointerId)) return; ptr.set(e.pointerId, { x: e.clientX, y: e.clientY }); const d = zDims(); if (!d) return;
-      if (pin && ptr.size >= 2) { const [a, b] = [...ptr.values()]; zs = Z.pinch(pin, zPoint(a.x, a.y), zPoint(b.x, b.y), d); zPaint(); return; }
-      if (drag && Z.isZoomed(zs)) { zs = Z.pan(zs, e.clientX - drag.x, e.clientY - drag.y, d); drag = { x: e.clientX, y: e.clientY }; im.classList.add('st-grabbing'); zPaint(); }
-    });
-    const up = e => { ptr.delete(e.pointerId); if (ptr.size < 2) pin = null; if (ptr.size === 1) drag = { ...[...ptr.values()][0] }; if (!ptr.size) { drag = null; im.classList.remove('st-grabbing'); } };
-    im.addEventListener('pointerup', up); im.addEventListener('pointercancel', up);
-  }
+  // 29 dic 2026 (diseño aprobado): el panel se ajusta al formato de la foto (--r), sin espacio vacío; X, Anterior y Siguiente sin recuadro; sin
+  // botones de zoom, solo pantalla completa (F). «Más» es el mismo menú de la tarjeta.
+  let lPanel = null, lPanelFrom = null;
   function fullScreen() {
     const m = $('.st-light .st-lmedia'); if (!m) return;
     if (document.fullscreenElement) { document.exitFullscreen?.().catch(() => {}); return; }
@@ -1629,19 +1569,16 @@ export function initStudio(ctx) {
   }
   document.addEventListener('fullscreenchange', () => {
     const b = el.querySelector('.st-light [data-z="full"]'), on = !!document.fullscreenElement;
-    if (b) { b.setAttribute('aria-pressed', String(on)); b.setAttribute('aria-label', on ? 'Salir de la pantalla completa (F)' : 'Pantalla completa (F)'); b.querySelector('span').textContent = on ? 'Salir' : 'Pantalla completa'; }
-    if (zImg) requestAnimationFrame(() => zSet(zs));
+    if (b) { const t = on ? 'Salir de la pantalla completa (F)' : 'Pantalla completa (F)'; b.setAttribute('aria-pressed', String(on)); b.setAttribute('aria-label', t); b.title = t; }
   });
-  window.addEventListener('resize', () => { if (zImg && !$('.st-light').hidden) zSet(zs); });
   // V4.9: Dimitri uploads a photo or sends creatives while the Estudio is open beside him: the gallery shows it now, not at the next 20-second refresh
   window.addEventListener('ao:media-changed', () => { if (isOn() && $('.st-light').hidden) load({ full: false }); });
-  function closeLight() { const L = $('.st-light'); if (L.hidden) return; if (document.fullscreenElement && L.contains(document.fullscreenElement)) document.exitFullscreen?.().catch(() => {}); L.hidden = true; L.innerHTML = ''; lightIdx = -1; lightAt = null; zImg = null; lPanel = null; L.classList.remove('st-zoomed'); modal.close(L); if (lightFrom && document.contains(lightFrom)) lightFrom.focus({ preventScroll: true }); }
+  function closeLight() { const L = $('.st-light'); if (L.hidden) return; if (document.fullscreenElement && L.contains(document.fullscreenElement)) document.exitFullscreen?.().catch(() => {}); L.hidden = true; L.innerHTML = ''; lightIdx = -1; lightAt = null; lPanel = null; modal.close(L); if (lightFrom && document.contains(lightFrom)) lightFrom.focus({ preventScroll: true }); }
   /** Open the viewer on a file, wherever it is: a filter or a folder that hides it is cleared first. */
   async function lightFile(file, o = {}) {
     let i = shown().findIndex(x => x.file === file);
     if (i < 0) { // INF-03: a filter, a folder, a search or simply not loaded yet (an old file): everything, loaded down to it
-      filter = 'all'; q = ''; $('.st-q').value = ''; folderF = 'all'; store.set('folder', 'all');
-      $('.st-fsel').value = 'all';
+      filter = 'all'; q = ''; folderF = 'all'; store.set('folder', 'all');
       renderGrid(); i = shown().findIndex(x => x.file === file);
       if (i < 0 && location.protocol.startsWith('http')) { await load({ full: false, upto: file }); i = shown().findIndex(x => x.file === file); }
     }
@@ -1651,22 +1588,7 @@ export function initStudio(ctx) {
   /** INF-03: the next one in the viewer; at the end of what is loaded, the next page first. */
   async function lightNext(at) { if (at >= shown().length - 1 && nextCur) await loadMore(); const n = lightPos(); if (n >= 0 && n < shown().length - 1) light(n + 1); }
   const short = t => { const x = String(t || '').trim(); return x.length > 60 ? x.slice(0, 58) + '…' : x || 'sin texto'; };
-  function editEngines() { // the engines that bring a model that edits a picture, with how to switch each on
-    if (editBlock && editBlock.length) return editBlock;
-    return engines.filter(e => e.id !== 'prueba' && models.some(m => m.engine === e.id && m.edit)).map(e => ({ id: e.id, name: e.name, how: e.how || '' }));
-  }
   function panelHTML(it) {
-    if (lPanel === 'edit') {
-      const ms = editBlock ? [] : editModels, off = !ms.length, engs = off ? editEngines() : [], want = store.get('editModel', ''), fd = inFolder(it) ? folderName(it.folder) : '';
-      return `<section class="st-lpanel" aria-labelledby="stEdT"><h3 id="stEdT">${svg('pen')} Editar: una versión nueva</h3>
-        <label class="st-plab" for="stEdQ">¿Qué cambio?</label><textarea id="stEdQ" class="st-edq" rows="3" maxlength="2000" placeholder="Ej.: quita el fondo · pon el logo abajo · cámbiale la ropa a roja"></textarea>
-        <div class="st-edex" role="group" aria-label="Ejemplos">${EDIT_EX.map(x => `<button type="button" data-ex="${esc(x)}">${esc(x)}</button>`).join('')}</div>
-        ${off ? `<div class="st-edoff" role="alert" tabindex="-1"><b>Ningún motor que edite imágenes está activado.</b> Activa uno una sola vez ${NB() ? '(guarda su key como secreto del repositorio en GitHub) y vuelve a desplegar' : '(pega su comando en una ventana de comandos) y reinicia la oficina'}:${engs.length ? `<ul>${engs.map(e => `<li><b>${esc(e.name)}</b>${e.how ? (NB() ? `: ${esc(e.how)}` : `: <code>${esc(e.how)}</code>`) : ''}</li>`).join('')}</ul>` : ''}</div>`
-          : `<label class="st-plab">Modelo<select class="st-edm">${ms.map(m => `<option value="${esc(m.id)}"${m.id === want ? ' selected' : ''}>${esc(m.name)} · ${price(m)}</option>`).join('')}</select></label>`}
-        <p class="st-edn">La original no se toca: sale una imagen nueva${fd ? ` en «${esc(fd)}»` : ' en la galería'}, unida a esta como versión.</p>
-        <div class="st-edrow"><button type="button" class="st-edgo pri"${off ? ' disabled aria-disabled="true"' : ''} title="Ctrl + Enter desde el campo">Crear versión</button><button type="button" data-lp="x">Cancelar</button></div>
-        <div class="st-edmsg" role="status" aria-live="polite"></div></section>`;
-    }
     if (lPanel === 'dept') {
       const last = store.get('dept', '') || deptIni;
       return `<section class="st-lpanel" aria-labelledby="stDpT"><h3 id="stDpT">${svg('send')} Mandar a un departamento</h3>
@@ -1681,28 +1603,10 @@ export function initStudio(ctx) {
   }
   function paintPanel(it, focus = true) {
     const W = $('.st-light .st-lpwrap'); if (!W) return; W.innerHTML = panelHTML(it);
-    $('.st-light [data-l="edit"]')?.setAttribute('aria-expanded', String(lPanel === 'edit')); $('.st-light [data-l="dept"]')?.setAttribute('aria-expanded', String(lPanel === 'dept'));
     if (focus && lPanel) { W.scrollIntoView({ block: 'nearest' }); (W.querySelector('textarea, input, select') || W.querySelector('button'))?.focus({ preventScroll: true }); }
   }
   function setPanel(it, p, from) { lPanel = lPanel === p ? null : p; lPanelFrom = from || null; paintPanel(it); if (!lPanel && lPanelFrom && document.contains(lPanelFrom)) lPanelFrom.focus({ preventScroll: true }); }
   function closePanel() { if (!lPanel) return false; lPanel = null; const W = $('.st-light .st-lpwrap'); if (W) W.innerHTML = ''; el.querySelectorAll('.st-light [aria-expanded="true"]').forEach(b => b.setAttribute('aria-expanded', 'false')); (lPanelFrom && document.contains(lPanelFrom) ? lPanelFrom : $('.st-light .st-lx'))?.focus({ preventScroll: true }); return true; }
-  async function sendEdit(it) {
-    const P = $('.st-light .st-lpanel'); if (!P) return; const msg = P.querySelector('.st-edmsg'), q_ = P.querySelector('.st-edq'), go = P.querySelector('.st-edgo');
-    if (!go || go.disabled) return;
-    const instruction = q_.value.trim(); if (!instruction) { msg.textContent = 'Escribe qué cambio quieres: «quita el fondo», «pon el logo abajo»…'; q_.focus(); return; }
-    if (!isLive() || !location.protocol.startsWith('http')) { msg.textContent = 'Editar necesita la oficina real (ábrela con el iniciador).'; return; }
-    const model = P.querySelector('.st-edm')?.value || ''; if (model) store.set('editModel', model);
-    go.disabled = true; go.textContent = 'Enviando…';
-    let r, j = {};
-    try { r = await fetch('/api/media/edit', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ file: it.file, instruction, ...(model ? { model } : {}) }) }); j = await r.json().catch(() => ({})); }
-    catch { go.disabled = false; go.textContent = 'Crear versión'; msg.textContent = 'Sin conexión con la oficina.'; return; }
-    if (r.status === 409) { editBlock = j.engines || []; paintPanel(it, false); const t = $('.st-light .st-edq'); if (t) t.value = instruction; $('.st-light .st-edoff')?.focus(); return; } // no engine edits: say which to switch on, and leave the button off
-    if (!r.ok || !j.job) { go.disabled = false; go.textContent = 'Crear versión'; msg.textContent = 'No se pudo: ' + (j.error || r.statusText || 'error'); return; }
-    jobs.unshift(j.job); if (j.budget) budget = j.budget;
-    const mName = j.job.modelName || (editModels.find(m => m.id === model) || {}).name || 'el modelo de edición';
-    closeLight(); renderHead(); renderGrid(); watch(); if (phone()) showPane('gal');
-    toast(`Versión en marcha con ${mName}: aparece en la galería al terminar, junto a la original.`);
-  }
   async function sendToDept(it) {
     const P = $('.st-light .st-lpanel'); if (!P) return; const msg = P.querySelector('.st-edmsg'), inp = P.querySelector('.st-dpq'), go = P.querySelector('.st-dpgo'), dept = P.querySelector('.st-dpd')?.value;
     if (!go || go.disabled) return;
@@ -1718,58 +1622,50 @@ export function initStudio(ctx) {
   function lightPos() { if (!lightAt) return -1; const k = shown().findIndex(x => x.file === lightAt); if (k >= 0) lightIdx = k; return k; }
   function light(i, o = {}) {
     const list = shown(); const it = list[i]; if (!it) return; if (lightIdx < 0) lightFrom = document.activeElement; lightIdx = i; lightAt = it.file;
-    const L = $('.st-light'); L.hidden = false; modal.open(L); L.classList.remove('st-zoomed');
-    const img = it.kind !== 'video' && it.kind !== 'audio', cap = SV.soundCaption(it, voices) || {}; // V5.0: a voice or a song: the big player, what is read or sung, and «Repetir con otra voz»
-    lPanel =o.panel && (o.panel !== 'edit' || img) ? o.panel : null; lPanelFrom = null;
+    const L = $('.st-light'); L.hidden = false; modal.open(L);
+    const aud = it.kind === 'audio', vid = it.kind === 'video', cap = SV.soundCaption(it, voices) || {};
+    lPanel = o.panel || null; lPanelFrom = null;
     const setTxt = it.settings ? Object.entries(it.settings).map(([k, v]) => `${LBL[k] || k}: ${typeof v === 'boolean' ? (v ? 'sí' : 'no') : VAL[v] || v}`).join(' · ') : '';
     const used = it.media ? Object.entries(it.media).flatMap(([r, fs]) => fs.map(f => [r, f])) : [];
     const orig = it.versionOf ? itemOf(it.versionOf) : null, vers = (it.versions || []).map(itemOf).filter(Boolean), pareja = CMP.conSuPareja(it, itemOf); // IMG-14
-    // IMG-09 · IMG-48 (6 Oct 2026): the same list as the card — the primary ones as buttons, then «Crear a partir de esta», «Organizar», «Enviar a…»
-    const lac = AC.acciones(it, capDe(it)), copiar = { id: 'copy', label: cap.label ? 'Copiar el texto' : 'Copiar prompt', icon: 'note', title: 'Copiar al portapapeles' };
-    const lgrupos = lac.grupos.some(g => g.id === 'crear') ? lac.grupos.map(g => (g.id === 'crear' ? { ...g, items: [...g.items, copiar] } : g)) : [{ id: 'crear', titulo: 'Crear a partir de esta', items: [copiar] }, ...lac.grupos];
-    const lbtn = (x, pri) => x.id === 'dl' ? `<a href="${src(it)}" download="${esc(dlName(it))}">${svg('down')} Descargar</a>`
-      : `<button type="button" data-l="${x.id}"${pri ? ' class="pri"' : ''}${x.id === 'edit' || x.id === 'dept' ? ' aria-expanded="false"' : ''} title="${esc(x.title)}">${pri || lac.primarias.includes(x) ? svg(x.icon) + ' ' : ''}${esc(x.label)}</button>`;
-    const tools = it.kind === 'audio' ? '' : `<div class="st-ztools" role="toolbar" aria-label="${img ? 'Zoom' : 'Vista'}">${img ? `<button type="button" data-z="out" aria-label="Alejar (−)" title="Alejar (−)">−</button><span class="st-zpct" aria-label="Tamaño"></span><button type="button" data-z="in" aria-label="Acercar (+)" title="Acercar (+, o la rueda del ratón)">+</button><button type="button" data-z="fit" aria-pressed="true" title="Ajustar: la imagen entera (0)">Ajustar</button><button type="button" data-z="real" aria-pressed="false" title="100 %: un píxel de la imagen, un píxel de la pantalla (doble clic sobre la imagen)">100 %</button>` : ''}<button type="button" data-z="full" aria-pressed="false" aria-label="Pantalla completa (F)" title="Pantalla completa (F)">${svg('full')}<span>Pantalla completa</span></button></div>`;
-    L.innerHTML = `<div class="st-lbox"><button type="button" class="st-lx" aria-label="Cerrar" title="Cerrar (Esc)">${svg('x')}</button>
-      <div class="st-lmedia">${it.kind === 'audio' ? `<div class="st-laud${cap.badge === 'MÚSICA' ? ' st-aud-mus' : cap.badge === 'VOZ' ? ' st-aud-voz' : ''}"><span class="st-laic" aria-hidden="true">${cap.badge === 'MÚSICA' ? svg('note') : cap.badge === 'VOZ' ? svg('mic') : '♪'}</span>${cap.voice ? `<span class="st-lvoz">Voz: <b>${esc(cap.voice)}</b></span>` : cap.instrumental ? '<span class="st-lvoz">Instrumental</span>' : ''}<audio src="${src(it)}" controls preload="metadata" aria-label="Escuchar: ${esc(short(it.prompt))}"></audio></div>` : `<div class="st-lstage"${it.w && it.h ? ` style="--ar:${+it.w} / ${+it.h}"` : ''}>${it.kind === 'video' ? `<video src="${src(it)}" controls autoplay playsinline></video>` : `<img src="${src(it)}" alt="${esc(String(it.prompt).slice(0, 120))}" draggable="false">`}</div>${tools}`}</div>
-      <div class="st-linfo"><div class="st-lpos"><button type="button" class="st-lnav prev" aria-label="Anterior" title="Anterior (←)"${i > 0 ? '' : ' disabled'}>‹</button><span aria-live="polite">${GF.miles((jumped.has(it.file) ? jumped.get(it.file) : i) + 1)} de ${GF.miles(nextCur ? total : list.length)}</span><button type="button" class="st-lnav next" aria-label="Siguiente" title="Siguiente (→)"${i < list.length - 1 || nextCur ? '' : ' disabled'}>›</button></div>
+    const ac = AC.acciones(it, capDe(it)), cal = ac.grupos.flatMap(g => g.items).find(x => x.id === 'cal');
+    const enMas = { ...ac, grupos: ac.grupos.map(g => ({ ...g, items: g.items.filter(x => x.id !== 'fav' && x.id !== 'cal') })).filter(g => g.items.length) }; // lo que ya está a la vista no se repite en «Más»
+    const pos = `${GF.miles((jumped.has(it.file) ? jumped.get(it.file) : i) + 1)} de ${GF.miles(nextCur ? total : list.length)}`;
+    L.innerHTML = `<div class="st-lbox${aud ? ' st-lsolo' : ''}" style="--r:${aud ? 1 : (1 / aspect(it)).toFixed(4)}">
+      <div class="st-lmedia">${aud ? `<div class="st-laud"><span class="st-laic" aria-hidden="true">${svg(cap.badge === 'MÚSICA' ? 'note' : 'mic')}</span>${cap.voice ? `<span class="st-lvoz">Voz: <b>${esc(cap.voice)}</b></span>` : cap.instrumental ? '<span class="st-lvoz">Instrumental</span>' : ''}<audio src="${src(it)}" controls preload="metadata" aria-label="Escuchar: ${esc(short(it.prompt))}"></audio></div>`
+        : `${vid ? `<video src="${src(it)}" controls autoplay playsinline></video>` : `<img src="${src(it)}" alt="${esc(String(it.prompt).slice(0, 120))}" draggable="false">`}<button type="button" class="st-lfull" data-z="full" aria-pressed="false" aria-label="Pantalla completa (F)" title="Pantalla completa (F)">${svg('full')}</button>`}</div>
+      <div class="st-linfo"><div class="st-lpos"><button type="button" class="st-lnav prev" aria-label="Anterior" title="Anterior (←)"${i > 0 ? '' : ' disabled'}>${svg('izq')}</button><span aria-live="polite">${pos}</span><button type="button" class="st-lnav next" aria-label="Siguiente" title="Siguiente (→)"${i < list.length - 1 || nextCur ? '' : ' disabled'}>${svg('der')}</button><button type="button" class="st-lx" aria-label="Cerrar" title="Cerrar (Esc)">${svg('x')}</button></div>
+      <div class="st-ltxt">
       ${it.versionOf ? `<p class="st-lver">Versión de ${orig ? `<button type="button" class="st-lk" data-vf="${esc(orig.file)}" title="Abrir la original">«${esc(short(orig.prompt))}»</button>` : 'una imagen que ya no está en la galería'}</p>` : ''}
-      ${cap.label ? `<h3 class="st-slab st-lslab">${cap.label}</h3>` : ''}<p class="st-lp${cap.label ? ' st-lptext' : ''}">${esc(it.prompt)}</p>
+      ${cap.label ? `<h3 class="st-lslab">${cap.label}</h3>` : ''}<p class="st-lp">${esc(it.prompt)}</p>
       <p class="st-meta">${it.upload ? 'Subida por ti' : `${esc(it.modelName || it.model || it.provider)} · ${esc(who(it))}`} · ${esc(when(it.at))}${it.w ? ` · ${it.w}×${it.h}` : ''}${it.cost ? ` · ~US$${it.cost}` : ''}</p>
-      ${setTxt ? `<p class="st-meta">${esc(setTxt)}</p>` : ''}
+      ${setTxt ? `<p class="st-meta">${esc(setTxt)}</p>` : ''}${it.qa ? `<p class="st-meta">${banco.qaHTML(it)}</p>` : ''}
       ${used.length ? `<div class="st-lused">${used.map(([r, f]) => `<span title="${esc(ROLE[r] || r)}">${isVid(f) ? svg('vid') : `<img src="${src(f)}" alt="">`}<i>${esc(ROLE[r] || r)}</i></span>`).join('')}</div>` : ''}
       ${vers.length ? `<div class="st-lvers"><h3>Versiones (${vers.length})</h3><div>${vers.map((v, k) => `<button type="button" data-vf="${esc(v.file)}" aria-label="Abrir la versión ${k + 1}: ${esc(short(v.prompt))}" title="${esc(v.prompt)}"><img src="${src(v)}" alt=""></button>`).join('')}</div></div>` : ''}
-      <div class="st-lacts">${lac.primarias.map((x, k) => lbtn(x, k === 0)).join('')}<button type="button" class="st-lmas" data-l="mas" aria-label="Más acciones" data-tip="Más acciones">${svg('dots')}</button>${pareja ? `<button type="button" data-l="cmp" title="${esc(pareja.titulo)}, con una cortina">${it.versionOf ? 'Comparar con la original' : 'Comparar con su versión'}</button>` : ''}</div>
-      <p class="st-lsay" role="status"></p>
-      <div class="st-lpwrap"></div>
-      <div class="st-lacts2">${lgrupos.map(g => `<div class="st-lgrp" role="group" aria-labelledby="stLg${g.id}"><span class="st-lgt" id="stLg${g.id}">${esc(g.titulo)}</span>${g.items.map(x => lbtn(x)).join('')}</div>`).join('')}</div>
-      <button type="button" class="st-ldel" data-l="del">${svg('trash')} Mover a la papelera</button></div></div>`;
-    wireZoom(img ? L.querySelector('.st-lstage img') : null); zPaint();
+      ${pareja ? `<button type="button" class="st-lk" data-l="cmp" title="${esc(pareja.titulo)}, con una cortina">${it.versionOf ? 'Comparar con la original' : 'Comparar con su versión'}</button>` : ''}
+      <p class="st-lsay" role="status"></p><div class="st-lpwrap"></div></div>
+      <div class="st-lacts"><a class="st-la" href="${src(it)}" download="${esc(dlName(it))}">${svg('down')}Descargar</a><button type="button" class="st-la" data-l="fav" aria-pressed="${!!it.fav}">${svg('corazon', it.fav ? 'fill st-coral' : '')}Favorita</button><button type="button" class="st-la st-more" data-l="menu" aria-haspopup="menu" aria-expanded="false">${svg('dots')}Más</button>${cal ? `<button type="button" class="st-la pri" data-l="cal" title="${esc(cal.title)}">${svg('send')}Publicar</button>` : ''}</div>
+      </div>${menuHTML(it, enMas)}</div>`;
     if (lPanel) paintPanel(it); else L.querySelector('.st-lx').focus();
     L.onclick = e => {
       if (e.target === L || e.target.closest('.st-lx')) return closeLight();
       const at = lightPos() < 0 ? i : lightIdx;
       if (e.target.closest('.st-lnav.prev') && at > 0) { light(at - 1); L.querySelector('.st-lnav.prev')?.focus(); return; }
       if (e.target.closest('.st-lnav.next') && (at < shown().length - 1 || nextCur)) { lightNext(at).then(() => L.querySelector('.st-lnav.next')?.focus()); return; }
-      const z = e.target.closest('[data-z]')?.dataset.z;
-      if (z) { if (z === 'full') return fullScreen(); const d = zDims(); if (!d) return;
-        if (z === 'in') zs = Z.zoomAt(zs, 1.5, 0, 0, d); if (z === 'out') zs = Z.zoomAt(zs, 1 / 1.5, 0, 0, d); if (z === 'fit') zs = Z.fitted(); if (z === 'real') zs = Z.zoomTo(zs, Z.realScale(d), 0, 0, d);
-        zPaint(); return; }
+      if (e.target.closest('[data-z="full"]')) return fullScreen();
       const vf = e.target.closest('[data-vf]'); if (vf) { lightFile(vf.dataset.vf); return; }
-      const ex = e.target.closest('[data-ex]'); if (ex) { const t = L.querySelector('.st-edq'); if (t) { t.value = t.value.trim() ? `${t.value.trim()}; ${ex.dataset.ex}` : ex.dataset.ex; t.focus(); } return; }
       if (e.target.closest('[data-lp="x"]')) { closePanel(); return; }
-      if (e.target.closest('.st-edgo')) { sendEdit(it); return; }
       if (e.target.closest('.st-dpgo')) { sendToDept(it); return; }
-      const a = e.target.closest('[data-l]')?.dataset.l; if (!a) return;
-      if (a === 'copy') { const btn = e.target.closest('button'); (navigator.clipboard ? navigator.clipboard.writeText(it.prompt) : Promise.reject()).then(() => { btn.textContent = 'Copiado ✓'; }, () => { btn.textContent = 'No se pudo copiar'; }).finally(() => setTimeout(() => { if (document.contains(btn)) btn.textContent = cap.label ? 'Copiar el texto' : 'Copiar prompt'; }, 1600)); }
+      const b_ = e.target.closest('[data-l], [data-a]'), a = b_ && (b_.dataset.l || b_.dataset.a); if (!a) return;
+      if (a === 'menu') { openMenu(L.querySelector('.st-lbox'), e.detail === 0); return; }
+      if (a === 'copy') copiar(it);
       if (a === 'othervoice') { closeLight(); otherVoice(it); }
-      if (a === 'edit' || a === 'dept') setPanel(it, a, e.target.closest('button'));
+      if (a === 'dept') setPanel(it, a, L.querySelector('.st-more'));
       if (a === 'dimitri' && ctx.askDimitri) { closeLight(); ctx.askDimitri([it.file]); }
-      if (a === 'vary') { const b = e.target.closest('button'); vary(it, { btn: b, decir: (t, malo) => { const o = L.querySelector('.st-lsay'); if (o) { o.textContent = t; o.classList.toggle('err', !!malo); } } }); } // IMG-12: Variar stays in the viewer
+      if (a === 'vary') { vary(it, { btn: L.querySelector('.st-more'), decir: (t, malo) => { const o = L.querySelector('.st-lsay'); if (o) { o.textContent = t; o.classList.toggle('err', !!malo); } } }); } // IMG-12: Variar stays in the viewer
       if (a === 'again') desdeVisor(it, () => reuse(it));
       if (a === 'anim') desdeVisor(it, () => animate(it));
       if (a === 'ref') desdeVisor(it, () => useAsRef(it));
-      if (a === 'mas') { const g = L.querySelector('.st-lacts2'); g.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); g.querySelector('button')?.focus({ preventScroll: true }); } // IMG-53
       if (a === 'cal' && ctx.toCalendar) { closeLight(); learn(it.file, 'calendario'); ctx.toCalendar(it.file, it.kind, it.prompt); }
       if (a === 'fav') favMany([it.file]).then(() => { const k = lightPos(); if (k >= 0) light(k); });
       if (a === 'del') trashMany([it.file]);
@@ -1779,25 +1675,20 @@ export function initStudio(ctx) {
       if (a === 'cmp') { const p = CMP.conSuPareja(it, itemOf); if (p) { closeLight(); comparar(p.items, p.titulo); } }
     };
   }
-  /** The viewer's keys: Esc, ← → (a picture to the side, or moving a zoomed one), + − 0, F. Typing in its panel: Esc closes the panel, Ctrl+Enter sends. */
+  /** The viewer's keys: Esc, ← → (la de al lado), F. Typing in its panel: Esc closes the panel, Ctrl+Enter sends. */
   function lightKey(e, typing) {
-    if (typing) { if (e.key === 'Escape') { e.preventDefault(); closePanel(); } else if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); $('.st-light .st-edgo, .st-light .st-dpgo')?.click(); } return; }
+    if (typing) { if (e.key === 'Escape') { e.preventDefault(); closePanel(); } else if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); $('.st-light .st-dpgo')?.click(); } return; }
     if (e.key === 'Escape') { if (!closePanel()) closeLight(); return; }
     if (e.ctrlKey || e.metaKey || e.altKey) return;
-    const d = zDims(), arrow = { ArrowLeft: [80, 0], ArrowRight: [-80, 0], ArrowUp: [0, 80], ArrowDown: [0, -80] }[e.key];
-    if (d && arrow && Z.isZoomed(zs)) { e.preventDefault(); zSet(Z.pan(zs, arrow[0], arrow[1], d)); return; } // zoomed: the arrows move around the picture
     const at = lightPos();
     if (e.key === 'ArrowLeft' && at > 0) return light(at - 1);
     if (e.key === 'ArrowRight' && at >= 0 && (at < shown().length - 1 || nextCur)) return lightNext(at);
     if (e.key === 'f' || e.key === 'F') { if ($('.st-light [data-z="full"]')) { e.preventDefault(); fullScreen(); } return; }
-    if (!d) return;
-    if (e.key === '+' || e.key === '=') { e.preventDefault(); zSet(Z.zoomAt(zs, 1.5, 0, 0, d)); }
-    if (e.key === '-' || e.key === '_') { e.preventDefault(); zSet(Z.zoomAt(zs, 1 / 1.5, 0, 0, d)); }
-    if (e.key === '0') { e.preventDefault(); zSet(Z.fitted()); }
   }
 
   /* ---------- events ---------- */
-  function closeMenus(except) { el.querySelectorAll('.st-menu:not([hidden]):not(.st-fdmenu)').forEach(m => { /* a folder's menu closes on its own */ if (m === except) return; m.hidden = true; m.closest('.st-card')?.classList.remove('menu-on'); m.closest('.st-card')?.querySelector('.st-more')?.setAttribute('aria-expanded', 'false'); }); }
+  const copiar = it => (navigator.clipboard ? navigator.clipboard.writeText(it.prompt) : Promise.reject()).then(() => toast('Copiada.'), () => toast('Este navegador no dejó copiar.'));
+  function closeMenus(except) { el.querySelectorAll('.st-menu:not([hidden]):not(.st-fdmenu)').forEach(m => { /* a folder's menu closes on its own */ if (m === except) return; m.hidden = true; m.closest('.st-card')?.classList.remove('menu-on'); m.closest('.st-card, .st-lbox')?.querySelector('.st-more')?.setAttribute('aria-expanded', 'false'); }); }
   function openMenu(card, focusFirst) {
     const m = card.querySelector('.st-menu'), b = card.querySelector('.st-more'); if (!m || !b) return;
     if (!m.hidden) { closeMenus(); b.focus(); return; }
@@ -1809,8 +1700,7 @@ export function initStudio(ctx) {
   }
   $('.st-grid').addEventListener('scroll', () => closeMenus(), { passive: true });
   el.addEventListener('click', async e => {
-    if (e.target.closest('.st-x')) return close();
-    if (e.target.closest('.st-budget, [data-open="settings"]')) { if (ctx.openSettings) ctx.openSettings('estudio'); return; } // V4.5: the caps live in Ajustes → Estudio
+    if (e.target.closest('[data-open="settings"]')) { if (ctx.openSettings) ctx.openSettings('estudio'); return; } // V4.5: the caps live in Ajustes → Estudio
     if (!e.target.closest('.st-more')) closeMenus();
     if (!e.target.closest('.st-mwrap')) openList(false);
     const kb = e.target.closest('[data-kind]'); if (kb) return setKind(kb.dataset.kind);
@@ -1830,7 +1720,10 @@ export function initStudio(ctx) {
     if (e.target.closest('.st-fold')) { el.classList.add('st-folded'); store.set('fold', true); relayout(); $('.st-unfold').focus(); return; }
     if (e.target.closest('.st-unfold')) { el.classList.remove('st-folded'); store.set('fold', false); relayout(); $('.st-prompt').focus(); return; }
     if (e.target.closest('.st-open-engs, .st-engbtn')) { cerrarMas(); openEngs(); return; } // IMG-50: the engines, in their own panel (they were at the bottom of the composer)
-    if (!e.target.closest('.st-gmas')) cerrarMas(false);
+    { const pb = e.target.closest('[data-pop]'); if (pb && el.contains(pb)) { abrirPop(pb.dataset.pop, { foco: e.detail === 0 }); return; } }
+    if (!e.target.closest('.st-popw') || e.target.closest('.st-pop [data-pt]')) cerrarMas(false);
+    { const f = e.target.closest('[data-filtro]'); if (f) { filter = f.dataset.filtro === 'all' ? 'all' : GF.ponFiltro(filter, f.dataset.filtro); pintarLinea(); requery(); return; } }
+    { const x = e.target.closest('[data-quita]'); if (x) { if (x.dataset.quita === 'filtro') filter = GF.ponFiltro(filter, x.dataset.v); else if (x.dataset.quita === 'q') q = ''; else { setFolder('all'); return; } requery(); return; } }
     if (e.target.closest('.st-histbtn')) { cerrarMas(false); openHist(); return; }
     if (e.target.closest('.st-binbtn')) { cerrarMas(false); openBin(); return; }
     if (e.target.closest('.st-vopen, .st-vcta')) { openVoices(); return; } // V5.0 · EST-14: also from step 1 when Voz is chosen
@@ -1839,9 +1732,8 @@ export function initStudio(ctx) {
     if (e.target.closest('.st-new')) { const antes = fotoBorrador(); $('.st-prompt').value = ''; media = { start: [], end: [], reference: [], video: [] }; prevPrompt = null; $('.st-undo-enh').hidden = true; $('.st-es').hidden = true; clearFieldErr(); armed = false; renderModel(); $('.st-prompt').focus(); if (BR.vacio(antes)) say('El compositor ya estaba vacío.'); else { borrador.guardar(antes); say(''); toast('Compositor vacío: empieza una idea nueva.', () => volverBorrador(borrador.deshacer())); } return; } // IMG-10: «Vaciar», with DESHACER
     const qd = e.target.closest('.st-qty [data-d]'); if (qd) { const max = kind === 'video' ? 4 : (budget && budget.maxPerRequest) || 8; qty = Math.max(1, Math.min(max, qty + +qd.dataset.d)); estimate(); return; }
     if (e.target.closest('.st-upbtn')) { uploadRole = null; $('.st-file').click(); return; }
-    if (e.target.closest('.st-selbtn')) { selecting = !(selecting || sel.size); if (!selecting) sel.clear(); renderGrid(); return; }
     if (e.target.closest('.st-retry')) { load(); return; }
-    if (e.target.closest('.st-all')) { q = ''; $('.st-q').value = ''; folderF = 'all'; store.set('folder', 'all'); filter = 'all'; $('.st-fsel').value = 'all'; requery(); return; } // INF-03: everything, the search too
+    if (e.target.closest('.st-all')) { q = ''; folderF = 'all'; store.set('folder', 'all'); filter = 'all'; requery(); return; } // INF-03: everything, the search too
     if (e.target.closest('.st-morebtn')) { loadMore(); return; }
     const sl = e.target.closest('[data-slot]'); if (sl) { uploadRole = sl.dataset.slot; $('.st-file').accept = uploadRole === 'video' ? 'video/mp4,video/webm' : 'image/png,image/jpeg,image/webp'; $('.st-file').click(); return; }
     if (e.target.closest('.st-plsave')) { const f = $('.st-plform'); f.hidden = !f.hidden; if (!f.hidden) { const sel_ = plantillasL.find(x => x.id === $('.st-plsel').value); $('.st-plname').value = sel_ ? sel_.nombre : ''; $('.st-plname').focus(); } return; } // IMG-46
@@ -1859,6 +1751,7 @@ export function initStudio(ctx) {
       if (b === 'clear') { sel.clear(); renderGrid(); }
       if (b === 'fav') favMany(files);
       if (b === 'zip') zip(files);
+      if (b === 'dl') files.forEach((f, i) => setTimeout(() => { const it = itemOf(f); if (!it) return; const a = document.createElement('a'); a.href = src(it); a.download = dlName(it); document.body.appendChild(a); a.click(); a.remove(); }, i * 350)); // una por una; juntas en un archivo, ZIP
       if (b === 'del') trashMany(files); // V4.2 (audit A27): like the card — straight to the bin, with DESHACER
       if (b === 'cmp') comparar(files.map(itemOf)); // IMG-14
       if (b === 'lote') editarEnLote(files); // banco de presets F2 (§6.1): «Editar en lote…»
@@ -1915,13 +1808,6 @@ export function initStudio(ctx) {
       } catch (err) { say(err.message, true); }
       renderGrid(); watch(); return;
     }
-    const gc = e.target.closest('.st-group'); if (gc && !e.target.closest('.st-card[data-f]')) { // IMG-08: a picture inside a request's card acts as its own card
-      const its = items.filter(x => x.job === gc.dataset.g);
-      const ga = e.target.closest('[data-ga]')?.dataset.ga;
-      if (ga === 'split') { expanded.add(gc.dataset.g); renderGrid(); el.querySelector(`.st-card[data-f="${CSS.escape(its[0]?.file || '')}"] .st-thumb`)?.focus(); }
-      if (ga === 'zip') zip(its.map(x => x.file));
-      return;
-    }
     const cd = e.target.closest('.st-card[data-f]'); if (!cd) return;
     const it = itemOf(cd.dataset.f); if (!it) return;
     if (picking) { // choosing a file for a slot
@@ -1950,7 +1836,7 @@ export function initStudio(ctx) {
     if (a === 'cal' && ctx.toCalendar) { learn(it.file, 'calendario'); ctx.toCalendar(it.file, it.kind, it.prompt); } // Contenido opens (and the Estudio steps aside) with a new piece that carries this file
     if (a === 'usar' && pickFor) { const k = pickFor.ids.indexOf(it.file); if (k >= 0) pickFor.ids.splice(k, 1); else { pickFor.ids.push(it.file); learn(it.file, 'pieza'); } paintFor(); }
     if (a === 'othervoice') otherVoice(it); // V5.0
-    if (a === 'edit') lightFile(it.file, { panel: 'edit' }); // V4.9: Editar opens the viewer with its small panel
+    if (a === 'copy') copiar(it);
     if (a === 'dept') lightFile(it.file, { panel: 'dept' });
     if (a === 'dimitri' && ctx.askDimitri) ctx.askDimitri([it.file]);
     if (a === 'preset') presetDe(it); // banco de presets: «Guardar como preset» (§7.4)
@@ -1959,7 +1845,6 @@ export function initStudio(ctx) {
   });
   el.addEventListener('change', e => {
     if (e.target.classList.contains('st-lang')) { store.set('lang', e.target.value); return; }
-    if (e.target.classList.contains('st-fsel')) { filter = e.target.value; requery(); return; } // IMG-23
     if (e.target.classList.contains('st-plsel')) { const p = plantillasL.find(x => x.id === e.target.value); $('.st-pldel').hidden = !p; if (p) aplicarPlantilla(p); return; } // IMG-46
 
     if (e.target.classList.contains('st-file')) { const fs = [...e.target.files]; e.target.value = ''; e.target.accept = 'image/png,image/jpeg,image/webp,image/gif,image/avif,image/bmp,image/heic,image/heif,.heic,.heif,video/mp4,video/webm,audio/mpeg,audio/wav,audio/mp4,audio/x-m4a,.m4a'; uploadFiles(fs, uploadRole); uploadRole = null; return; }
@@ -1972,7 +1857,6 @@ export function initStudio(ctx) {
     if (e.target.classList.contains('st-prompt')) { clearFieldErr(); if (prevPrompt == null) $('.st-es').hidden = true; if (VB() && e.target.value === '/') { e.target.value = ''; setNivel('avanzado'); banco.abrir('banco'); return; } if (bancoManda()) banco.replan(); if (aplicarAuto()) { renderPick(); renderModel(); } } // «/» at the start opens the bank (§7.1); the idea goes into its plan
     if (e.target.closest('.st-mq')) { const v = e.target.value; renderList(v); const i = $('.st-mq input'); i.focus(); i.setSelectionRange(v.length, v.length); return; }
     if (e.target.type === 'range' && e.target.dataset.set && cur()) { const o = e.target.parentElement.querySelector('output'); if (o) o.textContent = e.target.value + (e.target.dataset.set === 'duration' ? ' s' : ''); setSetting(e.target.dataset.set, +e.target.value); }
-    if (e.target.classList.contains('st-q')) { q = e.target.value; requery(250); return; } // INF-03: the server searches the whole gallery
     if (e.target.classList.contains('st-vid')) { const v = e.target.value.trim(); setSetting('voiceId', v); $('#stVidH').textContent = voiceHint(v); } // V5.0: the hint says whose voice it is while typing
     if (e.target.closest('.st-vocov')) return; // the Voces panel's own fields
     estimate();
@@ -2004,7 +1888,7 @@ export function initStudio(ctx) {
     if (!typing && !e.ctrlKey && !e.metaKey && !e.altKey && /^[epgonu,]$/i.test(e.key) && $('.st-light').hidden && $('.st-hist').hidden && $('.st-binov').hidden && $('.st-vocov').hidden && $('.st-engov').hidden && !el.querySelector('.st-menu:not([hidden])')) return; // V4.5: the dock's keys reach the office — P and G switch views, O N U , open a window on top
     e.stopPropagation();
     if (!typing && !e.ctrlKey && !e.metaKey && !e.altKey && $('.st-light').hidden && $('.st-hist').hidden && $('.st-binov').hidden && $('.st-vocov').hidden && $('.st-engov').hidden && !el.querySelector('.st-menu:not([hidden])')) { // V4.2 (audit A47)
-      if (e.key === '/') { e.preventDefault(); showPane('gal'); $('.st-q').focus(); return; }
+      if (e.key === '/') { e.preventDefault(); showPane('gal'); abrirPop('filtrar'); return; }
       if (e.key === 'i' || e.key === 'I') { setKind('image'); return; }
       if (e.key === 'v' || e.key === 'V') { setKind('video'); return; }
       if ((e.key === 'l' || e.key === 'L') && !el.classList.contains('st-pickmode')) { showPane(el.dataset.pane === 'lotes' ? 'gen' : 'lotes'); return; } // banco de presets F2: the Lotes tab (and back)
@@ -2018,7 +1902,7 @@ export function initStudio(ctx) {
     if (!$('.st-vocov').hidden) { if (e.key === 'Escape') { e.preventDefault(); voicesEscape(); } return; } // V5.0: a row asking «¿Borrar?» says no first; then the panel closes
     const om = el.querySelector('.st-menu:not([hidden])');
     if (om) { // the open «⋯» menu: arrows move, Esc and Tab close it, back on its button
-      const its = [...om.querySelectorAll('[role="menuitem"]')].filter(x => x.offsetParent), i = its.indexOf(document.activeElement), btn = om.closest('.st-card')?.querySelector('.st-more');
+      const its = [...om.querySelectorAll('[role="menuitem"]')].filter(x => x.offsetParent), i = its.indexOf(document.activeElement), btn = om.closest('.st-card, .st-lbox')?.querySelector('.st-more');
       if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); its[(i + (e.key === 'ArrowDown' ? 1 : -1) + its.length) % its.length]?.focus(); return; }
       if (e.key === 'Home' || e.key === 'End') { e.preventDefault(); its[e.key === 'Home' ? 0 : its.length - 1]?.focus(); return; }
       if (e.key === 'Escape' || e.key === 'Tab') { if (e.key === 'Escape') e.preventDefault(); closeMenus(); btn?.focus(); if (e.key === 'Escape') return; }
@@ -2034,12 +1918,11 @@ export function initStudio(ctx) {
       if (e.key === 'ArrowUp' && i === 0) inList.querySelector('input').focus(); else opts[n]?.focus();
       return;
     }
-    if (!$('.st-light').hidden) { lightKey(e, typing); return; } // V4.9: + − 0 F, and the panel
+    if (!$('.st-light').hidden && (typing || !el.querySelector('.st-light .st-menu:not([hidden])'))) { lightKey(e, typing); return; } // V4.9: + − 0 F, and the panel
     if (e.key === 'Escape') {
       if (cerrarMas(true)) return; // IMG-23: the gallery's «⋯» first
       if (!$('.st-mlist').hidden) { openList(false); $('.st-mpick').focus(); return; }
       if (banco.abierto() && !picking) { banco.cerrar(); return; } // the bank's sheet first, back on its button
-      if (e.target.matches('input[type=search], textarea') && e.target.value && e.target.classList.contains('st-q')) { e.target.value = ''; q = ''; requery(); return; } // Esc empties the search first
       if (typing) { e.target.blur(); return; } // IMG-06: in a field, Esc only leaves the field; a second Esc closes the Estudio
       if (picking) { picking = null; renderSel(); } else if (sel.size || selecting) { sel.clear(); selecting = false; renderGrid(); } else close(); return;
     }
@@ -2111,14 +1994,14 @@ export function initStudio(ctx) {
     $('.st-prompt').focus({ preventScroll: true });
     const sc = $('.st-scroll'); if (sc) sc.scrollTop = 0;
   }
-  function open() { if (isOn()) return; clearTimeout(hideT); views.opening('studio'); if (!store.get('subSeen', false)) setTimeout(() => store.set('subSeen', true), 1000); unseen = 0; setDock(); hideNote(); seenAt = Date.now(); opener = document.activeElement; el.hidden = false; modal.open(el); document.body.classList.add('studioOpen'); pintarTema(); requestAnimationFrame(() => el.classList.add('on')); load(); cargarPlantillas(); if (avanzado()) banco.preparar(); /* Básico never brings the bank */ timer = setInterval(() => { if (!busy && $('.st-light').hidden && $('.st-mlist').hidden) load({ full: false }); }, 20000); setTimeout(alAbrir, 60); } // closed again before the timer: the focus must not land in a hidden window
+  function open() { if (isOn()) return; clearTimeout(hideT); views.opening('studio'); unseen = 0; setDock(); hideNote(); seenAt = Date.now(); opener = document.activeElement; el.hidden = false; modal.open(el); document.body.classList.add('studioOpen'); pintarTema(); requestAnimationFrame(() => el.classList.add('on')); load(); cargarPlantillas(); if (avanzado()) banco.preparar(); /* Básico never brings the bank */ timer = setInterval(() => { if (!busy && $('.st-light').hidden && $('.st-mlist').hidden) load({ full: false }); }, 20000); setTimeout(alAbrir, 60); } // closed again before the timer: the focus must not land in a hidden window
   function close(o = {}) { if (!isOn()) return; if (pickFor) { pickFor = null; paintFor(); } seenAt = Date.now(); closeLight(); closeHist(); closeBin(); closeCmp(); closeVoices(true); if (el.contains(document.activeElement)) document.activeElement.blur(); modal.close(el); el.classList.remove('on'); document.body.classList.remove('studioOpen'); pintarTema(); clearInterval(timer); clearTimeout(jtimer); jtimer = null; picking = null; openList(false); hideT = setTimeout(() => { el.hidden = true; }, 220); if (!o.quiet && opener && document.contains(opener) && opener.focus) opener.focus({ preventScroll: true }); }
   views.add('studio', { isOpen: isOn, close });
   // INF-03: Ctrl+K opens a file of the gallery in the viewer, or the gallery with its search (src/search.js)
   window.addEventListener('ao:studio-show', e => {
     const d = e.detail || {}; e.preventDefault();
     if (d.file) { open(); showPane('gal'); lightFile(d.file).then(ok => { if (!ok) say('Ese archivo ya no está en la galería (¿en la papelera?).', true); }); return; }
-    open(); showPane('gal'); if (typeof d.q === 'string') { q = d.q; $('.st-q').value = d.q; requery(); }
+    open(); showPane('gal'); if (typeof d.q === 'string') { q = d.q; requery(); }
   });
   return { open, close, toggle: () => (isOn() ? close() : open()), isOpen: isOn,
     /** V4.7: open the Estudio for one piece of content; `onPick(ids)` gets the gallery files chosen when the owner goes back to it. */
