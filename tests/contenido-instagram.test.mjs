@@ -10,7 +10,8 @@ import { crearMeta, PERMISOS_LECTURA, PERMISOS_PUBLICAR } from '../contenido/met
 import { postDePieza, revisarPublicacion } from '../src/contenido-reglas.js';
 import { crearMetaStand } from './meta-stand.mjs';
 
-const TODO = { musica: { id: '901', titulo: 'Amanecer', artista: 'La Vía', volVideo: 40, volMusica: 300 }, portada: { ms: 2400 }, lugar: { id: '7001', nombre: 'Casco Antiguo' }, etiquetas: [{ usuario: '@Avalon_Davies', x: 0.2, y: 1.8, medio: 'a.jpg' }], colaboradores: ['@pana.claw', 'mal usuario', 'bukoflow', 'patitasvip_', 'otra'] };
+const TODO = { musica: { id: '901', titulo: 'Amanecer', artista: 'La Vía', volVideo: 40, volMusica: 300 }, portada: { ms: 2400 }, lugar: { id: '7001', nombre: 'Casco Antiguo' }, etiquetas: [{
+  usuario: '@Avalon_Davies', x: 0.2, y: 1.8, medio: 'a.jpg' }], colaboradores: ['@pana.claw', 'mal usuario', 'bukoflow', 'patitasvip_', 'otra'] };
 
 test('se limpia: usuarios sin @, volúmenes de 1 a 100, sitio de 0 a 1, tres colaboradores; vacío es null', () => {
   const d = limpiarInstagram(TODO);

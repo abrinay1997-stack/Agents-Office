@@ -1990,7 +1990,8 @@ async function mejorarPieza({ pieza, red, pide, imagenes = [], sinLeer = [], omi
   // 28 oct 2026: el agente MIRA las fotos de la pieza (y unos cuadros de sus videos) que el navegador redujo; con un modelo que no ve (Meta, DeepSeek…) no se finge: se dice
   const ver = prepararVistas({ imagenes, sinLeer, omitidos, puedeVer: PUEDE_VER, motivo: `el modelo que usa esta oficina (${PROVIDER.name}) no mira imágenes (si el tuyo sí, pon AO_VISION=1 en las variables de entorno)` });
   const v = vozDe({ pieza, red, negocio: NEGOCIO, cuentas: meta.estado().cuentas || [], metaPagina: cfg.contenido?.metaPagina || '', notas: [...index.keys()] }); // 28 dic 2026: la voz de la cuenta elegida; el contexto y las cifras, solo si es la del negocio
-  const { system, user } = promptMejorar({ empresa: v.empresa, propia: v.propia, notaVoz: v.nota, agente: a, instrucciones: agentBrief(a), voz: (v.nota && index.get(v.nota)) || '', contexto: (v.propia && index.get('contexto-marketing')) || '', cifras: v.propia ? cifrasText() : '', pieza, red, formato: red ? formatoDeRed(pieza, red) : '', limite: lim || 0, pide, vistas: ver.vistas });
+  const { system, user } = promptMejorar({ empresa: v.empresa, propia: v.propia, notaVoz: v.nota, agente: a, instrucciones: agentBrief(a), voz: (v.nota && index.get(v.nota)) || '', contexto: (v.propia && index.get('contexto-marketing')) || '',
+    cifras: v.propia ? cifrasText() : '', pieza, red, formato: red ? formatoDeRed(pieza, red) : '', limite: lim || 0, pide, vistas: ver.vistas });
   const raw = await ask(system, user, { maxTokens: 2500, timeout: 120000, kind: 'contenido', agent: a, model: a.model || cfg.model, images: ver.enviar.length ? ver.enviar : null }); // sin herramientas (ask): solo escribe; el gasto, a su nombre
   return { ...leerPropuesta(raw), agente: a.name, red, ...(v.cuenta ? { cuenta: v.cuenta } : {}), ...(v.aviso ? { sinVoz: v.aviso } : {}), ...ver.info };
 }

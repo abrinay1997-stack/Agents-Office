@@ -370,7 +370,8 @@ export function crearMetaStand(o = {}) {
     // 29 dic 2026: buscar canciones y lugares, y las reglas de los detalles de Instagram
     if (metodo === 'GET' && ruta === '/ig_audio') {
       if (!q.get('audio_type') || !q.get('user_id')) return errorGraph('(#100) The parameter audio_type is required', 100);
-      return json({ audio: [{ audio_id: '901', title: 'Amanecer', display_artist: 'La Vía', duration_in_ms: 31000, audio_type: 'music', download_url: null, on_platform_audio_preview_link: 'https://www.instagram.com/reels/audio/901/' }, { audio_id: '902', title: 'Costa', display_artist: 'Avalon', duration_in_ms: 182000, audio_type: 'music' }].filter(a => !q.get('search_query') || a.title.toLowerCase().includes(q.get('search_query').toLowerCase())) });
+      return json({ audio: [{ audio_id: '901', title: 'Amanecer', display_artist: 'La Vía', duration_in_ms: 31000, audio_type: 'music', download_url: null, on_platform_audio_preview_link: 'https://www.instagram.com/reels/audio/901/' }, {
+        audio_id: '902', title: 'Costa', display_artist: 'Avalon', duration_in_ms: 182000, audio_type: 'music' }].filter(a => !q.get('search_query') || a.title.toLowerCase().includes(q.get('search_query').toLowerCase())) });
     }
     if (metodo === 'GET' && ruta === '/pages/search') return json({ data: [{ id: '7001', name: 'Casco Antiguo', location: { city: 'Panamá', country: 'Panama', latitude: 8.95, longitude: -79.53 } }, { id: '7002', name: 'Página sin dirección' }] });
     if (metodo === 'POST' && igPub?.[2] === 'media') {

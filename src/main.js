@@ -1823,7 +1823,8 @@ const finder = initSearch({ served: SERVED, esc, agents: AGENTS, // V4.4 (J7): C
   openTask: t => tasks.openTask(t), openAgent: id => openAgent(id, 'chat'),
   openNote: name => { if (!brain.show(name)) { brain.open(); } }, openRoutine: id => tasks.calendar && tasks.calendar.openRoutine(id), openStudio: () => studio.open() });
 document.getElementById('topStudio').addEventListener('click', () => studio.toggle());
-const contenido = initContenido({ served: SERVED, esc, agentName: id => (AGENTS.find(a => a.id === id) || {}).name || '', business: () => document.title.replace(/ — Agents Office$/, ''), openStudio: (target, onPick) => studio.forTarget(target, onPick), openSettings: tab => settingsWin.open(tab) }); // V4.7
+const contenido = initContenido({ served: SERVED, esc, agentName: id => (AGENTS.find(a => a.id === id) || {}).name || '', business: () => document.title.replace(/ — Agents Office$/, ''), openStudio: (target, onPick) => studio.forTarget(target, onPick),
+  openSettings: tab => settingsWin.open(tab) }); // V4.7
 document.getElementById('topContenido').addEventListener('click', () => contenido.toggle());
 const tareasV = initTareasCarga({ servida: SERVED, AGENTS, DEPTS, DEPT_KEYS, modelos: () => tasks && tasks.modelosNube(), alCambiar: () => tasks && tasks.refresh && tasks.refresh(), // plan T2: what changes there reaches the 3D office and the panel at once
   abrirEnOficina: sid => { const t = tasks && tasks.findBySid(sid); if (!t) return; tareasV.close({ quiet: true }); tasks.openTask(t); } });

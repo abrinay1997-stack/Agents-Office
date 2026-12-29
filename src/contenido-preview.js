@@ -255,7 +255,8 @@ export function initPreview(box, { esc, cuenta = () => ({}), otras = () => [] })
     let ui; const x = conDetalles(p, d);
     if (reel) ui = `<div class="pv-ui" aria-hidden="true"><div class="pv-top"><b>${d.v.red === 'tiktok' ? 'Para ti' : d.v.red === 'youtube' ? 'Shorts' : 'Reels'}</b>${d.v.red === 'youtube' ? titulo(p, d) : ''}<span class="pv-sp"></span>${ic('cam')}</div>
         <div class="pv-side">${ic(fb ? 'like' : 'heart')}${ic('comment')}${ic(fb ? 'share' : 'send')}${ic('dots')}</div></div>
-        <div class="pv-low"><div class="pv-who"><span class="pv-av sm">${avatar(d.ac, esc)}</span><b>${x.quien}</b><span class="pv-follow" aria-hidden="true">Seguir</span></div>${caption(p, d)}<div class="pv-audio" aria-hidden="true">${ic('music')} ${esc(x.musica || `Audio original · ${d.ac.nombre}`)}${x.lugar ? ` · ${esc(x.lugar)}` : ''}</div></div>`;
+        <div class="pv-low"><div class="pv-who"><span class="pv-av sm">${avatar(d.ac, esc)}</span><b>${x.quien}</b><span class="pv-follow" aria-hidden="true">Seguir</span></div>${caption(p, d)}<div class="pv-audio" aria-hidden="true">${ic('music')} ${esc(x.musica ||
+          `Audio original · ${d.ac.nombre}`)}${x.lugar ? ` · ${esc(x.lugar)}` : ''}</div></div>`;
     else ui = `<div class="pv-ui" aria-hidden="true"><div class="pv-prog">${(n ? ms : [0]).map((_, i) => `<i class="${i < slide ? 'done' : i === slide ? 'on' : ''}"></i>`).join('')}</div>
         <div class="pv-top st"><span class="pv-av sm">${avatar(d.ac, esc)}</span><b>${esc(d.ac.nombre)}</b><span class="pv-ago">${p.hora ? esc(p.hora) : ''}</span><span class="pv-sp"></span>${ic('dots')}</div></div>
         <div class="pv-low st" aria-hidden="true"><span class="pv-msg">${fb ? 'Responder…' : 'Enviar mensaje'}</span>${ic(fb ? 'like' : 'heart')}${ic('send')}</div>`;

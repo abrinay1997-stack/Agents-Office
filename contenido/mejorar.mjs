@@ -63,7 +63,8 @@ export function promptMejorar({ empresa = 'la empresa', agente = {}, instruccion
     'El dueño está escribiendo una publicación en el calendario de Contenido y te pide que mejores el TEXTO. Tú propones; el dueño decide. Nada se publica por esto.',
     instrucciones ? `\n${corta(instrucciones, 7000)}` : '',
     // 28 dic 2026: la cuenta elegida manda. Tus instrucciones enseñan el oficio; si nombran otra marca, esa marca no entra en esta publicación
-    propia ? '' : `\nESTA PUBLICACIÓN ES DE ${empresa}, no de otra marca. De tus instrucciones usa solo el oficio (cómo se escribe): no menciones ni uses la marca, los servicios, los precios, los lemas ni los contactos que salgan en ellas.${voz ? '' : ` ${empresa} no tiene su voz escrita: tono natural y cercano, sin inventarle una personalidad ni datos.`}`,
+    propia ? '' : `\nESTA PUBLICACIÓN ES DE ${empresa}, no de otra marca. De tus instrucciones usa solo el oficio (cómo se escribe): no menciones ni uses la marca, los servicios, los precios, los lemas ni los contactos que salgan en ellas.${voz ? '' :
+      ` ${empresa} no tiene su voz escrita: tono natural y cercano, sin inventarle una personalidad ni datos.`}`,
     voz ? `\nVOZ DE LA MARCA (nota ${notaVoz} del Cerebro: síguela)\n${corta(voz, 2500)}` : '',
     contexto ? `\nCONTEXTO DE MARKETING (nota contexto-marketing)\n${corta(contexto, 3000)}` : '',
     cifras ? corta(cifras, 2500) : '',

@@ -240,7 +240,8 @@ export function loteHTML(m, v) {
   }
   // proposed: nothing exists yet, nothing is spent until a button
   const k = L.muestra > 0 ? L.muestra : 3, prueba = L.n > k, pf = +est.porFoto || 0, total = +est.total || 0, canales = v.canales || L.canales || [];
-  const go = (lote, txt, sec) => `<button type="button" class="sc-go${sec ? ' sl-b' : ''}" data-costo="${pf ? (lote === 'probar' ? est.muestraUsd ?? pf * k : total) : 0}" data-n="${lote === 'probar' ? k : L.n}" data-tipo="image" data-msg="${msg}" data-lote="${lote}">${txt} · ${pf ? usd(lote === 'probar' ? est.muestraUsd ?? pf * k : total) : 'gratis'}</button>`; // the server starts only what this said (estudio-lote.costoSinVer)
+  const go = (lote, txt, sec) => `<button type="button" class="sc-go${sec ? ' sl-b' : ''}" data-costo="${pf ? (lote === 'probar' ? est.muestraUsd ?? pf * k : total) : 0}" data-n="${lote === 'probar' ? k :
+    L.n}" data-tipo="image" data-msg="${msg}" data-lote="${lote}">${txt} · ${pf ? usd(lote === 'probar' ? est.muestraUsd ?? pf * k : total) : 'gratis'}</button>`; // the server starts only what this said (estudio-lote.costoSinVer)
   return open('', ` data-msg="${msg}" data-i="-1"`) + fotos + `<div class="sl-chips">${chips([...(L.recetaEs || []), L.escenaEs].filter(Boolean), esc)}</div>`
     + `<div class="sc-row">${canales.length ? `<label class="sc-f"><span>Canal</span>${selectOf('sc-set" data-k="canal', 'Canal', canales, (e.settings && e.settings.canal) || L.receta.canal, esc)}</label>` : ''}`
     + `${L.soloLocal || !L.alternativas || !L.alternativas.length ? `<span class="sc-mname">${esc(L.modelName || '')}</span>` : selectOf('sc-model', 'Modelo del lote', uniq([{ id: L.modelo, name: L.modelName }, ...L.alternativas]), e.model || L.modelo, esc)}<span class="sc-cost">${pf ? 'aprox. ' + usd(total) : 'gratis'}</span></div>`
@@ -253,7 +254,8 @@ export function loteHTML(m, v) {
 export function loteRefHTML(m, v) {
   const r = m.studio && m.studio.loteRef; if (!r) return '';
   const { esc } = v;
-  return `<div class="sb-acts sl-ref">${r.seguir ? `<button type="button" class="sc-go" data-costo="${+r.costo || 0}" data-n="${+r.quedan || 1}" data-tipo="image" data-msg="${esc(m.id)}" data-lote="seguir">SEGUIR CON LAS ${r.quedan}${r.costo ? ` · ${usd(r.costo)}` : ''}</button><button type="button" class="sl-b sl-cambiar" data-msg="${esc(r.msg)}">CAMBIAR RECETA</button>` : ''}${ver(r.id, esc)}${r.fin ? zip(r.id, esc) : ''}</div>`;
+  return `<div class="sb-acts sl-ref">${r.seguir ? `<button type="button" class="sc-go" data-costo="${+r.costo || 0}" data-n="${+r.quedan || 1}" data-tipo="image" data-msg="${esc(m.id)}" data-lote="seguir">SEGUIR CON LAS ${r.quedan}${r.costo ? ` · ${usd(r.costo)}` :
+    ''}</button><button type="button" class="sl-b sl-cambiar" data-msg="${esc(r.msg)}">CAMBIAR RECETA</button>` : ''}${ver(r.id, esc)}${r.fin ? zip(r.id, esc) : ''}</div>`;
 }
 
 /** The tidy-up actions Dimitri proposes (closed list), each with its box; done ones say how they went. */

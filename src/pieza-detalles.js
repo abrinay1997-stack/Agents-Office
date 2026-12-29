@@ -29,7 +29,8 @@ export const IC = {
 /** Cómo sale en Instagram: imagen · carrusel · reel · historia (lo que admite cada detalle depende de esto). */
 export const comoIG = p => { const f = formatoDe(p, 'instagram'); return f === 'post' ? ((p.medios || []).length > 1 ? 'carrusel' : 'imagen') : f; };
 export const esVideo = m => /\.(mp4|webm|mov|m4v)$/i.test(String(m || ''));
-const TITULOS = { cancion: 'Música de Instagram', portada: 'Portada', lugar: 'Ubicación', etiquetas: 'Etiquetas', colab: 'Colaboradores', opciones: 'Más opciones', mas: 'Más acciones', duplicar: 'Duplicar', plantilla: 'Guardar como plantilla', importar: 'Agregar foto o video', masredes: 'Sin conectar' };
+const TITULOS = { cancion: 'Música de Instagram', portada: 'Portada', lugar: 'Ubicación', etiquetas: 'Etiquetas', colab: 'Colaboradores', opciones: 'Más opciones', mas: 'Más acciones', duplicar: 'Duplicar', plantilla: 'Guardar como plantilla', importar: 'Agregar foto o video',
+  masredes: 'Sin conectar' };
 const ANCHAS = new Set(['cancion', 'portada', 'etiquetas']);
 const TOPE = { image: 12, video: 25 }; // MB: los mismos topes de la subida del Estudio
 const leer = f => new Promise((ok, mal) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = () => mal(new Error('No pude leer ese archivo.')); r.readAsDataURL(f); });
@@ -39,7 +40,8 @@ export function crearFlotante({ host, esc, datos, cur, set, pinta, setState, cue
   const ig = () => cur()?.instagram || {};
   const setIG = patch => { const v = limpiarInstagram({ ...ig(), ...patch }); set({ instagram: v ? { musica: null, portada: null, lugar: null, etiquetas: null, colaboradores: null, ...v } : null }); };
   const mi = ({ ic = '', logo = '', t, s = '', fx = '', a = '', pop = '', on = null, mal = false, off = '', fl = false, rol = '' }) =>
-    `<button type="button" class="pz-fm${mal ? ' mal' : ''}"${fx ? ` data-fx="${esc(fx)}"` : ''}${a ? ` data-a="${a}"` : ''}${pop ? ` data-pop="${pop}"` : ''}${rol ? ` role="${rol}"` : ''}${on === null ? '' : rol ? ` aria-checked="${on}"` : ` aria-pressed="${on}"`}${off ? ` aria-disabled="true" title="${esc(off)}"` : ''}>${logo || ic}<span>${esc(t)}${s ? `<small>${esc(s)}</small>` : ''}</span>${on ? IC.ck : ''}${fl ? IC.fl : ''}</button>`;
+    `<button type="button" class="pz-fm${mal ? ' mal' : ''}"${fx ? ` data-fx="${esc(fx)}"` : ''}${a ? ` data-a="${a}"` : ''}${pop ? ` data-pop="${pop}"` : ''}${rol ? ` role="${rol}"` : ''}${on === null ? '' : rol ? ` aria-checked="${on}"` : ` aria-pressed="${on}"`}${off ?
+      ` aria-disabled="true" title="${esc(off)}"` : ''}>${logo || ic}<span>${esc(t)}${s ? `<small>${esc(s)}</small>` : ''}</span>${on ? IC.ck : ''}${fl ? IC.fl : ''}</button>`;
   const nota = t => `<p class="pz-fn">${esc(t)}</p>`;
   const quitar = (fx, t) => `<hr>${mi({ ic: IC.borrar, t, fx, mal: true })}`;
   const buscador = (id, ph) => `<input class="pz-in pz-fb" type="search" data-fb="${id}" value="${esc(busca.q)}" placeholder="${esc(ph)}" aria-label="${esc(ph)}" autocomplete="off">`;
@@ -50,19 +52,22 @@ export function crearFlotante({ host, esc, datos, cur, set, pinta, setState, cue
       const p = cur(), k = arg, ops = FORMATOS_RED[k] || ['post'], ya = nombreFormato(k, formatoDe(p, k));
       const info = cuentasMeta(), c = info?.cuentas?.length ? cuentaDe(p, k, info) : null, todas = (info?.cuentas || []).filter(x => x.red === k);
       return `<div role="group" aria-label="Formato">${ops.map(o => mi({ t: nombreFormato(k, o), fx: `fmt:${o}`, on: nombreFormato(k, o) === ya, rol: 'menuitemradio' })).join('')}</div>`
-        + (todas.length ? `<hr><div role="group" aria-label="Cuenta"><p class="pz-fh">Sale en</p>${todas.map(x => mi({ t: nombreCorto(x), s: x.puedePublicar === false ? x.motivo || 'No puede publicar' : (x.usuario && x.nombre) || '', fx: `cta:${x.id}`, on: c?.id === x.id, rol: 'menuitemradio', off: x.puedePublicar === false ? x.motivo || 'No puede publicar' : '' })).join('')}</div>`
+        + (todas.length ? `<hr><div role="group" aria-label="Cuenta"><p class="pz-fh">Sale en</p>${todas.map(x => mi({ t: nombreCorto(x), s: x.puedePublicar === false ? x.motivo || 'No puede publicar' : (x.usuario && x.nombre) || '', fx: `cta:${x.id}`, on: c?.id === x.id,
+          rol: 'menuitemradio', off: x.puedePublicar === false ? x.motivo || 'No puede publicar' : '' })).join('')}</div>`
           : ['instagram', 'facebook'].includes(k) ? `<hr>${nota('Sin Meta conectada: saldrá por la cuenta de Ajustes.')}` : '')
         + quitar('red-no', `No publicar en ${RED[k].name}`);
     },
     masredes: () => redes().map(k => mi({ logo: nbRed(k), t: RED[k].name, s: 'Conectar', fx: 'conectar' })).join('') || nota('Ya las tienes todas.'),
-    importar: () => telefono ? mi({ ic: IC.estudio, t: 'Del Estudio', fx: 'estudio' }) + mi({ ic: IC.foto, t: 'Fotos del teléfono', fx: 'archivos:fotos' }) + mi({ ic: IC.camara, t: 'Cámara', fx: 'archivos:camara' }) + mi({ ic: IC.subir, t: 'Archivos', fx: 'archivos' }) : mi({ ic: IC.estudio, t: 'Del Estudio', fx: 'estudio' }) + mi({ ic: IC.subir, t: 'Importar', s: 'JPG, PNG o WebP · MP4 o WebM', fx: 'archivos' }),
+    importar: () => telefono ? mi({ ic: IC.estudio, t: 'Del Estudio', fx: 'estudio' }) + mi({ ic: IC.foto, t: 'Fotos del teléfono', fx: 'archivos:fotos' }) + mi({ ic: IC.camara, t: 'Cámara', fx: 'archivos:camara' }) + mi({ ic: IC.subir, t: 'Archivos', fx: 'archivos' }) : mi({
+      ic: IC.estudio, t: 'Del Estudio', fx: 'estudio' }) + mi({ ic: IC.subir, t: 'Importar', s: 'JPG, PNG o WebP · MP4 o WebM', fx: 'archivos' }),
     cancion() {
       const m = ig().musica;
       return (m ? `<div class="pz-felg">${IC.musica}<span><b>${esc(m.titulo || 'Canción')}</b><small>${esc(m.artista || '')}</small></span></div>
         <label class="pz-frg">Tu video <input type="range" min="1" max="100" value="${m.volVideo}" data-fr="volVideo"><output>${m.volVideo}</output></label>
         <label class="pz-frg">Música <input type="range" min="1" max="100" value="${m.volMusica}" data-fr="volMusica"><output>${m.volMusica}</output></label>` : '')
         + buscador('musica', 'Busca una canción o artista')
-        + `<div class="pz-flist">${(busca.items || []).map((x, i) => `<div class="pz-fcan">${mi({ t: x.titulo || 'Sin título', s: [x.artista, x.segundos ? tiempoDe(x.segundos * 1000) : ''].filter(Boolean).join(' · '), fx: `cancion:${i}`, on: m?.id === x.id })}${/^https:/.test(x.escuchar || '') ? `<a class="pz-foir" href="${esc(x.escuchar)}" target="_blank" rel="noopener noreferrer" aria-label="Oír ${esc(x.titulo || 'la canción')}" title="Oír">${IC.oir}</a>` : ''}</div>`).join('')}</div>`
+        + `<div class="pz-flist">${(busca.items || []).map((x, i) => `<div class="pz-fcan">${mi({ t: x.titulo || 'Sin título', s: [x.artista, x.segundos ? tiempoDe(x.segundos * 1000) : ''].filter(Boolean).join(' · '), fx: `cancion:${i}`,
+          on: m?.id === x.id })}${/^https:/.test(x.escuchar || '') ? `<a class="pz-foir" href="${esc(x.escuchar)}" target="_blank" rel="noopener noreferrer" aria-label="Oír ${esc(x.titulo || 'la canción')}" title="Oír">${IC.oir}</a>` : ''}</div>`).join('')}</div>`
         + estadoBusca('') + nota('Solo en reels. Meta no deja oír la mezcla antes, y puede faltar alguna canción que sí ves en la app.')
         + (m ? quitar('ig-no:musica', 'Quitar la música') : '');
     },
@@ -83,7 +88,8 @@ export function crearFlotante({ host, esc, datos, cur, set, pinta, setState, cue
       const p = cur(), reel = comoIG(p) === 'reel', fotos = p.medios.filter(m => !esVideo(m)), l = ig().etiquetas || [];
       foto = Math.min(foto, Math.max(0, fotos.length - 1)); const m = fotos[foto], suya = e => (e.medio ? e.medio === m : foto === 0);
       const campo = `<form class="pz-ffila" data-ff="etiqueta"><input class="pz-in" name="u" placeholder="@usuario" aria-label="Usuario de Instagram" maxlength="31" autocapitalize="none" autocomplete="off" spellcheck="false"><button class="pz-btn">Agregar</button></form>`;
-      return (reel ? campo : m ? `<div class="pz-fet" data-fx-foto><img src="${esc(urlDe(m) || '')}" alt="Foto ${foto + 1}. Toca donde está la persona." draggable="false">${l.map((e, i) => (suya(e) ? `<span class="pz-fpt" style="left:${e.x * 100}%;top:${e.y * 100}%">@${esc(e.usuario)}</span>` : '')).join('')}${punto ? `<span class="pz-fpt nuevo" style="left:${punto.x * 100}%;top:${punto.y * 100}%">Aquí</span>` : ''}</div>
+      return (reel ? campo : m ? `<div class="pz-fet" data-fx-foto><img src="${esc(urlDe(m) || '')}" alt="Foto ${foto + 1}. Toca donde está la persona." draggable="false">${l.map((e,
+        i) => (suya(e) ? `<span class="pz-fpt" style="left:${e.x * 100}%;top:${e.y * 100}%">@${esc(e.usuario)}</span>` : '')).join('')}${punto ? `<span class="pz-fpt nuevo" style="left:${punto.x * 100}%;top:${punto.y * 100}%">Aquí</span>` : ''}</div>
           ${fotos.length > 1 ? `<div class="pz-fpag">${fotos.map((_, i) => `<button type="button" data-fx="foto:${i}" aria-label="Foto ${i + 1}" aria-pressed="${i === foto}">${i + 1}</button>`).join('')}</div>` : ''}${campo}${nota('Toca la foto donde está la persona y escribe su usuario.')}`
         : nota('Pon primero la foto.'))
         + (l.length ? `<div class="pz-flist">${l.map((e, i) => `<div class="pz-fper"><span>@${esc(e.usuario)}</span><button type="button" data-fx="et-no:${i}" aria-label="Quitar a @${esc(e.usuario)}">${IC.x}</button></div>`).join('')}</div>${quitar('ig-no:etiquetas', 'Quitar etiquetas')}` : '');
@@ -107,10 +113,12 @@ export function crearFlotante({ host, esc, datos, cur, set, pinta, setState, cue
       const ops = [['una', 'Una vez'], ...Object.entries(CADA).filter(([k]) => k !== 'dia')];
       return ops.map(([k, t]) => mi({ t, fx: `cada:${k}`, on: arg === k, rol: 'menuitemradio' })).join('') + '<hr>'
         + (arg === 'una' ? `<button type="button" class="pz-go pz-fok" data-a="dup">Duplicar</button>`
-          : p.fecha ? `<input type="hidden" data-rep="cada" value="${arg}"><label class="pz-frg">Veces <select class="pz-sel" data-rep="veces">${Array.from({ length: MAX_VECES }, (_, i) => `<option${i === 3 ? ' selected' : ''}>${i + 1}</option>`).join('')}</select></label><button type="button" class="pz-go pz-fok" data-a="rep-ok">Crear los borradores</button>${nota('Salen como borradores: cada una se revisa y se aprueba.')}`
+          : p.fecha ? `<input type="hidden" data-rep="cada" value="${arg}"><label class="pz-frg">Veces <select class="pz-sel" data-rep="veces">${Array.from({
+            length: MAX_VECES }, (_, i) => `<option${i === 3 ? ' selected' : ''}>${i + 1}</option>`).join('')}</select></label><button type="button" class="pz-go pz-fok" data-a="rep-ok">Crear los borradores</button>${nota('Salen como borradores: cada una se revisa y se aprueba.')}`
             : nota('Ponle un día primero: las copias se cuentan desde ese día.'));
     },
-    plantilla: () => `<input class="pz-in" data-tpl="nombre" maxlength="60" aria-label="Nombre de la plantilla" value="${esc((cur().titulo || '').slice(0, 60))}" placeholder="Por ejemplo: Promo del mes"><button type="button" class="pz-go pz-fok" data-a="tpl-ok">Guardar la plantilla</button>${nota('Guarda el formato, las redes y el texto; no los archivos ni la fecha. La ve todo el equipo: nada privado.')}`,
+    plantilla: () => `<input class="pz-in" data-tpl="nombre" maxlength="60" aria-label="Nombre de la plantilla" value="${esc((cur().titulo || '').slice(0,
+      60))}" placeholder="Por ejemplo: Promo del mes"><button type="button" class="pz-go pz-fok" data-a="tpl-ok">Guardar la plantilla</button>${nota('Guarda el formato, las redes y el texto; no los archivos ni la fecha. La ve todo el equipo: nada privado.')}`,
   };
 
   const titulo = () => (clave === 'red' ? RED[arg]?.name || '' : TITULOS[clave] || '');
@@ -159,7 +167,8 @@ export function crearFlotante({ host, esc, datos, cur, set, pinta, setState, cue
     const nuevos = [], fallas = []; cerrar(); let i = 0;
     for (const f of files) {
       i++; const tipo = f.type.split('/')[0], tope = TOPE[tipo];
-      if (telefono) { setState(files.length > 1 ? `Subiendo ${i} de ${files.length}…` : 'Subiendo…'); try { const it = await telefono.subir(f); apuntar(it); nuevos.push(it.file); } catch (e) { fallas.push(`${f.name || 'El archivo'}: ${e?.datos?.error || e?.message || 'no se pudo subir'}`); } continue; } // las fotos del teléfono se reducen antes de subir
+      if (telefono) { setState(files.length > 1 ? `Subiendo ${i} de ${files.length}…` : 'Subiendo…'); try { const it = await telefono.subir(f); apuntar(it); nuevos.push(it.file); }
+        catch (e) { fallas.push(`${f.name || 'El archivo'}: ${e?.datos?.error || e?.message || 'no se pudo subir'}`); } continue; } // las fotos del teléfono se reducen antes de subir
       if (!/^(image\/(png|jpeg|webp)|video\/(mp4|webm))$/.test(f.type)) { fallas.push(`${f.name}: usa JPG, PNG, WebP, MP4 o WebM`); continue; }
       if (f.size > tope * 1048576) { fallas.push(`${f.name}: pesa más de ${tope} MB`); continue; }
       setState(files.length > 1 ? `Subiendo ${i} de ${files.length}…` : 'Subiendo…');
@@ -168,7 +177,8 @@ export function crearFlotante({ host, esc, datos, cur, set, pinta, setState, cue
     if (nuevos.length) agregar(nuevos);
     if (fallas.length) setState(fallas.join('. '), true);
   }
-  const elegirArchivos = (que = '') => { const i = document.createElement('input'); i.type = 'file'; i.multiple = true; i.accept = 'image/png,image/jpeg,image/webp,video/mp4,video/webm'; if (que) i.accept = 'image/*,video/*'; if (que === 'camara') { i.multiple = false; i.setAttribute('capture', 'environment'); } i.addEventListener('change', () => { if (i.files.length) importar([...i.files]); }); i.click(); };
+  const elegirArchivos = (que = '') => { const i = document.createElement('input'); i.type = 'file'; i.multiple = true; i.accept = 'image/png,image/jpeg,image/webp,video/mp4,video/webm'; if (que) i.accept = 'image/*,video/*'; if (que === 'camara') { i.multiple = false;
+    i.setAttribute('capture', 'environment'); } i.addEventListener('change', () => { if (i.files.length) importar([...i.files]); }); i.click(); };
 
   function agregarUsuario(tipo, v) {
     const u = usuarioIG(v); if (!u) { setState('Escribe un usuario de Instagram, por ejemplo @pana.claw.', true); return; }
@@ -205,7 +215,8 @@ export function crearFlotante({ host, esc, datos, cur, set, pinta, setState, cue
   host.addEventListener('click', e => {
     if (!el) return;
     if (!el.contains(e.target)) { if (!ancla?.contains(e.target)) cerrar(); return; } // fuera: se cierra, y el botón tocado hace lo suyo
-    const im = e.target.closest('[data-fx-foto]'); if (im) { const r = im.getBoundingClientRect(); punto = { x: Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)), y: Math.min(1, Math.max(0, (e.clientY - r.top) / r.height)) }; pintar(); el.querySelector('[name="u"]')?.focus(); e.stopImmediatePropagation(); return; }
+    const im = e.target.closest('[data-fx-foto]'); if (im) { const r = im.getBoundingClientRect(); punto = { x: Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)), y: Math.min(1, Math.max(0, (e.clientY - r.top) / r.height)) }; pintar();
+      el.querySelector('[name="u"]')?.focus(); e.stopImmediatePropagation(); return; }
     const b = e.target.closest('button'); if (!b) return;
     if (b.dataset.fx) { e.stopImmediatePropagation(); if (b.getAttribute('aria-disabled') !== 'true') fx(b.dataset.fx); return; }
     if (b.dataset.pop || ['comentario', 'por-red', 'notas', 'delete', 'dup'].includes(b.dataset.a)) setTimeout(() => cerrar(), 0); // lo hace pieza.js; la ventanita se va
@@ -229,6 +240,7 @@ export function crearFlotante({ host, esc, datos, cur, set, pinta, setState, cue
 /** Las filas de «Detalles de Instagram»: solo lo que esa forma de publicar admite. → [{ k, det, ic, t, v, vacio }] */
 export function filasIG(p) {
   if (!p.redes.includes('instagram')) return [];
-  const si = admite(comoIG(p)), F = [['musica', 'cancion', IC.musica, 'Música', 'Agregar'], ['portada', 'portada', IC.portada, 'Portada', 'Elegir'], ['lugar', 'lugar', IC.lugar, 'Ubicación', 'Agregar'], ['etiquetas', 'etiquetas', IC.etiqueta, 'Etiquetar personas', 'Agregar'], ['colaboradores', 'colab', IC.colab, 'Colaboradores', `Hasta ${MAX_COLAB}`]];
+  const si = admite(comoIG(p)), F = [['musica', 'cancion', IC.musica, 'Música', 'Agregar'], ['portada', 'portada', IC.portada, 'Portada', 'Elegir'], ['lugar', 'lugar', IC.lugar, 'Ubicación', 'Agregar'], ['etiquetas', 'etiquetas', IC.etiqueta, 'Etiquetar personas', 'Agregar'],
+    ['colaboradores', 'colab', IC.colab, 'Colaboradores', `Hasta ${MAX_COLAB}`]];
   return F.filter(([k]) => si[k]).map(([k, det, ic, t, vacio]) => ({ k, det, ic, t, vacio, v: resumenDetalle(p.instagram, k) }));
 }

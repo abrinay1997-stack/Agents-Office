@@ -21,7 +21,8 @@ export function crearBuscaInstagram({ meta = null, porDefecto = () => '' } = {})
       try {
         const r = await meta.graph(await meta.tokenDe({}), '/ig_audio', { params: { audio_type: 'music', user_id: ig.externoId, search_query: corto(q, 80) } });
         const l = Array.isArray(r?.audio) ? r.audio : Array.isArray(r?.data) ? r.data : [];
-        return { items: l.filter(a => /^\d+$/.test(String(a?.audio_id ?? ''))).slice(0, 25).map(a => ({ id: String(a.audio_id), titulo: corto(a.title, 120), artista: corto(a.display_artist || a.ig_username, 120), segundos: Math.round(Number(a.duration_in_ms || 0) / 1000), escuchar: https(a.on_platform_audio_preview_link) })), motivo: '' };
+        return { items: l.filter(a => /^\d+$/.test(String(a?.audio_id ?? ''))).slice(0, 25).map(a => ({ id: String(a.audio_id), titulo: corto(a.title, 120), artista: corto(a.display_artist || a.ig_username, 120), segundos: Math.round(Number(a.duration_in_ms || 0) / 1000),
+          escuchar: https(a.on_platform_audio_preview_link) })), motivo: '' };
       } catch (e) { return fallo(e); }
     },
     async lugares({ q = '' } = {}) {
@@ -29,7 +30,8 @@ export function crearBuscaInstagram({ meta = null, porDefecto = () => '' } = {})
       if (corto(q, 80).length < 2) return { items: [], motivo: '' };
       try {
         const r = await meta.graph(await meta.tokenDe({}), '/pages/search', { params: { q: corto(q, 80), fields: 'id,name,location' } });
-        return { items: (r?.data || []).filter(x => /^\d+$/.test(String(x?.id ?? '')) && x.location && (x.location.latitude || x.location.city || x.location.street)).slice(0, 20).map(x => ({ id: String(x.id), nombre: corto(x.name, 120), donde: [x.location.street, x.location.city, x.location.country].map(y => corto(y, 60)).filter(Boolean).join(', ') })), motivo: '' };
+        return { items: (r?.data || []).filter(x => /^\d+$/.test(String(x?.id ?? '')) && x.location && (x.location.latitude || x.location.city || x.location.street)).slice(0, 20).map(x => ({
+          id: String(x.id), nombre: corto(x.name, 120), donde: [x.location.street, x.location.city, x.location.country].map(y => corto(y, 60)).filter(Boolean).join(', ') })), motivo: '' };
       } catch (e) { return fallo(e); }
     },
   };

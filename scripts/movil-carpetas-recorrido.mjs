@@ -81,7 +81,8 @@ export async function correr({ capturas = false } = {}) {
     // ---- elegir con el dedo puesto, y las acciones de abajo ----
     await dedoPuesto(0); paso(await visible('.st-selpie') && !(await visible('.st-light')), 'Dejar el dedo puesto elige y no abre la foto');
     await T(1).tap(); await espera(300); paso(/\(2\)/.test(await page.locator(`${V} .st-seln`).innerText()), 'Con algo elegido, un toque elige otra: «Elegidas (2)»'); await foto('seleccion'); await medir('Elegidas');
-    const pie = await page.locator(`${V} .st-selpie > *`).evaluateAll(l => l.map(x => (x.querySelector('button span, select') || x.querySelector('span') || x)).map(x => (x.tagName === 'SELECT' ? 'Mover' : x.textContent).trim())); paso(pie.at(-1) === 'Papelera', `Abajo: ${pie.join(', ')} (Papelera de último)`);
+    const pie = await page.locator(`${V} .st-selpie > *`).evaluateAll(l => l.map(x => (x.querySelector('button span, select') || x.querySelector('span') || x)).map(x => (x.tagName === 'SELECT' ? 'Mover' : x.textContent).trim()));
+      paso(pie.at(-1) === 'Papelera', `Abajo: ${pie.join(', ')} (Papelera de último)`);
     await page.goBack(); await espera(500); paso(!(await visible('.st-selpie')) && await visible('.st-card'), 'Atrás suelta lo elegido y sigues en el Estudio');
 
     // ---- carpetas: crear, mover, ver, deshacer, eliminar ----
@@ -118,10 +119,14 @@ export async function correr({ capturas = false } = {}) {
     await page.goBack(); await espera(900); paso(await page.locator(`${V} .st-card[data-f]`).count() >= 5, 'Atrás desde Publicar vuelve al Estudio');
 
     // ---- anchos, oscuro, y de teléfono a computadora ----
-    const cabe = async n => { const r = await page.evaluate(() => { const w = innerWidth; return [...document.querySelectorAll('#studioOv *')].filter(e => { const b = e.getBoundingClientRect(); return b.width > 0 && b.height > 0 && (b.right > w + 1 || b.left < -1) && getComputedStyle(e).visibility !== 'hidden'; }).map(e => String(e.className?.baseVal ?? e.className)).slice(0, 4); }); paso(!r.length, `${n}: nada se sale${r.length ? ' → ' + r.join(' | ') : ''}`); };
-    for (const w of [320, 360, 430, 390]) { await page.setViewportSize({ width: w, height: 800 }); await espera(300); await cabe(`${w} px · Galería`); await tocar(`${V} .st-ptabs [data-pt="gen"]`); await cabe(`${w} px · Crear`); await tocar(`${V} .st-ptabs [data-pt="gal"]`); await dedoPuesto(0); await cabe(`${w} px · Elegidas`); await page.goBack(); await espera(400); }
+    const cabe = async n => { const r = await page.evaluate(() => { const w = innerWidth; return [...document.querySelectorAll('#studioOv *')].filter(e => { const b = e.getBoundingClientRect();
+      return b.width > 0 && b.height > 0 && (b.right > w + 1 || b.left < -1) && getComputedStyle(e).visibility !== 'hidden'; }).map(e => String(e.className?.baseVal ?? e.className)).slice(0, 4); }); paso(!r.length, `${n}: nada se sale${r.length ? ' → ' + r.join(' | ') : ''}`); };
+    for (const w of [320, 360, 430, 390]) { await page.setViewportSize({ width: w, height: 800 }); await espera(300); await cabe(`${w} px · Galería`); await tocar(`${V} .st-ptabs [data-pt="gen"]`); await cabe(`${w} px · Crear`); await tocar(`${V} .st-ptabs [data-pt="gal"]`);
+      await dedoPuesto(0); await cabe(`${w} px · Elegidas`); await page.goBack(); await espera(400); }
     await page.evaluate(() => window.CC?.setDark(true)); await espera(300); await foto('oscuro');
-    if (process.env.AO_AXE) { await page.addScriptTag({ path: process.env.AO_AXE }); for (const osc of [true, false]) { await page.evaluate(x => window.CC?.setDark(x), osc); for (const pt of ['gal', 'gen']) { await tocar(`${V} .st-ptabs [data-pt="${pt}"]`); const v = await page.evaluate(async () => (await window.axe.run('#studioOv')).violations.filter(x => /critical|serious/.test(x.impact)).map(x => `${x.id}: ${x.nodes[0].html.slice(0, 120)}`)); paso(!v.length, `axe ${osc ? 'oscuro' : 'claro'} ${pt}${v.length ? ' → ' + v.join(' | ') : ''}`); } } }
+    if (process.env.AO_AXE) { await page.addScriptTag({ path: process.env.AO_AXE }); for (const osc of [true, false]) { await page.evaluate(x => window.CC?.setDark(x), osc); for (const pt of ['gal', 'gen']) { await tocar(`${V} .st-ptabs [data-pt="${pt}"]`);
+      const v = await page.evaluate(async () => (await window.axe.run('#studioOv')).violations.filter(x => /critical|serious/.test(x.impact)).map(x => `${x.id}: ${x.nodes[0].html.slice(0, 120)}`));
+      paso(!v.length, `axe ${osc ? 'oscuro' : 'claro'} ${pt}${v.length ? ' → ' + v.join(' | ') : ''}`); } } }
     await page.evaluate(() => window.CC?.setDark(false)); await page.setViewportSize({ width: 1280, height: 800 }); await espera(900);
     paso(await page.evaluate(() => { const e = document.getElementById('studioOv'); return !e.classList.contains('st-tel') && !!e.querySelector('.st-selbar [data-b="del"]'); }), 'Al ensanchar la ventana, el Estudio vuelve a su forma de computadora');
     paso(!errores.length, `sin errores de JavaScript en la consola${errores.length ? ': ' + errores.slice(0, 3).join(' | ') : ''}`);
