@@ -310,9 +310,9 @@ export function reglasVideo(plan, pila = [], byId = new Map(), { proporcion = nu
   const exp = core.expandir(pila, by, { kind: 'video' });
   const cam = exp.lista.filter(it => arr(it.preset.ejes).includes('camara') && it.preset.capa === 'ajuste').at(-1);
   const receta = exp.lista.find(it => it.preset.capa === 'receta');
-  pon(!cam ? (exp.lista.length ? 'Sin movimiento de cámara elegido: la cámara se queda quieta' : '')
-    : cam.id === 'cam-fija' ? `La cámara se queda quieta${receta ? `: lo que se mueve es el producto («${nombreDe(receta.preset)}»)` : ''}. Un movimiento por clip`
-    : `Un movimiento de cámara por clip: «${nombreDe(cam.preset)}»`);
+  pon(!cam ? (exp.lista.length ? 'Sin movimiento elegido: la vista se queda quieta' : '')
+    : cam.id === 'cam-fija' ? `La vista se queda quieta${receta ? `: lo que se mueve es el producto («${nombreDe(receta.preset)}»)` : ''}. Un movimiento por clip`
+    : `Un movimiento por clip: «${nombreDe(cam.preset)}»`);
   // el formato del compositor manda (V5.1); si un preset de formato pide otro, se dice y se ofrece ponerlo con un clic
   for (const it of exp.lista) { const ar = it.preset.ajustesModelo?.aspectRatio; if (ar && proporcion && ar !== proporcion) pon(`«${nombreDe(it.preset)}» es ${ar}; tu formato (paso 5) es ${proporcion} y manda el tuyo`, false, { formato: ar }); }
   for (const it of exp.lista) if (it.preset.bucle) pon('Bucle: la misma foto al principio y al final (se pone sola)');

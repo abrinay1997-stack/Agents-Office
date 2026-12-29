@@ -45,10 +45,10 @@ test('la cantidad máxima y el precio por unidad', () => {
   assert.equal(V.maxQty('music', 8), 4);
   assert.equal(V.maxQty('audio', 6), 6);
   assert.equal(V.maxQty('audio'), 8);
-  assert.equal(V.priceText({ kind: 'audio', cost: 0.02 }), '~US$0.02/audio');
-  assert.equal(V.priceText({ kind: 'music', cost: 0.1 }), '~US$0.10/pista');
-  assert.equal(V.priceText({ kind: 'video', cost: 0.05, per: 's' }), '~US$0.05/s');
-  assert.equal(V.priceText({ kind: 'audio', cost: 0.0001, per: 'char' }), '~US$0.100/1000 car.');
+  assert.equal(V.priceText({ kind: 'audio', cost: 0.02 }), 'US$0,02/audio');
+  assert.equal(V.priceText({ kind: 'music', cost: 0.1 }), 'US$0,10/pista');
+  assert.equal(V.priceText({ kind: 'video', cost: 0.05, per: 's' }), 'US$0,05/s');
+  assert.equal(V.priceText({ kind: 'audio', cost: 0.0001, per: 'char' }), 'US$0,100/1000 car.');
   assert.equal(V.priceText({ kind: 'audio', cost: 0 }), 'gratis');
   assert.equal(V.unitCost({ cost: 0.0001, per: 'char' }, {}, 500), 0.05);
   assert.equal(V.unitCost({ cost: 0.1, per: 'kchar' }, {}, 2000), 0.2);
@@ -59,8 +59,8 @@ test('la cantidad máxima y el precio por unidad', () => {
 test('una voz con la forma exacta del catálogo del motor (media.mjs mmxVoice): se cobra por carácter, hasta 9.999', () => {
   const hd = { id: 'mmx-voz-2.8-hd', kind: 'audio', per: 'item', cost: 0.1, perChar: 1e-4, maxPrompt: 9999 };
   const turbo = { id: 'mmx-voz-2.8-turbo', kind: 'audio', per: 'item', cost: 0.06, perChar: 6e-5, maxPrompt: 9999 };
-  assert.equal(V.priceText(hd), '~US$0.100/1000 car.'); // no «~US$0.10/audio»
-  assert.equal(V.priceText(turbo), '~US$0.060/1000 car.');
+  assert.equal(V.priceText(hd), 'US$0,100/1000 car.'); // no «~US$0.10/audio»
+  assert.equal(V.priceText(turbo), 'US$0,060/1000 car.');
   assert.equal(V.textLimit(hd, 'audio'), 9999);
   assert.equal(V.unitCost(hd, {}, 9999), 0.9999); // the long text costs ~US$1, not US$0.10
   assert.equal(V.unitCost(hd, {}, 500), 0.05);
@@ -167,6 +167,6 @@ test('el video con precio por resolución: la página cobra lo mismo que el serv
       assert.equal(+V.unitCost(vis, s).toFixed(3), cat.unitCost(m, s), `${vis.id} ${v}`);
     }
   }
-  assert.equal(V.priceText({ kind: 'video', cost: 0.08, per: 's', costBy: { resolution: { '768P': 0.08, '2K': 0.13 } } }), '~US$0.08–0.13/s');
+  assert.equal(V.priceText({ kind: 'video', cost: 0.08, per: 's', costBy: { resolution: { '768P': 0.08, '2K': 0.13 } } }), 'US$0,08–0,13/s');
   assert.equal(V.tarifa({ cost: 0.1, costBy: { generateAudio: { false: 0.05 } } }, { generateAudio: false }), 0.05, 'también vale para el sonido');
 });

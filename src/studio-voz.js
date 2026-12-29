@@ -45,7 +45,8 @@ export const maxQty = (k, maxPerRequest) => (k === 'video' || k === 'music' ? 4 
 
 /** The price of one unit, in words. `perChar` (what the engine publishes for a voice: US$ per character read) wins; then
  *  `per`: 's' (a second of video), 'char' or 'kchar' (characters read), anything else = one item. */
-export function priceText(m) {
+export const priceText = m => precioCrudo(m).replace(/^~/, '').replace(/(\d)\.(\d)/g, '$1,$2'); // con coma y sin «~», como el botón y el aviso
+function precioCrudo(m) {
   if (!m || !(m.cost || m.perChar)) return 'gratis';
   if (Number(m.perChar) > 0) return `~US$${(m.perChar * 1000).toFixed(3)}/1000 car.`;
   const c = m.cost;

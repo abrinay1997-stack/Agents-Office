@@ -149,7 +149,7 @@ export function initBanco(ctx) {
       const r = K.ajustesDeFicha(p, aj.settings), on = K.fichaActiva(p, aj.settings, aj.valores), nada = !Object.keys(r.valores).length, d = `${U}-fi-${p.id}`;
       return `<li><button type="button" class="bk-ficha" data-ficha="${esc(p.id)}" data-f="fi-${esc(p.id)}" aria-pressed="${on}"${nada ? ' aria-disabled="true"' : ''} aria-describedby="${d}"><span class="bk-ci">${ico(p, 18)}</span><span class="bk-cn"><b>${esc(p.nombre)}</b>${p.frase ? `<small>${esc(p.frase)}</small>` : ''}<small class="bk-fq${nada ? ' bk-fz' : ''}" id="${d}">${esc(nada ? `No sirve con ${aj.name}: ${r.fuera[0]?.motivo || 'sin ajustes que poner'}` : (on ? 'Puesta: ' : 'Pone: ') + K.fichaEs(r.valores))}</small></span></button></li>`;
     }).join('') : '';
-    rehacer(main, `<div class="st-h" id="${U}T"><b>${iconoSVG('M9 18V5l11-2v13M3 18a3 3 0 1 0 6 0a3 3 0 1 0 -6 0M14 16a3 3 0 1 0 6 0a3 3 0 1 0 -6 0', { tam: 14 })}</b> Fichas rápidas <span class="st-hn">opcional · rellenan los ajustes</span></div>
+    rehacer(main, `<div class="st-h" id="${U}T"><b>${iconoSVG('M9 18V5l11-2v13M3 18a3 3 0 1 0 6 0a3 3 0 1 0 -6 0M14 16a3 3 0 1 0 6 0a3 3 0 1 0 -6 0', { tam: 14 })}</b> Fichas rápidas</div>
       ${!fs.length ? `<p class="bk-vacio">Todavía no hay fichas de ${que}.</p>` : !aj ? `<p class="bk-vacio">Elige un modelo de ${que} para usar las fichas.</p>` : `<ul class="bk-fichas" aria-label="Fichas de ${que}">${lis}</ul>`}
       <p class="bk-pista">Lo que pone se ve y se cambia en «Calidad y ajustes».</p>`);
   }
@@ -190,7 +190,7 @@ export function initBanco(ctx) {
     }, now ? 0 : 220); });
   }
   /** El modelo y el formato son los del compositor (Modelo · Formato y ajustes): el banco los lee, nunca los decide. El cuadro del
-   *  escenario 3D sigue al formato (si el escenario lo tiene), así «Lo que ve la cámara» es lo que saldrá. */
+   *  escenario 3D sigue al formato (si el escenario lo tiene), así «Tu vista» es lo que saldrá. */
   function sincronizar() {
     st.modelo = ctx.modelo?.() || null;
     if (kv() === 'video') st.mat = ctx.material?.() || {};
@@ -287,7 +287,7 @@ export function initBanco(ctx) {
       setTimeout(() => { if (tab === 'elegir' || !estrecho) $$('.bk-qi')?.focus(); else $$(`.bk-tabs [data-tab="${tab}"]`)?.focus(); }, 30);
     } else {
       sheet.innerHTML = `<div class="bk-sh"><b>Escenario 3D</b><span class="sp"></span><button type="button" class="bk-pri" data-cerrar>Listo</button><button type="button" class="bk-x" data-cerrar aria-label="Cerrar el escenario" title="Cerrar (Esc)">✕</button></div>
-        <p class="bk-ayuda">${kv() === 'video' ? 'Es el ángulo con el que EMPIEZA el video: la distancia, la altura y el lente. El preset de movimiento dice hacia dónde va. En video la escena va en palabras (sin imagen guía).' : 'El producto se ve más chico cuanto más lejos lo miras; el fondo no cambia y nada se recorta. La imagen gris de «Lo que ve la cámara» va al modelo como guía de composición.'}</p><div class="bk-e3d"></div>`;
+        <p class="bk-ayuda">${kv() === 'video' ? 'Es el ángulo con el que EMPIEZA el video: la distancia, la altura y el lente. El preset de movimiento dice hacia dónde va. En video la escena va en palabras (sin imagen guía).' : 'El producto se ve más chico cuanto más lejos lo miras; el fondo no cambia y nada se recorta. La imagen gris de «Tu vista» va al modelo como guía de composición.'}</p><div class="bk-e3d"></div>`;
       if (!st.escena) { toco('escena'); st.escena = E3.normalizar({ ...E3.ESCENA_DEFECTO, cuadro: { proporcion: [ctx.proporcion?.()].find(p => p && E3.PROPORCIONES.includes(p)) || E3.ESCENA_DEFECTO.cuadro.proporcion } }); cambio(); }
       editor = initEscena3d($$('.bk-e3d'), { value: st.escena, familia: plan?.familia || 'conversacional', onChange: e => { toco('escena'); if (e.cuadro?.proporcion && e.cuadro.proporcion !== st.proporcion) ctx.setProporcion?.(e.cuadro.proporcion); st.escena = e; keep(); const l = $('.bk-escl'); if (l) l.textContent = E3.describirEscena(e, plan?.familia || 'conversacional').resumen || ''; else pintar(); replan(); } });
       setTimeout(() => sheet.querySelector('.e3d-canvas, button')?.focus(), 30);

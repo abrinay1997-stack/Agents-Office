@@ -114,7 +114,7 @@ try {
   await page.screenshot({ path: path.join(OUT, 'recorrido-2-banco.png') });
   await page.keyboard.press('Escape'); await page.waitForTimeout(200);
   let est = await plan(page), rg = await reglas(page);
-  ok('Las reglas del clip: un movimiento de cámara por clip', rg.some(t => /Un movimiento de cámara por clip: «Vuelta completa alrededor»/.test(t)), rg.join(' | '));
+  ok('Las reglas del clip: un movimiento de cámara por clip', rg.some(t => /Un movimiento por clip: «Vuelta completa alrededor»/.test(t)), rg.join(' | '));
   ok('Las reglas del clip: el aviso del giro 360 y que la receta ya mueve el producto', rg.some(t => /deformarse/.test(t)) && rg.some(t => /ya mueve el producto/.test(t)));
   ok('Junto a GENERAR: el costo del plan (prueba: gratis)', /Con presets · gratis/.test(est), est);
   await page.screenshot({ path: path.join(OUT, 'recorrido-2-reglas.png') });

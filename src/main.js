@@ -685,7 +685,7 @@ const KEYS = (() => {
     ['Estudio abierto', [['Ctrl + Enter', 'Generar, desde la idea'], ['/', 'Buscar en la galería (al principio de la idea: abre el banco de presets)'], ['B', 'El banco de presets: buscar, apilar y combinar (imagen o video, pasa a Avanzado)'], ['L', 'Lotes: muchas fotos con la misma receta, con el costo antes de gastar (y volver a Crear)'], ['↑ ↓ · Espacio', 'En el banco: moverse entre presets y marcar ★ favorito (Enter lo añade)'], ['I · V', 'Imagen o video'], ['← →', 'Anterior y siguiente en la vista ampliada'], ['+  −  0', 'Acercar, alejar y ajustar la imagen en la vista ampliada'], ['F', 'Pantalla completa en la vista ampliada'], ['Esc', 'Cerrar la vista ampliada, la selección o el Estudio']]],
     ['Cerebro abierto', [['← → ↑ ↓', 'Girarlo (con Mayús, más rápido)'], ['+  −', 'Acercar y alejar'], ['0', 'Centrarlo'], ['Espacio', 'Que gire solo, o pararlo'], ['Esc', 'Cerrar la lista de la búsqueda, la ficha y luego el Cerebro']]],
     ['Calendario abierto', [['← →', 'Mes, semana o día anterior y siguiente'], ['T', 'Hoy'], ['D · W · M · A', 'Vista de día, semana, mes o agenda'], ['Clic en una hora', 'Programar algo a esa hora (semana y día)'], ['Mantener pulsada', 'En tablet o teléfono: arrastrar una tarjeta a otro día u hora']]],
-    ['Vista', [['V', 'Modo cámara: fondo neutro para grabar la pantalla', 'v']]],
+    ['Vista', [['V', 'Modo para grabar: fondo neutro para grabar la pantalla', 'v']]],
   ];
   if (!SERVED) G.push(['Solo en la demo', [['X', 'Dos agentes se reúnen en el Cerebro', 'x'], ['W', 'Una aprobación de ejemplo', 'w']]]);
   return G;

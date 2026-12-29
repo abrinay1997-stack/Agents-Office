@@ -145,7 +145,10 @@ export function initStudio(ctx) {
     <input type="file" class="st-file" accept="image/png,image/jpeg,image/webp,image/gif,image/avif,image/bmp,image/heic,image/heif,.heic,.heif,video/mp4,video/webm,audio/mpeg,audio/wav,audio/mp4,audio/x-m4a,.m4a" multiple hidden>`;
   document.body.appendChild(el);
   const $ = s => el.querySelector(s);
-  if (window.SpeechRecognition || window.webkitSpeechRecognition) $('.st-dic').hidden = false; // el micrófono, solo donde el navegador sabe dictar
+  if (window.SpeechRecognition || window.webkitSpeechRecognition) { // el micrófono, solo donde el navegador sabe dictar; lo que hace lo hace el botón de siempre (src/dictado.js) y aquí se ve si escucha
+    const dic = $('.st-dic'); dic.hidden = false; dic.title = 'Dictar'; dic.setAttribute('aria-pressed', 'false');
+    new MutationObserver(() => { const on = document.getElementById('aoDictado')?.getAttribute('aria-pressed') === 'true' && document.activeElement === $('.st-prompt'); if (dic.getAttribute('aria-pressed') !== String(on)) { dic.setAttribute('aria-pressed', String(on)); dic.title = on ? 'Dejar de dictar' : 'Dictar'; } }).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['aria-pressed'] });
+  }
   let items = [], models = [], engines = [], budget = null, jobs = [], def = {}, loadErr = '', catalogSig = '';
   // INF-03: `items` is what is loaded of the view (filter · folder · search), page by page, never the whole gallery. The server
   // searches, filters and counts over everything: `total` is how many match, `counts` the tabs and «Sin carpeta» over the whole
@@ -238,7 +241,7 @@ export function initStudio(ctx) {
     carpetas: () => folders.map(f => ({ id: f.id, name: f.name, n: f.n ?? items.filter(it => it.folder === f.id).length })),
     seleccion: () => [...sel].filter(esImg), subir: async files => (await uploadFiles(files, null)).map(it => it.file).filter(esImg),
     compositor: () => banco.estado(), modelos: () => models.filter(m => m.on && m.kind === 'image' && m.roles?.reference).map(m => ({ id: m.id, name: m.name, cost: m.cost })),
-    abrirArchivo: f => lightFile(f),
+    abrirArchivo: f => lightFile(f), aviso: ({ n, costo, nota }) => avisoPrecio({ titulo: vasACrear('image', n), costo, nota, budget }),
     onCambio: c => { const b = $('.st-ptl'); if (b) { const n = c.activos + c.espera; b.textContent = n ? String(n) : ''; b.title = n ? `${c.activos} en marcha${c.espera ? ` · ${c.espera} esperan tu OK` : ''}${c.revisar ? ` · ${c.revisar} fotos para revisar` : ''}` : ''; } } });
   addEventListener('ao:ver-lote', e => { const id = e.detail && e.detail.id; if (!id) return; open(); showPane('lotes'); lotesUI?.seguir(id); }); // F3: «Ver el lote» on Dimitri's card
   /** «Editar en lote…» in the selection bar: the Lotes tab, with these photos as its first step done (§6.1). */
@@ -1700,10 +1703,10 @@ export function initStudio(ctx) {
     if (e.target.closest('[data-open="settings"]')) { if (ctx.openSettings) ctx.openSettings('estudio'); return; } // V4.5: the caps live in Ajustes → Estudio
     if (!e.target.closest('.st-more')) closeMenus();
     if (!e.target.closest('.st-mwrap')) openList(false);
-    const kb = e.target.closest('[data-kind]'); if (kb) return setKind(kb.dataset.kind);
+    const kb = e.target.closest('[data-kind]'); if (kb) { cerrarMas(true); return setKind(kb.dataset.kind); }
     if (e.target.closest('.st-mpick')) return openList();
     const mo = e.target.closest('.st-mo'); if (mo && !mo.disabled) { $('.st-keyhelp').hidden = true; if (mo.dataset.id === 'auto') { auto = true; store.set('auto.image', true); aplicarAuto(); openList(false); renderPick(); renderModel(); $('.st-mpick').focus(); return; } if (kind === 'image') { auto = false; store.set('auto.image', false); } modelOf[kind] = mo.dataset.id; store.set('model.' + kind, mo.dataset.id); /* IMG-36: a model chosen by hand turns «Automático» off */ openList(false); renderPick(); renderModel(); $('.st-mpick').focus(); return; }
-    const nvb = e.target.closest('[data-nivel]'); if (nvb) { setNivel(nvb.dataset.nivel); if (!nvb.offsetParent) [...el.querySelectorAll('.st-nivel [data-nivel]')].find(b => b.offsetParent)?.focus(); return; } // Fase 6: the pressed one may hide (Básico shows only «Avanzado»): the focus is not lost
+    const nvb = e.target.closest('[data-nivel]'); if (nvb) { cerrarMas(true); setNivel(nvb.dataset.nivel); if (!nvb.offsetParent) [...el.querySelectorAll('.st-nivel [data-nivel]')].find(b => b.offsetParent)?.focus(); return; } // Fase 6: the pressed one may hide (Básico shows only «Avanzado»): the focus is not lost
     const sg = e.target.closest('[data-sug]'); if (sg) { const S_ = $('.st-sug'); if (sg.dataset.sug === 'usar') { const mio = $('.st-prompt').value; $('.st-prompt').value = S_.dataset.p || ''; toast('Puse la propuesta.', () => { $('.st-prompt').value = mio; estimate(); $('.st-prompt').focus(); }); if (aplicarAuto()) { renderPick(); renderModel(); } estimate(); } S_.hidden = true; $('.st-prompt').focus(); return; } // IMG-35
     if (e.target.closest('.st-gen .st-pop :is(.st-m, .st-ar, .st-qc)')) cerrarMas(true); // en «Crear», elegir cierra el menú
     { const x = e.target.closest('[data-alterna]'); if (x) { const a = x.dataset.alterna; if (estilo.has(a)) estilo.delete(a); else estilo.add(a); renderModel(); bancoState(); return; } }

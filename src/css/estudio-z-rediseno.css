@@ -67,7 +67,7 @@ body.dark :is(#studioOv, .ao-precio) {
 :root #studioOv .st-selbar .st-b { color: #F7F7F6; border: 0; background: none; border-radius: 10px; padding: 0 11px; font: 500 14px/1 var(--ui); } :root #studioOv .st-selbar .st-b.st-ic { padding: 0; }
 :root #studioOv .st-selbar .st-b:hover { background: #ffffff1f; } :root #studioOv .st-selbar .st-b .ic { width: 18px; height: 18px; } :root #studioOv .st-selbar .st-b[data-b="del"] { color: #FF9A8C; }
 :root #studioOv .st-selbar .st-b:disabled { color: #A7ACB2; } :root #studioOv .st-selbar :focus-visible { outline-color: #F7F7F6; }
-#studioOv .st-selbar .st-mvw { position: relative; } :root #studioOv .st-selbar .st-mv { border: 0; background: none; color: inherit; font: inherit; padding: 0; height: 38px; max-width: 120px; cursor: pointer; } #studioOv .st-selbar .st-mv option { color: #1E2023; background: #fff; }
+#studioOv .st-selbar .st-mvw { position: relative; } :root #studioOv .st-selbar .st-mv { border: 0; background: none; color: inherit; font: inherit; padding: 0; height: 38px; max-width: 74px; field-sizing: content; cursor: pointer; } #studioOv .st-selbar .st-mv option { color: #1E2023; background: #fff; }
 
 /* ---------- la galería ---------- */
 :root #studioOv .st-gal { background: var(--z-suelo); }
@@ -131,10 +131,10 @@ body.dark :is(#studioOv, .ao-precio) {
 :root #studioOv .st-fig .st-fx { position: absolute; top: 5px; right: 5px; width: 26px; height: 26px; padding: 0; border: 0; border-radius: 50%; background: #0b0c0dcc; color: #fff; display: grid; place-items: center; } #studioOv .st-fig .st-fx .ic { width: 13px; height: 13px; }
 /* el modelo: nombre y para qué sirve */
 :root #studioOv .st-mpick { padding: 9px 14px; min-height: 58px; gap: 2px; border: 0; border-radius: 12px; background: var(--z-campo); box-shadow: none; } :root #studioOv .st-mpick:is(:hover, [aria-expanded="true"]) { background: var(--z-suave); }
-#studioOv .st-mpick .st-mp-name { font: 600 14px/1.3 var(--ui); } #studioOv .st-mpick :is(.st-mp-eng, .st-tags, .st-mp-why) { display: none; } #studioOv .st-mpick.st-mp-off .st-mp-eng { display: inline; letter-spacing: 0; text-transform: none; font-size: 12.5px; } #studioOv .st-mpick .st-mp-cost { font-size: 12.5px; }
+:root #studioOv .st-mpick .st-mp-top { flex-wrap: nowrap; align-items: center; } #studioOv .st-mpick .st-mp-caret .ic { width: 15px; height: 15px; display: block; } #studioOv .st-mpick .st-mp-name { font: 600 14px/1.3 var(--ui); } #studioOv .st-mpick :is(.st-mp-eng, .st-tags, .st-mp-why) { display: none; } #studioOv .st-mpick.st-mp-off .st-mp-eng { display: inline; letter-spacing: 0; text-transform: none; font-size: 12.5px; } #studioOv .st-mpick .st-mp-cost { font-size: 12.5px; }
 #studioOv .st-mpick .st-mp-note { font-size: 13px; line-height: 1.35; color: var(--z-gris); } #studioOv .st-mpick:not(.st-mp-off) .st-mp-note { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 :root #studioOv .st-mlist { background: var(--z-panel); border: 1px solid var(--z-linea); border-radius: 16px; box-shadow: var(--z-sombra); } :root #studioOv .st-mlist :is(.st-mq, select) { background: var(--z-campo); border-color: transparent; }
-#studioOv .st-ops { display: flex; gap: 8px; } #studioOv .st-ops > .st-popw { flex: 1 1 0; } #studioOv .st-ops .st-op { font-size: 14px; } #studioOv .st-dib { flex: none; border: 1.8px solid currentColor; border-radius: 3px; box-sizing: border-box; }
+#studioOv .st-ops { display: flex; gap: 8px; } #studioOv .st-ops > .st-popw { flex: 1 1 0; } :root #studioOv .st-ops .st-op { padding: 6px 12px; gap: 8px; } #studioOv .st-ops .st-op > span { white-space: nowrap; } #studioOv .st-dib { flex: none; border: 1.8px solid currentColor; border-radius: 3px; box-sizing: border-box; }
 :root #studioOv .st-ops .st-pop.st-ratios { width: 330px; } #studioOv .st-ratios .st-ars { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; } :root #studioOv .st-ars .st-ar { width: auto; min-height: 74px; padding: 8px 2px 6px; justify-content: flex-end; border: 0; border-radius: 10px; background: none; box-shadow: none; color: var(--z-tinta); } #studioOv .st-ar b { font: 600 13px var(--ui); } #studioOv .st-ar small { font-size: 11.5px; color: var(--z-gris); }
 :root #studioOv .st-ars .st-ar:hover { background: var(--z-suave); } :root #studioOv .st-ars .st-ar.on { background: var(--z-fuerte); color: var(--z-enfuerte); } #studioOv .st-ar.on :is(small, i) { color: inherit; }
 :root #studioOv .st-qch .st-qc { display: flex; align-items: center; width: 100%; min-height: 40px; padding: 0 12px; margin: 0; border: 0; border-radius: 10px; background: none; color: var(--z-tinta); font: 400 14px var(--ui); text-align: left; } :root #studioOv .st-qch .st-qc:hover { background: var(--z-suave); } :root #studioOv .st-qch .st-qc.on { background: var(--z-fuerte); color: var(--z-enfuerte); font-weight: 600; }
@@ -176,3 +176,12 @@ body:has(#studioOv .st-prompt:focus) #aoDictado:not([aria-pressed="true"]) { opa
 
 @media (max-width: 1180px) { #studioOv .st-body { grid-template-columns: 340px 1fr; } :root #studioOv .st-head { padding: 0 12px; } :root #studioOv .st-selbar .st-b { padding: 0 8px; font-size: 13px; gap: 6px; } }
 @media (prefers-reduced-motion: reduce) { #studioOv .st-job .bl { animation: none; } }
+/* últimos detalles (29 dic 2026) */
+@media (min-width: 761px) { :root #studioOv .st-ptabs { display: none; } } /* con ratón, plegar y desplegar Crear basta: sin pestañas ni con Dimitri al lado */
+:root #studioOv .st-mpick.st-mp-off .st-mp-eng { flex: 0 1 auto; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+:root #studioOv .st-mpick.st-mp-off .st-mp-cost { display: none; } /* apagado, lo que importa es cómo se activa */
+:root #studioOv .st-mpick .st-mp-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+:root #studioOv .st-mpick .st-mp-caret { flex: none; }
+:root #studioOv .st-ops:has(> .st-dw:not([hidden])) .st-op { padding: 6px 9px; gap: 4px; }
+:root #studioOv .st-ops:has(> .st-dw:not([hidden])) .st-dib { display: none; } /* tres en fila: el dibujo del formato cede su sitio a la palabra */
+:root #studioOv .bk-main > .st-h > b { display: none; } :root #studioOv .bk-main > .st-h { font: 600 14px/1.3 var(--ui); color: var(--ink); } :root #studioOv .bk-main > .st-h .st-hn { display: none; }

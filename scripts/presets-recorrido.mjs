@@ -144,7 +144,7 @@ try {
   await page.click(`${S} [data-escena="abrir"]`); await page.waitForSelector(`${S} .st-bank .e3d`);
   ok('El escenario 3D toma el formato del compositor (3:4)', /3:4/.test(await page.textContent(`${S} .st-bank .e3d-prop`)), await page.textContent(`${S} .st-bank .e3d-prop`));
   await formato(page, '1:1'); await page.waitForTimeout(400);
-  ok('Cambiar el formato cambia «Lo que ve la cámara» (1:1)', /1:1/.test(await page.textContent(`${S} .st-bank .e3d-prop`)));
+  ok('Cambiar el formato cambia «Tu vista» (1:1)', /1:1/.test(await page.textContent(`${S} .st-bank .e3d-prop`)));
   await formato(page, '3:4'); await page.waitForTimeout(300);
   const toma = await page.$(`${S} .st-bank .e3d [data-toma="tres-cuartos"], ${S} .st-bank .e3d button:has-text("3/4")`); if (toma) await toma.click();
   const dist = await page.$(`${S} .st-bank .e3d [data-dist="margen"], ${S} .st-bank .e3d button:has-text("Con margen")`); if (dist) await dist.click();

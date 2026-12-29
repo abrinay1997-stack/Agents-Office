@@ -13,6 +13,8 @@
 //        getContext() → {view, label, kind, id, ids?, folder?} | null · openStudioFile(file)
 import { mdToHtml } from './md.js';
 import { modal } from './modal.js';
+import { avisoPrecio } from './aviso-precio.js';
+import { vasACrear } from './precio-texto.js';
 import { fichaDepto } from './marca-deptos.js';
 import { creativesHTML, stripHTML, studioBody, discardBody, applyDiscards, outgoing, MAX_ATTACH, DIMITRI_FOLDER, fitWithin, shrinkStep, b64Bytes, loteVivo, esHoja } from './sub-studio.js'; // F3: the lote's live card and a sheet attached
 import { opsHTML, opsBody, undoneNote, questionsHTML, pickBody, pastChoices, UNDO_MS, gastoBody, gastoHecho } from './sub-ops.js'; // V4.11: the calendar's ops, questions with options, a time that already went
@@ -438,6 +440,11 @@ export function initSub(ctx) {
     const m = messages.find(x => x.id === msgId); if (!m || !m.studio) return;
     const payload = discard ? discardBody(msgId, m.studio) : studioBody(msgId, m.studio, studioEdits.get(msgId), actionEdits.get(msgId), btn.dataset.lote || ''); // F3: PROBAR / GENERAR LAS N / SEGUIR carry only the lote
     if (!payload) { discarded.add(msgId); keepDiscards(); studioEdits.delete(msgId); actionEdits.delete(msgId); say('Plan de creativos descartado. No se generó ni se movió nada.'); render(true); input.focus(); return; } // the server would run its proposed actions on any call: it never hears of this one
+    if (!discard && btn.dataset.costo) { // el aviso de precio, igual que en el Estudio; mover o renombrar una carpeta no gasta y no lo lleva
+      const tipos = new Set((m.studio.creatives || []).map(c => c.kind || 'image')), costo = +btn.dataset.costo;
+      if (!(await avisoPrecio({ titulo: vasACrear(btn.dataset.tipo || (tipos.size === 1 ? [...tipos][0] : ''), +btn.dataset.n || 1), costo, nota: 'Lo que Dimitri te propuso.', budget: media ? media.budget : null }))) return;
+      btn = box.querySelector(`.sc-go[data-msg="${CSS.escape(msgId)}"]${btn.dataset.lote ? `[data-lote="${btn.dataset.lote}"]` : ''}`) || btn; // mientras se leía el aviso el chat pudo pintarse otra vez
+    }
     const label = btn.textContent; btn.disabled = true; btn.textContent = discard ? 'Descartando…' : 'Enviando al Estudio…';
     try {
       const r = await fetch('/api/sub/studio', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(payload) });

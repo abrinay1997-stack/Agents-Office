@@ -202,7 +202,7 @@ export function creativesHTML(m, v) {
     const f = fitsBudget(all, v.budget, s.estimate, t.weight + x.weight);
     const label = t.count ? `GENERAR (${t.units}) — ${usd(all)}` : nActs ? `HACER (${nActs})${x.usd ? ' — ' + usd(all) : ''}` : 'GENERAR (0)';
     foot = `<div class="sc-foot"><div class="sc-total${f.fits ? '' : ' bad'}">Total: <b>${usd(all)}</b> · ${esc(f.why || (f.fits ? 'cabe en el presupuesto' : 'no cabe en el presupuesto'))}</div>
-      <div class="sb-acts"><button type="button" class="sc-go" data-msg="${esc(m.id)}"${t.count + nActs ? '' : ' disabled'}>${label}</button><button type="button" class="sc-skip" data-msg="${esc(m.id)}">Descartar</button></div>
+      <div class="sb-acts"><button type="button" class="sc-go" data-costo="${t.count || x.usd ? all : ''}" data-n="${t.units}" data-msg="${esc(m.id)}"${t.count + nActs ? '' : ' disabled'}>${label}</button><button type="button" class="sc-skip" data-msg="${esc(m.id)}">Descartar</button></div>
       <div class="sc-note">Nada se genera hasta que pulses ${t.count ? 'GENERAR' : 'HACER'}. Cada pedido pasa por tus topes del Estudio.</div></div>`;
   }
   return `<div class="sc-plan">${cards}${loteHTML(m, v)}${loteRefHTML(m, v)}${acts}${foot}</div>`;
@@ -240,7 +240,7 @@ export function loteHTML(m, v) {
   }
   // proposed: nothing exists yet, nothing is spent until a button
   const k = L.muestra > 0 ? L.muestra : 3, prueba = L.n > k, pf = +est.porFoto || 0, total = +est.total || 0, canales = v.canales || L.canales || [];
-  const go = (lote, txt, sec) => `<button type="button" class="sc-go${sec ? ' sl-b' : ''}" data-msg="${msg}" data-lote="${lote}">${txt} · ${pf ? usd(lote === 'probar' ? est.muestraUsd ?? pf * k : total) : 'gratis'}</button>`; // the server starts only what this said (estudio-lote.costoSinVer)
+  const go = (lote, txt, sec) => `<button type="button" class="sc-go${sec ? ' sl-b' : ''}" data-costo="${pf ? (lote === 'probar' ? est.muestraUsd ?? pf * k : total) : 0}" data-n="${lote === 'probar' ? k : L.n}" data-tipo="image" data-msg="${msg}" data-lote="${lote}">${txt} · ${pf ? usd(lote === 'probar' ? est.muestraUsd ?? pf * k : total) : 'gratis'}</button>`; // the server starts only what this said (estudio-lote.costoSinVer)
   return open('', ` data-msg="${msg}" data-i="-1"`) + fotos + `<div class="sl-chips">${chips([...(L.recetaEs || []), L.escenaEs].filter(Boolean), esc)}</div>`
     + `<div class="sc-row">${canales.length ? `<label class="sc-f"><span>Canal</span>${selectOf('sc-set" data-k="canal', 'Canal', canales, (e.settings && e.settings.canal) || L.receta.canal, esc)}</label>` : ''}`
     + `${L.soloLocal || !L.alternativas || !L.alternativas.length ? `<span class="sc-mname">${esc(L.modelName || '')}</span>` : selectOf('sc-model', 'Modelo del lote', uniq([{ id: L.modelo, name: L.modelName }, ...L.alternativas]), e.model || L.modelo, esc)}<span class="sc-cost">${pf ? 'aprox. ' + usd(total) : 'gratis'}</span></div>`
@@ -253,7 +253,7 @@ export function loteHTML(m, v) {
 export function loteRefHTML(m, v) {
   const r = m.studio && m.studio.loteRef; if (!r) return '';
   const { esc } = v;
-  return `<div class="sb-acts sl-ref">${r.seguir ? `<button type="button" class="sc-go" data-msg="${esc(m.id)}" data-lote="seguir">SEGUIR CON LAS ${r.quedan}${r.costo ? ` · ${usd(r.costo)}` : ''}</button><button type="button" class="sl-b sl-cambiar" data-msg="${esc(r.msg)}">CAMBIAR RECETA</button>` : ''}${ver(r.id, esc)}${r.fin ? zip(r.id, esc) : ''}</div>`;
+  return `<div class="sb-acts sl-ref">${r.seguir ? `<button type="button" class="sc-go" data-costo="${+r.costo || 0}" data-n="${+r.quedan || 1}" data-tipo="image" data-msg="${esc(m.id)}" data-lote="seguir">SEGUIR CON LAS ${r.quedan}${r.costo ? ` · ${usd(r.costo)}` : ''}</button><button type="button" class="sl-b sl-cambiar" data-msg="${esc(r.msg)}">CAMBIAR RECETA</button>` : ''}${ver(r.id, esc)}${r.fin ? zip(r.id, esc) : ''}</div>`;
 }
 
 /** The tidy-up actions Dimitri proposes (closed list), each with its box; done ones say how they went. */
