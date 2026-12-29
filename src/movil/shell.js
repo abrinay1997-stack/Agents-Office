@@ -315,7 +315,7 @@ export function crearShell() {
     const mv = document.querySelector('meta[name=viewport]'); if (mv && !/viewport-fit/.test(mv.content)) { mv.dataset.antes = mv.content; mv.content += ', viewport-fit=cover'; } // el contenido llega al borde y env(safe-area-inset-*) deja sitio a la muesca
     addEventListener('popstate', alPopState);
     try { history.replaceState({ mv: 0 }, '', location.href); } catch {}
-    const h = leerHash(location.hash); suelta = SUELTAS.includes(h.vista); tab = suelta ? RAIZ : h.vista; params = suelta ? {} : h.params;
+    const h = leerHash(location.hash), suelta = SUELTAS.includes(h.vista); tab = suelta ? RAIZ : h.vista; params = suelta ? {} : h.params;
     vistaVisual(); apartarMas(); gestoBorde(); store.iniciar(); if (suelta) sinHash(); pintar();
     if (suelta) navegar(h.vista, h.params); // un aviso o un enlace abre su pantalla encima del inicio: «atrás» lleva al inicio
     addEventListener('online', () => conexion(true)); addEventListener('offline', () => conexion(false));

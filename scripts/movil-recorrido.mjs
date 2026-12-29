@@ -141,7 +141,8 @@ export async function correr({ capturas = false, escribirHuella = false } = {}) 
       paso(!v.length, `axe · ${nombre}: sin críticos ni serios${v.length ? ' → ' + v.join(' | ') : ''}`);
     };
     // ---- Conectores, lo que espera el OK, Buscar ----
-    toques = 0; await abrirVista(page, 'conectores', tocar); await page.waitForSelector('[data-vista="conectores"]:not([hidden]) .mv-intro, [data-vista="conectores"]:not([hidden]) .mv-vacio'); await foto('01b-conectores'); await medir('Conectores (pantalla)'); paso(toques <= 2, `Conectores: verlos está a ${toques} toques (≤ 2)`);
+    toques = 0; await abrirVista(page, 'conectores', tocar); await page.waitForSelector('[data-vista="conectores"]:not([hidden]) .mv-intro, [data-vista="conectores"]:not([hidden]) .mv-vacio');
+    await foto('01b-conectores'); await medir('Conectores (pantalla)'); paso(toques <= 2, `Conectores: verlos está a ${toques} toques (≤ 2)`);
     await tocar('.mv-tab[data-tab="inicio"]'); await page.waitForSelector('#mvRoot.en-inicio');
     // 24 dic 2026: sin franja sobre la barra. Lo que espera el OK se ve en la tarjeta de Inicio, en el ⚠ de la cabecera y, fuera de Inicio, como número en su pestaña
     paso(/Esperan tu OK/.test(await texto('[data-vista="inicio"] .ini-sec')), 'Inicio: la tarjeta «Esperan tu OK» va arriba'); await medir('Inicio con la tarjeta de aprobaciones');
@@ -154,7 +155,10 @@ export async function correr({ capturas = false, escribirHuella = false } = {}) 
 
     // ---- cada destino abre ----
     const destinos = [['tareas', '[data-vista="tareas"]'], ['dimitri', '[data-vista="dimitri"]'], ['calendario', '[data-vista="calendario"]'], ['inicio', '[data-vista="inicio"]']];
-    for (const [t, sel] of destinos) { const pes = ['tareas', 'dimitri'].includes(t) ? 'inicio' : t; await abrirVista(page, t, tocar); await page.waitForSelector(sel + ':not([hidden])'); paso(await page.locator(`.mv-tab[data-tab="${pes}"]`).getAttribute('aria-current') === 'page', `móvil: «${t}» abre y queda marcado (aria-current)`); await axe(t); if (t === 'tareas') { await page.waitForSelector('[data-vista="tareas"] .mv-fila'); await foto('02-tareas'); await medir('Tareas'); } if (t === 'calendario') { await page.waitForSelector('.mv-dia'); await foto('04-calendario-agenda'); await medir('Calendario'); } if (t === 'dimitri') { await page.waitForSelector('.mv-saludo, .mv-msg'); await foto('05-dimitri'); await medir('Dimitri'); } }
+    for (const [t, sel] of destinos) { const pes = ['tareas', 'dimitri'].includes(t) ? 'inicio' : t; await abrirVista(page, t, tocar); await page.waitForSelector(sel + ':not([hidden])');
+      paso(await page.locator(`.mv-tab[data-tab="${pes}"]`).getAttribute('aria-current') === 'page', `móvil: «${t}» abre y queda marcado (aria-current)`); await axe(t);
+      if (t === 'tareas') { await page.waitForSelector('[data-vista="tareas"] .mv-fila'); await foto('02-tareas'); await medir('Tareas'); }
+      if (t === 'calendario') { await page.waitForSelector('.mv-dia'); await foto('04-calendario-agenda'); await medir('Calendario'); } if (t === 'dimitri') { await page.waitForSelector('.mv-saludo, .mv-msg'); await foto('05-dimitri'); await medir('Dimitri'); } }
     await abrirVista(page, 'ajustes', tocar); await page.waitForSelector('[data-vista="ajustes"]:not([hidden]) .mv-lista'); await foto('08-ajustes'); await medir('Ajustes');
     const entradas = await page.locator('[data-vista="ajustes"] .mv-lista-b').allInnerTexts();
     paso([['Estado'], ['Negocio', 'Cómo va el negocio'], ['Analíticas'], ['Anuncios'], ['Costos'], ['Conectores'], ['Apariencia']].every(ns => ns.some(n => entradas.some(t => t.startsWith(n)))), 'Ajustes: ahí está todo lo que no tiene botón en el inicio (Estado, Negocio, Analíticas, Anuncios, Costos, Conectores y Apariencia)');
