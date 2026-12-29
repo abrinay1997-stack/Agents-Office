@@ -308,7 +308,9 @@ export async function correr({ capturas = false } = {}) {
     paso(/Lista para salir/.test(await page.locator(`${PUB} .pz-foot`).innerText()) && /\d{2}:\d{2}/.test(await page.locator(`${PUB} .pz-cbtn`).innerText()), 'Publicar: el pie dice que está lista, con el día y la hora puestos');
     await foto('12-publicar'); await medir('Publicar'); await anchos('Publicar'); await axe('Publicar');
     await tocar(`${PUB} .pz-cbtn`); await foto('13-publicar-cuando'); await medir('Publicar · Cuándo'); await tocar(`${PUB} .pz-cbtn`); toques -= 2;
-    await tocar(`${PUB} .pz-verb`); await espera(500); paso(await page.locator(`${PUB} .pz-preview svg.ao-red`).count() >= 1, 'Publicar: la vista previa por red lleva el icono real'); await foto('14-publicar-vista'); await anchos('Publicar · Vista previa'); await tocar(`${PUB} .pz-verb`); toques -= 2;
+    await tocar(`${PUB} .pz-verb`); await espera(500);
+    paso(await page.locator(`${PUB} .pz-preview svg.ao-red`).count() >= 1, 'Publicar: la vista previa por red lleva el icono real');
+    await foto('14-publicar-vista'); await anchos('Publicar · Vista previa'); await tocar(`${PUB} .pz-verb`); toques -= 2;
     await tocar(`${PUB} .pz-head [data-a="close"]`); await espera(1200);
     paso(toques <= 8, `Crear una publicación completa: ${toques} toques (≤ 8)`);
     const todas = (await api('/api/contenido?sin_fecha=1')).piezas, nueva = todas.find(p => /Hoy abrimos más temprano/.test(p.texto));
