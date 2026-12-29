@@ -57,7 +57,7 @@ export function crearFlotante({ host, esc, datos, cur, set, pinta, setState, cue
     importar: () => mi({ ic: IC.estudio, t: 'Del Estudio', fx: 'estudio' }) + mi({ ic: IC.subir, t: 'Importar', s: 'JPG, PNG o WebP · MP4 o WebM', fx: 'archivos' }),
     cancion() {
       const m = ig().musica;
-      return (m ? `<div class="pz-fsel">${IC.musica}<span><b>${esc(m.titulo || 'Canción')}</b><small>${esc(m.artista || '')}</small></span></div>
+      return (m ? `<div class="pz-felg">${IC.musica}<span><b>${esc(m.titulo || 'Canción')}</b><small>${esc(m.artista || '')}</small></span></div>
         <label class="pz-frg">Tu video <input type="range" min="1" max="100" value="${m.volVideo}" data-fr="volVideo"><output>${m.volVideo}</output></label>
         <label class="pz-frg">Música <input type="range" min="1" max="100" value="${m.volMusica}" data-fr="volMusica"><output>${m.volMusica}</output></label>` : '')
         + buscador('musica', 'Busca una canción o artista')
@@ -74,7 +74,7 @@ export function crearFlotante({ host, esc, datos, cur, set, pinta, setState, cue
     },
     lugar() {
       const l = ig().lugar;
-      return (l ? `<div class="pz-fsel">${IC.lugar}<span><b>${esc(l.nombre || 'Lugar')}</b></span></div>` : '') + buscador('lugar', 'Busca un lugar')
+      return (l ? `<div class="pz-felg">${IC.lugar}<span><b>${esc(l.nombre || 'Lugar')}</b></span></div>` : '') + buscador('lugar', 'Busca un lugar')
         + `<div class="pz-flist">${(busca.items || []).map((x, i) => mi({ t: x.nombre || 'Lugar', s: x.donde || '', fx: `lugar:${i}`, on: l?.id === x.id })).join('')}</div>`
         + estadoBusca(l ? '' : 'Escribe dos letras o más: un barrio, un centro comercial, una ciudad.') + (l ? quitar('ig-no:lugar', 'Quitar la ubicación') : '');
     },
@@ -206,7 +206,7 @@ export function crearFlotante({ host, esc, datos, cur, set, pinta, setState, cue
     const im = e.target.closest('[data-fx-foto]'); if (im) { const r = im.getBoundingClientRect(); punto = { x: Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)), y: Math.min(1, Math.max(0, (e.clientY - r.top) / r.height)) }; pintar(); el.querySelector('[name="u"]')?.focus(); e.stopImmediatePropagation(); return; }
     const b = e.target.closest('button'); if (!b) return;
     if (b.dataset.fx) { e.stopImmediatePropagation(); if (b.getAttribute('aria-disabled') !== 'true') fx(b.dataset.fx); return; }
-    if (b.dataset.pop || ['comentario', 'por-red', 'notas', 'delete', 'dup'].includes(b.dataset.a)) queueMicrotask(() => cerrar()); // lo hace pieza.js; la ventanita se va
+    if (b.dataset.pop || ['comentario', 'por-red', 'notas', 'delete', 'dup'].includes(b.dataset.a)) setTimeout(() => cerrar(), 0); // lo hace pieza.js; la ventanita se va
   }, true);
   host.addEventListener('submit', e => { const f = e.target.closest('[data-ff]'); if (!f) return; e.preventDefault(); agregarUsuario(f.dataset.ff, f.elements.u.value); });
   host.addEventListener('input', e => {
