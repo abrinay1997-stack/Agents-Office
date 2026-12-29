@@ -8,7 +8,7 @@ Producción: https://agents-office.abrinay1997.workers.dev. Esta guía dice qué
 
 Tres caminos, del más cómodo al más a mano:
 
-1. **Ajustes → Funciones nuevas** (solo administradores, en la nube; en el teléfono: Más → Ajustes → Funciones nuevas). Una tarjeta por función con su estado real (✓ Encendida / – Apagada), qué hace y un botón. Lo que puede abrir la puerta al gasto (lotes) pide un segundo toque. Lo que **no está construido todavía** (retoques de foto en la nube, series que gastan) no se puede encender y dice por qué. Apagar siempre se puede. Nada se enciende solo.
+1. **Ajustes → Funciones nuevas** (solo administradores, en la nube; en el teléfono: toca tu foto → Funciones nuevas). Una tarjeta por función con su estado real (✓ Encendida / – Apagada), qué hace y un botón. Lo que puede abrir la puerta al gasto (lotes) pide un segundo toque. Lo que **no está construido todavía** (retoques de foto en la nube, series que gastan) no se puede encender y dice por qué. Apagar siempre se puede. Nada se enciende solo.
 2. **GitHub → Actions → «Cloudflare · encender funciones»**: lo mismo, sin entrar a la oficina (útil si la oficina no abre).
 3. Todo lo de esta guía que dice «Funciones nuevas» ya se enciende desde el panel o desde el botón de GitHub; ya no hay nada que pedir por la consola.
 
@@ -16,7 +16,7 @@ Dónde ver el cambio: recarga la página después de encender una función.
 
 ## A. Lo más seguro (solo lectura, ON, sin gasto)
 1. **Cuenta de lectura** (ON). Crea una cuenta «lectura» (Equipo). Debe ver tareas, calendario, resultados de los agentes, Cerebro y Contenido; NO debe ver dinero/Costos, Anuncios, Bandeja ni Ajustes de seguridad, ni poder cambiar nada (403 «Con acceso de lectura no se cambia nada»). Falla si ve gasto o puede editar.
-2. **Versión móvil** (teléfono, ventana ≤ 820 px, o Ajustes → Apariencia → Versión). Barra inferior Inicio · Tareas · Dimitri · Calendario · Más. En «Más»: Contenido, Analíticas, Anuncios, Cerebro, Estudio, Buscar, Ajustes, Conectores, Costos, Estado, Negocio, Mi perfil/Equipo. Falla si ves la oficina 3D o texto cortado.
+2. **Versión móvil** (teléfono, ventana ≤ 820 px, o Ajustes → Apariencia → Versión). Barra inferior Inicio · Calendario · Cerebro · Estudio · Contenido. En Inicio, Dimitri al centro (tócalo: su cabeza se acerca y se abre su chat), «Esperan tu OK» y «Lo tuyo hoy» (de ahí se va a Tareas). Al tocar tu foto, Ajustes, con Estado, Negocio, Analíticas, Anuncios, Costos, Conectores, Mi perfil y Equipo. Falla si ves la oficina 3D o texto cortado.
 3. **Iconos de conectores** (ON). Ajustes → Conectores MCP: un conector que añadiste muestra el icono de su dominio o, si no hay, su monograma. Solo escritorio de la nube.
 4. **Imágenes de Meta**: necesita Meta conectada (no probable sin token real).
 
@@ -47,7 +47,7 @@ Dónde ver el cambio: recarga la página después de encender una función.
 19. **Un chat por cuenta** (ON): con dos administradores, lo que dice uno no lo ve el otro («solo tú ves este chat»). $.
 20. **Consultas y pasos visibles** (ON con un modelo que use herramientas): «¿cuántas tareas atrasadas hay y quién las tiene?» muestra «Consulté N cosas · <IA>». $.
 21. **Historial 🕘** (ON): abrir, renombrar, borrar con segundo clic.
-22. **Series de imágenes en la nube** (Funciones nuevas → «Series de imágenes en la nube: ver y proponer»). Ahora tiene pantalla: **Ajustes → Series de imágenes** (en el teléfono, **Más → Series de imágenes**). Con el motor gratis «Prueba» no cuesta nada; los motores de pago siguen cerrados.
+22. **Series de imágenes en la nube** (Funciones nuevas → «Series de imágenes en la nube: ver y proponer»). Ahora tiene pantalla: **Ajustes → Series de imágenes** (en el teléfono, igual: toca tu foto). Con el motor gratis «Prueba» no cuesta nada; los motores de pago siguen cerrados.
     - **Paso a paso:** (1) enciéndela en Funciones nuevas; (2) pídele a Dimitri una serie de imágenes; (3) abre la pantalla y toca la serie: verás cada plano, su estado en palabras y, si eres administrador, el **Presupuesto** (tope de la serie, lo gastado, lo reservado); (4) toca **«Probar con 3 (ver el presupuesto)»**: aparece la cifra exacta, los topes y un botón **«Sí, generar — gasta hasta US$…»**. Hasta ese segundo toque **no se ha autorizado nada** (Escape o «No, volver» lo deja como estaba); (5) al confirmar, la serie empieza sola en el siguiente minuto y la pantalla se actualiza; (6) **Pausar** frena; **Cancelar la serie** pide un segundo toque; **Ver lo que se gastó** enseña el libro línea por línea.
     - **Si algo queda «en duda»** (pudo haberse cobrado) o hay **«líneas del libro sin serie»** (por ejemplo, después de restablecer a Dimitri), la pantalla lo avisa arriba: toca **Revisar → Decidir**, elige **«Sí se cobró»** (puedes escribir cuánto fue de verdad; vacío = todo lo reservado) o **«No se cobró»**, y confirma en el segundo toque, que repite la cifra. **No se puede deshacer** (es dinero): solo anota la contabilidad, no gasta ni reanuda nada.
     - Un editor o una cuenta de solo lectura ve el avance y los estados, pero ni botones ni dinero. Si la función está apagada, la pantalla lo dice y explica cómo encenderla.

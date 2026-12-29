@@ -1,58 +1,81 @@
-/* Versión móvil (1 nov 2026) — INICIO rehecho: acciones rápidas arriba, lo urgente primero, filas compactas para lo vacío, «lo que viene» por día
-   y avisos sin repetir. Va DESPUÉS de movil.css (corrige su bloque «Inicio»). Mismas reglas: 44 px, nada de :hover, texto ≥ 11 px, colores --mv-*. */
-.mv-ini { padding-top: 8px; }
-.mv-ini-cab { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 12px; margin: 2px 0 10px; }
-.mv-ini .mv-saludo-t { margin: 0; font-size: 24px; letter-spacing: -.02em; }
-.mv-ini .mv-fecha { margin: 0; font-size: 14px; color: var(--mv-grey); }
+/* Versión móvil (28 dic 2026) — INICIO: Dimitri y lo que pide una decisión, siempre oscuro (diseño aprobado por el dueño). Va DESPUÉS de movil.css.
+   La marca y los cuatro botones de arriba también son de esta pantalla. Mismas reglas: 44 px, nada de :hover, texto de 11 px o más. */
+#mvRoot.en-inicio { --mv-bar: 64px; }
+#mvRoot { --mv-dim-fondo: #FAFAF9; } body.dark #mvRoot { --mv-dim-fondo: #0B0C0D; }
+#mvRoot.en-inicio :is(.mv-bar, .mv-main, .mv-tabs), #mvRoot .mv-vista[data-vista="inicio"] {
+  --mv-bg: #050607; --mv-ink: #FAFAF9; --mv-grey: #A7ACB2; --mv-line: rgba(222,224,226,.14); --mv-surf: #15181B; --mv-surf2: rgba(222,224,226,.10); --mv-foco: #FAFAF9; --mv-rojo: #FF9A92; color: var(--mv-ink); color-scheme: dark; }
+#mvRoot.en-inicio { background: #050607; }
+#mvRoot.en-inicio .mv-main, #mvRoot .mv-vista[data-vista="inicio"] { background: radial-gradient(110% 46% at 50% 38%, #15181B, #050607 78%) #050607; }
+#mvRoot.en-inicio .mv-bar { background: none; border: 0; padding-left: max(18px, env(safe-area-inset-left)); padding-right: max(18px, env(safe-area-inset-right)); }
+#mvRoot.en-inicio .mv-tabs { background: #050607; }
 
-/* las acciones, a la altura del pulgar y siempre a la vista */
-.mv-acc-fila { display: grid; grid-template-columns: 1.6fr 1fr 1fr; gap: 8px; margin: 0 0 12px; }
-.mv-acc-fila button { min-height: 56px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 4px 6px; border: 1.5px solid var(--mv-line); border-radius: 14px; background: var(--mv-surf); color: var(--mv-ink); font-weight: 700; font-size: 13px; }
-.mv-acc-fila button:active { background: var(--mv-surf2); }
-.mv-acc-fila .mv-i { width: 22px; height: 22px; }
-.mv-acc-fila .mv-acc-p { white-space: nowrap; flex-direction: row; gap: 8px; background: var(--mv-ink); color: var(--mv-bg); border-color: var(--mv-ink); font-size: 15px; }
-.mv-acc-fila .mv-acc-p:active { opacity: .85; }
+/* la marca, a la izquierda; el título queda para quien no ve la pantalla */
+.mv-marca { display: none; }
+.en-inicio .mv-marca { display: flex; flex: 1; min-width: 0; align-items: center; gap: 9px; font: 400 21px/1.1 "Instrument Serif", Georgia, serif; white-space: nowrap; }
+.mv-marca svg, .mv-marca .bl { width: 28px; height: 28px; flex: none; margin: 0; } .mv-marca b { font-weight: 400; }
+.en-inicio .mv-titulo { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); }
 
-/* el aviso de la oficina dice QUÉ pasa */
-.mv-ini .mv-banda b { font-size: 15px; line-height: 1.25; overflow-wrap: anywhere; } .mv-ini .mv-banda small { font-size: 13px; }
+/* los cuatro de la derecha: se iguala el HUECO entre lo pintado (--g), no las cajas de 44 px. Una foto pinta 28; la lupa y la
+   campana, unos 17 con aire desigual a cada lado: por eso los −2 y −1 (medido en la captura por scripts/movil-inicio-recorrido.mjs) */
+.en-inicio .mv-bar-der { --g: 18px; --ic: calc((44px - 19px) / 2); --fo: calc((44px - 28px) / 2); gap: 0; flex: none; margin-right: calc(-1 * var(--fo)); }
+.en-inicio .mv-yo-grupo { display: flex; }
+.en-inicio .mv-bar-der .mv-ic { margin-left: calc(var(--g) - 2 * var(--ic) - 2px); }
+.en-inicio .mv-bar-der .mv-foto { margin-left: calc(var(--g) - 2 * var(--fo)); }
+.en-inicio .mv-yo-grupo > .mv-foto:first-child { margin-left: calc(var(--g) - var(--ic) - var(--fo) - 1px); }
+.en-inicio .mv-punto { display: none; } /* aquí las aprobaciones ya se ven; el número sale en la pestaña cuando estás en otra */
+.en-inicio .mv-bar-der .mv-i, .en-inicio #nbCampana svg { width: 22px; height: 22px; }
+.mv-foto { position: relative; flex: none; width: 44px; height: 44px; padding: 0; border: 0; background: none; display: grid; place-items: center; }
+.mv-foto .nb-av { width: 28px; height: 28px; border: 0; box-shadow: none; filter: none; font-size: 11px; } .mv-foto .nb-on { display: none; }
+.mv-foto:active, .en-inicio .mv-ic:active { opacity: .6; background: none; }
+.mv-ic { position: relative; }
+.mv-num { position: absolute; z-index: 1; top: 3px; right: 2px; min-width: 17px; height: 17px; padding: 0 4px; border-radius: 9px; background: #FAFAF9; color: #0B0C0D; font: 700 11px/17px var(--ui); text-align: center; }
+.ini-luz { position: absolute; right: 5px; bottom: 5px; width: 10px; height: 10px; border-radius: 50%; border: 2px solid #050607; background: #F2C25B; } .ini-luz.bad { background: #FF7A70; }
+.mv-bar-der:has(#nbCampana) .mv-campana { display: none; }
+#mvRoot:not(.en-inicio) .mv-bar-der :is(.mv-campana, .mv-yo-grupo) { display: none; }
 
-/* tarjetas: la cabecera dice una frase corta al lado del número */
-.mv-ini .mv-card { margin-bottom: 12px; padding-bottom: 6px; }
+/* él, y debajo dos cosas */
+.ini-scroll.mv-scroll { display: flex; flex-direction: column; padding: 0 24px 10px; background: none; }
+.ini-dim { --l: 300px; position: relative; flex: 1 0 210px; min-height: 210px; width: 100%; padding: 0; border: 0; background: none; display: grid; place-items: center; -webkit-tap-highlight-color: transparent; }
+.ini-dim img { width: var(--l); height: var(--l); object-fit: contain; pointer-events: none; transition: opacity .35s; } .ini-dim.en3d img { opacity: 0; }
+.ini-dim:focus-visible { outline: 2px solid #FAFAF9; outline-offset: -6px; border-radius: 24px; }
+.ini-cosas { flex: none; }
+.ini-sec { padding: 14px 0 12px; border-top: 1px solid var(--mv-line); }
+.ini-ti { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 30px; }
+.ini-ti h2 { margin: 0; font: 400 21px/1.2 "Instrument Serif", Georgia, serif; letter-spacing: 0; }
+.ini-ver { flex: none; min-width: 44px; min-height: 44px; margin: -7px -12px; padding: 0 12px; border: 0; background: none; font-size: 14px; color: var(--mv-grey); white-space: nowrap; } .ini-ver:active { color: var(--mv-ink); }
+.ini-ok, .ini-t { min-width: 0; min-height: 48px; padding: 4px 0; border: 0; background: none; text-align: left; color: var(--mv-ink); font-size: 16px; display: flex; align-items: center; gap: 12px; justify-content: space-between; }
+.ini-ok { width: 100%; } .ini-t { flex: 1; }
+.ini-ok span, .ini-t span { min-width: 0; line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
+.ini-ok small, .ini-t small { flex: none; font-size: 13px; color: var(--mv-grey); } .ini-t small.tarde { color: var(--mv-rojo); }
+.ini-tarea { display: flex; align-items: center; }
+.ini-hecha { flex: none; width: 44px; height: 48px; margin-left: -10px; padding: 0; border: 0; background: none; display: grid; place-items: center; }
+.ini-hecha i { width: 23px; height: 23px; border-radius: 50%; border: 1.6px solid var(--mv-grey); transition: background .2s, box-shadow .2s; }
+.ini-tarea.ya .ini-hecha i { background: #FAFAF9; border-color: #FAFAF9; box-shadow: inset 0 0 0 5px #050607; } .ini-tarea.ya .ini-t { color: var(--mv-grey); text-decoration: line-through; }
+.ini-nada { margin: 0; min-height: 40px; display: flex; align-items: center; font-size: 15px; color: var(--mv-grey); }
+.ini-esq i { display: block; height: 14px; width: 46%; margin: 8px 0 16px; border-radius: 7px; background: var(--mv-surf2); } .ini-esq i + i { width: 78%; }
+@media (max-height: 620px) { .ini-sec { padding: 6px 0 0; } .ini-dim { flex-basis: 180px; min-height: 180px; } }
+@media (max-width: 345px) { #mvRoot.en-inicio .mv-bar { padding-left: 14px; padding-right: 14px; } .en-inicio .mv-marca { font-size: 18px; gap: 7px; } .en-inicio .mv-bar-der { --g: 15px; } .ini-scroll.mv-scroll { padding: 0 18px 8px; } }
+
+/* el 3D: una capa que no recibe toques, detrás de la barra y las pestañas; al acercarse queda encima de todo */
+.md-capa { position: absolute; inset: 0; z-index: 4; pointer-events: none; overflow: hidden; } .md-capa[hidden] { display: none; }
+.md-capa.md-cerca { z-index: 19; } .md-capa.md-suelta { opacity: 0; transition: opacity .3s; } .md-capa.md-perdido { display: none; }
+.md-lienzo { position: absolute; left: 0; top: 0; opacity: 0; transition: opacity .35s; } .md-lienzo.on { opacity: 1; }
+.md-halo { position: absolute; left: -120px; top: -20px; width: 240px; height: 40px; background: radial-gradient(closest-side, rgba(222,224,226,.20), rgba(222,224,226,.05) 60%, transparent); }
+.md-cubre { position: absolute; inset: 0; opacity: 0; background: var(--mv-dim-fondo); }
+#mvRoot .ini-cosas { transition: opacity .3s; } #mvRoot.en-inicio :is(.mv-bar, .mv-tabs) { transition: opacity .3s; }
+#mvRoot.mv-dim3d .ini-cosas, #mvRoot.en-inicio.mv-dim3d :is(.mv-bar, .mv-tabs) { opacity: 0; }
+
+/* su chat: el mismo color con el que él cubrió la pantalla */
+#mvRoot .mv-vista[data-vista="dimitri"], #mvRoot[data-zona="dimitri"] .mv-bar { background: var(--mv-dim-fondo); }
+.mv-saludo.mv-que { padding: 64px 8px 20px; } .mv-que h3 { margin: 0; font: 400 38px/1.1 "Instrument Serif", Georgia, serif; letter-spacing: -.01em; }
+
+/* avisos sin repetir (../movil/avisos.js); los de una tarea se tocan */
 .mv-card-cab { gap: 8px; } .mv-card-cab .mv-card-t { flex: 0 1 auto; min-width: 0; }
 .mv-card-cab .mv-der { flex: none; } .mv-card-ir { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: right; font-size: 13px; color: var(--mv-grey); font-weight: 600; }
-.mv-card.alerta .mv-card-ir { color: var(--mv-ambar); font-weight: 800; }
 .mv-mini li.mv-mas-n { color: var(--mv-grey); font-size: 13px; }
-
-/* una fila compacta para lo que está vacío o en orden (en vez de una tarjeta entera que dice «nada») */
-.ini-linea { width: 100%; min-height: 52px; margin: 0 0 12px; padding: 0 14px; display: flex; align-items: center; gap: 10px; border: 1.5px solid var(--mv-line); border-radius: 14px; background: var(--mv-surf); color: var(--mv-ink); text-align: left; }
-.ini-linea:active { background: var(--mv-surf2); }
-.ini-linea-t { font-weight: 800; font-size: 15px; white-space: nowrap; }
-.ini-linea-m { flex: 1; min-width: 0; text-align: right; font-size: 13px; font-weight: 600; color: var(--mv-grey); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.ini-linea-m.ok { color: var(--mv-acc); } .ini-linea-m.warn { color: var(--mv-ambar); font-weight: 800; }
-.ini-linea .mv-der { flex: none; color: var(--mv-grey); }
-.ini-linea-esq { background: var(--mv-surf2); border-color: transparent; animation: mv-resp 1.4s ease-in-out infinite; }
-.mv-cxs-mini { flex: 1; min-width: 0; padding: 0; gap: 6px; justify-content: flex-end; flex-wrap: nowrap; overflow: hidden; }
-.mv-cxs-mini .mv-cx { width: 30px; height: 30px; border-radius: 8px; } .mv-cxs-mini .mv-cx img { width: 28px; height: 28px; border-radius: 7px; } .mv-cxs-mini .mv-cx b { font-size: 14px; } .mv-cxs-mini .mv-cx i { width: 10px; height: 10px; right: -3px; bottom: -3px; }
-.ini-linea .mv-cxs-mini + .ini-linea-m { flex: none; }
-
-/* lo que viene: por día, una entrada por cosa */
-.ini-dia { margin: 6px 0 0; padding-top: 8px; border-top: 1px solid var(--mv-line); font-size: 13px; font-weight: 800; letter-spacing: .02em; color: var(--mv-grey); }
-.ini-evs { list-style: none; margin: 0; padding: 0; }
-.ini-ev { width: 100%; min-height: 48px; display: flex; align-items: center; gap: 10px; padding: 4px 0; border: 0; background: none; text-align: left; color: var(--mv-ink); }
-.ini-ev time { flex: none; width: 72px; white-space: nowrap; font-size: 13px; font-weight: 800; color: var(--mv-grey); font-variant-numeric: tabular-nums; }
-.ini-ev-t { flex: 1; min-width: 0; font-size: 15px; line-height: 1.3; overflow-wrap: anywhere; }
-.ini-ev em { flex: none; font-style: normal; font-size: 12px; font-weight: 800; padding: 1px 8px; border-radius: 99px; background: var(--mv-ambar-bg); color: var(--mv-ambar); } .ini-ev em.rut { background: var(--mv-surf2); color: var(--mv-grey); }
-
-/* avisos sin repetir; los de una tarea se tocan */
 .mv-iavs li { padding: 0; }
 .mv-iav { display: block; width: 100%; min-height: 44px; padding: 8px 0; border: 0; background: none; text-align: left; color: inherit; font-size: 15px; line-height: 1.35; }
 .mv-mini li.bad .mv-iav, .mv-mini li.warn .mv-iav { color: var(--mv-rojo); }
 .mv-iav time, .mv-mini li time { display: inline-block; margin-left: 6px; font-size: 13px; color: var(--mv-grey); font-weight: 600; }
 .mv-card-cab.static .mv-link { margin-left: auto; }
-
-.mv-ini-pie { display: flex; justify-content: center; margin: 2px 0 8px; }
-.mv-ini-pie .mv-link { color: var(--mv-grey); font-weight: 600; font-size: 13px; } .mv-ini-pie [aria-busy="true"] { color: var(--mv-acc); }
-/* nada tapa lo último: sitio de sobra bajo el contenido (la barra de pestañas ya está fuera del área de scroll) */
-[data-vista="inicio"] .mv-scroll { padding-bottom: 32px; }
-@media (max-width: 340px) { .mv-card .mv-card-ir { display: none; } .mv-acc-fila { grid-template-columns: 1.5fr 1fr 1fr; gap: 6px; } .mv-acc-fila .mv-acc-p { gap: 4px; padding: 4px; } .mv-ini .mv-saludo-t { font-size: 22px; } .mv-acc-fila button { font-size: 12px; } .mv-acc-fila .mv-acc-p { font-size: 14px; } .ini-ev time { width: 64px; font-size: 12px; } .ini-linea-t { font-size: 14px; } }
 .mv-iav-x { margin-left: 6px; padding: 0 6px; border-radius: 99px; background: var(--mv-surf2); color: var(--mv-grey); font-size: 12px; font-weight: 800; }

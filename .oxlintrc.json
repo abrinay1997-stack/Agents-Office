@@ -36,6 +36,7 @@
     "__AO_PIEZA_VERSION__": "readonly",
     "__AO_TAREAS_VERSION__": "readonly",
     "__AO_MOVIL_VERSION__": "readonly",
+    "__AO_MOVIL_3D_VERSION__": "readonly",
     "__AO_MOVIL_D_VERSION__": "readonly",
     "__AO_INICIO_VERSION__": "readonly",
     "__AO_INICIO_DATOS__": "readonly",

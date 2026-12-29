@@ -57,5 +57,5 @@ test('escritorio (1280 px)', { skip: SALTAR }, (t0) => recorrido({ ancho: 1280, 
 
 for (const ancho of [320, 390]) {
   test(`teléfono (${ancho} px)`, { skip: SALTAR }, (t0) => recorrido({ ancho, caja: '#mvDim', enviar: '.mv-enviar', boton: '.sb-rc .mv-btn', alto: 44,
-    abrirChat: async (p) => { const tab = p.locator('nav button, nav a').filter({ hasText: 'Dimitri' }).first(); await tab.waitFor({ timeout: 30000 }); await tab.click(); await p.waitForSelector('.mv-saludo', { timeout: 15000 }); } }, t0));
+    abrirChat: async (p) => { const dim = p.locator('.ini-dim'); await dim.waitFor({ timeout: 30000 }); await dim.click(); await p.waitForSelector('.mv-saludo', { timeout: 15000 }); } }, t0));
 }

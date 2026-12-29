@@ -5,6 +5,7 @@
 import { threeCompartido } from './three-compartido.js';
 import { LOGO_SEDA } from './logo-seda.js';
 const pref = () => { try { return localStorage.getItem('ao.inicio'); } catch { return null; } };
+if (typeof window !== 'undefined') window.AO_PON_THREE = () => (window.AO_THREE = window.AO_THREE || threeCompartido()); // Dimitri en el teléfono (src/movil/dimitri-portada.js)
 const MOVIL = '(max-width:820px),(pointer:coarse) and (max-height:500px)';
 
 export function initInicio({ hero } = {}) {

@@ -8,7 +8,7 @@ import { esc, svg, esqueleto, vacio } from '../ui.js';
 import { conEstado, enviar } from '../../accion.js';
 import { cambios, nAtencion, ROL, avisoModelo, usd } from '../ajustes-core.mjs';
 import { campoHTML, leerCampos, personaHTML } from './campos.js';
-import { ponerTema } from './mas.js';
+import { ponerTema } from '../tema.js';
 
 // id → título, línea gris, icono. Los grupos que el servidor traiga y no estén aquí caen en «Otros».
 export const META = {
@@ -21,16 +21,22 @@ export const META = {
   funciones: ['Funciones nuevas', 'Encender lo que se publicó apagado', 'check'],
   agentes: ['Agentes', 'Su ficha: brief, skills, lecciones', 'persona'], apariencia: ['Apariencia y versión', 'Tema y cómo se ve en este teléfono', 'tema'],
 };
-const VISTAS = { estado: ['Estado de la oficina', 'Que todo funcione', 'estado'], perfil: ['Mi perfil', 'Tu nombre, foto y contraseña', 'persona'], 'equipo-cuentas': ['Cuentas y roles', 'Quién entra a la oficina', 'persona'], 'costos-retorno': ['Costos y retorno', 'Gasto, horas ahorradas, sugerencias', 'costos'], negocio: ['Cómo va el negocio', 'Tus indicadores', 'negocio'], 'conectores-vista': ['Conectores', 'Las herramientas conectadas', 'conectores'] };
-const DESTINO = { 'equipo-cuentas': 'equipo', 'costos-retorno': 'costos', 'conectores-vista': 'conectores' };
+const VISTAS = { estado: ['Estado de la oficina', 'Que todo funcione', 'estado'], perfil: ['Mi perfil', 'Tu nombre, foto y contraseña', 'persona'], 'equipo-cuentas': ['Cuentas y roles', 'Quién entra a la oficina', 'persona'], 'costos-retorno': ['Costos y retorno', 'Gasto, horas ahorradas, sugerencias', 'costos'], negocio: ['Cómo va el negocio', 'Tus indicadores', 'negocio'], 'conectores-vista': ['Conectores', 'Las herramientas conectadas', 'conectores'],
+  // 28 dic 2026: la hoja «Más» se fue; aquí está todo lo que no tiene botón en el inicio ni en la barra de abajo
+  analiticas: ['Analíticas', 'Cómo rinden tus redes', 'analiticas'], 'anuncios-vista': ['Anuncios', 'Tus campañas de Meta', 'anuncios'], series: ['Series de imágenes', 'Generar con la cifra a la vista', 'estudio'],
+  chat: ['Chat del equipo', 'Hablar con quien trabaja contigo', 'dimitri'], salir: ['Salir', 'Cerrar la sesión en este teléfono', 'salir'] };
+const DESTINO = { 'equipo-cuentas': 'equipo', 'costos-retorno': 'costos', 'conectores-vista': 'conectores', 'anuncios-vista': 'anuncios' };
+const elChat = () => window.AO_NUBE?.estadoDelChat?.() || {};
 const LISTA = [
   { items: ['@estado'] },
-  { h: 'Mi cuenta', nube: true, items: ['@perfil', '@equipo-cuentas'] },
+  { h: 'Mi cuenta', nube: true, items: ['@perfil', '@equipo-cuentas', '@chat'] },
+  { h: 'Negocio', items: ['@negocio', '@analiticas', '@anuncios-vista', '@costos-retorno', '@series'] },
   { h: 'La oficina', items: ['general', 'estudio', 'contenido', 'anuncios', 'calidad', 'cifras', 'voz', 'empresa'] },
-  { h: 'Dinero y control', items: ['aprobaciones', 'seguridad', 'costos', 'limites', '@costos-retorno', '@negocio'] },
+  { h: 'Dinero y control', items: ['aprobaciones', 'seguridad', 'costos', 'limites'] },
   { h: 'Equipo', items: ['equipo', 'agentes'] },
   { h: 'Integraciones', items: ['@conectores-vista', 'conectores', 'ia', 'avisos', 'modelos', 'funciones'] },
   { h: 'Apariencia', items: ['apariencia'] },
+  { h: 'Sesión', nube: true, items: ['@salir'] },
 ];
 
 const ESPECIALES = new Set(['apariencia', 'agentes', 'cifras', 'voz', 'empresa', 'modelos', 'funciones']);
@@ -43,6 +49,12 @@ async function datos(ctx, fresco) {
   return (E.data = j);
 }
 async function esAdmin(ctx) { if (!nube()) return true; if (E.rol) return E.rol === 'admin'; try { E.rol = (await ctx.api('/api/yo')).usuario?.rol || 'lectura'; } catch { E.rol = 'lectura'; } return E.rol === 'admin'; }
+
+async function salir(ctx) {
+  if (!(await ctx.confirmar({ titulo: '¿Salir de la oficina?', texto: 'Tendrás que volver a entrar con tu correo y contraseña.', ok: 'Salir' }))) return;
+  try { await fetch('/api/salir', { method: 'POST', headers: { 'X-Pestana': window.AO_NUBE?.pestana || '' } }); } catch {}
+  location.replace('/');
+}
 
 export function registrar(shell) {
   // ───────────────────────────── la lista
@@ -57,13 +69,14 @@ export function registrar(shell) {
         if (id === 'modelos' && !E.modelos) return '';
         if (id === 'funciones' && !E.funciones) return ''; // solo la nube y solo administradores
         if (id[0] !== '@' && E.data && !ESPECIALES.has(id) && !E.data.groups.some(g => g[0] === id)) return ''; // un grupo que esta oficina no tiene
-        const n = id === '@estado' ? nAtencion(st) : 0;
-        return `<li><button type="button" class="mv-lista-b" data-ir="${esc(id)}">${svg(v[2], 'mv-lista-i')}<span><b>${esc(v[0])}</b><small>${esc(v[1])}</small></span>${n ? `<em class="mv-insignia ambar" aria-label="${n} ${n === 1 ? 'cosa necesita' : 'cosas necesitan'} atención">${n}</em>` : ''}${svg('der', 'mv-der')}</button></li>`;
+        if ((id === '@chat' && !elChat().activo) || (id === '@series' && !shell.vistas().some(x => x.id === 'series'))) return '';
+        const n = id === '@estado' ? nAtencion(st) : id === '@chat' ? elChat().total || 0 : 0, dice = id === '@chat' ? (n === 1 ? 'mensaje sin leer' : 'mensajes sin leer') : n === 1 ? 'cosa necesita atención' : 'cosas necesitan atención';
+        return `<li><button type="button" class="mv-lista-b" data-ir="${esc(id)}">${svg(v[2], 'mv-lista-i')}<span><b>${esc(v[0])}</b><small>${esc(v[1])}</small></span>${n ? `<em class="mv-insignia ambar" aria-label="${n} ${dice}">${n}</em>` : ''}${svg('der', 'mv-der')}</button></li>`;
       };
       function pintar() {
         const st = ctx.store.st.status, usados = new Set(LISTA.flatMap(b => b.items));
         const otros = (E.data?.groups || []).map(g => g[0]).filter(g => !usados.has(g));
-        const bloques = [...LISTA, ...(otros.length ? [{ h: 'Otros', items: otros }] : [])].filter(b => !b.nube || nube());
+        const bloques = [...LISTA.slice(0, -1), ...(otros.length ? [{ h: 'Otros', items: otros }] : []), LISTA.at(-1)].filter(b => !b.nube || nube());
         cuerpo.innerHTML = (err ? `<p class="mv-aviso malo" role="alert">${esc(err)} <button type="button" class="mv-link" data-reintentar>Reintentar</button></p>` : '') + bloques.map(b => {
           const l = b.items.map(i => fila(i, st)).join(''); return l ? `${b.h ? `<h3 class="mv-gh">${esc(b.h)}</h3>` : ''}<ul class="mv-lista">${l}</ul>` : '';
         }).join('') + '<p class="mv-meta mv-pie-lista">Los atajos de teclado no se usan en el teléfono.</p>';
@@ -71,6 +84,8 @@ export function registrar(shell) {
       cuerpo.addEventListener('click', e => {
         if (e.target.closest('[data-reintentar]')) { err = ''; cargar(); return; }
         const b = e.target.closest('[data-ir]'); if (!b) return; const id = b.dataset.ir;
+        if (id === '@chat') return window.AO_NUBE.chat?.abrir?.();
+        if (id === '@salir') return salir(ctx);
         if (id[0] === '@') ctx.escritorio(DESTINO[id.slice(1)] || id.slice(1)); else ctx.navegar('ajustes-seccion', { s: id });
       });
       async function cargar() {

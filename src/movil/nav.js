@@ -1,16 +1,19 @@
 // Versión móvil (25 oct 2026) — navegación PURA: los destinos de la barra inferior, la dirección (#m=tareas&l=hoy) y la pila de
 // capas (hojas y pantallas encima) que el botón «atrás» del teléfono va cerrando de una en una. Sin DOM: se prueba en Node.
 
-/** Los cinco destinos de la barra inferior (el pulgar llega a todos). `mas` no es una pantalla: abre la hoja con el resto. */
+/** Los cinco destinos de la barra inferior (28 dic 2026, pedido del dueño). Dimitri es la figura del centro del inicio, Tareas se abre desde
+ *  «Lo tuyo hoy» y lo que no tiene botón aquí ni en el inicio está en Ajustes, que se abre con tu foto. No hay «Más». */
 export const TABS = [
   { id: 'inicio', titulo: 'Inicio' },
-  { id: 'tareas', titulo: 'Tareas' },
-  { id: 'dimitri', titulo: 'Dimitri' }, // al centro: es la acción más importante (auditoría móvil, §4.2)
   { id: 'calendario', titulo: 'Calendario' },
-  { id: 'mas', titulo: 'Más' },
+  { id: 'cerebro', titulo: 'Cerebro' },
+  { id: 'estudio', titulo: 'Estudio' },
+  { id: 'contenido', titulo: 'Contenido' },
 ];
 export const RAIZ = 'inicio';
-const CONOCIDAS = new Set(['inicio', 'tareas', 'calendario', 'dimitri', 'aprobaciones', 'mas']);
+/** Pantallas con dirección propia que no son una pestaña (un enlace o un aviso las abre encima del inicio). */
+export const SUELTAS = ['tareas', 'dimitri', 'aprobaciones', 'ajustes'];
+const CONOCIDAS = new Set([...TABS.map(t => t.id), ...SUELTAS]);
 
 /** '#m=tareas&l=hoy' → { vista: 'tareas', params: { l: 'hoy' } } (una vista desconocida cae en Inicio) */
 export function leerHash(h) {
@@ -23,8 +26,8 @@ export function aHash(vista, params = {}) {
   for (const [k, v] of Object.entries(params)) if (v != null && v !== '') q.set(k, String(v));
   return '#' + q.toString();
 }
-/** ¿Esta vista cuelga de una pestaña? (Aprobaciones se enciende bajo Inicio; «Más» cuenta como la suya.) */
-export const pestanaDe = id => (id === 'aprobaciones' ? 'inicio' : TABS.some(t => t.id === id) ? id : 'mas');
+/** ¿De qué pestaña cuelga esta vista? «Crear publicación» es de Contenido; lo demás se abre desde el inicio (o desde Ajustes, que cuelga de él). */
+export const pestanaDe = id => (TABS.some(t => t.id === id) ? id : id === 'crear' ? 'contenido' : RAIZ);
 
 /** La pila de capas abiertas (hojas, el contenedor de escritorio…). push devuelve su profundidad; pop cierra la de arriba. */
 export function crearPila() {

@@ -11,6 +11,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { oficina } from './movil-recorrido.mjs';
+import { abrirVista } from './movil-abrir.mjs';
 
 const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const OUT = path.join(ROOT, 'docs', 'capturas-movil', 'despues');
@@ -35,7 +36,7 @@ export async function correr({ capturas = false } = {}) {
     const errores = [];
     const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2, acceptDownloads: true }), page = await ctx.newPage();
     page.on('pageerror', e => errores.push('pageerror: ' + e.message + ' @ ' + String(e.stack || '').split('\n').slice(1, 3).join(' ').replace(/\s+/g, ' '))); page.on('console', m => { if (m.type() === 'error' && !/Failed to load resource|favicon|net::ERR/.test(m.text())) errores.push('console: ' + m.text()); });
-    await page.goto(o.base); await page.waitForSelector('#mvRoot .mv-tabs'); await page.waitForSelector('[data-vista="inicio"] .mv-card', { timeout: 15000 }); await espera(400);
+    await page.goto(o.base); await page.waitForSelector('#mvRoot .mv-tabs'); await page.waitForSelector('[data-vista="inicio"] .ini-sec:not(.ini-esq)', { timeout: 15000 }); await espera(400);
     let toques = 0; const tocar = async sel => { toques++; await page.locator(sel).first().tap(); await espera(280); };
     const foto = async n => { if (!capturas) return; fs.mkdirSync(OUT, { recursive: true }); await page.screenshot({ path: path.join(OUT, 'b-' + n + '.jpg'), type: 'jpeg', quality: 50 }); };
     const cdp = await ctx.newCDPSession(page);
@@ -69,11 +70,11 @@ export async function correr({ capturas = false } = {}) {
       paso(!v.length, `axe · ${nombre}: sin críticos ni serios${v.length ? ' → ' + v.join(' | ') : ''}`);
     };
     const cerrarHoja = async () => { await page.goBack(); await page.waitForSelector('.mv-hoja', { state: 'detached', timeout: 4000 }).catch(() => {}); };
-    const abrirMas = async id => { await tocar('.mv-tab[data-tab="mas"]'); await page.waitForSelector('.mv-hoja.mv-mas'); await tocar(`.mv-hoja [data-vista="${id}"]`); await page.waitForSelector(`section[data-vista="${id}"]:not([hidden])`); await espera(300); };
+    const abrirMas = async id => { await abrirVista(page, id, tocar); await page.waitForSelector(`section[data-vista="${id}"]:not([hidden])`); await espera(300); };
 
     // =============== CEREBRO ===============
     toques = 0; await abrirMas('cerebro'); await page.waitForSelector('.mv-notas-l .mv-lista-b', { timeout: 10000 });
-    paso(toques === 2, `Cerebro: se abre desde Más en ${toques} toques`);
+    paso(toques === 1, `Cerebro: se abre desde su pestaña en ${toques} toques`);
     const nNotas = await page.locator('.mv-notas-l .mv-lista-b').count();
     paso(nNotas >= 10, `Cerebro: la primera vista es la LISTA de notas con buscador (${nNotas} notas)`); await foto('cerebro-lista'); await medir('Cerebro (lista)'); await axe('Cerebro (lista)');
     paso(await page.locator('[data-vista="cerebro"] .mv-chip[data-edad]').count() === 4 && await page.locator('[data-vista="cerebro"] .mv-chip[data-carp]').count() >= 2, 'Cerebro: filtros por cuándo (4) y por carpeta');
@@ -163,7 +164,7 @@ export async function correr({ capturas = false } = {}) {
 
     // =============== BUSCAR ===============
     await page.waitForSelector('.mv-hoja', { state: 'detached' }).catch(() => {}); await tocar('.mv-tab[data-tab="inicio"]');
-    toques = 0; await tocar('.mv-buscar'); await page.waitForSelector('section[data-vista="buscar"]:not([hidden]) #mvQ'); await espera(300);
+    if (!(await page.locator('#mvRoot.en-inicio').count())) await tocar('.mv-tab[data-tab="inicio"]'); toques = 0; await tocar('.mv-buscar'); await page.waitForSelector('section[data-vista="buscar"]:not([hidden]) #mvQ'); await espera(300);
     paso(await page.evaluate(() => document.activeElement && document.activeElement.id === 'mvQ'), 'Buscar: el campo ya tiene el foco (teclado abierto)');
     paso(await page.locator('#mvQ').getAttribute('type') === 'search' && await page.locator('#mvQ').getAttribute('enterkeyhint') === 'search', 'Buscar: teclado de búsqueda (type=search, enterkeyhint)'); await foto('buscar-vacio'); await medir('Buscar (vacío)');
     await page.fill('#mvQ', 'gato'); await page.waitForSelector('.mv-miniaturas .mv-mini-img', { timeout: 6000 }); await foto('buscar-resultados'); paso(await page.locator('.mv-res .mv-gh', { hasText: 'Imágenes' }).count() === 1, 'Buscar: las imágenes salen agrupadas');
@@ -171,13 +172,12 @@ export async function correr({ capturas = false } = {}) {
     await page.fill('#mvQ', 'Llamar'); await page.waitForSelector('.mv-res .mv-gh:has-text("Tareas")', { timeout: 6000 }); paso(true, 'Buscar: las tareas salen agrupadas (Tareas)');
     await page.fill('#mvQ', 'voice'); await page.waitForSelector('.mv-res .mv-gh:has-text("Notas")'); await tocar('.mv-res [data-k="n"]'); await page.waitForSelector('.mv-hoja.mv-nota .mv-md', { timeout: 8000 }); paso(toques <= 3, `Buscar: de la lupa a leer la nota son ${toques} toques (≤ 3)`);
     await cerrarHoja();
-    await page.goBack().catch(() => {}); await page.waitForTimeout(400);
-    await tocar('.mv-tab[data-tab="inicio"]').catch(() => {}); await tocar('.mv-buscar'); await page.waitForSelector('#mvQ'); await page.fill('#mvQ', ''); await espera(300);
+    if (!(await page.locator('#mvRoot.en-inicio').count())) await tocar('.mv-tab[data-tab="inicio"]'); await page.waitForSelector('#mvRoot.en-inicio'); await tocar('.mv-buscar'); await page.waitForSelector('#mvQ'); await page.fill('#mvQ', ''); await espera(300);
     paso(await page.locator('.mv-res [data-rec]').count() >= 1, 'Buscar: con el campo vacío salen las búsquedas recientes');
     for (const w of [320, 360, 430]) { await page.setViewportSize({ width: w, height: 800 }); await espera(300); await desborda(`${w} px · Buscar`); } await page.setViewportSize({ width: 390, height: 844 });
 
     // =============== DIMITRI CON IMÁGENES ===============
-    await tocar('.mv-tab[data-tab="dimitri"]'); await page.waitForSelector('#mvDim'); await espera(300);
+    await abrirVista(page, 'dimitri', tocar); await page.waitForSelector('#mvDim'); await espera(300);
     paso(await page.locator('.mv-clip').count() === 1, 'Dimitri: hay un botón para adjuntar una imagen'); await foto('dimitri-adjuntar');
     await tocar('.mv-clip'); await page.waitForSelector('.mv-hoja #mvAdjG', { state: 'attached' }); await foto('dimitri-adjuntar-hoja'); await medir('Dimitri (adjuntar)');
     const png = await page.evaluate(() => { const c = document.createElement('canvas'); c.width = 2400; c.height = 1600; const g = c.getContext('2d'); const gr = g.createLinearGradient(0, 0, 2400, 1600); gr.addColorStop(0, '#2E86AB'); gr.addColorStop(1, '#F2C25B'); g.fillStyle = gr; g.fillRect(0, 0, 2400, 1600); g.fillStyle = '#fff'; g.font = '200px sans-serif'; g.fillText('Hola', 800, 800); return c.toDataURL('image/png').split(',')[1]; });
@@ -192,7 +192,7 @@ export async function correr({ capturas = false } = {}) {
     await page.unroute('**/api/sub/chat'); await foto('dimitri-enviado');
     // las tarjetas de «estudio»: GENERAR sigue en escritorio
     await page.route('**/api/sub', async r => { if (r.request().method() !== 'GET') return r.continue(); await r.fulfill({ json: { name: 'Dimitri', messages: [{ id: 'e1', who: 'sub', text: 'Te propongo estos creativos.', at: Date.now(), studio: { creatives: [{ i: 0, title: 'Banner del lanzamiento', kind: 'image', model: 'prueba', modelName: 'Prueba (gratis)', n: 2, cost: 0.9, prompt: 'Un banner limpio con el producto al centro', state: 'proposed' }, { i: 1, title: 'Foto ya hecha', kind: 'image', model: 'prueba', modelName: 'Prueba', n: 1, state: 'done', files: [gal.items[0].file] }] } }] } }); });
-    await tocar('.mv-tab[data-tab="inicio"]'); await tocar('.mv-tab[data-tab="dimitri"]'); await page.waitForSelector('.mv-cres', { timeout: 8000 }); await espera(400);
+    await tocar('.mv-tab[data-tab="inicio"]'); await abrirVista(page, 'dimitri', tocar); await page.waitForSelector('.mv-cres', { timeout: 8000 }); await espera(400);
     paso(/Costo estimado: US\$0,90/.test(await page.locator('.mv-tarjeta').innerText()) && await page.locator('[data-gasto]').count() === 1, 'Dimitri: la tarjeta de creativos dice el costo y manda a escritorio para generar (no gasta aquí)'); await foto('dimitri-creativos'); await medir('Dimitri (creativos)'); await axe('Dimitri (creativos)');
     paso(await page.locator('.mv-cres .mv-adj-m').count() === 1, 'Dimitri: lo que ya hizo se ve en miniaturas que abren el Estudio');
     await page.unroute('**/api/sub');

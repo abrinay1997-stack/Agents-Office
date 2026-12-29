@@ -13,21 +13,23 @@ import { registrar as tareas } from '../src/movil/vistas/tareas.js';
 import { registrar as calendario } from '../src/movil/vistas/calendario.js';
 import { registrar as dimitri } from '../src/movil/vistas/dimitri.js';
 import { registrar as aprobaciones } from '../src/movil/vistas/aprobaciones.js';
-import { registrar as mas } from '../src/movil/vistas/mas.js';
+import { registrar as cerebro } from '../src/movil/vistas/cerebro.js';
+import { registrar as estudio } from '../src/movil/vistas/estudio.js';
+import { registrar as diferidas } from '../src/movil/vistas/diferidas.js';
 import { construirMovil, CSS_MOVIL } from '../build-movil.mjs';
 
 const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const leer = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
 
 test('cada pestaña de la barra tiene su vista registrada, y Aprobaciones también', () => {
-  const sh = crearShell(); for (const r of [inicio, tareas, calendario, dimitri, aprobaciones, mas]) r(sh);
+  const sh = crearShell(); for (const r of [inicio, tareas, calendario, dimitri, aprobaciones, cerebro, estudio, diferidas]) r(sh);
   const ids = sh.vistas().map(v => v.id);
   for (const t of TABS) assert.ok(ids.includes(t.id), `falta la vista «${t.id}»`);
   assert.ok(ids.includes('aprobaciones'));
   for (const v of sh.vistas()) assert.ok(typeof v.montar === 'function' || typeof v.abrir === 'function', `${v.id} no tiene cómo abrirse`);
 });
 
-test('una vista móvil nueva con el id de una de escritorio la reemplaza en «Más»', () => {
+test('una vista móvil nueva con el id de una de escritorio la reemplaza', () => {
   const sh = crearShell(); assert.ok(sh.entradasEscritorio().some(x => x.id === 'cerebro'));
   sh.registrarVista({ id: 'cerebro', titulo: 'Cerebro', grupo: 'mas', montar() {} });
   assert.equal(sh.entradasEscritorio().some(x => x.id === 'cerebro'), false);

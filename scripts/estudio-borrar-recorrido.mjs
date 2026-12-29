@@ -6,6 +6,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { oficina } from './movil-recorrido.mjs';
+import { abrirVista } from './movil-abrir.mjs';
 
 const OUT = path.join(path.dirname(path.dirname(fileURLToPath(import.meta.url))), 'docs', 'capturas-movil', 'despues');
 const espera = ms => new Promise(r => setTimeout(r, ms));
@@ -43,7 +44,7 @@ export async function correr({ capturas = false } = {}) {
     { // ---- teléfono ----
       const s = await sembrar('tel'), ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true }), page = vigila(await ctx.newPage());
       const t = async sel => { await page.locator(sel).first().tap(); await espera(400); }, hoja = () => page.locator('.mv-capa:not(.saliendo) .mv-hoja').last();
-      await page.goto(o.base); await page.waitForSelector('#mvRoot .mv-tabs', { timeout: 15000 }); await espera(800); await t('.mv-tab[data-tab="mas"]'); await t('.mv-hoja [data-vista="estudio"]'); await page.waitForSelector('[data-vista="estudio"] .mv-tile', { timeout: 10000 });
+      await page.goto(o.base); await page.waitForSelector('#mvRoot .mv-tabs', { timeout: 15000 }); await espera(800); await abrirVista(page, 'estudio', t); await page.waitForSelector('[data-vista="estudio"] .mv-tile', { timeout: 10000 });
       await t(`[data-vista="estudio"] .mv-tile[data-file*="usada"], [data-vista="estudio"] .mv-tile:has(img[src*="usada"]), [data-vista="estudio"] .mv-tile[aria-label*="usada"]`); await page.locator('.mv-visor button', { hasText: 'Acciones' }).tap(); await espera(500);
       await hoja().locator('button', { hasText: /papelera/i }).first().tap(); await espera(1200);
       paso(/«La de mañana tel»/.test(await hoja().innerText()), 'Teléfono: avisa qué publicación la usa'); await foto(page, 'pregunta');

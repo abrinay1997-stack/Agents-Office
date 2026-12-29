@@ -7,7 +7,6 @@ import { registrar as tareas } from './vistas/tareas.js';
 import { registrar as calendario } from './vistas/calendario.js';
 import { registrar as dimitri } from './vistas/dimitri.js';
 import { registrar as aprobaciones } from './vistas/aprobaciones.js';
-import { registrar as mas } from './vistas/mas.js';
 // equipo C (25 oct 2026): Ajustes (lista → sección con Guardar fijo), Conectores, Costos, Estado, Negocio, Mi perfil/Equipo (nube) y la ficha del agente
 import { registrar as ajustes } from './vistas/ajustes.js';
 import { registrar as conectores } from './vistas/conectores.js';
@@ -30,7 +29,7 @@ export const CONSULTA = `(max-width:${MAX_ANCHO}px),(pointer:coarse) and (max-he
 export const quiere = () => { const p = preferencia(); return p === 'movil' || (p === 'auto' && matchMedia(CONSULTA).matches); };
 
 const shell = crearShell();
-for (const r of [inicio, tareas, calendario, dimitri, aprobaciones, mas, cerebro, estudio, buscar, diferidas, ajustes, conectores, costos, estado, negocio, equipo, agente, series]) r(shell);
+for (const r of [inicio, tareas, calendario, dimitri, aprobaciones, cerebro, estudio, buscar, diferidas, ajustes, conectores, costos, estado, negocio, equipo, agente, series]) r(shell);
 
 function sync() {
   document.documentElement.classList.remove('mv-pre');

@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 const leer = (f) => readFileSync(new URL('../' + f, import.meta.url), 'utf8');
 const vista = leer('src/movil/vistas/series.js'), pantalla = leer('cloudflare/public/nube-series.js'), indice = leer('src/movil/index.js');
 
-test('móvil/series: se registra, solo con window.AO_NUBE, y entra en «Más → Trabajo»', () => {
+test('móvil/series: se registra, solo con window.AO_NUBE, y entra en Ajustes', () => {
   assert.match(indice, /vistas\/series\.js/); assert.match(indice, /agente, series\]\) r\(shell\)/);
   assert.match(vista, /if \(!window\.AO_NUBE\) \{.*'ao:yo'.*return; \}/); assert.match(vista, /id: 'series'/); assert.match(vista, /grupo: 'mas'/); assert.match(vista, /sec: 'trabajo'/);
 });

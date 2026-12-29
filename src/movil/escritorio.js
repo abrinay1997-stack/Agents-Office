@@ -1,7 +1,7 @@
-// Versión móvil (25 oct 2026) — LAS VISTAS DE ESCRITORIO que aún no tienen versión móvil propia. «Más» las abre dentro de un contenedor a
+// Versión móvil (25 oct 2026) — LAS VISTAS DE ESCRITORIO que aún no tienen versión móvil propia. Se abren dentro de un contenedor a
 // pantalla completa con su botón «Volver», para que la navegación nunca se rompa mientras se portan (docs: CLAUDE.md → «La versión móvil»).
 // Se abren como siempre: haciendo clic en el botón del dock de escritorio (que sigue en la página, escondido) o con su atajo. Cuando
-// una vista móvil nueva se registra con el MISMO id (`registrarVista({ id: 'cerebro', … })`), esta entrada desaparece de «Más» sola.
+// una vista móvil nueva se registra con el MISMO id (`registrarVista({ id: 'cerebro', … })`), esta entrada desaparece sola.
 const $ = s => document.querySelector(s);
 const clic = id => () => $('#' + id)?.click();
 const tecla = (key, extra = {}) => document.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, ...extra }));
@@ -9,7 +9,7 @@ const esc = el => () => { const n = $(el); if (!n) return; const ev = new Keyboa
 const vistaCierra = () => $('#topbar .brand')?.click(); // el nombre de la empresa: cierra la vista abierta y vuelve a la oficina
 const body = (...c) => () => c.some(x => document.body.classList.contains(x));
 
-/** id, título, icono, grupo de «Más», cómo se abre, si está abierta, cómo se cierra */
+/** id, título, icono, grupo, cómo se abre, si está abierta, cómo se cierra */
 export const ESCRITORIO = [
   { id: 'cerebro', titulo: 'Cerebro', texto: 'Tus notas y documentos', icono: 'cerebro', grupo: 'trabajo', abrir: clic('topBrain'), abierta: () => $('#brainOv')?.classList.contains('on'), cerrar: vistaCierra },
   { id: 'estudio', titulo: 'Estudio', texto: 'Imágenes, video y voz', icono: 'estudio', grupo: 'trabajo', abrir: clic('topStudio'), abierta: body('studioOpen'), cerrar: vistaCierra },

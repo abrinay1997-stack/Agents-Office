@@ -7,6 +7,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { oficina } from './movil-recorrido.mjs';
+import { abrirVista } from './movil-abrir.mjs';
 
 const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const OUT = path.join(ROOT, 'docs', 'capturas-movil', 'despues');
@@ -28,7 +29,7 @@ export async function correr({ capturas = false } = {}) {
     const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 }), page = await ctx.newPage();
     page.on('pageerror', e => errores.push('pageerror: ' + e.message)); page.on('console', m => { if (m.type() === 'error' && !/Failed to load resource|favicon/i.test(m.text())) errores.push(m.text()); });
     if (process.env.DEPURAR) { page.on('console', m => console.log('consola:', m.type(), m.text())); await page.addInitScript(() => addEventListener('unhandledrejection', e => console.log('RECHAZO', e.reason && (e.reason.stack || e.reason.message || e.reason)))); }
-    await page.goto(o.base); await page.waitForSelector('#mvRoot .mv-tabs'); await page.waitForSelector('[data-vista="inicio"] .mv-card', { timeout: 15000 }); await espera(400);
+    await page.goto(o.base); await page.waitForSelector('#mvRoot .mv-tabs'); await page.waitForSelector('[data-vista="inicio"] .ini-sec:not(.ini-esq)', { timeout: 15000 }); await espera(400);
     let toques = 0; const tocar = async sel => { toques++; await page.locator(sel).first().tap(); await espera(300); };
     const foto = async n => { if (!capturas) return; fs.mkdirSync(OUT, { recursive: true }); await page.screenshot({ path: path.join(OUT, 'carpetas-' + n + '.jpg'), type: 'jpeg', quality: 50 }); };
     const medir = async nombre => {
@@ -52,7 +53,7 @@ export async function correr({ capturas = false } = {}) {
     };
     const toast = () => page.locator('.mv-toast').innerText().catch(() => '');
     const esperarToast = async re => { await page.waitForFunction(r => new RegExp(r, 'i').test(document.querySelector('.mv-toast')?.innerText || ''), re.source, { timeout: 6000 }).catch(() => {}); return toast(); };
-    const abrirMas = async id => { await tocar('.mv-tab[data-tab="mas"]'); await page.waitForSelector('.mv-hoja.mv-mas'); await tocar(`.mv-hoja [data-vista="${id}"]`); await page.waitForSelector(`section[data-vista="${id}"]:not([hidden])`); await espera(300); };
+    const abrirMas = async id => { await abrirVista(page, id, tocar); await page.waitForSelector(`section[data-vista="${id}"]:not([hidden])`); await espera(300); };
     const chip = nombre => page.locator(`[data-vista="estudio"] [data-carp]`, { hasText: nombre });
 
     await abrirMas('estudio'); await page.waitForSelector('[data-vista="estudio"] .mv-tile', { timeout: 10000 });
