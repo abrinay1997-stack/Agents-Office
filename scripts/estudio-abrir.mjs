@@ -28,9 +28,9 @@ export function estudioFacil(page) {
   return page;
 }
 /** «+ Imagen → Del Estudio» y la foto que se nombra; `papel` es lo que dice su etiqueta («Solo el estilo»…). Sin `papel`, el de fábrica. */
-export async function ponerFoto(page, quien, papel = '') {
+export async function ponerFoto(page, quien, papel = '', hueco = '') {
   const S = '#studioOv', antes = await page.locator(`${S} .st-fig`).count();
-  await page.locator(`${S} [data-pop="material"]`).click(); await page.locator(`${S} .st-slots [data-gpick]:visible`).first().click();
+  await page.locator(`${S} [data-pop="material"]`).click(); await page.locator(`${S} .st-slots [data-gpick${hueco && `="${hueco}"`}]:visible`).first().click();
   await page.waitForSelector(`${S}.st-pickmode`); await page.locator(`${S} .st-card[data-f*="${quien}"] .st-thumb`).first().click();
   await page.waitForFunction(n => document.querySelectorAll('#studioOv .st-fig').length > n, antes);
   const fig = page.locator(`${S} .st-fig[data-f*="${quien}"]`), dice = async () => (await fig.locator('.st-rol').innerText()).toLowerCase();

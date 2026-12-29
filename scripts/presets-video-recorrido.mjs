@@ -5,7 +5,7 @@
 //   node scripts/presets-video-recorrido.mjs                       → data/capturas/presets/video/  (capturas + informe.json)
 //   AO_AXE=/ruta/a/axe.min.js node scripts/presets-video-recorrido.mjs   → además, axe en cada captura
 // Recorre, haciendo clic como el dueño (a 1512 px):
-//   1. Video + Avanzado: el paso «Presets de video» con sus cuatro puertas; «Animar mi foto» pide el primer fotograma (paso 4)
+//   1. Video en Avanzado: la foto entra por «+ Imagen» como fotograma inicial
 //   2. El banco de video (B): «Giro 360» + «Vuelta completa alrededor» → las reglas del clip (un movimiento, rígidos)
 //   3. GENERAR: compila (no gasta) y aplica por /api/media/presets/apply al motor de prueba
 //   4. «De antes a después» sin la foto de llegada: el motivo junto a GENERAR y NO se genera
@@ -101,9 +101,7 @@ try {
   ok('En video, el material es el del paso 4 (se ve), no unas casillas del banco', await page.isVisible(`${S} [data-pop="material"]`) && !(await page.$(`${S} .bk [data-subir="foto"]`)));
   await ponerFoto(page, 'cafetera', 'Fotograma inicial');
   await page.waitForTimeout(400);
-  const mat = await page.textContent(`${S} .bk-mat`);
-  ok('«Animar mi foto» pide el primer fotograma en el paso 4 y el banco lo ve', /primer fotograma/.test(mat) && (await page.$$(`${S} .st-slot[data-role="start"] .st-chip`)).length === 1, mat.trim());
-  ok('La línea «Ahora» dice la puerta sin quejarse', /Animar mi foto/.test(await page.textContent(`${S} .bk-modo`)) && !(await page.$(`${S} .bk-modo .bk-falta`)));
+  ok('La foto entra como «Fotograma inicial»', /fotograma inicial/i.test(await page.locator(`${S} .st-fig[data-f*="cafetera"] .st-rol`).innerText()));
 
   /* 2. El banco de video y las reglas del clip */
   await banco(page, 'giro 360', 'vp-giro-360');
@@ -146,18 +144,17 @@ try {
 
   /* 5. Movimiento del sujeto */
   await limpiar(page);
-  await page.click(`${S} [data-movsuj]`);
-  await elegirDeGaleria(page, 'baile');
+  await banco(page, 'copiar movimiento', 'ved-copiar-movimiento'); await page.keyboard.press('Escape');
+  await ponerFoto(page, 'baile', '', 'video');
   await page.waitForTimeout(500); est = await plan(page);
-  ok('«Movimiento del sujeto»: el preset entra y pide el video de guía (paso 4)', await page.getAttribute(`${S} [data-movsuj]`, 'aria-pressed') === 'true' && /video de guía/.test(await page.textContent(`${S} .bk-mat`)), (await page.textContent(`${S} .bk-mat`)).trim());
+  ok('«Copiar el movimiento»: el preset entra y el video queda puesto', /video/i.test(await page.locator(`${S} .st-fig[data-f*="baile"] .st-rol`).innerText()), est);
   const cp = await (await fetch(base + '/api/media/presets/compile', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ kind: 'video', pila: [{ id: 'ved-copiar-movimiento' }], entradas: { inicial: ['2026-10/2026-10-01 cafetera roja 100000.png'], guia: ['2026-10/2026-10-01 baile guia 100001.mp4'] }, model: 'prueba-video' }) })).json();
   ok('…y el plan manda ese video como guía (la foto, como primer fotograma)', !cp.plan.errores.length && cp.plan.request.media.video?.length === 1 && cp.plan.request.media.start?.length === 1 && /gratis/.test(est), est);
   await page.screenshot({ path: path.join(OUT, 'recorrido-5-movimiento.png') });
 
   /* 6. Escenario 3D y Guardar como preset */
-  await page.click(`${S} [data-movsuj]`); await page.waitForTimeout(300); est = await plan(page);
-  ok('Sin el preset, el video del paso 4 deja de ser la guía (y el banco lo dice)', /tu video/.test(await page.textContent(`${S} .bk-mat`)));
-  await page.click(`${S} .st-slot[data-role="video"] [data-unslot]`); await page.waitForTimeout(300);
+  await limpiar(page); await page.waitForTimeout(300); est = await plan(page);
+  await page.click(`${S} .st-fig[data-f*="baile"] [data-unslot]`); await page.waitForTimeout(300);
   await banco(page, 'se acerca', 'cam-acercar'); await page.keyboard.press('Escape');
   await page.click(`${S} [data-escena="abrir"]`); await page.waitForSelector(`${S} .st-bank .e3d`, { timeout: 15000 }); await page.waitForTimeout(500);
   await page.screenshot({ path: path.join(OUT, 'recorrido-6-escenario.png') });

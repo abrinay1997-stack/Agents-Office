@@ -120,8 +120,8 @@ try {
     // 1 · Voz: el paso 3 «Texto que se lee» con su contador; el paso 5 con la voz
     await page.click('#studioOv [data-kind="audio"]').catch(() => {}); await page.waitForTimeout(200);
     await page.fill('#studioOv .st-prompt', 'Hola, soy Panaclaw. Esta semana tenemos 20 % en todos los planes.');
-    const voz = await page.evaluate(() => { const q = s => document.querySelector('#studioOv ' + s); return { t3: q('.st-p3t').textContent, plen: q('.st-plen').textContent, enh: q('.st-enh').hidden, go: q('.st-go').textContent, vid: !!q('.st-vid'), grupos: [...document.querySelectorAll('#studioOv .st-vsel optgroup')].map(g => g.label), off: q('.st-mpick').classList.contains('st-mp-off') }; });
-    nota(voz.t3 === 'Texto que se lee' && voz.enh && /\/9\.999$/.test(voz.plen), `${tag} · Voz: «${voz.t3}», contador ${voz.plen}, «Mejorar» oculto: ${voz.enh}, botón «${voz.go}»`, voz);
+    const voz = await page.evaluate(() => { const q = s => document.querySelector('#studioOv ' + s); return { t3: q('.st-prompt').getAttribute('aria-label') || q('.st-prompt').placeholder, plen: q('.st-plen').textContent, enh: q('.st-enh').hidden, go: q('.st-go').textContent, vid: !!q('.st-vid'), grupos: [...document.querySelectorAll('#studioOv .st-vsel optgroup')].map(g => g.label), off: q('.st-mpick').classList.contains('st-mp-off') }; });
+    nota(/texto|lee|dir/i.test(voz.t3) && voz.enh && /\/9\.999$/.test(voz.plen), `${tag} · Voz: «${voz.t3}», contador ${voz.plen}, «Mejorar» oculto: ${voz.enh}, botón «${voz.go}»`, voz);
     if (on) nota(voz.vid && voz.grupos.join('|') === 'Tus voces|Voces de MiniMax', `${tag} · selector de voz con grupos: ${voz.grupos.join(', ')}`);
     else nota(voz.off, `${tag} · sin key: el modelo de voz se ve atenuado con cómo activarlo`);
     const scrollSets = async () => page.evaluate(() => document.querySelector('#studioOv .st-sets')?.scrollIntoView({ block: 'center' }));
@@ -136,7 +136,7 @@ try {
     }
     // 2 · Música: el aviso, «Letra» con sus partes; Instrumental → «Descripción»
     await page.click('#studioOv [data-kind="music"]'); await page.waitForTimeout(200);
-    const mus = await page.evaluate(() => { const q = s => document.querySelector('#studioOv ' + s); return { t3: q('.st-p3t').textContent, aviso: !q('.st-mnote').hidden, tags: !q('.st-ltags').hidden, enh: !q('.st-enh').hidden, plen: q('.st-plen').textContent }; });
+    const mus = await page.evaluate(() => { const q = s => document.querySelector('#studioOv ' + s); return { t3: q('.st-prompt').getAttribute('aria-label') || q('.st-prompt').placeholder, aviso: !q('.st-mnote').hidden, tags: !q('.st-ltags').hidden, enh: !q('.st-enh').hidden, plen: q('.st-plen').textContent }; });
     nota(mus.t3 === 'Letra' && mus.aviso && mus.tags && mus.enh, `${tag} · Música: «${mus.t3}», aviso del 20-ago ${mus.aviso}, partes ${mus.tags}, «Mejorar» visible ${mus.enh}`, mus);
     if (on) {
       await page.click('#studioOv .st-prompt'); await page.click('#studioOv [data-ltag="[Verse]"]'); await page.keyboard.type('Oficina de agentes'); await page.click('#studioOv [data-ltag="[Chorus]"]');

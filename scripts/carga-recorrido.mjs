@@ -42,10 +42,11 @@ const URLS = { servido: base + '/', file: pathToFileURL(path.join(conExtra, 'ind
 const ARGS = ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'];
 let browser; try { browser = await chromium.launch({ executablePath: process.env.AO_CHROME || undefined, args: ARGS }); } catch { browser = await chromium.launch({ channel: 'chrome', args: ARGS }); }
 const S = '#studioOv';
+const SIN_NUBE = /favicon|\/api\/yo|\/web\/|dictado\.js|v1demo\.js|from origin 'null'/; // cosas que solo sirve la nube, o que file:// no deja leer
 const vigilar = (page, donde, permitido = null) => {
   page.on('pageerror', e => informe.errores.push(`${donde}: ${e.message}`));
-  page.on('console', m => { if (m.type() === 'error' && !/favicon/.test(m.text() + (m.location()?.url || '')) && !(permitido && permitido.test(m.text()))) informe.errores.push(`${donde}: ${m.text()} ${m.location()?.url || ''}`); });
-  page.on('response', r => { if (r.status() >= 400 && !/favicon/.test(r.url())) informe.errores.push(`${donde}: ${r.status()} ${r.url()}`); });
+  page.on('console', m => { if (m.type() === 'error' && !SIN_NUBE.test(m.text() + (m.location()?.url || '')) && !(permitido && permitido.test(m.text()))) informe.errores.push(`${donde}: ${m.text()} ${m.location()?.url || ''}`); });
+  page.on('response', r => { if (r.status() >= 400 && !SIN_NUBE.test(r.url())) informe.errores.push(`${donde}: ${r.status()} ${r.url()}`); });
 };
 const contar = page => { const n = { v: 0 }; page.on('request', r => { if (/estudio-extra\.js/.test(r.url())) n.v++; }); return n; };
 async function abrirEstudio(page) { await page.keyboard.press('e'); await page.waitForSelector(`${S}.on`); await page.waitForTimeout(300); if (await page.isVisible(`${S} [data-pt="gen"]`)) await page.click(`${S} [data-pt="gen"]`); await page.click(`${S} [data-kind="image"]`);

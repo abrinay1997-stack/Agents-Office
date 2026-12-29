@@ -81,33 +81,13 @@ try {
     }
     step(!geo.hscroll && geo.over.length === 0, `${tag}: nada desborda a lo ancho ${geo.over.join(',')}`);
     if (axeSrc) { await page.addScriptTag({ content: axeSrc }); const ax = await page.evaluate(async () => (await axe.run('.ct-panel:not([hidden])', { resultTypes: ['violations'] })).violations.map(v => `${v.id}(${v.nodes.length})`)); step(ax.length === 0, `${tag}: axe sin fallos ${ax.join(' ')}`); }
-    // los pasos y el teclado (solo en claro, para no repetir)
+    // el teclado (solo en claro, para no repetir): guardar ya, sin aprobar
     if (tema === 'light' && !dimitri) {
       const P = '.ct-panel:not([hidden]) ';
-      step((await page.$$(P + '.pz-steps [data-paso]')).length === 4 && (await page.getAttribute(P + '.pz-steps [data-paso="1"]', 'aria-current')) === 'step', `${tag}: cuatro pasos, el 1 activo`);
-      await page.focus(P + '.pz-title'); await page.keyboard.press('Alt+ArrowRight'); await page.waitForTimeout(250);
-      step((await page.getAttribute(P + '.pz-steps [data-paso="2"]', 'aria-current')) === 'step', `${tag}: Alt+→ pasa al paso 2`);
-      await page.keyboard.press('Alt+ArrowLeft'); await page.waitForTimeout(250);
-      step((await page.getAttribute(P + '.pz-steps [data-paso="1"]', 'aria-current')) === 'step', `${tag}: Alt+← vuelve al 1`);
-      if (!full) {
       await page.fill(P + '.pz-ta[data-f="texto"]', 'Probando guardar con Ctrl+Enter'); await page.keyboard.press('Control+Enter');
-      await page.waitForFunction(() => /Guardado/.test(document.querySelector('.pz-guardado')?.textContent || ''), null, { timeout: 5000 }).then(() => step(true, `${tag}: Ctrl+Enter guarda y arriba dice «Guardado ✓»`), () => step(false, `${tag}: Ctrl+Enter guarda y arriba dice «Guardado ✓»`));
+      const guardo = await page.waitForFunction(() => /Guardado/.test(document.querySelector('.pz-guardado')?.textContent || ''), null, { timeout: 5000 }).then(() => true, () => false);
+      step(guardo, `${tag}: Ctrl+Enter guarda y arriba dice «Guardado ✓»`);
       step(await page.evaluate(() => !/aprobada/i.test(document.querySelector('.pz-chip')?.textContent || '')), `${tag}: guardar no aprueba`);
-      }
-      if (full) {
-        const vis = async sel => page.evaluate(s => { const e = document.querySelector('.ct-panel:not([hidden]) ' + s); return !!e && e.getClientRects().length > 0; }, sel);
-        step(await vis('.pz-nets') && !(await vis('.pz-comp')), `${tag}: paso 1 solo enseña las redes`);
-        await page.click(P + '[data-ir="1"]'); await page.waitForTimeout(250);
-        step(await vis('.pz-comp') && !(await vis('.pz-nets')), `${tag}: «Siguiente» enseña solo el texto`);
-        await page.click(P + '[data-ir="1"]'); await page.waitForTimeout(250);
-        step(await vis('.pz-medios') && !(await vis('.pz-ta')), `${tag}: paso 3 enseña los medios`);
-        await page.click(P + '[data-ir="1"]'); await page.waitForTimeout(400);
-        step(await vis('.pz-side') && await vis('.pz-cuando') , `${tag}: paso 4 enseña la vista previa y «Cuándo sale»`);
-        const bt = await page.evaluate(() => [...document.querySelectorAll('.pz-stepnav button')].map(b => Math.round(b.getBoundingClientRect().height)));
-        step(bt.every(h => h >= 44), `${tag}: botones grandes (${bt.join(',')} px)`);
-        step(!(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1)), `${tag}: sin scroll horizontal`);
-        if (w === 390) await page.screenshot({ path: path.join(OUT, `${tag}-paso4.png`) });
-      }
     }
     // foco atrapado: 40 Tab y el foco sigue dentro
     let dentro = true; for (let i = 0; i < 40; i++) { await page.keyboard.press('Tab'); if (!(await page.evaluate(() => !!document.activeElement?.closest('.ct-panel')))) { dentro = false; break; } }

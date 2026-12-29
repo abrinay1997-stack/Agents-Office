@@ -14,7 +14,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import ExcelJS from 'exceljs';
 import sharp from 'sharp';
-import { estudioFacil } from './estudio-abrir.mjs';
+import { estudioFacil, aceptarPrecio } from './estudio-abrir.mjs';
 
 const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const OUT = path.join(ROOT, 'data', 'capturas', 'presets', 'integracion-f2');
@@ -135,7 +135,7 @@ try {
     await captura(page, '6-terminado', 'light', 1512, errores);
     // «Otra versión» de la foto #3 (fila 3 del Excel = n 3)
     const fila = page.locator(`${L} .lt-fila`).nth(1);
-    await fila.locator('.lt-menu summary').click(); await fila.locator('[data-acc="otra"]').click();
+    await fila.locator('.lt-menu summary').click(); await fila.locator('[data-acc="otra"]').click(); await aceptarPrecio(page);
     await hasta(async () => { const l = await estadoLote(loteId); const f = l.filas[1]; return l.estado === 'hecho' && f.jobs.length === 2 && f.estado === 'lista'; }, 40000, 'otra versión');
     ok(true, 'Otra versión rehace una foto y el lote vuelve a terminar');
     await page.waitForTimeout(3000);
