@@ -31,6 +31,7 @@
   "zoomCtl"
  ],
  "dock": [
+  "button#topPlegar|Guardar las herramientas",
   "div#topmodels|",
   "button#topAppr|1 borrador espera tu visto bueno",
   "button#topStudio|Estudio: imágenes y video",
@@ -43,7 +44,6 @@
   "button#topAnaliticas|Analíticas: cómo rinden tus redes",
   "button#topAnuncios|Anuncios: tus campañas de Meta",
   "button#topBiz|Cómo va el negocio",
-  "button#topPlegar|Guardar las herramientas",
   "button#topDimitri|Dimitri, tu mano derecha",
   "button#topSettings|Ajustes"
  ],
