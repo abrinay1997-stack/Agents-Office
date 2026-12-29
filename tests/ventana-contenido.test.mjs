@@ -11,10 +11,11 @@ test('la pieza es un diálogo modal siempre, con fondo que cierra', () => {
   assert.match(css, /@container cvview \(max-width: 819\.98px\)/, 'la hoja usa el contenedor que de verdad tiene #ctOv');
   assert.match(css, /prefers-reduced-motion: reduce\) \{ \.ct-panel, \.ct-scrim \{ animation: none/);
 });
-test('los pasos: nombres accesibles, teclado y guardado, y van en el paquete del editor', () => {
+test('el panel va por preguntas, sin pasos ni título, y se guarda con el teclado sin aprobar', () => {
   const pasos = L('src/ventana-pasos.js'), ed = L('src/pieza-editor.js'), pieza = L('src/pieza.js');
-  assert.match(pasos, /aria-label="Paso \$\{n\}: \$\{t\}"/, 'con el texto oculto en el teléfono, cada paso necesita nombre (axe: button-name)');
-  assert.match(pasos, /e\.altKey && \(e\.key === 'ArrowRight'/);
+  const orden = ['¿Dónde la publicas?', '¿Con qué', '¿Qué dice?', 'Detalles de Instagram'].map(t => pieza.lastIndexOf(t));
+  assert.ok(orden.every(n => n > 0), 'están las cuatro preguntas');
+  assert.doesNotMatch(pieza + pasos, /pz-steps|data-paso|class="pz-title"/, 'sin pasos ni título interno (dueño, 28 dic 2026)');
   assert.match(pasos, /new CustomEvent\('ao:guardar'\)/);
   assert.match(pieza, /addEventListener\('ao:guardar', \(\) => \{ flush\(\); \}\)/);
   assert.doesNotMatch(pasos + pieza.match(/ao:guardar[^\n]*/)[0], /approve|aprobar\(/, 'guardar no aprueba');

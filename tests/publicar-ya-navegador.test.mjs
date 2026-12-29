@@ -78,20 +78,15 @@ test('«Publicar ahora» encendido: el segundo clic con el aviso de que no se de
   await hasta(async () => /Publicando|Publicada|No se pudo|Sigue/.test(await page.textContent(P + '.pz-state')), 'el estado del pie');
 });
 
-test('CON-07: en escritorio el paso marcado sigue lo que se mira (arriba el 1, al final el 4) y al hacer clic sigue siendo el que se pulsó', { skip: SALTAR }, async t => {
+test('el orden del panel: dónde, con qué imagen y qué dice; sin pasos; Eliminar es lo último del menú', { skip: SALTAR }, async t => {
   const nav = await chromium.launch(); t.after(() => nav.close());
   const o = await levantar({ modo: 'simulacro', redes: ['instagram', 'facebook'] }); t.after(o.cerrar);
-  const { page } = await abrirPieza(nav, o, 'Pasos');
+  const { page } = await abrirPieza(nav, o, 'Orden');
   await page.keyboard.press('Escape'); // cierra el menú
-  const actual = () => page.evaluate(() => document.querySelector('.ct-panel .pz-steps [aria-current="step"]')?.dataset.paso);
-  assert.equal(await actual(), '1');
-  await page.evaluate(() => { const b = document.querySelector('.ct-panel .pz-scroll'); b.style.maxHeight = '300px'; b.scrollTop = b.scrollHeight; });
-  await hasta(async () => (await actual()) === '4', 'el paso 4 al final del cuerpo');
-  assert.equal(await actual(), '4', 'al final del cuerpo, el paso 4');
-  await page.evaluate(() => { document.querySelector('.ct-panel .pz-scroll').scrollTop = 0; });
-  await hasta(async () => (await actual()) === '1', 'el paso 1 arriba');
-  assert.equal(await actual(), '1', 'arriba, el 1');
-  await page.click('.ct-panel .pz-steps [data-paso="2"]');
-  await hasta(async () => (await actual()) === '2', 'el paso pulsado');
-  assert.equal(await actual(), "2", "el clic marca el pulsado");
+  const h = await page.$$eval('.ct-panel .pz-sec h2', l => l.map(e => e.textContent.trim()));
+  assert.match(h[0], /^¿Dónde/); assert.match(h[1], /^¿Con qué/); assert.match(h[2], /^¿Qué dice/);
+  assert.equal(await page.locator('.ct-panel .pz-steps').count(), 0);
+  await page.click('.ct-panel [data-a="mas"]');
+  const ops = await page.$$eval('.pz-float .pz-fm', l => l.map(e => e.textContent.trim()));
+  assert.match(ops.at(-1), /^Eliminar/);
 });
