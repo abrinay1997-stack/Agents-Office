@@ -161,7 +161,8 @@ export async function correr({ capturas = false, escribirHuella = false } = {}) 
       if (t === 'calendario') { await page.waitForSelector('.mv-dia'); await foto('04-calendario-agenda'); await medir('Calendario'); } if (t === 'dimitri') { await page.waitForSelector('.mv-saludo, .mv-msg'); await foto('05-dimitri'); await medir('Dimitri'); } }
     await abrirVista(page, 'ajustes', tocar); await page.waitForSelector('[data-vista="ajustes"]:not([hidden]) .mv-lista'); await foto('08-ajustes'); await medir('Ajustes');
     const entradas = await page.locator('[data-vista="ajustes"] .mv-lista-b').allInnerTexts();
-    paso([['Estado'], ['Negocio', 'Cómo va el negocio'], ['Analíticas'], ['Anuncios'], ['Costos'], ['Conectores'], ['Apariencia']].every(ns => ns.some(n => entradas.some(t => t.startsWith(n)))), 'Ajustes: ahí está todo lo que no tiene botón en el inicio (Estado, Negocio, Analíticas, Anuncios, Costos, Conectores y Apariencia)');
+    paso([['Estado'], ['Negocio', 'Cómo va el negocio'], ['Analíticas'], ['Anuncios'], ['Costos'], ['Conectores'], ['Apariencia']].every(ns => ns.some(n => entradas.some(t => t.startsWith(n)))), 
+      'Ajustes: ahí está todo lo que no tiene botón en el inicio (Estado, Negocio, Analíticas, Anuncios, Costos, Conectores y Apariencia)');
     await axe('Ajustes'); await page.goBack(); await page.waitForSelector('#mvRoot.en-inicio');
     paso(true, 'Ajustes: «atrás» del teléfono vuelve al inicio');
 
@@ -264,7 +265,12 @@ export async function correr({ capturas = false, escribirHuella = false } = {}) 
     paso(await page.evaluate(() => document.body.classList.contains('dark')), 'Tema: Oscuro desde Ajustes → Apariencia');
     for (const t of ['inicio', 'tareas', 'dimitri', 'calendario']) { await abrirVista(page, t); await espera(400); await axe(t + ' (oscuro)'); } await tocar('.mv-tab[data-tab="inicio"]'); await espera(300); await foto('11-inicio-oscuro');
     await abrirVista(page, 'calendario'); await espera(400); // el inicio siempre es oscuro: el contraste del tema se mide en otra pantalla
-    const cont = await page.evaluate(() => { const l = c => { const m = c.match(/\d+/g).map(Number); const f = v => { v /= 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }; return .2126 * f(m[0]) + .7152 * f(m[1]) + .0722 * f(m[2]); }; const par = (a, b) => { const x = l(a), y = l(b); return (Math.max(x, y) + .05) / (Math.min(x, y) + .05); }; const raiz = document.getElementById('mvRoot'), cs = getComputedStyle(raiz); const fondo = cs.getPropertyValue('--mv-bg'); const tinta = getComputedStyle(document.querySelector('.mv-titulo')).color; const p = raiz.appendChild(document.createElement('i')); p.style.color = 'var(--mv-grey)'; const grey = getComputedStyle(p).color; p.remove(); return { tinta: par(tinta, getComputedStyle(document.querySelector('.mv-main')).backgroundColor), gris: par(grey, getComputedStyle(document.querySelector('.mv-main')).backgroundColor) }; });
+    const cont = await page.evaluate(() => { const l = c => { const m = c.match(/\d+/g).map(Number); const f = v => { v /= 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }; return .2126 * f(m[0]) + .7152 * f(m[1]) + .0722 * f(m[2]); };
+      const par = (a, b) => { const x = l(a), y = l(b); return (Math.max(x, y) + .05) / (Math.min(x, y) + .05); };
+      const raiz = document.getElementById('mvRoot'), cs = getComputedStyle(raiz); const fondo = cs.getPropertyValue('--mv-bg');
+      const tinta = getComputedStyle(document.querySelector('.mv-titulo')).color;
+      const p = raiz.appendChild(document.createElement('i')); p.style.color = 'var(--mv-grey)'; const grey = getComputedStyle(p).color; p.remove();
+      return { tinta: par(tinta, getComputedStyle(document.querySelector('.mv-main')).backgroundColor), gris: par(grey, getComputedStyle(document.querySelector('.mv-main')).backgroundColor) }; });
     paso(cont.tinta >= 7 && cont.gris >= 4.5, `Tema oscuro: contraste AA (texto ${cont.tinta.toFixed(1)}:1, gris ${cont.gris.toFixed(1)}:1)`);
     await page.evaluate(() => window.CC?.setDark(false)); await page.evaluate(() => localStorage.setItem('ao.theme', 'light'));
 
