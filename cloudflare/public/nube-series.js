@@ -1,5 +1,5 @@
 /* Series de imágenes en la nube (N6): ver las series, su presupuesto, generar con la cifra a la vista, pausar, cancelar, el libro de lo gastado y las líneas «huérfanas» que hay que decidir.
-   Una sola pantalla para escritorio (Ajustes → «Series de imágenes») y celular (Más → «Series de imágenes», src/movil/vistas/series.js: le pasa su conEstado). TODO lo decide el servidor (modulos/series.js):
+   Una sola pantalla para escritorio (Ajustes → «Series de imágenes») y celular (Ajustes → «Series de imágenes», src/movil/vistas/series.js: le pasa su conEstado). TODO lo decide el servidor (modulos/series.js):
    aquí solo se pinta y se manda. La cifra y el token de un solo uso los da el servidor; esta página nunca los inventa. Solo un administrador ve botones y dinero; los demás ven avances y estados.
    Los motores de pago siguen CERRADOS: aquí solo se generan series con el motor gratis «Prueba». Todo dato (títulos, motivos, claves) pasa por esc(). */
 (() => {

@@ -11,6 +11,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { oficina } from './movil-recorrido.mjs';
+import { abrirVista } from './movil-abrir.mjs';
 
 const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const OUT = path.join(ROOT, 'docs', 'capturas-movil', 'despues');
@@ -29,7 +30,7 @@ export async function correr({ capturas = false } = {}) {
     const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 }), page = await ctx.newPage();
     await ctx.addInitScript(() => { try { localStorage.setItem('ao.onboarded', '1'); } catch {} });
     page.on('pageerror', e => errores.push('pageerror: ' + e.message)); page.on('console', m => { if (m.type() === 'error' && !/Failed to load resource|favicon|net::ERR/.test(m.text())) errores.push('console: ' + m.text()); });
-    await page.goto(o.base); await page.waitForSelector('#mvRoot .mv-tabs'); await page.waitForSelector('[data-vista="inicio"] .mv-card', { timeout: 15000 }); await espera(400);
+    await page.goto(o.base); await page.waitForSelector('#mvRoot .mv-tabs'); await page.waitForSelector('[data-vista="inicio"] .ini-sec:not(.ini-esq)', { timeout: 15000 }); await espera(400);
     let toques = 0; const tocar = async sel => { toques++; await page.locator(sel).first().tap(); await espera(220); };
     const foto = async n => { if (!capturas) return; fs.mkdirSync(OUT, { recursive: true }); await page.screenshot({ path: path.join(OUT, 'c-' + n + '.jpg'), type: 'jpeg', quality: 34 }); };
     const vista = id => `[data-vista="${id}"]:not([hidden])`;
@@ -69,15 +70,13 @@ export async function correr({ capturas = false } = {}) {
       for (const w of [320, 360, 430, 390]) { await page.setViewportSize({ width: w, height: 800 }); await espera(250); const r = await page.evaluate(() => { const w = innerWidth; return { ok: document.documentElement.scrollWidth <= w, sobran: [...document.querySelectorAll('#mvRoot .mv-vista:not([hidden]) *')].filter(e => { const b = e.getBoundingClientRect(); return b.width > 0 && (b.right > w + 1 || b.left < -1) && getComputedStyle(e).position !== 'fixed'; }).slice(0, 2).map(e => e.className || e.tagName) }; }); paso(r.ok && !r.sobran.length, `${nombre} a ${w} px: sin desplazamiento horizontal${r.sobran.length ? ' → ' + r.sobran.join(', ') : ''}`); }
       await page.setViewportSize({ width: 390, height: 844 }); await espera(200);
     };
-    const abrirMas = async () => { await tocar('.mv-tab[data-tab="mas"]'); await page.waitForSelector('.mv-hoja.mv-mas'); };
-    const irAjustes = async (sec) => { toques = 0; await abrirMas(); await tocar('.mv-hoja.mv-mas [data-vista="ajustes"]'); await page.waitForSelector(vista('ajustes') + ' .mv-lista'); if (sec) { await tocar(`${vista('ajustes')} [data-ir="${sec}"]`); await page.waitForSelector(vista('ajustes-seccion') + ' .mv-form:not(:has(.mv-esq))'); } };
+    const irAjustes = async (sec) => { toques = 0; await abrirVista(page, 'ajustes', tocar); await page.waitForSelector(vista('ajustes') + ' .mv-lista'); if (sec) { await tocar(`${vista('ajustes')} [data-ir="${sec}"]`); await page.waitForSelector(vista('ajustes-seccion') + ' .mv-form:not(:has(.mv-esq))'); } };
 
-    // ---- Más → Ajustes: la lista ----
+    // ---- Ajustes: la lista ----
     await irAjustes();
     const filas = await page.locator(vista('ajustes') + ' .mv-lista-b b').allInnerTexts();
     paso(['Estado de la oficina', 'General', 'Estudio', 'Anuncios', 'Cifras de la empresa', 'Voz de marca', 'Aprobaciones', 'Seguridad', 'Conectores', 'Agentes', 'Apariencia y versión'].every(t => filas.includes(t)), `Ajustes: la lista trae ${filas.length} secciones (${filas.slice(0, 5).join(', ')}…)`);
     paso(!filas.includes('Mi perfil') && !filas.includes('Modelos'), 'Ajustes (computadora): no se ofrece Mi perfil ni Modelos, que son de la nube');
-    paso(!(await page.locator('.mv-hoja.mv-mas').count()) || true, 'Ajustes: se abre desde Más');
     await foto('01-ajustes-lista'); await medir('Ajustes (lista)'); await axe('Ajustes (lista)');
     await anchos('Ajustes (lista)');
 
@@ -189,7 +188,7 @@ export async function correr({ capturas = false } = {}) {
       { id: 'stripe', name: 'Stripe', key: 'stripe', status: 'failed', detail: 'No respondió en 25 segundos.', depts: ['fin'], tools: [] },
       { id: 'slack', name: 'Slack', key: 'slack', status: 'disabled', depts: [], tools: [] }] };
     await page.route('**/api/mcp**', r => (r.request().url().includes('refresh') ? json(r, { ok: true, discovering: false, servers: MCP.servers }) : json(r, MCP)));
-    await tocar('.mv-tab[data-tab="mas"]'); await page.waitForSelector('.mv-hoja.mv-mas'); await tocar('.mv-hoja.mv-mas [data-vista="conectores"]'); await page.waitForSelector(vista('conectores') + ' .mv-cxt'); await espera(300);
+    await abrirVista(page, 'conectores', tocar); await page.waitForSelector(vista('conectores') + ' .mv-cxt'); await espera(300);
     const estados = await page.locator(vista('conectores') + ' .mv-cxt-t small:nth-of-type(1)').allInnerTexts();
     paso(['Conectado', 'Necesita autorización', 'No conecta', 'Apagado'].every(t => estados.some(e => e.includes(t))), `Conectores: cada tarjeta dice su estado con palabras (${estados.map(e => e.replace(/^\S+ /, '')).join(' · ')})`);
     const alto = await page.locator(vista('conectores') + ' .mv-cxt').first().evaluate(e => e.getBoundingClientRect().height); paso(alto >= 56, `Conectores: las tarjetas miden ${Math.round(alto)} px (≥ 56)`);
@@ -234,7 +233,7 @@ export async function correr({ capturas = false } = {}) {
       if (p === '/api/funciones' && m === 'POST') { const f = FN.find(x => x.id === b().id); if (!f) return json(r, { error: 'no' }, 422); f.activa = b().activo === true; guardados.funciones.push(b()); return json(r, { ok: true }); }
       return r.continue();
     });
-    await pg.goto(o.base); await pg.waitForSelector('#mvRoot .mv-tabs'); await pg.waitForSelector('[data-vista="inicio"] .mv-card', { timeout: 15000 }); await espera(500);
+    await pg.goto(o.base); await pg.waitForSelector('#mvRoot .mv-tabs'); await pg.waitForSelector('[data-vista="inicio"] .ini-sec:not(.ini-esq)', { timeout: 15000 }); await espera(500);
     const tocarN = async sel => { await pg.locator(sel).first().tap(); await espera(220); };
     const fotoN = async n => { if (!capturas) return; await pg.screenshot({ path: path.join(OUT, 'c-' + n + '.jpg'), type: 'jpeg', quality: 34 }); };
     const medirEn = async (nombre) => { // lo esencial de `medir`, sobre la página de la nube
@@ -242,19 +241,19 @@ export async function correr({ capturas = false } = {}) {
         for (const e of ambito.querySelectorAll('button, input:not([type="hidden"]), select, textarea, summary, a[href]')) { if (!vis(e) || e.closest('.mv-tirar')) continue; const r = e.getBoundingClientRect(); if (r.height < 43.5 || r.width < 43.5) malos.push(`${e.tagName.toLowerCase()}.${(e.className || '').toString().split(' ')[0]} ${Math.round(r.width)}×${Math.round(r.height)}`); if (/INPUT|TEXTAREA|SELECT/.test(e.tagName) && !/checkbox|radio|file/.test(e.type) && parseFloat(getComputedStyle(e).fontSize) < 16) chicos.push(e.id || e.className); }
         return { malos, chicos, ancho: document.documentElement.scrollWidth <= innerWidth }; });
       paso(!r.malos.length && !r.chicos.length && r.ancho, `${nombre}: 0 objetivos < 44 px, 0 campos < 16 px, sin desplazamiento horizontal${r.malos.length ? ' → ' + r.malos.slice(0, 4).join(' | ') : ''}${r.chicos.length ? ' · chicos ' + r.chicos.join(',') : ''}`); };
-    await tocarN('.mv-tab[data-tab="mas"]'); await pg.waitForSelector('.mv-hoja.mv-mas');
-    const mas = await pg.locator('.mv-hoja.mv-mas .mv-lista-b b').allInnerTexts();
-    paso(mas.includes('Mi perfil') && mas.includes('Cuentas y roles'), 'Más (nube): aparecen Mi perfil y Cuentas y roles, con vistas móviles propias');
-    await tocarN('.mv-hoja.mv-mas [data-vista="perfil"]'); await pg.waitForSelector('[data-vista="perfil"]:not([hidden]) #mvNom'); await fotoN('22-perfil'); await medirEn('Mi perfil');
+    await abrirVista(pg, 'ajustes', tocarN); await pg.waitForSelector('[data-vista="ajustes"]:not([hidden]) .mv-lista');
+    const mas = await pg.locator('[data-vista="ajustes"] .mv-lista-b b').allInnerTexts();
+    paso(mas.includes('Mi perfil') && mas.includes('Cuentas y roles') && mas.includes('Salir'), 'Ajustes (nube): aparecen Mi perfil y Cuentas y roles, con vistas móviles propias');
+    await abrirVista(pg, 'perfil', tocarN); await pg.waitForSelector('[data-vista="perfil"]:not([hidden]) #mvNom'); await fotoN('22-perfil'); await medirEn('Mi perfil');
     await pg.locator('#mvNom').fill('Abrinay Pérez'); await pg.evaluate(() => document.activeElement?.blur()); await tocarN('[data-vista="perfil"] [data-nombre]'); await pg.waitForFunction(() => /guardado/i.test(document.querySelector('[data-vista="perfil"] .mv-gst')?.textContent || ''), null, { timeout: 6000 }).catch(() => {});
     paso(guardados.nombre === 'Abrinay Pérez', 'Mi perfil: el nombre nuevo se mandó al servidor y el pie dice «Nombre guardado»');
-    await tocarN('.mv-tab[data-tab="mas"]'); await tocarN('.mv-hoja.mv-mas [data-vista="equipo"]'); await pg.waitForSelector('[data-vista="equipo"]:not([hidden]) .mv-personas'); await fotoN('23-equipo'); await medirEn('Cuentas y roles');
+    await abrirVista(pg, 'equipo', tocarN); await pg.waitForSelector('[data-vista="equipo"]:not([hidden]) .mv-personas'); await fotoN('23-equipo'); await medirEn('Cuentas y roles');
     await tocarN('[data-vista="equipo"] [data-m="u2"]'); await pg.waitForSelector('.mv-hoja #mRol'); await pg.selectOption('#mRol', 'lectura'); await espera(500); paso(guardados.rol === 'lectura', 'Equipo: el rol de Marta cambió a «lectura» con un select nativo'); await fotoN('24-equipo-miembro'); await pg.goBack(); await pg.waitForSelector('.mv-hoja', { state: 'detached' });
     await tocarN('[data-vista="equipo"] [data-invitar]'); await pg.waitForSelector('.mv-hoja #ivC'); await pg.locator('#ivC').fill('nuevo@panaclaw.com'); await pg.evaluate(() => document.activeElement?.blur()); await pg.locator('.mv-hoja [data-acc="0"]').tap(); await pg.waitForSelector('.mv-hoja #mvEnl', { timeout: 6000 });
     paso(guardados.invitacion?.email === 'nuevo@panaclaw.com' && /invitacion\/abc123/.test(await pg.locator('#mvEnl').inputValue()), 'Equipo: invitar crea el enlace y lo muestra para copiar o compartir'); await fotoN('25-invitacion'); await pg.goBack(); await pg.waitForSelector('.mv-hoja', { state: 'detached' });
     await pg.goBack().catch(() => {}); await espera(300);
     // conectores en la nube: añadir
-    await tocarN('.mv-tab[data-tab="mas"]'); await tocarN('.mv-hoja.mv-mas [data-vista="conectores"]'); await pg.waitForSelector('[data-vista="conectores"]:not([hidden]) .mv-cxt'); await espera(500);
+    await abrirVista(pg, 'conectores', tocarN); await pg.waitForSelector('[data-vista="conectores"]:not([hidden]) .mv-cxt'); await espera(500);
     paso(await pg.locator('[data-vista="conectores"] [data-anadir]').count() === 1 && await pg.locator('[data-vista="conectores"] .mv-cxi img').count() >= 1, 'Conectores (nube): el administrador ve «+ Añadir conector» y los iconos de cada plantilla'); await fotoN('26-conectores-nube');
     await tocarN('[data-vista="conectores"] [data-anadir]'); await pg.waitForSelector('.mv-hoja .mv-cxt'); await fotoN('27-plantillas'); await medirEn('Añadir conector · plantillas');
     await tocarN('.mv-hoja [data-pl="n8n"]'); await pg.waitForSelector('.mv-hoja #cxUrl'); await pg.locator('#cxUrl').fill('https://mi.n8n.cloud/mcp/abc'); await pg.locator('#cxToken').fill('tok_1234567890abcdef'); await pg.locator('input[name=cxDep][value=ops]').dispatchEvent('click');
@@ -266,7 +265,7 @@ export async function correr({ capturas = false } = {}) {
     const g = guardados.conector; paso(g && g.url === 'https://mi.n8n.cloud/mcp/abc' && g.token === 'tok_1234567890abcdef' && g.departamentos.includes('ops') && g.herramientas_lectura.length === 1 && g.herramientas_envio.length === 0, 'Añadir conector: se manda la dirección, el token (una vez), los departamentos y SOLO las herramientas marcadas');
     paso(await pg.locator('[data-vista="conectores"] .mv-cxt').count() === 2, 'Añadir conector: la lista muestra el conector nuevo'); await pg.goBack().catch(() => {});
     // Modelos
-    await tocarN('.mv-tab[data-tab="mas"]'); await tocarN('.mv-hoja.mv-mas [data-vista="ajustes"]'); await pg.waitForSelector('[data-vista="ajustes"]:not([hidden]) [data-ir="modelos"]', { timeout: 8000 });
+    await abrirVista(pg, 'ajustes', tocarN); await pg.waitForSelector('[data-vista="ajustes"]:not([hidden]) [data-ir="modelos"]', { timeout: 8000 });
     await tocarN('[data-vista="ajustes"] [data-ir="modelos"]'); await pg.waitForSelector('[data-vista="ajustes-seccion"] #mvm-oficina'); await fotoN('30-modelos'); await medirEn('Modelos');
     await pg.selectOption('#mvm-oficina', 'claude-opus-5'); await pg.selectOption('[data-k="f:enrutador"]', 'claude-sonnet-5-5'); await pg.selectOption('[data-k="f:agentes"]', 'muse-spark-1.3'); await espera(150);
     paso(/no usa herramientas/.test(await pg.locator('[data-av="f:agentes"]').innerText()), 'Modelos: avisa en palabras si el modelo elegido no usa herramientas y la casilla las necesita');
@@ -275,7 +274,7 @@ export async function correr({ capturas = false } = {}) {
     await pg.locator('[data-vista="ajustes-seccion"] [data-probar]').tap(); await pg.waitForSelector('#mvmRes .mv-card', { timeout: 6000 }); await fotoN('31-modelos-probar');
     paso(/Hola, soy Claude/.test(await pg.locator('#mvmRes').innerText()), 'Modelos: «Probar este modelo» muestra la respuesta, el tiempo y el costo');
     // Funciones nuevas (solo la nube, solo administradores)
-    await tocarN('.mv-tab[data-tab="mas"]'); await tocarN('.mv-hoja.mv-mas [data-vista="ajustes"]'); await pg.waitForSelector('[data-vista="ajustes"]:not([hidden]) [data-ir="funciones"]', { timeout: 8000 });
+    await abrirVista(pg, 'ajustes', tocarN); await pg.waitForSelector('[data-vista="ajustes"]:not([hidden]) [data-ir="funciones"]', { timeout: 8000 });
     await tocarN('[data-vista="ajustes"] [data-ir="funciones"]'); await pg.waitForSelector('[data-vista="ajustes-seccion"] [data-fn="chat"]'); await fotoN('32-funciones');
     for (const w of [320, 360, 390, 430]) { await pg.setViewportSize({ width: w, height: 800 }); await espera(150); await medirEn(`Funciones nuevas a ${w} px`); }
     paso(await pg.locator('[data-fn="retoques-nube"]').isDisabled() && /No se puede encender/.test(await pg.locator('[data-vista="ajustes-seccion"] .mv-cuerpo').innerText()), 'Funciones: lo no construido no se enciende y dice por qué');

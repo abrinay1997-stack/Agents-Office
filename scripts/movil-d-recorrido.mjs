@@ -15,6 +15,7 @@ import zlib from 'node:zlib';
 import { fileURLToPath } from 'node:url';
 import { oficina } from './movil-recorrido.mjs';
 import { datosDeEjemplo } from '../src/analiticas-datos.js';
+import { abrirVista } from './movil-abrir.mjs';
 
 const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const OUT = path.join(ROOT, 'docs', 'capturas-movil', 'despues');
@@ -88,7 +89,7 @@ export async function correr({ capturas = false } = {}) {
     const foto = async n => { if (!capturas) return; fs.mkdirSync(OUT, { recursive: true }); await page.screenshot({ path: path.join(OUT, 'd-' + n + '.jpg'), type: 'jpeg', quality: 62, scale: 'css' }); };
     const hojaAbierta = async () => { await page.waitForSelector('.mv-hoja', { timeout: 6000 }); await espera(260); };
     const sinHoja = async () => { await page.waitForSelector('.mv-capa', { state: 'detached', timeout: 6000 }).catch(() => {}); await espera(200); };
-    const irMas = async (id, espera_) => { await page.locator('.mv-tab[data-tab="mas"]').tap(); await page.waitForSelector('.mv-hoja.mv-mas'); await page.locator(`.mv-lista-b[data-vista="${id}"]`).tap(); await page.waitForSelector(`[data-vista="${id}"]:not([hidden]) ${espera_}`, { timeout: 12000 }); await espera(400); };
+    const irMas = async (id, espera_) => { await abrirVista(page, id); await page.waitForSelector(`[data-vista="${id}"]:not([hidden]) ${espera_}`, { timeout: 12000 }); await espera(400); };
 
     // ---- medidas ----
     // Contraste de TODO botón visible (texto contra el fondo que de verdad se pinta), en claro y oscuro: un primario con el texto del color de su fondo queda «en blanco».

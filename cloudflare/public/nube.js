@@ -388,5 +388,5 @@
       cont.querySelector('[data-reintentar]').addEventListener('click', () => actualizarConexiones(cont, opciones));
     });
   }
-  window.AO_NUBE = { api, esc, aviso: avisoBreve, yo: () => yo, abrirAjustes, pestana: PESTANA, presentes: () => presentes.map(persona), conexion: () => conexion, actualizarConexiones, estadoChat };
+  window.AO_NUBE = { api, esc, aviso: avisoBreve, yo: () => yo, abrirAjustes, pestana: PESTANA, presentes: () => presentes.map(persona), conexion: () => conexion, actualizarConexiones, estadoChat, avatar, estadoDelChat: () => ({ ...chat }) };
 })();

@@ -8,6 +8,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { abrirVista } from './movil-abrir.mjs';
 
 const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const CAP = process.argv.includes('--capturas'), OUT = path.join(ROOT, 'data', 'capturas', 'dimitri-ia'); if (CAP) fs.mkdirSync(OUT, { recursive: true });
@@ -32,7 +33,7 @@ try {
       await page.evaluate(t => { document.body.classList.toggle('dark', t === 'dark'); }, tema);
       const t = `${tag} ${con ? 'con alerta' : 'sin alerta'}`;
       if (movil) {
-        await page.click('.mv-tab[data-tab="dimitri"]'); await page.waitForSelector('[data-vista="dimitri"] .mv-hilo'); await page.waitForTimeout(800);
+        await abrirVista(page, 'dimitri'); await page.waitForSelector('[data-vista="dimitri"] .mv-hilo'); await page.waitForTimeout(800);
         const b = page.locator('#mvAcc button[aria-label^="Con qué IA corre"]'); step(await b.count() === 1, `${t}: el ⓘ está en la cabecera`);
         step(!(await page.locator('.mv-ia').count()), `${t}: ya no hay línea de IA en el saludo`);
         const bb = await b.boundingBox(); step(bb && bb.width >= 44 && bb.height >= 44, `${t}: el ⓘ mide 44 px`);

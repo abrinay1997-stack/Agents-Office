@@ -73,7 +73,7 @@ test('slugConector: id válido para el servidor y sin repetirse', () => {
   assert.equal(slugConector('Zapier', ['zapier']), 'zapier-2'); assert.equal(slugConector('Zapier', ['zapier', 'zapier-2']), 'zapier-3');
 });
 
-test('las vistas del equipo C se registran y reemplazan a las de escritorio en «Más»', () => {
+test('las vistas del equipo C se registran y reemplazan a las de escritorio', () => {
   globalThis.window = { AO_NUBE: {} };
   try {
     const sh = crearShell(); for (const r of [ajustes, conectores, costos, estado, negocio, equipo, agente]) r(sh);

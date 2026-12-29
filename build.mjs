@@ -7,7 +7,7 @@ import { construirExtra, CSS_APARTE } from './build-extra.mjs';
 import { construirTareas, CSS_TAREAS } from './build-tareas.mjs'; // plan T2 (6 oct 2026): la vista Tareas, también aparte
 import { construirAnuncios, CSS_ANUNCIOS } from './build-anuncios.mjs'; // Fase A1 (9 oct 2026): la vista Anuncios, también aparte
 import { construirInicio, CSS_INICIO } from './build-inicio.mjs'; // 27 dic 2026: la página de inicio en 3D, también aparte
-import { construirMovil, construirMovilD, CSS_MOVIL, CSS_MOVIL_D } from './build-movil.mjs'; // 25 oct 2026: la versión móvil, también aparte
+import { construirMovil, construirMovilD, construirMovil3D, CSS_MOVIL, CSS_MOVIL_D } from './build-movil.mjs'; // 25 oct 2026: la versión móvil, también aparte
 import { construirPieza, CSS_PIEZA, SOLO_AQUI as SOLO_PIEZA } from './build-pieza.mjs'; // C1 (8 oct 2026): el editor de una pieza de Contenido, también aparte
 await buildBrainGraph(); // V3.6: bake the vault's wiki-link graph into src/braingraph.js
 
@@ -25,7 +25,8 @@ const tareasV = await construirTareas({ cssCorto }); // dist/tareas-vista.js: la
 const anunciosV = await construirAnuncios({ cssCorto }); // dist/anuncios-vista.js: la página la trae al abrir Anuncios (src/anuncios-carga.js)
 const piezaE = await construirPieza({ cssCorto });
 const movilD = await construirMovilD({ cssCorto, versionPieza: piezaE.version }); // dist/movil-d.js: Contenido, Analíticas y Anuncios de la versión móvil, que se traen al abrirlos (src/movil/vistas/diferidas.js)
-const movilV = await construirMovil({ cssCorto, versionD: movilD.version }); // dist/movil.js: la página lo trae solo en un teléfono (src/movil-carga.js) // dist/pieza-editor.js: la página lo trae al abrir Contenido (src/pieza-carga.js)
+const movil3 = await construirMovil3D(); // dist/movil-dimitri.js: Dimitri en 3D, que el inicio del teléfono trae después de pintarse (src/movil/dimitri-portada.js)
+const movilV = await construirMovil({ cssCorto, versionD: movilD.version, version3: movil3.version }); // dist/movil.js: la página lo trae solo en un teléfono (src/movil-carga.js) // dist/pieza-editor.js: la página lo trae al abrir Contenido (src/pieza-carga.js)
 const inicioV = await construirInicio({ cssCorto }); // dist/inicio.js + dist/inicio-datos.bin: la página los trae solo en una computadora (src/inicio-carga.js)
 const res = await build({
   entryPoints: ['src/main.js'],
@@ -83,6 +84,7 @@ escribirEntero('dist/pieza-editor.js', piezaE.js); // el editor de piezas de Con
 escribirEntero('dist/inicio-datos.bin', inicioV.datos); // los modelos de la página de inicio
 escribirEntero('dist/inicio.js', inicioV.js); // y su escena
 escribirEntero('dist/movil.js', movilV.js); // la versión móvil, igual
+escribirEntero('dist/movil-dimitri.js', movil3.js);
 escribirEntero('dist/movil-d.js', movilD.js); // y su paquete de Contenido, Analíticas y Anuncios
 escribirEntero('dist/v1demo.js', (await build({ entryPoints: ['src/v1data.js'], bundle: true, format: 'iife', minify: true, write: false, target: 'es2020' })).outputFiles[0].text); // los datos de la demo file://, antes que la página
 escribirEntero('dist/command-centre-v2.html', html);

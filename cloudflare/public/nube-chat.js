@@ -46,7 +46,8 @@
     if (lupa) casa.insertBefore(boton, lupa); else casa.appendChild(boton);
   }
 
-  const enMenu = () => !document.body.classList.contains('movil') && !!document.getElementById('nubeYo');
+  /** El chat se abre desde Ajustes, en la computadora y en el teléfono (28 dic 2026); el botón suelto solo queda si no hay barra de la nube. */
+  const enMenu = () => !!document.getElementById('nubeYo');
   function pintarBoton() {
     N.estadoChat?.({ activo, total: res.total });
     if (!activo || enMenu()) { boton?.remove(); boton = null; return; }

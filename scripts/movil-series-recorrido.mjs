@@ -1,6 +1,7 @@
 // Recorrido de la pantalla de Series de imágenes dentro del armazón móvil COMPLETO (dist/movil.js) a 390 px: Más → Series de imágenes, la lista, el detalle, el presupuesto con la cifra (el primer toque no autoriza),
 // el segundo toque (una sola autorización con su Idempotency-Key), 44 px, sin desborde y, con AO_AXE=<axe.min.js>, axe. La nube se simula con AO_NUBE y rutas de mentira que hablan como modulos/series.js.
 // Antes: `node build.mjs`. Uso: node scripts/movil-series-recorrido.mjs
+import { abrirVista } from './movil-abrir.mjs';
 import { chromium } from 'playwright-core';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -40,13 +41,15 @@ try {
     return r.fallback();
   });
   await page.goto(o.base); await page.addStyleTag({ content: fs.readFileSync(path.join(ROOT, 'cloudflare/public/nube.css'), 'utf8') }); /* en la nube el Worker inyecta nube.css en la misma página */ await page.waitForSelector('#mvRoot .mv-tabs', { timeout: 15000 }); await espera(400);
-  await page.locator('.mv-tabs button').last().tap(); await page.waitForSelector('.mv-hoja'); await espera(300);
-  paso(await page.locator('.mv-hoja [data-vista="series"], .mv-hoja button[data-vista="series"]').count() > 0, 'Más lista «Series de imágenes»');
-  await page.locator('.mv-hoja button[data-vista="series"]').tap(); await page.waitForSelector('[data-vista="series"] .sr-card', { timeout: 10000 });
+  await abrirVista(page, 'ajustes'); await page.waitForSelector('[data-vista="ajustes"]:not([hidden]) .mv-lista'); await espera(300);
+  paso(await page.locator('[data-vista="ajustes"] [data-ir="@series"]').count() > 0, 'Ajustes lista «Series de imágenes»');
+  await page.locator('[data-vista="ajustes"] [data-ir="@series"]').tap(); await page.waitForSelector('[data-vista="series"] .sr-card', { timeout: 10000 });
   const vista = '[data-vista="series"]:not([hidden])';
   const medir = async (n) => {
-    const r = await page.evaluate(() => { const raiz = document.getElementById('mvRoot'); const chicos = [...document.querySelectorAll('[data-vista="series"]:not([hidden]) button, [data-vista="series"]:not([hidden]) input')].filter((e) => e.offsetParent && e.getBoundingClientRect().height < 43.5).map((e) => (e.textContent || e.id).trim().slice(0, 25)); const dentro = [...document.querySelectorAll('[data-vista="series"]:not([hidden]) .sr-raiz *')].every((e) => !e.offsetParent || e.getBoundingClientRect().right <= innerWidth + 1); return { dentro, chicos, ancho: document.documentElement.scrollWidth, vw: innerWidth, raiz: raiz.scrollWidth }; });
-    paso(r.chicos.length === 0, `${n}: todos los botones miden 44 px` + (r.chicos.length ? ' → ' + r.chicos.join(', ') : '')); paso(r.ancho <= r.vw + 1, `${n}: sin desborde horizontal`); paso(r.dentro, `${n}: todo cabe dentro de la pantalla (nada recortado por el contenedor)`);
+    const r = await page.evaluate(() => { const raiz = document.getElementById('mvRoot');
+      const chicos = [...document.querySelectorAll('[data-vista="series"]:not([hidden]) button, [data-vista="series"]:not([hidden]) input')].filter((e) => e.offsetParent && e.getBoundingClientRect().height < 43.5).map((e) => (e.textContent || e.id).trim().slice(0, 25));
+      const fuera = [...document.querySelectorAll('[data-vista="series"]:not([hidden]) .sr-raiz *')].filter((e) => e.offsetParent && e.getBoundingClientRect().right > innerWidth + 1).map((e) => `${e.tagName}.${e.className} ${Math.round(e.getBoundingClientRect().right)}`), dentro = !fuera.length; return { dentro, fuera, chicos, ancho: document.documentElement.scrollWidth, vw: innerWidth, raiz: raiz.scrollWidth }; });
+    paso(r.chicos.length === 0, `${n}: todos los botones miden 44 px` + (r.chicos.length ? ' → ' + r.chicos.join(', ') : '')); paso(r.ancho <= r.vw + 1, `${n}: sin desborde horizontal`); paso(r.dentro, `${n}: todo cabe dentro de la pantalla (nada recortado por el contenedor)` + (r.fuera.length ? ' → ' + r.fuera.slice(0, 3).join(', ') : ''));
   };
   paso(/Preparada: todavía no se ha generado nada/.test(await page.textContent(vista)), 'La lista dice el estado en palabras'); await medir('Lista');
   if (process.env.AO_DEBUG) { console.log(JSON.stringify(await page.evaluate(() => { const q = (s) => { const e = document.querySelector(s); const r = e?.getBoundingClientRect(); return e ? [Math.round(r.x), Math.round(r.y), Math.round(r.width), Math.round(r.height)] : null; }; return { abrir: q('.sr-abrir'), sr: q('.sr-raiz'), lista: q('.sr-lista'), srd: getComputedStyle(document.querySelector('.sr-raiz')).display + '|' + getComputedStyle(document.querySelector('.sr-raiz')).gridTemplateColumns + '|' + getComputedStyle(document.querySelector('.sr-lista')).gridTemplateColumns + '|' + getComputedStyle(document.querySelector('.mv-series')).display, card: q('.sr-card'), cuerpo: q('.mv-series'), scroll: q('[data-vista="series"] .mv-scroll'), bar: q('.mv-bar') }; }))); await page.screenshot({ path: '/tmp/sr.png' }); }
@@ -58,7 +61,7 @@ try {
   paso(autorizaciones.length === 1 && /^sr[0-9a-f]{24}$/.test(autorizaciones[0].idem) && autorizaciones[0].cuerpo.confirmacion === 'tok-simulado-123', 'El segundo toque manda UNA autorización con su Idempotency-Key y el token del servidor');
   // Volver a la pantalla una y otra vez: UNA instancia (una petición por visita), y oculta no sondea (la serie está «generando»)
   await page.waitForSelector(`${vista} .sr-planos`); await espera(800);
-  const irYVolver = async () => { await page.locator('.mv-tabs button').first().tap(); await espera(400); await page.locator('.mv-tabs button').last().tap(); await page.waitForSelector('.mv-hoja'); await espera(300); await page.locator('.mv-hoja button[data-vista="series"]').tap(); await page.waitForSelector(`${vista} .sr-planos`); await espera(600); };
+  const irYVolver = async () => { await page.locator('.mv-tabs button').first().tap(); await espera(400); await abrirVista(page, 'series'); await page.waitForSelector(`${vista} .sr-planos`); await espera(600); };
   estado = 'pausado'; await espera(300); // sin serie generando no hay sondeo: las peticiones que se cuentan son solo las de volver
   const g0 = gets; for (let i = 0; i < 3; i++) await irYVolver();
   paso(gets - g0 === 3, `Volver 3 veces a Series: una petición por visita (${gets - g0})`);

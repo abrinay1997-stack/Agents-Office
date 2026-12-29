@@ -14,6 +14,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { oficina } from './movil-recorrido.mjs';
+import { abrirVista } from './movil-abrir.mjs';
 
 const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const OUT = path.join(ROOT, 'docs', 'capturas-movil', 'despues');
@@ -66,7 +67,7 @@ export async function correr({ capturas = false } = {}) {
         return Promise.resolve(new Response(new ReadableStream({ async start(c) { for (const l of lineas) { if (l === 'espera') await new Promise(r => setTimeout(r, window.__chatPausa || 1400)); else c.enqueue(enc.encode(JSON.stringify(l) + '\n')); } c.close(); } }), { status: 200, headers: { 'content-type': 'application/x-ndjson' } }));
       };
     });
-    await page.goto(o.base); await page.waitForSelector('#mvRoot .mv-tabs'); await page.waitForSelector('[data-vista="inicio"] .mv-card', { timeout: 15000 }); await espera(400);
+    await page.goto(o.base); await page.waitForSelector('#mvRoot .mv-tabs'); await page.waitForSelector('[data-vista="inicio"] .ini-sec:not(.ini-esq)', { timeout: 15000 }); await espera(400);
     let toques = 0; const tocar = async sel => { toques++; await page.locator(sel).first().tap(); await espera(220); };
     const foto = async n => { if (!capturas) return; fs.mkdirSync(OUT, { recursive: true }); await page.screenshot({ path: path.join(OUT, 'e-' + n + '.jpg'), type: 'jpeg', quality: 52, scale: 'css' }); };
     const texto = sel => page.locator(sel).first().innerText();
@@ -111,7 +112,7 @@ export async function correr({ capturas = false } = {}) {
     const sinDesborde = async nombre => { const d = await desborda(); paso(d.ancho && !d.sobran.length, `${nombre}: sin desplazamiento horizontal${d.sobran.length ? ' → ' + d.sobran.join(', ') : ''}`); };
 
     // =====================================================  TAREAS  =====================================================
-    await tocar('.mv-tab[data-tab="tareas"]'); await page.waitForSelector('[data-vista="tareas"] .mv-fila');
+    await abrirVista(page, 'tareas', tocar); await page.waitForSelector('[data-vista="tareas"] .mv-fila');
     paso(await cuenta('[data-tv]') === 4, 'Tareas: cuatro vistas (Lista, Tablero, Proyectos, Medidas)');
     await foto('tareas-lista'); await medir('Tareas · Lista'); await axe('Tareas · Lista'); await sinDesborde('Tareas · Lista');
 
@@ -241,8 +242,8 @@ export async function correr({ capturas = false } = {}) {
     await tocar('[data-modo="mes"]'); await page.waitForSelector('.mv-celda'); await foto('calendario-mes'); await medir('Calendario · Mes'); await axe('Calendario · Mes'); await sinDesborde('Calendario · Mes'); await tocar('[data-modo="tres"]'); await sinDesborde('Calendario · 3 días'); await tocar('[data-modo="agenda"]');
 
     // =====================================================  DIMITRI  =====================================================
-    toques = 0; await tocar('.mv-tab[data-tab="dimitri"]'); await page.waitForSelector('[data-vista="dimitri"] .mv-msg'); await espera(400);
-    paso(/Viendo/.test(await texto('.mv-viendo')) && /calendario|Calendario/.test(await texto('.mv-viendo')), 'Dimitri: «Viendo: …» dice de qué pantalla vienes');
+    toques = 0; await abrirVista(page, 'dimitri', tocar); await page.waitForSelector('[data-vista="dimitri"] .mv-msg'); await espera(400);
+    paso(await page.locator('.mv-viendo').isHidden(), 'Dimitri: desde el inicio no arrastra lo que se veía en otra pantalla');
     paso(await cuenta('.mv-sugs-fila [data-sug]') === 3, 'Dimitri: tres sugerencias según la pantalla'); await foto('dimitri-chat'); await medir('Dimitri'); await axe('Dimitri'); await sinDesborde('Dimitri');
     // el plan: revisar pieza por pieza y enviar
     await page.locator('.mv-plan').scrollIntoViewIfNeeded(); await foto('dimitri-plan'); await medir('Dimitri · plan');
@@ -263,7 +264,7 @@ export async function correr({ capturas = false } = {}) {
     await tocar('[data-q-ok]'); await page.waitForSelector('.mv-escribiendo', { timeout: 6000 }); await page.waitForSelector('[data-detener]', { timeout: 6000 }); paso(true, 'En vivo: mientras Dimitri escribe aparece «escribiendo…» y «Detener»');
     paso(await cuenta('.mv-vivo') === 1, 'En vivo: su respuesta crece en una burbuja'); await foto('dimitri-escribiendo'); await medir('Dimitri · escribiendo');
     await page.waitForFunction(() => !document.querySelector('.mv-escribiendo'), null, { timeout: 12000 }); const cuerpo = await page.evaluate(() => window.__chat[0]);
-    paso(cuerpo && cuerpo.answers && cuerpo.answers.msg === 'm2' && cuerpo.answers.picks[0].values.join() === 'ig,mail' && /Canal: Instagram, Correo/.test(cuerpo.text) && cuerpo.context && /calendario|Calendario/.test(cuerpo.context.label), 'Preguntas: la respuesta viaja con sus opciones (answers) y con lo que se estaba viendo (context)');
+    paso(cuerpo && cuerpo.answers && cuerpo.answers.msg === 'm2' && cuerpo.answers.picks[0].values.join() === 'ig,mail' && /Canal: Instagram, Correo/.test(cuerpo.text) && !cuerpo.context, 'Preguntas: la respuesta viaja con sus opciones (answers)');
     // sugerencia, error con Reintentar
     await page.evaluate(() => { window.__chatModo = 'cae'; }); await page.fill('#mvDim', 'Dime algo'); await tocar('.mv-compone .mv-enviar'); await page.waitForSelector('.mv-falla [data-reenviar]', { timeout: 8000 });
     paso(/No pude responder ahora/.test(await texto('.mv-falla')) && await cuenta('.mv-msg.mio') >= 1, 'Error: dice que no pudo, con el motivo, deja el mensaje a la vista y ofrece «Reintentar»'); await foto('dimitri-error'); await medir('Dimitri · error');
@@ -277,7 +278,7 @@ export async function correr({ capturas = false } = {}) {
     const nuevas = []; for (const t of ['Pagar la luz', 'Revisar el contrato', 'Comprar tinta', 'Llamar al contador', 'Enviar la factura']) nuevas.push((await o.api('/api/tareas/mias', 'POST', { title: t, limite: ymd(new Date()) })).tarea);
     const comunes = [];
     await page.locator('.mv-tab[data-tab="inicio"]').tap(); await espera(250);
-    toques = 0; await tocar('.mv-tab[data-tab="tareas"]'); await page.locator('[data-tv="lista"]').tap(); await page.locator('[data-lista="hoy"]').tap(); await page.waitForSelector(`[data-vista="tareas"] [data-id="${nuevas[0].id}"]`, { timeout: 8000 }); comunes.push(['Ver mis tareas de hoy', 1]);
+    toques = 0; await abrirVista(page, 'tareas', tocar); await page.locator('[data-tv="lista"]').tap(); await page.locator('[data-lista="hoy"]').tap(); await page.waitForSelector(`[data-vista="tareas"] [data-id="${nuevas[0].id}"]`, { timeout: 8000 }); comunes.push(['Ver mis tareas de hoy', 1]);
     toques = 0; await tocar('#mvNueva'); await page.fill('#mvNueva', 'Tarea rápida de prueba'); await tocar('.mv-anadir .mv-enviar'); await esperaSrv(async () => (await tareas()).some(t => t.title === 'Tarea rápida de prueba')); comunes.push(['Añadir una tarea', toques]);
     toques = 0; await tocar(`[data-vista="tareas"] [data-id="${nuevas[0].id}"] .mv-check`); await esperaSrv(async () => (await tarea(nuevas[0].id)).state === 'done'); comunes.push(['Completar una tarea', toques]);
     toques = 0; await tocar(`[data-vista="tareas"] [data-id="${nuevas[1].id}"] [data-abrir]`); await page.waitForSelector('.mv-hoja.completa .mv-titin'); await tocar(`[data-lim="${man}"]`); await esperaSrv(async () => (await tarea(nuevas[1].id)).limite === man); comunes.push(['Pasar una tarea a mañana', toques]);
@@ -287,18 +288,18 @@ export async function correr({ capturas = false } = {}) {
     toques = 0; await tocar(`[data-vista="tareas"] [data-id="${nuevas[3].id}"] [data-abrir]`); await page.waitForSelector('.mv-hoja.completa .mv-titin'); comunes.push(['Abrir una tarea', toques]); await cerrarHoja();
     toques = 0; await tocar('[data-tv="proyectos"]'); comunes.push(['Ver los proyectos (desde Tareas)', toques + 1]); await tocar('[data-tv="lista"]');
     toques = 0; await tocar('.mv-tab[data-tab="calendario"]'); comunes.push(['Ver el calendario de hoy', toques]);
-    toques = 0; await tocar('.mv-fab'); await hojaAbierta('[data-k="rutina"]'); await tocar('.mv-hoja [data-k="rutina"]'); comunes.push(['Empezar a crear una rutina', toques]); await page.reload(); await page.waitForSelector('.mv-tab[data-tab="tareas"]'); await espera(600);
+    toques = 0; await tocar('.mv-fab'); await hojaAbierta('[data-k="rutina"]'); await tocar('.mv-hoja [data-k="rutina"]'); comunes.push(['Empezar a crear una rutina', toques]); await page.reload(); await page.waitForSelector('#mvRoot.en-inicio, [data-vista="tareas"]:not([hidden])'); await espera(600);
     for (const [n, t] of comunes) paso(t <= 3, `Tarea común en ≤ 3 toques: «${n}» (${t})`);
 
     // =====================================================  tema oscuro, anchos y errores  =====================================================
     await page.evaluate(() => window.CC?.setDark(true)); await espera(300);
-    for (const t of ['tareas', 'calendario', 'dimitri']) { await page.locator(`.mv-tab[data-tab="${t}"]`).tap(); await espera(400); await axe(t + ' (oscuro)'); }
-    await page.locator('.mv-tab[data-tab="tareas"]').tap(); await espera(300); await page.locator('[data-tv="lista"]').tap(); await espera(200); await page.locator('[data-vista="tareas"] .mv-fila [data-abrir]').first().tap(); await page.waitForSelector('.mv-hoja.completa .mv-titin'); await espera(300); await axe('Detalle de tarea (oscuro)'); await foto('tarea-detalle-oscuro'); await cerrarHoja();
+    for (const t of ['tareas', 'calendario', 'dimitri']) { await abrirVista(page, t); await espera(400); await axe(t + ' (oscuro)'); }
+    await abrirVista(page, 'tareas'); await espera(300); await page.locator('[data-tv="lista"]').tap(); await espera(200); await page.locator('[data-vista="tareas"] .mv-fila [data-abrir]').first().tap(); await page.waitForSelector('.mv-hoja.completa .mv-titin'); await espera(300); await axe('Detalle de tarea (oscuro)'); await foto('tarea-detalle-oscuro'); await cerrarHoja();
     await page.evaluate(() => window.CC?.setDark(false));
     for (const w of [320, 360, 390, 430]) {
       await page.setViewportSize({ width: w, height: 800 }); await espera(250);
       for (const [t, vs] of [['tareas', ['lista', 'tablero', 'proyectos', 'medidas']], ['calendario', ['agenda', 'dia', 'tres', 'mes']], ['dimitri', ['']]]) {
-        await page.locator(`.mv-tab[data-tab="${t}"]`).tap(); await espera(220);
+        await abrirVista(page, t); await espera(220);
         for (const v of vs) { if (v && t === 'tareas') await page.locator(`[data-tv="${v}"]`).tap(); if (v && t === 'calendario') await page.locator(`[data-modo="${v}"]`).tap(); await espera(260); const d = await desborda(); paso(d.ancho && !d.sobran.length, `${w} px · ${t}${v ? ' · ' + v : ''}: sin desbordamiento horizontal${d.sobran.length ? ' → ' + d.sobran.join(', ') : ''}`); }
       }
       // la hoja de una rutina nueva y su fila de siete botones (el caso más estrecho)
