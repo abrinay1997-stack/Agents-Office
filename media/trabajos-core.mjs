@@ -4,6 +4,7 @@
 // data/media-jobs.json) y el Worker de Cloudflare (cloudflare/worker/lib/estudio/, con D1) lo usan IGUAL.
 // tests/media-budget.test.mjs, tests/media-edit.test.mjs y la foto de tests/media-fachada.test.mjs vigilan que lo local no cambió.
 import { ENGINES, KINDS, engineOn, model, allModels, defaultModel, settingsFor, unitCost, hfRoute, editModels, engines } from './catalogo.mjs';
+import { estiloValido, frasePapeles } from './roles-referencia.mjs';
 
 /* ---------- budget: a count per day and the money spent a day and a month (a video weighs 5 images) ---------- */
 // V4.5: the owner's day, not UTC's (in Panamá the «day» used to turn at 7 in the evening)
@@ -85,6 +86,8 @@ export function armarTrabajo(req, deps) {
   for (const [role, max] of Object.entries(m.roles || {})) { const ids = (req.media?.[role] || []).filter(x => typeof x === 'string').slice(0, max); for (const x of ids) { if (!resolve(x)) throw new Error(`no encuentro «${x}» en el Estudio`); if (/\.(mp3|wav|flac|m4a|ogg)$/i.test(x)) throw new Error('un audio no sirve de referencia ni de fotograma: los modelos del Estudio toman imágenes y videos'); if (m.engine !== 'prueba' && /\.svg$/i.test(x)) throw new Error('una tarjeta de prueba no sirve de referencia para un motor real: usa una imagen generada o subida'); if (role === 'video' ? !/\.(mp4|webm)$/i.test(x) : /\.(mp4|webm)$/i.test(x)) throw new Error(role === 'video' ? 'ahí va un video' : 'ahí va una imagen, no un video'); } if (ids.length) media[role] = ids; }
   for (const r of m.needs || []) if (!media[r]?.length) throw new Error(`${m.name} necesita ${{ start: 'una imagen inicial', video: 'un video de origen', reference: 'imágenes de referencia' }[r] || r}`);
   if (m.routes) hfRoute(m, Object.fromEntries(Object.entries(media).map(([r, l]) => [r, l.length]))); // a combination its routes do not take is said now, before anything is spent
+  const estilo = m.kind === 'image' ? estiloValido(req.estilo, media.reference) : [], papeles = frasePapeles(media.reference, estilo); // «Solo el estilo»
+  if (papeles && prompt.length + papeles.length + 2 > maxPrompt) throw new Error(`el prompt es muy largo con ${media.reference.length} imágenes (máx. ${maxPrompt - papeles.length - 2})`);
   const s = settingsFor(m, req.settings || {}, { ratio: req.ratio, seconds: req.seconds });
   if (m.kind === 'music' && s.instrumental && prompt.length > 2000) throw new Error('la descripción de una pieza instrumental es muy larga (máx. 2000)'); // MiniMax: prompt 1–2000, lyrics 1–3500
   const per = m.hf && s.batchSize ? Number(s.batchSize) : 1, weight = weightOf(m.kind, n * per);
@@ -95,7 +98,7 @@ export function armarTrabajo(req, deps) {
   }
   const tr = trail(req, { resolve }); // V4.9: who asked (Dimitri too), what for, what it read, which picture it is a version of
   const px = m.kind === 'image' ? presetTrail(req) : (Array.isArray(req.preset) ? { preset: presetTrail({ preset: req.preset }).preset } : {}); // banco de presets: los pasos locales solo sobre imágenes
-  return { id: jid(), state: 'queued', kind: m.kind, model: m.id, engine: m.engine, prompt, n, s, media, weight, by: tr.by, agent: req.agent || null, task: req.task || null, at: Date.now(), items: [], cost: 0, unit: unitCost(m, s, prompt) * per, retryOf: req.retryOf || undefined, folder: req.folder && folderOf(req.folder) ? req.folder : undefined, ...tr.extra, ...px, ...extra(req) }; // V4.6: generated inside a folder, it lands there
+  return { id: jid(), state: 'queued', kind: m.kind, model: m.id, engine: m.engine, prompt, n, s, media, ...(estilo.length ? { estilo } : {}), weight, by: tr.by, agent: req.agent || null, task: req.task || null, at: Date.now(), items: [], cost: 0, unit: unitCost(m, s, prompt) * per, retryOf: req.retryOf || undefined, folder: req.folder && folderOf(req.folder) ? req.folder : undefined, ...tr.extra, ...px, ...extra(req) }; // V4.6: generated inside a folder, it lands there
 }
 
 /* ---------- V4.9 (30 Sep 2026): edit a picture — a new version beside it, the original never touched ---------- */

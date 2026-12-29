@@ -1792,7 +1792,7 @@ function mediaReq(b, by) { // what the page or an agent may ask the Estudio for
   const ids = v => (Array.isArray(v) ? v : []).filter(x => typeof x === 'string').slice(0, 30);
   const m = b.media && typeof b.media === 'object' ? Object.fromEntries(['start', 'end', 'reference', 'video', 'audio'].map(k => [k, ids(b.media[k])]).filter(([, v]) => v.length)) : {};
   return { prompt: b.prompt, n: b.n, kind: b.kind, model: typeof b.model === 'string' ? b.model : undefined, provider: typeof b.provider === 'string' ? b.provider : undefined, ratio: b.ratio, seconds: b.seconds,
-    settings: b.settings && typeof b.settings === 'object' && !Array.isArray(b.settings) ? b.settings : {}, media: m, by: by || (b.by === 'agent' ? 'agent' : 'you'), folder: typeof b.folder === 'string' ? b.folder : undefined,
+    settings: b.settings && typeof b.settings === 'object' && !Array.isArray(b.settings) ? b.settings : {}, media: m, estilo: ids(b.estilo), by: by || (b.by === 'agent' ? 'agent' : 'you'), folder: typeof b.folder === 'string' ? b.folder : undefined,
     agent: b.agent && AGENTS.some(a => a.id === b.agent) ? b.agent : null, task: typeof b.task === 'string' && /^[a-z0-9]{4,20}$/i.test(b.task) ? b.task : null };
 }
 /* ---------- E8 (banco de presets, §8.4 y §15.5): el lote que pide un agente → ⚠ Aprobaciones ----------

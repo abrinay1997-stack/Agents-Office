@@ -14,6 +14,7 @@ import { S } from './estado.mjs';
 import { secret } from './catalogo.mjs';
 import { MAGIC, AUDIO_EXT } from './galeria-core.mjs';
 import { explicar } from './errores.mjs';
+import { conPapeles } from './roles-referencia.mjs';
 
 export class EngineError extends Error { constructor(msg, status) { super(msg); this.status = status; } }
 /** El motor aún no terminó: en la nube, el trabajo se queda en marcha y se vuelve a preguntar en el próximo paso. */
@@ -314,6 +315,6 @@ const RUN = {
     }
   },
 };
-  for (const k of Object.keys(RUN)) { const f = RUN[k]; RUN[k] = (m, job, ctx) => { ACTUAL = job; return f(m, job, ctx); }; }
+  for (const k of Object.keys(RUN)) { const f = RUN[k]; RUN[k] = (m, job, ctx) => { ACTUAL = job; return f(m, conPapeles(job), ctx); }; }
   return { RUN };
 }
