@@ -121,3 +121,25 @@
 :root .pz-float .pz-fok { font: 600 14px/1 var(--ui); letter-spacing: 0; text-transform: none; margin: 4px 8px 6px; }
 :root .pz-float .pz-fhead .pz-fx svg { transform: rotate(180deg); }
 .pz-float.hoja :is(.pz-fper > button, .pz-fpag > button) { min-width: 44px; min-height: 44px; }
+
+/* En el teléfono (src/movil/vistas/crear.js): el mismo panel a pantalla completa, con su propia cabecera. 44 px al tocar y 16 px al escribir. */
+body.mv-publicar #mvRoot .mv-bar { display: none; }
+body.mv-publicar #mvRoot .mv-main { top: 0; bottom: 0; }
+.pz-espera { padding: calc(24px + env(safe-area-inset-top)) 16px; }
+:root .ct-panel.pz-telefono { position: absolute; inset: 0; z-index: 3; margin: 0; width: 100%; max-width: none; height: 100%; border: 0; border-radius: 0; box-shadow: none; animation: none; padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+.pz-telefono .pz-swap { display: none; }
+.pz-telefono .pz-head { height: 56px; gap: 4px; padding: 0 6px 0 16px; } .pz-telefono .pz-h1 { font-size: 26px; } .pz-telefono .pz-guardado { padding-right: 6px; }
+:root .pz-telefono .pz-ib { width: 44px; height: 44px; } .pz-telefono .pz-verb svg { width: 20px; height: 20px; } :root .pz-telefono .pz-verb[aria-pressed="true"] { background: var(--z-fuerte); color: var(--z-enfuerte); }
+.ct-panel.pz-telefono .pz-qd-sec { margin-top: -10px; } .pz-telefono .pz-qd-sec h2 { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); }
+:root .pz-telefono :is(.pz-tb, .pz-lk, .pz-btn, .pz-verd, .pz-det, .pz-net, .pz-chipb, .pz-menu [role="menuitem"], .pz-side-h button, .pz-m .pz-ma button, summary) { min-height: 44px; }
+:root .pz-telefono .pz-tb { min-width: 44px; } :root .pz-telefono .pz-m .pz-ma button { min-width: 44px; width: 44px; height: 44px; } .pz-telefono .pz-m .pz-ma [data-rm] { bottom: 74px; right: -4px; }
+:root .pz-telefono :is(input:not([type="checkbox"], [type="radio"], [type="range"]), select, textarea, .pz-ta.pz-main) { font-size: 16px; }
+.pz-telefono .pz-foot { padding: 10px 14px; } .pz-telefono .pz-acts { flex-wrap: nowrap; gap: 8px; } :root .pz-telefono .pz-cbtn { flex: 1; min-width: 0; padding: 0 10px; font-size: 14px; } .pz-telefono .pz-split { flex: none; } :root .pz-telefono .pz-split .pz-go { padding: 0 18px; }
+.pz-telefono .pz-side { width: 100%; border: 0; }
+.pz-verb svg { fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; }
+:root .ct-panel.pz-telefono .pz-comp { padding: 6px 10px; } #mvRoot .pz-telefono .pz-comp .pz-ta.pz-main { border: 0; background: none; padding: 6px 4px; box-shadow: none; outline: 0; } #mvRoot .pz-telefono .pz-comp:focus-within { border-color: var(--z-fuerte); }
+:root .ct-panel.pz-telefono .pz-net { gap: 6px; padding: 5px 8px 5px 6px; } .ct-panel.pz-telefono .pz-net .pz-nlogo { width: 30px; height: 30px; } .ct-panel.pz-telefono .pz-net > .ic { width: 14px; height: 14px; } :root .ct-panel.pz-telefono .pz-net.more { width: 44px; padding: 0; }
+.ct-panel.pz-telefono .pz-cbtn > svg { flex: none; } .pz-telefono .pz-cbt { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } :root .ct-panel.pz-telefono .pz-split .pz-go:first-child { padding: 0 14px; } :root .ct-panel.pz-telefono .pz-cbtn { gap: 8px; padding: 0 8px; font-size: 13.5px; }
+@media (max-width: 379.98px) { .pz-telefono .pz-cbtn > svg:first-child { display: none; } }
+.pz-telefono .pz-acts > .sp, .pz-telefono .pz-head .pz-chip.borrador { display: none; } .pz-telefono .pz-vline { margin: -4px 0 2px; }
+:root .pz-telefono :is(.pz-qd, .pz-qh) { min-height: 44px; padding: 0 14px; font-size: 13px; }

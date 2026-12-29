@@ -15,6 +15,7 @@ const T = d => `<svg class="ic" viewBox="0 0 20 20" aria-hidden="true">${d}</svg
 export const IC = {
   mas: T('<path d="M10 4v12M4 10h12"/>'), puntos: T('<circle cx="4.5" cy="10" r=".9" class="fill"/><circle cx="10" cy="10" r=".9" class="fill"/><circle cx="15.5" cy="10" r=".9" class="fill"/>'),
   x: T('<path d="M5 5l10 10M15 5 5 15"/>'), ck: T('<path d="m4 10.5 4 4 8-9"/>'), fl: T('<path d="m8 5 5 5-5 5"/>'), ab: T('<path d="m5 8 5 5 5-5"/>'),
+  foto: T('<rect x="3" y="4.5" width="14" height="11" rx="2"/><path d="m4 13 3.4-3.4 2.6 2.6 2-2 4 4"/>'), camara: T('<path d="M3 7h3l1.4-2.2h5.2L14 7h3v9H3z"/><circle cx="10" cy="11.2" r="2.8"/>'),
   subir: T('<path d="M10 13V3.5M6 7l4-3.8L14 7M4 13v3.5h12V13"/>'), estudio: T('<rect x="3" y="3.5" width="14" height="13" rx="2"/><path d="m3.5 14 4-4 3 3 2.5-2.5 3.5 3.5"/><circle cx="12.7" cy="7.3" r="1.2"/>'),
   musica: T('<path d="M7.5 15V5l9-1.5v10"/><circle cx="5.3" cy="15" r="2.2"/><circle cx="14.3" cy="13.5" r="2.2"/>'), portada: T('<rect x="5.5" y="2.5" width="9" height="15" rx="2"/><path d="m8.8 7.8 3.2 2.2-3.2 2.2Z"/>'),
   lugar: T('<path d="M10 17.5S4.5 12.3 4.5 8.2a5.5 5.5 0 0 1 11 0c0 4.1-5.5 9.3-5.5 9.3Z"/><circle cx="10" cy="8.2" r="1.9"/>'), etiqueta: T('<circle cx="10" cy="7" r="3.2"/><path d="M4 16.8c.6-3 3-4.6 6-4.6s5.4 1.600 6 4.600"/>'),
@@ -33,7 +34,7 @@ const ANCHAS = new Set(['cancion', 'portada', 'etiquetas']);
 const TOPE = { image: 12, video: 25 }; // MB: los mismos topes de la subida del Estudio
 const leer = f => new Promise((ok, mal) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = () => mal(new Error('No pude leer ese archivo.')); r.readAsDataURL(f); });
 
-export function crearFlotante({ host, esc, datos, cur, set, pinta, setState, cuentasMeta = () => null, pickMedia, apuntar = () => {}, openSettings = () => {}, redes = () => [], agregar = () => {}, urlDe = mediaUrl }) {
+export function crearFlotante({ host, esc, datos, cur, set, pinta, setState, cuentasMeta = () => null, pickMedia, apuntar = () => {}, openSettings = () => {}, redes = () => [], agregar = () => {}, urlDe = mediaUrl, telefono = null }) {
   let clave = '', arg = '', ancla = null, el = null, busca = { q: '', items: null, motivo: '', cargando: false }, espera = 0, vuelta = 0, foto = 0, punto = null, ocupado = '';
   const ig = () => cur()?.instagram || {};
   const setIG = patch => { const v = limpiarInstagram({ ...ig(), ...patch }); set({ instagram: v ? { musica: null, portada: null, lugar: null, etiquetas: null, colaboradores: null, ...v } : null }); };
@@ -54,7 +55,7 @@ export function crearFlotante({ host, esc, datos, cur, set, pinta, setState, cue
         + quitar('red-no', `No publicar en ${RED[k].name}`);
     },
     masredes: () => redes().map(k => mi({ logo: nbRed(k), t: RED[k].name, s: 'Conectar', fx: 'conectar' })).join('') || nota('Ya las tienes todas.'),
-    importar: () => mi({ ic: IC.estudio, t: 'Del Estudio', fx: 'estudio' }) + mi({ ic: IC.subir, t: 'Importar', s: 'JPG, PNG o WebP · MP4 o WebM', fx: 'archivos' }),
+    importar: () => telefono ? mi({ ic: IC.estudio, t: 'Del Estudio', fx: 'estudio' }) + mi({ ic: IC.foto, t: 'Fotos del teléfono', fx: 'archivos:fotos' }) + mi({ ic: IC.camara, t: 'Cámara', fx: 'archivos:camara' }) + mi({ ic: IC.subir, t: 'Archivos', fx: 'archivos' }) : mi({ ic: IC.estudio, t: 'Del Estudio', fx: 'estudio' }) + mi({ ic: IC.subir, t: 'Importar', s: 'JPG, PNG o WebP · MP4 o WebM', fx: 'archivos' }),
     cancion() {
       const m = ig().musica;
       return (m ? `<div class="pz-felg">${IC.musica}<span><b>${esc(m.titulo || 'Canción')}</b><small>${esc(m.artista || '')}</small></span></div>
@@ -158,6 +159,7 @@ export function crearFlotante({ host, esc, datos, cur, set, pinta, setState, cue
     const nuevos = [], fallas = []; cerrar(); let i = 0;
     for (const f of files) {
       i++; const tipo = f.type.split('/')[0], tope = TOPE[tipo];
+      if (telefono) { setState(files.length > 1 ? `Subiendo ${i} de ${files.length}…` : 'Subiendo…'); try { const it = await telefono.subir(f); apuntar(it); nuevos.push(it.file); } catch (e) { fallas.push(`${f.name || 'El archivo'}: ${e?.datos?.error || e?.message || 'no se pudo subir'}`); } continue; } // las fotos del teléfono se reducen antes de subir
       if (!/^(image\/(png|jpeg|webp)|video\/(mp4|webm))$/.test(f.type)) { fallas.push(`${f.name}: usa JPG, PNG, WebP, MP4 o WebM`); continue; }
       if (f.size > tope * 1048576) { fallas.push(`${f.name}: pesa más de ${tope} MB`); continue; }
       setState(files.length > 1 ? `Subiendo ${i} de ${files.length}…` : 'Subiendo…');
@@ -166,7 +168,7 @@ export function crearFlotante({ host, esc, datos, cur, set, pinta, setState, cue
     if (nuevos.length) agregar(nuevos);
     if (fallas.length) setState(fallas.join('. '), true);
   }
-  const elegirArchivos = () => { const i = document.createElement('input'); i.type = 'file'; i.multiple = true; i.accept = 'image/png,image/jpeg,image/webp,video/mp4,video/webm'; i.addEventListener('change', () => { if (i.files.length) importar([...i.files]); }); i.click(); };
+  const elegirArchivos = (que = '') => { const i = document.createElement('input'); i.type = 'file'; i.multiple = true; i.accept = 'image/png,image/jpeg,image/webp,video/mp4,video/webm'; if (que) i.accept = 'image/*,video/*'; if (que === 'camara') { i.multiple = false; i.setAttribute('capture', 'environment'); } i.addEventListener('change', () => { if (i.files.length) importar([...i.files]); }); i.click(); };
 
   function agregarUsuario(tipo, v) {
     const u = usuarioIG(v); if (!u) { setState('Escribe un usuario de Instagram, por ejemplo @pana.claw.', true); return; }
@@ -186,7 +188,7 @@ export function crearFlotante({ host, esc, datos, cur, set, pinta, setState, cue
     if (k === 'red-no') { const next = p.redes.filter(r => r !== arg); if (!next.length) { setState('Elige al menos una red.', true); return; } const r = arg; cerrar(); set({ redes: next, ...formatosConRedes(p, next) }); pinta(); host.querySelector(`[data-red="${r}"]`)?.focus(); return; }
     if (k === 'conectar') { cerrar(); openSettings('contenido'); return; }
     if (k === 'estudio') { cerrar(); const ids = await pickMedia(cur()?.medios); if (ids?.length) agregar(ids); return; }
-    if (k === 'archivos') { elegirArchivos(); return; }
+    if (k === 'archivos') { elegirArchivos(a); return; }
     if (k === 'cancion') { const x = busca.items?.[+a], m = ig().musica; if (x) { setIG({ musica: { id: x.id, titulo: x.titulo, artista: x.artista, volVideo: m?.volVideo ?? 100, volMusica: m?.volMusica ?? 100 } }); cambia(); } return; }
     if (k === 'lugar') { const x = busca.items?.[+a]; if (x) { setIG({ lugar: { id: x.id, nombre: x.nombre } }); cambia(); } return; }
     if (k === 'portada-img') { const ids = await pickMedia([]), m = (ids || []).find(x => !esVideo(x)); if (m) { setIG({ portada: { medio: m } }); cambia(); } else if (ids?.length) setState('La portada tiene que ser una imagen.', true); return; }

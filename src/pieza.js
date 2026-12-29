@@ -90,7 +90,7 @@ export function conHashtag(hashtags, tag, poner = true) {
   return lista.filter(x => x.toLowerCase() !== t.toLowerCase()).join(' ');
 }
 
-export function initPieza({ host, datos, esc, pickMedia, openSettings = () => {}, apuntar = () => {}, onChange = () => {}, note = () => {}, otras = () => [], cuenta = () => ({}), cuentasMeta = () => null, medidaDe = () => null, redesUsadas = () => ['instagram', 'facebook'], mejorHora = async () => null, fuenteHora = () => '', zona = () => null, modal = { open() {}, close() {} } }) { // `modal`: el de la página (este archivo va en otro paquete: una sola pila de ventanas)
+export function initPieza({ host, datos, esc, pickMedia, openSettings = () => {}, apuntar = () => {}, onChange = () => {}, note = () => {}, otras = () => [], cuenta = () => ({}), cuentasMeta = () => null, medidaDe = () => null, redesUsadas = () => ['instagram', 'facebook'], mejorHora = async () => null, fuenteHora = () => '', zona = () => null, telefono = null, modal = { open() {}, close() {} } }) { // `modal`: el de la página (este archivo va en otro paquete: una sola pila de ventanas)
   const id0 = ++uid, I = k => `pz${id0}-${k}`;
   let escritorio = false; try { escritorio = localStorage.getItem('ao.ct.pv') === 'pc'; } catch {}
   host.innerHTML = `<div class="pz-head"></div>
@@ -149,9 +149,9 @@ export function initPieza({ host, datos, esc, pickMedia, openSettings = () => {}
   const est = () => ESTADO[cur.estado] || ESTADO.borrador;
   function paintHead() {
     const e = est();
-    head.innerHTML = `<h1 class="pz-h1" id="${I('t')}">${cur.id ? 'Publicación' : 'Nueva publicación'}</h1>
-      <span class="pz-chip pz-tone" style="--c:${e.color};--cd:${e.dark}" title="${esc(e.help)}"><i aria-hidden="true">${e.glyph}</i>${e.name}${cur.cambiadaTrasAprobar ? ' · CAMBIÓ' : ''}</span><span class="pz-guardado">${esc(guardadoTxt())}</span>
-      <button type="button" class="pz-ib" data-a="mas" aria-haspopup="dialog" aria-expanded="false" aria-label="Más acciones" title="Más acciones">${IC.puntos}</button>
+    head.innerHTML = `<h1 class="pz-h1" id="${I('t')}">${telefono ? 'Publicar' : cur.id ? 'Publicación' : 'Nueva publicación'}</h1>
+      <span class="pz-chip pz-tone${cur.estado === 'borrador' ? ' borrador' : ''}" style="--c:${e.color};--cd:${e.dark}" title="${esc(e.help)}"><i aria-hidden="true">${e.glyph}</i>${e.name}${cur.cambiadaTrasAprobar ? ' · CAMBIÓ' : ''}</span><span class="pz-guardado">${esc(guardadoTxt())}</span>
+      ${telefono ? `<button type="button" class="pz-ib pz-verb" data-swap="${host.dataset.swap === 'ver' ? 'edit' : 'ver'}" aria-pressed="${host.dataset.swap === 'ver'}" aria-label="Ver cómo queda" title="Ver cómo queda">${SVG.tel}</button>` : ''}<button type="button" class="pz-ib" data-a="mas" aria-haspopup="dialog" aria-expanded="false" aria-label="Más acciones" title="Más acciones">${IC.puntos}</button>
       <button type="button" class="pz-ib pz-x" data-a="close" aria-label="Cerrar la publicación" title="Cerrar (Esc)">${IC.x}</button>`;
   }
   const cnt = (n, max) => `${n.toLocaleString('es')} / ${max.toLocaleString('es')}`;
@@ -324,8 +324,8 @@ export function initPieza({ host, datos, esc, pickMedia, openSettings = () => {}
     scroll.innerHTML = `
       <section class="pz-sec"><h2 id="${I('rd')}">¿Dónde la publicas?</h2>${redesHTML()}</section>
       <section class="pz-review" aria-label="¿Puede salir?" ${avisos ? '' : 'hidden'}><div class="pz-rv" aria-live="polite"></div></section>
-      <section class="pz-sec"><h2>¿Con qué imagen o video?</h2><div class="pz-medios" role="list" aria-label="Imágenes y videos, en el orden en que salen"></div><p class="pz-help pz-mhelp">${mediosAyuda()}</p></section>
-      <section class="pz-sec"><h2>¿Qué dice?</h2>${compHTML()}</section>
+      <section class="pz-sec"><h2>${telefono ? '¿Qué vas a publicar?' : '¿Con qué imagen o video?'}</h2><div class="pz-medios" role="list" aria-label="Imágenes y videos, en el orden en que salen"></div><p class="pz-help pz-mhelp">${mediosAyuda()}</p></section>
+      <section class="pz-sec pz-qd-sec"><h2>¿Qué dice?</h2>${compHTML()}</section>
       ${detallesHTML()}
       ${cfg ? `<div class="pz-cfgs">${cfg}</div>` : ''}
       ${hist ? '' : `<button type="button" class="pz-det pz-mops" data-a="opciones" aria-haspopup="dialog" aria-expanded="false">${IC.puntos}<span>Más opciones</span><small>Comentario, enlace, notas</small>${IC.fl}</button>`}`;
@@ -465,7 +465,7 @@ export function initPieza({ host, datos, esc, pickMedia, openSettings = () => {}
   /** Repinta y deja el foco donde estaba (un select o una casilla que se vuelve a crear). */
   function keep(fn, sel) { fn(); const el = host.querySelector(sel); if (el) el.focus({ preventScroll: true }); }
   const swapMedios = list => { const extra = {}; for (const m of list) if (!cur.medidas?.[m]) { const x = medidaDe(m); if (x) extra[m] = x; } if (Object.keys(extra).length) cur.medidas = { ...(cur.medidas || {}), ...extra }; const ig = sinHuerfanas(cur.instagram, list), otro = JSON.stringify(ig) !== JSON.stringify(cur.instagram || null); set({ medios: list, ...(otro ? { instagram: ig ? { etiquetas: null, ...ig } : null } : {}) }); if (otro) paintBody(); paintMedios(); paintPreview(); const h = scroll.querySelector('.pz-mhelp'); if (h) h.textContent = mediosAyuda(); };
-  function swap(to) { host.dataset.swap = to; host.querySelectorAll('[data-swap]').forEach(b => b.setAttribute('aria-selected', b.dataset.swap === to)); if (to === 'ver') paintPreview(); }
+  function swap(to) { host.dataset.swap = to; if (telefono && cur) { const f = head.contains(document.activeElement); paintHead(); if (f) head.querySelector('.pz-verb')?.focus({ preventScroll: true }); } host.querySelectorAll('.pz-swap [data-swap]').forEach(b => b.setAttribute('aria-selected', b.dataset.swap === to)); if (to === 'ver') paintPreview(); }
   function abrirPop(k) { pop = pop === k ? '' : k; if (k === 'mejorar' && pop) { mej.error = ''; } paintPop(); const b = scroll.querySelector('.pz-pop'); if (pop) (b?.querySelector('input, button') || b)?.focus?.({ preventScroll: true }); }
   /** Qué lleva la pieza que el agente puede mirar: fotos (JPEG, PNG, WebP) y videos (unos cuadros). */
   function legibles() {
@@ -506,11 +506,18 @@ export function initPieza({ host, datos, esc, pickMedia, openSettings = () => {}
   async function aprobar(o = {}) {
     await flush(); if (!cur.id) { setState('Escribe algo antes de aprobarla.', true); return; }
     if (!o.pronto) { const r = rev(); if (r.errores.length) { setState(r.errores[0], true); abrirAvisos(true); return; } }
+    if (telefono && !o.pronto && !(await telefono.confirmar(cur))) return; // en el teléfono, aprobar pide un segundo toque en una hoja
     try { setState(o.pronto ? `Aprobando para dentro de ${PRONTO_MIN} minutos…` : 'Aprobando…'); const res = await datos.approve(cur.id, o); cur.fecha = res.pieza.fecha; cur.hora = res.pieza.hora; adopt(res.pieza); paintBody(); onChange(res.pieza, { aprobada: true }); setState(o.pronto ? `Aprobada para las ${res.pieza.hora}: sale en ${PRONTO_TXT}.` : 'Aprobada'); note(o.pronto ? `Aprobada para las ${res.pieza.hora}. Sale sola en unos minutos (Programación dice cómo va).` : 'Aprobada. Queda lista en Programación.'); }
     catch (err) { setState(err.message, true); }
   }
-  const agregarMedios = ids => { if (!cur) return; swapMedios([...cur.medios, ...ids.filter(x => !cur.medios.includes(x))]); };
-  const flot = crearFlotante({ host, esc, datos, cur: () => cur, set, setState, cuentasMeta, pickMedia, apuntar, openSettings, agregar: agregarMedios, pinta: () => { paintBody(); paintFoot(); }, redes: () => { const u = new Set(redesVisibles()); return Object.keys(RED).filter(x => !u.has(x)); } });
+  const agregarMedios = ids => { if (!cur) return; swapMedios([...cur.medios, ...ids.filter(x => !cur.medios.includes(x))]); if (telefono) formaDeLoElegido(); };
+  /** En el teléfono: varias fotos en Instagram son un carrusel y un video solo es un reel (si no elegiste otra forma). */
+  function formaDeLoElegido() {
+    if (cur.formato !== 'post' || !cur.redes.includes('instagram')) return;
+    const v = cur.medios.filter(m => tipoDeMedio(m) === 'video').length, a = cur.medios.length > 1 && !v ? 'carrusel' : cur.medios.length === 1 && v ? 'reel' : '';
+    if (a) { set(ponFormato(cur, 'instagram', a)); paintBody(); paintFoot(); }
+  }
+  const flot = crearFlotante({ host, esc, datos, telefono, cur: () => cur, set, setState, cuentasMeta, pickMedia, apuntar, openSettings, agregar: agregarMedios, pinta: () => { paintBody(); paintFoot(); }, redes: () => { const u = new Set(redesVisibles()); return Object.keys(RED).filter(x => !u.has(x)); } });
   host.addEventListener('click', async e => {
     if (menu && !e.target.closest('.pz-menu, [data-a="menu"]')) cerrarMenu(false); // un clic fuera cierra el menú de Aprobar
     if (cuando && !e.target.closest('.pz-cuando, [data-a="cuando"]')) cerrarCuando();
