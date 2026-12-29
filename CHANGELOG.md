@@ -1,5 +1,13 @@
 # Changelog
 
+## La cola ya no enseña piezas borradas — 29 dic 2026
+
+Lo reportó Dimitri: la cola listaba una pieza publicada en parte que ya no se podía abrir.
+
+- **Contenido:** al borrar una pieza que ya había terminado, su registro seguía en la cola hasta 60 días y contaba como fallo. Ya no se enseña ni se cuenta.
+  Lo que todavía puede salir (programado, no se pudo quitar o quedó en duda) se sigue viendo. El registro se conserva: si la pieza vuelve de la papelera, no sale dos veces.
+- **Dos pruebas que fallaban a ratos:** la del equipo en la barra leía un aviso que se borra solo a los 2,6 s; la de series podía hablar con el servidor de otra prueba que se quedó su puerto.
+
 ## La página de inicio, más fiel a los diseños — 28 dic 2026
 
 Pedido del dueño, con los diseños de los personajes y las islas como referencia.

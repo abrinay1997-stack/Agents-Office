@@ -87,11 +87,16 @@ export function reintentarRedesEntrada(e, opts) {
 }
 /** «Entregar ya»: sin esperar a `entregarHorasAntes`. → { ok } | { error } */
 export function entregarYaEntrada(e) { if (!e) return { error: 'esa pieza no está en la cola: apruébala primero' }; if (e.estado !== 'espera') return { error: 'ya no está esperando' }; e.entregarDesde = 0; return { ok: true }; }
-/** El estado general de la cola que ve la página. `conductor` es el actual; `ultimo` el resultado de la última vuelta. */
-export function estadoDeCola({ d, c, modo, horasAntes, ultimo }) {
-  const entradas = Object.values(d.entradas || {});
+/** ¿Terminó y ya no pide nada a nadie? Lo que espera, está en la red, no se pudo quitar o quedó en duda NO: eso se enseña aunque su pieza se haya borrado, porque todavía puede salir. */
+const cerrada = e => !e.sinRetirar && !e.incierto && !Object.values(e.redes || {}).some(x => x?.dudosa)
+  && (['publicada', 'parcial', 'cancelada'].includes(e.estado) || (e.estado === 'fallo' && Object.keys(e.remoto || {}).length === 0));
+/** Los ids de lo terminado: solo de esos hay que preguntar si su pieza existe. */
+export const cerradasDe = d => Object.entries(d?.entradas || {}).filter(([, e]) => cerrada(e)).map(([id]) => id);
+/** El estado general de la cola que ve la página. `sinPieza` = ids terminados cuya pieza se borró: no se enseñan ni se cuentan (nadie puede abrirlos), pero siguen guardados: si la pieza vuelve de la papelera, no sale dos veces. `conductor` es el actual; `ultimo` el resultado de la última vuelta. */
+export function estadoDeCola({ d, c, modo, horasAntes, ultimo, sinPieza = [] }) {
+  const fuera = new Set(sinPieza), vistas = Object.entries(d.entradas || {}).filter(([id]) => !fuera.has(id)), entradas = vistas.map(([, e]) => e);
   const cuenta = Object.fromEntries(ESTADOS_COLA.map(k => [k, entradas.filter(e => e.estado === k).length]));
-  return { modo, conductor: { id: c.id, nombre: c.nombre, ...c.listo(), ...(c.cuota ? { cuota: c.cuota() } : {}) }, horasAntes, cuenta, ultimo, entradas: Object.fromEntries(Object.entries(d.entradas || {}).map(([k, e]) => [k, publica(e)])) };
+  return { modo, conductor: { id: c.id, nombre: c.nombre, ...c.listo(), ...(c.cuota ? { cuota: c.cuota() } : {}) }, horasAntes, cuenta, ultimo, entradas: Object.fromEntries(vistas.map(([k, e]) => [k, publica(e)])) };
 }
 
 export function crearNucleoProgramador({ almacen, cola, conductor, porId = null, modo = () => 'simulacro', horasAntes = () => 24, avisar = () => {}, auditar = () => {}, ahora = Date.now, puedeSeguir = () => true, maxAcciones = Infinity }) {

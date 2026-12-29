@@ -291,12 +291,16 @@ test('18b · la ruta: generar solo del dueño (agente 403, flag 409); la propues
 });
 
 // ---- la oficina REAL, solo con el motor gratis «prueba» ----
-async function oficina(t, d, port, flags = { series: true, serieGenerar: true }, envExtra = {}) {
+async function oficina(t, d, port, flags = { series: true, serieGenerar: true }, envExtra = {}, intentos = 3) {
   fs.mkdirSync(path.join(d, 'brain'), { recursive: true }); fs.writeFileSync(path.join(d, 'office.config.local.json'), JSON.stringify({ dimitri: flags }));
   const env = { ...process.env, PORT: String(port), AO_DATA: path.join(d, 'data'), AO_BRAIN: path.join(d, 'brain'), AO_LOCAL_CONFIG: path.join(d, 'office.config.local.json'), ANTHROPIC_API_KEY: 'test-key-not-real', ANTHROPIC_BASE_URL: 'http://127.0.0.1:9', CLAUDE_BIN: path.join(d, 'no-claude.exe'),
     TELEGRAM_BOT_TOKEN: '', META_ACCESS_TOKEN: '', GEMINI_API_KEY: '', HF_KEY: '', HF_API_KEY: '', FAL_KEY: '', OPENAI_API_KEY: '', XAI_API_KEY: '', META_API_KEY: '', MODEL_API_KEY: '', MINIMAX_API_KEY: '', VOYAGE_API_KEY: '', ...envExtra };
-  const srv = spawn(process.execPath, ['serve.mjs'], { cwd: ROOT, env, stdio: 'ignore' }); t.after(() => srv.kill());
-  const base = `http://127.0.0.1:${port}`; for (let i = 0; i < 160; i++) { try { if ((await fetch(base + '/api/health')).ok) break; } catch { /* aún */ } await new Promise(r => setTimeout(r, 250)); }
+  // 29 dic 2026: entre pedir un puerto libre y usarlo, el servidor de OTRO archivo de pruebas puede quedárselo: /api/health contestaba él y la prueba hablaba con quien no era.
+  // Se espera a que lo diga ESTA oficina; si se cerró porque el puerto ya tenía dueño, se levanta en otro.
+  const srv = spawn(process.execPath, ['serve.mjs'], { cwd: ROOT, env, stdio: ['ignore', 'pipe', 'ignore'] }); t.after(() => srv.kill());
+  const lista = await new Promise(r => { let dicho = ''; const tope = setTimeout(() => r(false), 40000); srv.stdout.on('data', b => { dicho += b; if (dicho.includes(`http://localhost:${port}`)) { clearTimeout(tope); r(true); } }); srv.once('exit', () => { clearTimeout(tope); r(false); }); });
+  if (!lista) { srv.kill(); if (intentos < 1) throw new Error('la oficina de prueba no arrancó'); return oficina(t, d, await puerto(), flags, envExtra, intentos - 1); }
+  const base = `http://127.0.0.1:${port}`;
   const call = async (p, b, method = b === undefined ? 'GET' : 'POST') => { const r = await fetch(base + p, { method, headers: { 'content-type': 'application/json' }, ...(b === undefined ? {} : { body: JSON.stringify(b) }) }); return { status: r.status, j: await r.json().catch(() => ({})) }; };
   return { call, parar: () => new Promise(r => { srv.once('exit', r); srv.kill(); }) };
 }
