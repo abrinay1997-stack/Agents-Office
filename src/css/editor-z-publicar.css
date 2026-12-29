@@ -156,3 +156,4 @@ body.mv-publicar #mvRoot .mv-main { top: 0; bottom: 0; }
 :root .pz-telefono :is(.pz-qd, .pz-qh) { min-height: 44px; padding: 0 14px; font-size: 13px; }
 /* nada bajo 11 px en el teléfono */
 #mvRoot .pz-telefono .pz-mi, #mvRoot .pz-telefono i, #mvRoot .pz-float i, .pz-float.pz-float i { font-size: 11px; }
+:root .ct-panel.pz-telefono .pz-go.sm { min-height: 44px; height: auto; }

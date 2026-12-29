@@ -150,3 +150,6 @@
 .mv-pap .mv-conv-b { flex: 1 1 60%; min-height: 0; } .mv-pap .mv-btn { flex: 1 1 40%; min-height: 44px; padding: 0 10px; }
 
 .mv-sel-fila > .mv-chip { padding: 0 9px; gap: 4px; font-size: 14px; }
+
+/* El Estudio del teléfono es el de la computadora (src/css/estudio-z-telefono.css); esta regla vive aquí para que la página no nombre el paquete móvil. */
+body.movil:has(#mvRoot.con-hoja) #studioOv.st-tel { z-index: 57; visibility: hidden; } /* una hoja del teléfono va siempre encima */

@@ -46,34 +46,29 @@ test('celular: Crear publicación mira la foto y el video, Claude recibe 1 foto 
   const base = `http://127.0.0.1:${port}`;
   for (let i = 0; i < 160; i++) { try { if ((await fetch(base + '/api/health')).ok) break; } catch { /* aún */ } await new Promise(rr => setTimeout(rr, 250)); }
 
-  const ctx = await nav.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2, reducedMotion: 'reduce' }), p = await ctx.newPage(); p.setDefaultTimeout(90000);
+  const ctx = await nav.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2, reducedMotion: 'reduce' }), p = await ctx.newPage(); p.setDefaultTimeout(20000);
   const errs = []; p.on('pageerror', e => errs.push(e.message));
   await p.addInitScript(() => { try { localStorage.setItem('ao.onboarded', '1'); localStorage.setItem('ao.movil', 'movil'); } catch { /* sin almacenamiento */ } });
   await p.goto(base + '/'); await p.waitForSelector('#mvRoot .mv-tabs');
   await abrirVista(p, 'contenido'); await p.waitForSelector('[data-vista="contenido"]:not([hidden])');
-  await p.locator('[data-vista="contenido"] [data-nueva]').first().tap(); await p.waitForSelector('[data-vista="crear"]:not([hidden]) .md-red');
-  const C = '[data-vista="crear"]';
-  await p.locator(`${C} [data-ir="1"]`).tap(); await p.locator(`${C} [data-ir="1"]`).tap(); // Dónde → Qué → Medios
-  await p.waitForSelector(`${C} .md-gal-b[data-gal]`);
-  assert.equal(await p.locator(`${C} [data-mejorar]`).count(), 0, 'sin medios en la publicación, el paso Medios no ofrece escribir a partir de la foto');
-  for (const f of [`${mes}/mesa.jpg`, `${mes}/clip.webm`]) await p.locator(`${C} .md-gal-b[data-gal="${f}"]`).tap();
-  await p.waitForSelector(`${C} [data-mejorar]`);
-  assert.match(await p.locator(`${C} [data-mejorar]`).first().innerText(), /Escribir el texto a partir de la foto y el video/);
-  assert.match(await p.locator(C).innerText(), /de un video ve unos cuadros, no oye el sonido/);
-  await p.locator(`${C} [data-mejorar]`).first().tap();
-  await p.waitForSelector('.mv-hoja:has-text("Propuesta de Marketing")');
+  await p.locator('[data-vista="contenido"] [data-nueva]').first().tap(); await p.waitForSelector('[data-vista="crear"] .pz-telefono .pz-madd');
+  const C = '[data-vista="crear"] .pz-telefono', pop = `${C} .pz-pop`;
+  await p.locator(`${C} .pz-madd`).tap(); await p.locator('[data-fx="estudio"]').tap(); // Importar → Del Estudio
+  for (const f of [`${mes}/mesa.jpg`, `${mes}/clip.webm`]) await p.locator(`.mv-hoja [data-gal="${f}"]`).tap();
+  await p.locator('.mv-hoja-acc button:has-text("Agregar")').tap(); await p.waitForFunction(() => document.querySelectorAll('.pz-telefono .pz-m').length === 2);
+  await p.locator(`${C} [data-pop="mejorar"]`).tap(); await p.waitForSelector(`${pop} .pz-qimg`);
+  assert.match(await p.locator(pop).innerText(), /de un video ve unos cuadros, no oye el sonido/);
+  await p.locator(`${pop} .pz-qimg`).tap(); await p.waitForSelector(`${pop} .pz-prop`);
   assert.equal(pedidos.length, 1);
   const cont = pedidos[0].messages[0].content; assert.deepEqual(cont.map(x => x.type), ['image', 'image', 'image', 'image', 'text'], 'la foto y 3 cuadros del video');
   for (const im of cont.slice(0, 4)) { const m = await sharp(Buffer.from(im.source.data, 'base64')).metadata(); assert.ok(Math.max(m.width, m.height) <= 1568, `${m.width}×${m.height}`); }
   assert.match(cont[4].text, /imagen 1: la foto «mesa\.jpg» · imagen 2: un cuadro del video «clip\.webm»/); assert.match(cont[4].text, /Escríbelo a partir de lo que se ve/, 'sin texto, parte de la foto');
-  const hoja = await p.locator('.mv-hoja:has-text("Propuesta de Marketing")').innerText(); assert.match(hoja, /Tu examen visual, gratis todo octubre\./); assert.match(hoja, /Miró 1 foto y 3 cuadros de un video: Una pantalla con barras de colores/);
+  const hoja = await p.locator(pop).innerText(); assert.match(hoja, /Tu examen visual, gratis todo octubre\./);
+  assert.match(hoja, /Miró 1 foto y 3 cuadros de un video: Una pantalla con barras de colores/);
   if (process.env.AO_CAPTURAS) { fs.mkdirSync(process.env.AO_CAPTURAS, { recursive: true }); await p.screenshot({ path: path.join(process.env.AO_CAPTURAS, 'mejorar-mira-movil.png') }); }
-  const botones = await p.locator('.mv-hoja button').evaluateAll(bs => bs.filter(b => b.offsetParent).map(b => ({ t: b.textContent.trim(), h: b.getBoundingClientRect().height })).filter(b => /Usar este texto|Dejar el mío/.test(b.t)));
-  assert.ok(botones.length === 2 && botones.every(b => b.h >= 44), 'los botones de la hoja miden 44 px o más: ' + JSON.stringify(botones));
-  await p.locator('.mv-hoja button:has-text("Usar este texto")').tap();
-  await p.waitForFunction(() => /Puse el texto/.test(document.body.innerText));
-  await p.locator(`${C} [data-ir="-1"]`).tap(); await p.waitForSelector(`${C} #mdTexto`);
-  assert.equal(await p.inputValue(`${C} #mdTexto`), 'Tu examen visual, gratis todo octubre.');
-  assert.match(await p.locator(C).innerText(), /Mira la foto y el video de la publicación para escribir/);
+  const botones = await p.locator(`${pop} button`).evaluateAll(bs => bs.map(x => ({ t: x.textContent.trim(), h: x.getBoundingClientRect().height })).filter(x => /Usar este texto|Dejar el mío/.test(x.t)));
+  assert.ok(botones.length === 2 && botones.every(x => x.h >= 44), 'los botones de la propuesta miden 44 px o más: ' + JSON.stringify(botones));
+  await p.locator(`${pop} [data-a="usar-prop"]`).tap();
+  assert.equal(await p.locator(`${C} .pz-ta.pz-main`).inputValue(), 'Tu examen visual, gratis todo octubre.');
   assert.deepEqual(errs, [], 'sin errores en la página');
 });

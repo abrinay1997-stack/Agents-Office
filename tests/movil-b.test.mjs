@@ -102,5 +102,5 @@ test('el equipo B no toca la página de escritorio ni se cuela en ella (su códi
   for (const v of ['cerebro', 'estudio', 'buscar']) assert.match(html, new RegExp(`vistas/${v}\\.js`));
   assert.match(fs.readFileSync(new URL('../build-movil.mjs', import.meta.url), 'utf8'), /movil-b\.css/);
   const sinMovil = fs.readFileSync(new URL('../src/main.js', import.meta.url), 'utf8');
-  assert.ok(!/movil\/vistas\/(cerebro|estudio|buscar)/.test(sinMovil));
+  assert.ok(!/(from|import\()\s*'[^']*movil\/vistas\//.test(sinMovil)); // nombrarla en un comentario no la mete en la página
 });
