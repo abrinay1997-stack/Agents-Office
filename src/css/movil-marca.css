@@ -6,5 +6,5 @@
 body.dark #mvRoot[data-zona="calendario"] { --mv-bg: #131416; --mv-surf2: #272A2D; --mv-line: rgba(240,241,242,.17); }
 body.dark #mvRoot[data-zona="contenido"] { --mv-bg: #202225; --mv-surf: #2A2C30; --mv-surf2: #33363A; --mv-grey: #AFB4BA; --mv-line: rgba(240,241,242,.18); }
 /* Los enlaces, en tinta y subrayados: el azul queda solo para estados y gráficas */
-#mvRoot :is(.mv-link, .mv-mas-link, .mv-md a, .mv-burbuja .md a) { color: var(--mv-ink); text-decoration: underline; text-underline-offset: 3px; }
+#mvRoot :is(.mv-link, .mv-md a, .mv-burbuja .md a) { color: var(--mv-ink); text-decoration: underline; text-underline-offset: 3px; }
 #mvRoot :is(.mv-chip-nuevo, .mv-borrador summary, .mv-mas-opc summary) { color: var(--mv-ink); }

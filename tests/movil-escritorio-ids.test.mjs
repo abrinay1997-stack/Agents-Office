@@ -1,4 +1,4 @@
-// UX-08 (Fase 0b): «Más» móvil abre las vistas de escritorio por el DOM del escritorio. Si un id cambia, falla aquí y no en silencio.
+// UX-08 (Fase 0b): el teléfono abre las vistas de escritorio por el DOM del escritorio. Si un id cambia, falla aquí y no en silencio.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';

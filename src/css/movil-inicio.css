@@ -29,7 +29,7 @@
 .mv-foto:active, .en-inicio .mv-ic:active { opacity: .6; background: none; }
 .mv-ic { position: relative; }
 .mv-num { position: absolute; z-index: 1; top: 3px; right: 2px; min-width: 17px; height: 17px; padding: 0 4px; border-radius: 9px; background: #FAFAF9; color: #0B0C0D; font: 700 11px/17px var(--ui); text-align: center; }
-.mv-luz { position: absolute; right: 5px; bottom: 5px; width: 10px; height: 10px; border-radius: 50%; border: 2px solid #050607; background: #F2C25B; } .mv-luz.bad { background: #FF7A70; }
+.ini-luz { position: absolute; right: 5px; bottom: 5px; width: 10px; height: 10px; border-radius: 50%; border: 2px solid #050607; background: #F2C25B; } .ini-luz.bad { background: #FF7A70; }
 .mv-bar-der:has(#nbCampana) .mv-campana { display: none; }
 #mvRoot:not(.en-inicio) .mv-bar-der :is(.mv-campana, .mv-yo-grupo) { display: none; }
 
@@ -60,7 +60,7 @@
 .md-capa { position: absolute; inset: 0; z-index: 4; pointer-events: none; overflow: hidden; } .md-capa[hidden] { display: none; }
 .md-capa.md-cerca { z-index: 19; } .md-capa.md-suelta { opacity: 0; transition: opacity .3s; } .md-capa.md-perdido { display: none; }
 .md-lienzo { position: absolute; left: 0; top: 0; opacity: 0; transition: opacity .35s; } .md-lienzo.on { opacity: 1; }
-.md-luz { position: absolute; left: -120px; top: -20px; width: 240px; height: 40px; background: radial-gradient(closest-side, rgba(222,224,226,.20), rgba(222,224,226,.05) 60%, transparent); }
+.md-halo { position: absolute; left: -120px; top: -20px; width: 240px; height: 40px; background: radial-gradient(closest-side, rgba(222,224,226,.20), rgba(222,224,226,.05) 60%, transparent); }
 .md-cubre { position: absolute; inset: 0; opacity: 0; background: var(--mv-dim-fondo); }
 #mvRoot .ini-cosas { transition: opacity .3s; } #mvRoot.en-inicio :is(.mv-bar, .mv-tabs) { transition: opacity .3s; }
 #mvRoot.mv-dim3d .ini-cosas, #mvRoot.en-inicio.mv-dim3d :is(.mv-bar, .mv-tabs) { opacity: 0; }

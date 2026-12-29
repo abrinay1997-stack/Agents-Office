@@ -7,6 +7,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { oficina } from './movil-recorrido.mjs';
+import { abrirVista } from './movil-abrir.mjs';
 
 const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const OUT = path.join(ROOT, 'docs', 'capturas-movil', 'despues');
@@ -26,9 +27,9 @@ export async function correr({ capturas = false } = {}) {
     const errores = [];
     const mctx = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 }), m = await mctx.newPage();
     m.on('pageerror', e => errores.push('pageerror: ' + e.message)); m.on('console', x => { if (x.type() === 'error' && !/Failed to load resource|favicon/i.test(x.text())) errores.push(x.text()); });
-    await m.goto(o.base); await m.waitForSelector('#mvRoot .mv-tabs'); await m.waitForSelector('[data-vista="inicio"] .mv-card', { timeout: 15000 }); await espera(400);
+    await m.goto(o.base); await m.waitForSelector('#mvRoot .mv-tabs'); await m.waitForSelector('[data-vista="inicio"] .ini-sec:not(.ini-esq)', { timeout: 15000 }); await espera(400);
     const foto = async (pg, n) => { if (!capturas) return; fs.mkdirSync(OUT, { recursive: true }); await pg.screenshot({ path: path.join(OUT, 'asignar-' + n + '.jpg'), type: 'jpeg', quality: 50 }); };
-    await m.locator('.mv-tab[data-tab="tareas"]').tap(); await m.waitForSelector('[data-vista="tareas"] [data-para]'); await espera(500);
+    await abrirVista(m, 'tareas'); await m.waitForSelector('[data-vista="tareas"] [data-para]'); await espera(500);
     const para = m.locator('[data-vista="tareas"] [data-para]');
     paso(/Para mí/.test(await para.innerText()), 'Teléfono: el campo de añadir dice «Para mí» y deja cambiarlo');
     const caja = await para.boundingBox(); paso(caja.height >= 44 && caja.width >= 44, `Teléfono: el botón «Para…» mide ${Math.round(caja.width)}×${Math.round(caja.height)} (≥ 44 px)`); await foto(m, 'movil-campo');

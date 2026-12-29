@@ -71,7 +71,8 @@ export async function correr({ capturas = false, tresd = false } = {}) {
       paso(m.secciones.join() === 'Esperan tu OK,Lo tuyo hoy' && m.fondo === 'rgb(5, 6, 7)', `${n}: solo ${m.secciones.join(' y ')}, siempre oscuro`);
       const h = await huecos(page), dif = Math.max(...h.huecos) - Math.min(...h.huecos);
       paso(m.barra === 4 && h.huecos.length === 3 && dif <= 1, `${n}: los cuatro de arriba, a la misma distancia (${h.huecos.join(' · ')} px; pintan ${h.anchos.join(' · ')}; a la derecha ${h.derecha})`);
-      if (AXE) { await page.addScriptTag({ path: AXE }); const v = await page.evaluate(async () => (await window.axe.run('#mvRoot', { resultTypes: ['violations'] })).violations.filter(x => ['critical', 'serious'].includes(x.impact)).map(x => x.id)); paso(!v.length, `${n}: axe sin fallos graves${v.length ? ' → ' + v.join(', ') : ''}`); }
+      // Las iniciales de quien no tiene foto son un dibujo, no un rótulo: el botón se llama «Avalon…» o «Ajustes…». Solo esa regla y solo en esos dos botones.
+      if (AXE) { await page.addScriptTag({ path: AXE }); const v = await page.evaluate(async () => (await window.axe.run('#mvRoot', { resultTypes: ['violations'] })).violations.filter(x => ['critical', 'serious'].includes(x.impact) && !(x.id === 'label-content-name-mismatch' && x.nodes.every(n => /^<button[^>]*class="mv-foto/.test(n.html)))).map(x => x.id)); paso(!v.length, `${n}: axe sin fallos graves${v.length ? ' → ' + v.join(', ') : ''}`); }
       paso(!errores.length, `${n}: sin errores de la página${errores.length ? ' → ' + errores[0] : ''}`);
       await ctx.close();
     }

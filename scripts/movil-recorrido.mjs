@@ -14,6 +14,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { crearTarea } from '../tareas/modelo.mjs';
+import { abrirVista } from './movil-abrir.mjs';
 
 const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const FIX = path.join(ROOT, 'tests', 'fixtures', 'escritorio-1280.json');
@@ -88,13 +89,13 @@ export async function correr({ capturas = false, escribirHuella = false } = {}) 
     const errores = [];
     const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 }), page = await ctx.newPage();
     page.on('pageerror', e => errores.push('pageerror: ' + e.message)); page.on('console', m => { if (m.type() === 'error' && !/Failed to load resource|favicon|net::ERR/.test(m.text())) errores.push('console: ' + m.text()); });
-    await page.goto(o.base); await page.waitForSelector('#mvRoot .mv-tabs'); await page.waitForSelector('[data-vista="inicio"] .mv-card', { timeout: 15000 }); await espera(400);
+    await page.goto(o.base); await page.waitForSelector('#mvRoot .mv-tabs'); await page.waitForSelector('[data-vista="inicio"] .ini-sec:not(.ini-esq)', { timeout: 15000 }); await espera(400);
     let toques = 0; const tocar = async sel => { toques++; await page.locator(sel).first().tap(); await espera(260); };
     // abre Aprobaciones con reintentos y, si no llega, dice qué había en pantalla
     const abrirAprobaciones = async () => {
       let ultimo;
       for (let i = 0; i < 3; i++) {
-        await tocar('.mv-pend');
+        await tocar('.mv-pend:not([hidden]), .mv-vista:not([hidden]) [data-aprob]'); // fuera de Inicio, el ⚠; en Inicio, «Esperan tu OK»
         try { await page.waitForSelector('[data-vista="aprobaciones"] .mv-aprob', { timeout: 8000 }); return; } catch (e) { ultimo = e; }
         if (await page.locator('.mv-hoja').count()) { await page.goBack().catch(() => {}); await espera(600); }
       }
@@ -139,14 +140,12 @@ export async function correr({ capturas = false, escribirHuella = false } = {}) 
       const v = await page.evaluate(async () => { const r = await window.axe.run(document.getElementById('mvRoot'), { resultTypes: ['violations'] }); return r.violations.filter(x => x.impact === 'critical' || x.impact === 'serious').map(x => `${x.id} (${x.impact}, ${x.nodes.length}): ${x.nodes[0].target.join(' ')}`); });
       paso(!v.length, `axe · ${nombre}: sin críticos ni serios${v.length ? ' → ' + v.join(' | ') : ''}`);
     };
-    // ---- Inicio: conectores, franja de aprobación, Buscar ----
-    await page.waitForSelector('[data-vista="inicio"] .ini-linea[data-conectores]', { timeout: 8000 }).catch(() => {});
-    paso(await page.locator('[data-vista="inicio"] .ini-linea[data-conectores]').count() === 1, 'Inicio: los conectores se ven en una fila compacta (antes se escondían en el teléfono)');
-    toques = 0; await tocar('[data-vista="inicio"] [data-conectores]'); await page.waitForSelector('[data-vista="conectores"]:not([hidden]) .mv-intro, [data-vista="conectores"]:not([hidden]) .mv-vacio'); await foto('01b-conectores'); await medir('Conectores (pantalla)'); paso(toques <= 2, `Conectores: verlos está a ${toques} toques (≤ 2)`);
-    await page.goBack(); await page.waitForSelector('[data-vista="inicio"]:not([hidden])');
-    // 24 dic 2026: sin franja sobre la barra. Lo que espera el OK se ve en la tarjeta de Inicio, en el ⚠ de la cabecera y como número en la pestaña Inicio
-    paso(/Esperan tu OK/.test(await texto('[data-vista="inicio"] [aria-label="Esperan tu visto bueno"]')), 'Inicio: la tarjeta «Esperan tu OK» va arriba'); await medir('Inicio con la tarjeta de aprobaciones');
-    await tocar('.mv-tab[data-tab="tareas"]'); await page.waitForSelector('[data-vista="tareas"]:not([hidden])');
+    // ---- Conectores, lo que espera el OK, Buscar ----
+    toques = 0; await abrirVista(page, 'conectores', tocar); await page.waitForSelector('[data-vista="conectores"]:not([hidden]) .mv-intro, [data-vista="conectores"]:not([hidden]) .mv-vacio'); await foto('01b-conectores'); await medir('Conectores (pantalla)'); paso(toques <= 2, `Conectores: verlos está a ${toques} toques (≤ 2)`);
+    await tocar('.mv-tab[data-tab="inicio"]'); await page.waitForSelector('#mvRoot.en-inicio');
+    // 24 dic 2026: sin franja sobre la barra. Lo que espera el OK se ve en la tarjeta de Inicio, en el ⚠ de la cabecera y, fuera de Inicio, como número en su pestaña
+    paso(/Esperan tu OK/.test(await texto('[data-vista="inicio"] .ini-sec')), 'Inicio: la tarjeta «Esperan tu OK» va arriba'); await medir('Inicio con la tarjeta de aprobaciones');
+    await abrirVista(page, 'tareas', tocar); await page.waitForSelector('[data-vista="tareas"]:not([hidden])');
     paso(await page.locator('#mvAprob:not([hidden])').count() === 1 && (await texto('[data-tab="inicio"] .mv-punto')).trim() === '1' && await page.locator('.mv-buscar:visible').count() === 0,
       'Aprobaciones: fuera de Inicio lo dicen el ⚠ de la cabecera y el número en Inicio, y la lupa no aprieta el título'); await medir('Tareas con algo por aprobar');
     await tocar('.mv-tab[data-tab="inicio"]'); await page.waitForSelector('[data-vista="inicio"]:not([hidden])');
@@ -155,15 +154,15 @@ export async function correr({ capturas = false, escribirHuella = false } = {}) 
 
     // ---- cada destino abre ----
     const destinos = [['tareas', '[data-vista="tareas"]'], ['dimitri', '[data-vista="dimitri"]'], ['calendario', '[data-vista="calendario"]'], ['inicio', '[data-vista="inicio"]']];
-    for (const [t, sel] of destinos) { await tocar(`.mv-tab[data-tab="${t}"]`); await page.waitForSelector(sel + ':not([hidden])'); paso(await page.locator(`.mv-tab[data-tab="${t}"]`).getAttribute('aria-current') === 'page', `móvil: «${t}» abre y queda marcado (aria-current)`); await axe(t); if (t === 'tareas') { await page.waitForSelector('[data-vista="tareas"] .mv-fila'); await foto('02-tareas'); await medir('Tareas'); } if (t === 'calendario') { await page.waitForSelector('.mv-dia'); await foto('04-calendario-agenda'); await medir('Calendario'); } if (t === 'dimitri') { await page.waitForSelector('.mv-saludo, .mv-msg'); await foto('05-dimitri'); await medir('Dimitri'); } }
-    await tocar('.mv-tab[data-tab="mas"]'); await page.waitForSelector('.mv-hoja.mv-mas'); await foto('08-mas'); await medir('Más');
-    const entradas = await page.locator('.mv-hoja.mv-mas .mv-lista-b').allInnerTexts();
-    paso([['Cerebro'], ['Estudio'], ['Contenido'], ['Analíticas'], ['Anuncios'], ['Negocio', 'Cómo va el negocio'], ['Costos'], ['Conectores'], ['Ajustes'], ['Estado'], ['Buscar']].every(ns => ns.some(n => entradas.some(t => t.startsWith(n)))), 'Más: lista Cerebro, Estudio, Contenido, Analíticas, Anuncios, Negocio, Costos, Conectores, Ajustes, Estado y Buscar');
-    await axe('Más'); await page.goBack(); await page.waitForSelector('.mv-hoja', { state: 'detached' });
-    paso(true, 'Más: «atrás» del teléfono cierra la hoja');
+    for (const [t, sel] of destinos) { const pes = ['tareas', 'dimitri'].includes(t) ? 'inicio' : t; await abrirVista(page, t, tocar); await page.waitForSelector(sel + ':not([hidden])'); paso(await page.locator(`.mv-tab[data-tab="${pes}"]`).getAttribute('aria-current') === 'page', `móvil: «${t}» abre y queda marcado (aria-current)`); await axe(t); if (t === 'tareas') { await page.waitForSelector('[data-vista="tareas"] .mv-fila'); await foto('02-tareas'); await medir('Tareas'); } if (t === 'calendario') { await page.waitForSelector('.mv-dia'); await foto('04-calendario-agenda'); await medir('Calendario'); } if (t === 'dimitri') { await page.waitForSelector('.mv-saludo, .mv-msg'); await foto('05-dimitri'); await medir('Dimitri'); } }
+    await abrirVista(page, 'ajustes', tocar); await page.waitForSelector('[data-vista="ajustes"]:not([hidden]) .mv-lista'); await foto('08-ajustes'); await medir('Ajustes');
+    const entradas = await page.locator('[data-vista="ajustes"] .mv-lista-b').allInnerTexts();
+    paso([['Estado'], ['Negocio', 'Cómo va el negocio'], ['Analíticas'], ['Anuncios'], ['Costos'], ['Conectores'], ['Apariencia']].every(ns => ns.some(n => entradas.some(t => t.startsWith(n)))), 'Ajustes: ahí está todo lo que no tiene botón en el inicio (Estado, Negocio, Analíticas, Anuncios, Costos, Conectores y Apariencia)');
+    await axe('Ajustes'); await page.goBack(); await page.waitForSelector('#mvRoot.en-inicio');
+    paso(true, 'Ajustes: «atrás» del teléfono vuelve al inicio');
 
     // ---- tareas ----
-    await tocar('.mv-tab[data-tab="tareas"]');
+    await abrirVista(page, 'tareas', tocar);
     const nHoy = await page.locator('[data-vista="tareas"] .mv-fila').count();
     paso(nHoy >= 3, `Tareas (Hoy): se ven mis tareas de hoy y las vencidas (${nHoy})`);
     paso((await texto('[data-vista="tareas"] .mv-gh')).toLowerCase().includes('vencidas'), 'Tareas (Hoy): lo vencido va aparte y arriba');
@@ -202,17 +201,16 @@ export async function correr({ capturas = false, escribirHuella = false } = {}) 
     {
       const cdp = await ctx.newCDPSession(page);
       const toque = async (puntos, paso = 14) => { const [a, ...r] = puntos; await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [a] }); for (const p of r) { await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [p] }); await espera(paso); } await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); await espera(500); };
-      await tocar('.mv-tab[data-tab="tareas"]'); await page.waitForSelector('[data-vista="tareas"] .mv-fila:not(.hecha) [data-abrir]'); await tocar('[data-vista="tareas"] .mv-fila:not(.hecha) [data-abrir]'); await page.waitForSelector('.mv-hoja .mv-det'); await espera(450);
+      await abrirVista(page, 'tareas', tocar); await page.waitForSelector('[data-vista="tareas"] .mv-fila:not(.hecha) [data-abrir]'); await tocar('[data-vista="tareas"] .mv-fila:not(.hecha) [data-abrir]'); await page.waitForSelector('.mv-hoja .mv-det'); await espera(450);
       const asa = await page.locator('.mv-hoja .mv-asa').boundingBox();
       await toque(Array.from({ length: 12 }, (_, i) => ({ x: asa.x + asa.width / 2, y: asa.y + 8 + i * 28 })));
       await page.waitForSelector('.mv-hoja', { state: 'detached', timeout: 3000 }).catch(() => {}); paso(await page.locator('.mv-hoja').count() === 0, 'Gestos: arrastrar la hoja hacia abajo la cierra');
-      await page.waitForSelector('.mv-pend:not([hidden])');
       // en un CI lento el arrastre puede no haber cerrado la hoja a tiempo: si sigue ahí, se cierra con «atrás» antes de seguir
       if (await page.locator('.mv-hoja').count()) { await page.goBack().catch(() => {}); await page.waitForSelector('.mv-hoja', { state: 'detached', timeout: 4000 }).catch(() => {}); }
       await abrirAprobaciones();
       await toque(Array.from({ length: 10 }, (_, i) => ({ x: 6 + i * 18, y: 400 })));
-      paso(await page.locator('[data-vista="aprobaciones"]:not([hidden])').count() === 0 && await page.locator('.mv-atras:not([hidden])').count() === 0, 'Gestos: deslizar desde el borde izquierdo vuelve de una pantalla');
-      await tocar('.mv-tab[data-tab="tareas"]'); await page.waitForSelector('[data-vista="tareas"] .mv-filas'); await espera(300); let pedidos = 0; const cuenta = r => { if (/\/api\/tasks\?light=1/.test(r.url())) pedidos++; }; page.on('request', cuenta);
+      paso(await page.locator('[data-vista="aprobaciones"]:not([hidden])').count() === 0 && await page.locator('[data-vista="tareas"]:not([hidden])').count() === 1, 'Gestos: deslizar desde el borde izquierdo vuelve de una pantalla');
+      await abrirVista(page, 'tareas', tocar); await page.waitForSelector('[data-vista="tareas"] .mv-filas'); await espera(300); let pedidos = 0; const cuenta = r => { if (/\/api\/tasks\?light=1/.test(r.url())) pedidos++; }; page.on('request', cuenta);
       const sc = await page.locator('#mvTareasSc').boundingBox();
       await page.evaluate(() => { document.getElementById('mvTareasSc').scrollTop = 0; });
       await toque(Array.from({ length: 10 }, (_, i) => ({ x: sc.x + 200, y: sc.y + 60 + i * 16 })));
@@ -221,7 +219,7 @@ export async function correr({ capturas = false, escribirHuella = false } = {}) 
     }
 
     // ---- aprobaciones ----
-    await tocar('.mv-tab[data-tab="inicio"]'); await page.waitForSelector('.mv-pend:not([hidden])');
+    await tocar('.mv-tab[data-tab="calendario"]'); await page.waitForSelector('.mv-pend:not([hidden])');
     paso((await page.locator('.mv-pend').getAttribute('aria-label')).startsWith('1 espera'), 'Aprobaciones: el ⚠ de la cabecera dice cuántas esperan (1)');
     toques = 0; await abrirAprobaciones(); await foto('06-aprobaciones'); await medir('Aprobaciones');
     const tarj = await texto('[data-vista="aprobaciones"] .mv-aprob');
@@ -243,7 +241,7 @@ export async function correr({ capturas = false, escribirHuella = false } = {}) 
     await tocar('[data-modo="agenda"]');
 
     // ---- Dimitri ----
-    toques = 0; await tocar('.mv-tab[data-tab="dimitri"]'); await page.waitForSelector('#mvDim');
+    await abrirVista(page, 'inicio'); await espera(300); toques = 0; await abrirVista(page, 'dimitri', tocar); await page.waitForSelector('#mvDim');
     await tocar('#mvDim'); await page.fill('#mvDim', '¿Cómo vamos?'); await tocar('.mv-compone .mv-enviar'); await page.waitForSelector('.mv-msg.suyo', { timeout: 15000 }).catch(() => {});
     paso(toques <= 3, `3 toques o menos: hablar con Dimitri (${toques})`);
     paso(await page.locator('.mv-msg.mio').count() >= 1, 'Dimitri: el mensaje del dueño aparece en el hilo');
@@ -251,17 +249,18 @@ export async function correr({ capturas = false, escribirHuella = false } = {}) 
     toques = 0; await tocar('[aria-label="Conversaciones guardadas"]'); await page.waitForSelector('.mv-hoja'); await foto('05c-dimitri-historial'); paso(toques <= 2, `Dimitri: el historial está a ${toques} toques`); await page.goBack(); await page.waitForSelector('.mv-hoja', { state: 'detached' });
     paso((await desborda('Dimitri')).ancho, 'Dimitri: sin desplazamiento horizontal');
 
-    // (25 oct 2026) Todas las vistas de «Más» ya tienen versión móvil propia: el contenedor de escritorio (`mv-esc`) solo queda para «Dimitri (escritorio)», que abre la tarjeta de GENERAR; su prueba vive en tests/movil-e-navegador.test.mjs.
+    // (25 oct 2026) Todas las vistas ya tienen versión móvil propia: el contenedor de escritorio (`mv-esc`) solo queda para «Dimitri (escritorio)», que abre la tarjeta de GENERAR; su prueba vive en tests/movil-e-navegador.test.mjs.
     // ajustes (ahora una pantalla móvil propia, equipo C): sale y vuelve
-    await tocar('.mv-tab[data-tab="mas"]'); await page.waitForSelector('.mv-hoja.mv-mas'); await tocar('.mv-hoja.mv-mas [data-vista="ajustes"]'); await page.waitForSelector('[data-vista="ajustes"]:not([hidden]) .mv-lista', { timeout: 8000 }); await espera(300); await foto('10-ajustes');
+    await abrirVista(page, 'ajustes', tocar); await page.waitForSelector('[data-vista="ajustes"]:not([hidden]) .mv-lista', { timeout: 8000 }); await espera(300); await foto('10-ajustes');
     const aj = await page.evaluate(() => { const b = document.querySelector('[data-vista="ajustes"]').getBoundingClientRect(); return b.width <= innerWidth + 1 && b.left >= -1 && !document.body.classList.contains('mv-esc'); });
-    paso(aj, 'Más → Ajustes: es una pantalla móvil (lista de secciones) que cabe en el ancho del teléfono'); await page.goBack(); await page.waitForSelector('[data-vista="ajustes"]', { state: 'hidden' }); paso(true, 'Más → Ajustes: «atrás» la cierra');
+    paso(aj, 'Ajustes: es una pantalla móvil (lista de secciones) que cabe en el ancho del teléfono'); await page.goBack(); await page.waitForSelector('[data-vista="ajustes"]', { state: 'hidden' }); paso(true, 'Ajustes: «atrás» la cierra');
 
     // ---- tema oscuro ----
-    await tocar('.mv-tab[data-tab="mas"]'); await page.waitForSelector('.mv-hoja.mv-mas'); await tocar('[data-tema="dark"]'); await espera(300); await page.goBack(); await page.waitForSelector('.mv-hoja', { state: 'detached' });
-    paso(await page.evaluate(() => document.body.classList.contains('dark')), 'Tema: Oscuro desde Más');
-    for (const t of ['inicio', 'tareas', 'dimitri', 'calendario']) { await page.locator(`.mv-tab[data-tab="${t}"]`).tap(); await espera(400); await axe(t + ' (oscuro)'); } await tocar('.mv-tab[data-tab="inicio"]'); await espera(300); await foto('11-inicio-oscuro');
-    const cont = await page.evaluate(() => { const l = c => { const m = c.match(/\d+/g).map(Number); const f = v => { v /= 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }; return .2126 * f(m[0]) + .7152 * f(m[1]) + .0722 * f(m[2]); }; const par = (a, b) => { const x = l(a), y = l(b); return (Math.max(x, y) + .05) / (Math.min(x, y) + .05); }; const raiz = document.getElementById('mvRoot'), cs = getComputedStyle(raiz); const fondo = cs.getPropertyValue('--mv-bg'); const tinta = getComputedStyle(document.querySelector('.mv-titulo')).color; const grey = getComputedStyle(document.querySelector('.mv-fecha')).color; return { tinta: par(tinta, getComputedStyle(document.querySelector('.mv-main')).backgroundColor), gris: par(grey, getComputedStyle(document.querySelector('.mv-main')).backgroundColor) }; });
+    await abrirVista(page, 'ajustes', tocar); await tocar('[data-ir="apariencia"]'); await page.waitForSelector('[data-vista="ajustes-seccion"]:not([hidden])'); await page.locator('[data-vista="ajustes-seccion"] input[name="mvTema"][value="dark"]').evaluate(e => e.click()); await espera(300);
+    paso(await page.evaluate(() => document.body.classList.contains('dark')), 'Tema: Oscuro desde Ajustes → Apariencia');
+    for (const t of ['inicio', 'tareas', 'dimitri', 'calendario']) { await abrirVista(page, t); await espera(400); await axe(t + ' (oscuro)'); } await tocar('.mv-tab[data-tab="inicio"]'); await espera(300); await foto('11-inicio-oscuro');
+    await abrirVista(page, 'calendario'); await espera(400); // el inicio siempre es oscuro: el contraste del tema se mide en otra pantalla
+    const cont = await page.evaluate(() => { const l = c => { const m = c.match(/\d+/g).map(Number); const f = v => { v /= 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }; return .2126 * f(m[0]) + .7152 * f(m[1]) + .0722 * f(m[2]); }; const par = (a, b) => { const x = l(a), y = l(b); return (Math.max(x, y) + .05) / (Math.min(x, y) + .05); }; const raiz = document.getElementById('mvRoot'), cs = getComputedStyle(raiz); const fondo = cs.getPropertyValue('--mv-bg'); const tinta = getComputedStyle(document.querySelector('.mv-titulo')).color; const p = raiz.appendChild(document.createElement('i')); p.style.color = 'var(--mv-grey)'; const grey = getComputedStyle(p).color; p.remove(); return { tinta: par(tinta, getComputedStyle(document.querySelector('.mv-main')).backgroundColor), gris: par(grey, getComputedStyle(document.querySelector('.mv-main')).backgroundColor) }; });
     paso(cont.tinta >= 7 && cont.gris >= 4.5, `Tema oscuro: contraste AA (texto ${cont.tinta.toFixed(1)}:1, gris ${cont.gris.toFixed(1)}:1)`);
     await page.evaluate(() => window.CC?.setDark(false)); await page.evaluate(() => localStorage.setItem('ao.theme', 'light'));
 
@@ -269,7 +268,7 @@ export async function correr({ capturas = false, escribirHuella = false } = {}) 
     for (const w of [320, 360, 390, 430]) {
       await page.setViewportSize({ width: w, height: 800 }); await espera(250);
       for (const [t, vista] of [['inicio', 'inicio'], ['tareas', 'tareas'], ['calendario', 'calendario'], ['dimitri', 'dimitri']]) {
-        await page.locator(`.mv-tab[data-tab="${t}"]`).tap(); await espera(220);
+        await abrirVista(page, t); await espera(220);
         const d = await desborda(t); paso(d.ancho && !d.sobran.length, `${w} px · ${vista}: sin desbordamiento horizontal${d.sobran.length ? ' → ' + d.sobran.join(', ') : ''}`);
       }
       if (w === 320) await foto('12-320-inicio-tabs');

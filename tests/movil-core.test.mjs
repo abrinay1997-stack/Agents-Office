@@ -4,14 +4,14 @@ import assert from 'node:assert/strict';
 import { TABS, leerHash, aHash, pestanaDe, crearPila, esGestoVolver, cierraHoja, gestoFila, tiraRefrescar } from '../src/movil/nav.js';
 import { eventos, agrupar, mesGrid, etiquetaDia, horaDe } from '../src/movil/agenda.js';
 
-test('la barra inferior tiene cinco destinos y Más es el último', () => {
-  assert.equal(TABS.length, 5); assert.deepEqual(TABS.map(t => t.id), ['inicio', 'tareas', 'dimitri', 'calendario', 'mas']);
+test('la barra inferior tiene cinco destinos; Tareas, Dimitri y Ajustes se abren desde el inicio', () => {
+  assert.equal(TABS.length, 5); assert.deepEqual(TABS.map(t => t.id), ['inicio', 'calendario', 'cerebro', 'estudio', 'contenido']);
 });
 test('la dirección va y vuelve; una vista desconocida cae en Inicio', () => {
   assert.deepEqual(leerHash('#m=tareas&l=hoy'), { vista: 'tareas', params: { l: 'hoy' } });
   assert.equal(aHash('tareas', { l: 'hoy', x: '' }), '#m=tareas&l=hoy');
   assert.equal(leerHash('#m=nada').vista, 'inicio'); assert.equal(leerHash('').vista, 'inicio');
-  assert.equal(pestanaDe('aprobaciones'), 'inicio'); assert.equal(pestanaDe('estudio'), 'mas'); assert.equal(pestanaDe('dimitri'), 'dimitri');
+  assert.equal(pestanaDe('aprobaciones'), 'inicio'); assert.equal(pestanaDe('estudio'), 'estudio'); assert.equal(pestanaDe('crear'), 'contenido'); assert.equal(pestanaDe('dimitri'), 'inicio');
 });
 test('la pila cierra de arriba abajo y deja quitar una capa del medio', () => {
   const p = crearPila(); p.push('a'); p.push('b'); p.push('c');

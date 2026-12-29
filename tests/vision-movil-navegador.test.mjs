@@ -10,6 +10,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { abrirVista } from '../scripts/movil-abrir.mjs';
 
 let chromium = null;
 for (const base of [import.meta.url, 'file:///opt/node22/lib/node_modules/']) { for (const m of ['playwright', 'playwright-core']) { try { ({ chromium } = createRequire(base)(m)); break; } catch { /* siguiente */ } } if (chromium) break; }
@@ -49,7 +50,7 @@ test('celular: Crear publicación mira la foto y el video, Claude recibe 1 foto 
   const errs = []; p.on('pageerror', e => errs.push(e.message));
   await p.addInitScript(() => { try { localStorage.setItem('ao.onboarded', '1'); localStorage.setItem('ao.movil', 'movil'); } catch { /* sin almacenamiento */ } });
   await p.goto(base + '/'); await p.waitForSelector('#mvRoot .mv-tabs');
-  await p.locator('.mv-tab[data-tab="mas"]').tap(); await p.waitForSelector('.mv-hoja.mv-mas'); await p.locator('.mv-lista-b[data-vista="contenido"]').tap(); await p.waitForSelector('[data-vista="contenido"]:not([hidden])');
+  await abrirVista(p, 'contenido'); await p.waitForSelector('[data-vista="contenido"]:not([hidden])');
   await p.locator('[data-vista="contenido"] [data-nueva]').first().tap(); await p.waitForSelector('[data-vista="crear"]:not([hidden]) .md-red');
   const C = '[data-vista="crear"]';
   await p.locator(`${C} [data-ir="1"]`).tap(); await p.locator(`${C} [data-ir="1"]`).tap(); // Dónde → Qué → Medios

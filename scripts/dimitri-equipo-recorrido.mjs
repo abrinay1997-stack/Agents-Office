@@ -13,6 +13,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { abrirVista } from './movil-abrir.mjs';
 
 const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const OUT = path.join(ROOT, 'docs', 'capturas-movil', 'despues');
@@ -95,8 +96,8 @@ try {
   /* ---------- teléfono ---------- */
   { const o = await oficina(); seen.length = 0;
     const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 }), page = await ctx.newPage(), errs = []; page.on('pageerror', e => errs.push(e.message));
-    await page.goto(o.base + '/'); await page.waitForSelector('.mv-tab[data-tab="dimitri"]', { timeout: 20000 }); await espera(800);
-    await page.locator('.mv-tab[data-tab="dimitri"]').tap(); await page.waitForSelector('#mvDim'); await espera(500);
+    await page.goto(o.base + '/'); await page.waitForSelector('.ini-dim', { timeout: 20000 }); await espera(800);
+    await abrirVista(page, 'dimitri'); await page.waitForSelector('#mvDim'); await espera(500);
     await page.fill('#mvDim', 'Hazle a mi pareja una lista de tareas para el cierre de octubre'); await page.locator('.mv-compone .mv-enviar').tap();
     await page.waitForSelector('.mv-plan .mv-pieza', { timeout: 20000 }); await espera(600);
     const filas = await page.$$eval('.mv-plan .mv-pieza small', ss => ss.map(s => s.textContent));

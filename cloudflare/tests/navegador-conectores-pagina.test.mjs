@@ -7,6 +7,7 @@ import { readFileSync, existsSync } from 'node:fs';
 import { SALTAR as SIN_D1 } from './d1-memoria.mjs';
 import { oficina } from './agentes-ayudas.mjs';
 import { servicio, O, URL_C } from './oauth-ayudas.mjs';
+import { abrirVista } from '../../scripts/movil-abrir.mjs';
 
 let chromium = null;
 for (const base of [import.meta.url, 'file:///opt/node22/lib/node_modules/']) { try { ({ chromium } = createRequire(base)('playwright')); break; } catch { /* siguiente */ } }
@@ -143,7 +144,7 @@ test('versión móvil: el formulario ofrece iniciar sesión, va al servicio y vu
   const s = servicio(), clave = 'una-clave-de-cifrado-muy-larga-de-prueba-0123456789'; // secrets-ok
   const { p, ctx, errores } = await abrir({ ancho: 390, movil: true, extraEnv: { AO_CLAVE_CIFRADO: clave, __pruebas: { fetch: s.fetch } } });
   await permitir(p, s);
-  await p.waitForSelector('body.movil', { timeout: 40000 }); await p.click('.mv-tab[data-tab="mas"]'); await p.click('.mv-hoja.mv-mas [data-vista=conectores]');
+  await p.waitForSelector('body.movil', { timeout: 40000 }); await p.waitForSelector('#mvRoot.en-inicio'); await abrirVista(p, 'conectores', s => p.click(s));
   await p.click('[data-anadir]', { timeout: 15000 }); await p.click('.mv-cxt:has-text("Otro")');
   await p.fill('#cxUrl', URL_C); await p.click('label:has(input[name=cxDonde][value=sesion])'); assert.equal(await p.isVisible('#cxToken'), false);
   await p.click('button:has-text("Guardar conector")'); await p.click('#si');

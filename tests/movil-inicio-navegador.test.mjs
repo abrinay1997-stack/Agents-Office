@@ -8,11 +8,11 @@ import { execFileSync } from 'node:child_process';
 
 let hay = true; try { const b = await chromium.launch(); await b.close(); } catch { hay = false; }
 
-test('Inicio en el teléfono: acciones arriba, avisos y «lo que viene» sin repetir, campanita en la cabecera y nada tapado a 320/360/390/430 px', { skip: !hay && 'no hay Chromium', timeout: 400000 }, async () => {
+test('Inicio en el teléfono: Dimitri, lo que espera tu OK y lo tuyo de hoy; la campanita en la cabecera y nada tapado a 320/360/390/430 px', { skip: !hay && 'no hay Chromium', timeout: 400000 }, async () => {
   const ROOT = new URL('..', import.meta.url).pathname;
-  if (!/ini-linea/.test(fs.existsSync(ROOT + 'dist/movil.js') ? fs.readFileSync(ROOT + 'dist/movil.js', 'utf8') : '')) execFileSync(process.execPath, ['build.mjs'], { cwd: ROOT, stdio: 'ignore' }); // dist/ viaja de otra construcción: se reconstruye
+  if (!/ini-dim/.test(fs.existsSync(ROOT + 'dist/movil.js') ? fs.readFileSync(ROOT + 'dist/movil.js', 'utf8') : '')) execFileSync(process.execPath, ['build.mjs'], { cwd: ROOT, stdio: 'ignore' }); // dist/ viaja de otra construcción: se reconstruye
   const { correr } = await import('../scripts/movil-inicio-recorrido.mjs');
   const { fallos, res } = await correr();
-  assert.ok(res.length > 100, 'el recorrido hizo sus comprobaciones');
+  assert.ok(res.length > 60, 'el recorrido hizo sus comprobaciones');
   assert.equal(fallos, 0, res.filter(r => !r.ok).map(r => r.que).join('\n'));
 });

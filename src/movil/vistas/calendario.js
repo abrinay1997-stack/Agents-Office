@@ -94,7 +94,7 @@ export function registrar(shell) {
       }
       function pintar() {
         for (const b of seg.querySelectorAll('[data-modo]')) b.setAttribute('aria-pressed', String(b.dataset.modo === modo));
-        tbT.textContent = etiquetaRango();
+        tbT.textContent = etiquetaRango(); tbT.setAttribute('aria-label', `${tbT.textContent}. Elegir una fecha`);
         if (!st.cargado) { cuerpo.innerHTML = st.error ? falla(st.error) : esqueleto(5); return; }
         if (modo === 'mes') pintarMes(); else if (modo === 'dia') pintarDia(); else pintarLista();
         clearInterval(tic); if (modo === 'dia') tic = setInterval(() => { if (!el.hidden && cuerpo.querySelector('.mv-ahora')) pintarDia(); }, 60000);

@@ -39,7 +39,7 @@ void main(){ vec3 s=vec3(0.); float a=0.; for(int i=0;i<4;i++){ vec2 q=v+px*vec2
  */
 async function crear({ capa, sitio, listo }) {
   const quieto = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  capa.innerHTML = '<i class="md-luz"></i><canvas class="md-lienzo"></canvas><i class="md-cubre"></i>';
+  capa.innerHTML = '<i class="md-halo"></i><canvas class="md-lienzo"></canvas><i class="md-cubre"></i>';
   const lz = capa.children[0], lienzo = capa.children[1], bl = capa.children[2];
   const zip = Uint8Array.from(atob(B64), c => c.charCodeAt(0)), b = new Uint8Array(await new Response(new Blob([zip]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
   const n = new DataView(b.buffer).getUint32(0, true), J = JSON.parse(new TextDecoder().decode(b.subarray(4, 4 + n))), u = J.u, g = arma(b.subarray(4 + n), u);
