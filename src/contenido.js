@@ -45,7 +45,7 @@ const zonaLocal = () => { const m = -new Date().getTimezoneOffset(); return { no
 const ciudadDe = z => (String(z?.nombre || '').includes('/') ? String(z.nombre).split('/').pop().replace(/_/g, ' ') : ''); // «America/Panama» → «Panama»; «UTC» no es un lugar
 /** C2: el texto que sale, sin lo que ya dice la tarjeta en negrita (el título, o su primera línea). */
 const resto = (p, titulo) => { const t = String(p.texto || '').replace(/\s+/g, ' ').trim(); if (!t) return ''; return p.titulo ? t : t.slice(titulo.length).replace(/^[\s.,:;—-]+/, ''); };
-export function initContenido({ served, esc, agentName = id => id, openStudio = () => {}, business = () => '' }) {
+export function initContenido({ served, esc, agentName = id => id, openStudio = () => {}, openSettings = () => {}, business = () => '' }) {
   const datos = crearDatos({ served });
   const ov = document.createElement('div');
   ov.id = 'ctOv'; ov.setAttribute('role', 'dialog'); ov.setAttribute('data-view', ''); ov.setAttribute('aria-label', 'Contenido'); ov.inert = true;
@@ -413,7 +413,7 @@ export function initContenido({ served, esc, agentName = id => id, openStudio = 
   const empresa = () => { const b = String(business() || '').trim(); return /agents office/i.test(b) ? '' : b; };
   $('.ct-scrim').addEventListener('click', () => { panel.close(); }); // clic fuera de la ventana: se cierra (lo escrito ya se guardó solo)
   const panel = panelBajoDemanda({ host: E.panelHost, modal, datos, esc, note, onChange: onPanel, redesUsadas: () => redesNegocio, mejorHora, fuenteHora, zona: () => zona || zonaLocal(), otras: () => todasConocidas(), cuenta: () => cuentas, cuentasMeta: () => ctas, medidaDe: id => medidas[id] || null,
-    openEstudio: p => { const t = { id: p.id, titulo: titleOf(p) }; openStudio(t, ids => { open(); openPiece(p.id, ids); }); }, pickMedia: cur => pickMedia(cur) });
+    openEstudio: p => { const t = { id: p.id, titulo: titleOf(p) }; openStudio(t, ids => { open(); openPiece(p.id, ids); }); }, pickMedia: cur => pickMedia(cur), openSettings, apuntar: it => { const m = medidaDeItem(it); if (m) medidas[it.file] = m; } });
   // plan M4: la bandeja (mensajes, comentarios y reseñas); su número va en el botón BANDEJA
   let bjCargada = false;
   const bj = initBandeja({ host: E.bj, datos, esc, note, paquete: () => panel.herramientas(), onCount: n => { const b = E.mode.querySelector('.ct-nbj'); b.hidden = !n; b.textContent = n; b.setAttribute('aria-label', `${n} por responder`); } });

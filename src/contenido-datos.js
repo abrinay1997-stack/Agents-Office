@@ -89,6 +89,9 @@ export function crearDatos({ served, now = () => new Date() }) {
     guardar: async (nombre, texto) => http('POST', '/api/contenido/guardados', { nombre, texto }),
     borrarGuardado: async nombre => http('DELETE', '/api/contenido/guardados/' + encodeURIComponent(nombre)),
     mejorar: async (pieza, red, pide, vision = null) => http('POST', '/api/contenido/mejorar', { pieza, red, pide, ...(vision?.vision?.length ? { vision: vision.vision } : {}), ...(vision?.sinLeer?.length ? { sinLeer: vision.sinLeer } : {}), ...(vision?.omitidos ? { omitidos: vision.omitidos } : {}) }), // 28 oct 2026: `vision` = las fotos y unos cuadros de los videos de la pieza, ya reducidos (vision-copia.js)
+    buscarMusica: async (q = '', cuenta = '') => http('GET', '/api/contenido/instagram/musica?' + new URLSearchParams({ q, cuenta })), // 29 dic 2026: los detalles de Instagram
+    buscarLugares: async (q = '') => http('GET', '/api/contenido/instagram/lugares?' + new URLSearchParams({ q })),
+    subir: async (name, data) => http('POST', '/api/media/upload', { name, data }), // «Importar»: a la galería del Estudio; devuelve { item }
     publicadas: async ({ desde, hasta }) => http('GET', `/api/contenido/publicadas?desde=${desde}&hasta=${hasta}`),
     cuentas: async () => http('GET', '/api/contenido/cuentas'), // 9 oct 2026: a qué cuenta sale cada pieza // C2: lo ya publicado, con sus resultados
     llenar: async ({ desde, dias = 7, redes = [] }) => http('GET', `/api/contenido/llenar?desde=${desde}&dias=${dias}&redes=${encodeURIComponent(redes.join(','))}`), // C3
@@ -147,7 +150,10 @@ export function crearDatos({ served, now = () => new Date() }) {
     guardados: async () => ({ textos: guardadosDemo().map(x => ({ ...x })), usados: hashtagsDeLaDemo(mem()), nota: '' }),
     guardar: async (nombre, texto) => { const n = String(nombre || '').trim(), t = String(texto || '').trim(); if (!n) throw falla('ponle un nombre (por ejemplo «Firma»)'); if (!t) throw falla('el texto está vacío'); const l = guardadosDemo(), i = l.findIndex(x => x.nombre.toLowerCase() === n.toLowerCase()), x = { nombre: n, texto: t, hashtags: /^(#[\p{L}\p{N}_]+\s*)+$/u.test(t) }; if (i < 0) l.push(x); else l[i] = x; return { ok: true, textos: l }; },
     borrarGuardado: async nombre => { const l = guardadosDemo(), i = l.findIndex(x => x.nombre.toLowerCase() === String(nombre).toLowerCase()); if (i < 0) throw falla('ese texto guardado ya no está'); l.splice(i, 1); return { ok: true, textos: l }; },
-    mejorar: async () => { throw falla('En la demo no hay agentes: «Mejorar con Marketing» funciona en la oficina (abre el iniciador).'); },
+    mejorar: async () => { throw falla('En la demo no hay agentes: «Mejorar» funciona en la oficina (abre el iniciador).'); },
+    buscarMusica: async () => ({ items: [], motivo: 'En la demo no hay canciones: abre la oficina con el iniciador.' }),
+    buscarLugares: async () => ({ items: [], motivo: 'En la demo no hay lugares: abre la oficina con el iniciador.' }),
+    subir: async () => { throw falla('En la demo no se suben archivos: abre la oficina con el iniciador.'); },
     publicadas: async ({ desde, hasta }) => publicadasDemo(mem(), { desde, hasta, hoy: ymd(now()) }), // C2: de ejemplo, rotulado
     // C3: «Llenar la semana» con las mismas cuentas; los huecos de Marketing quedan como borradores vacíos (en la demo no hay agentes)
     llenar: async ({ desde, dias = 7, redes = ['instagram', 'facebook'] }) => {

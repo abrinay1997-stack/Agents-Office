@@ -1,12 +1,12 @@
 /* EL ESTUDIO, REDISEÑADO (29 dic 2026, diseño aprobado por el dueño). Va al final de los estilos del Estudio (orden alfabético).
    Claro en tema claro y oscuro en tema oscuro, sin mezclarlos: todo sale de estas variables. El oro es solo para precios;
    el coral, para favoritas y borrar. */
-#studioOv, .ao-precio {
+#studioOv, .ao-precio, .ct-panel {
   --z-sobre: #F7F7F6; --z-panel: #FFFFFF; --z-suelo: #DDE1E4; --z-campo: #F1F2F3; --z-linea: #CDD2D6; --z-tinta: #1E2023; --z-gris: #565B61;
   --z-fuerte: #1E2023; --z-enfuerte: #FFFFFF; --z-suave: #E9EBEC; --z-oro: #E9CF9F; --z-entoro: #3B2A08; --z-coral: #B3372B; --z-riel: #A7ACB2;
   --z-barra: #1E2023; --z-foco: #2F6F8F; --z-sombra: 0 18px 50px #1e202333;
 }
-body.dark :is(#studioOv, .ao-precio) {
+body.dark :is(#studioOv, .ao-precio, .ct-panel) {
   --z-sobre: #17191B; --z-panel: #1D1F22; --z-suelo: #101113; --z-campo: #292C30; --z-linea: #383C41; --z-tinta: #F0F1F2; --z-gris: #B2B7BD;
   --z-fuerte: #DEE0E2; --z-enfuerte: #17191B; --z-suave: #2A2D31; --z-oro: #E2C48D; --z-entoro: #2B1E05; --z-coral: #FF9A8C; --z-riel: #565B61;
   --z-barra: #0B0C0D; --z-foco: #8CC6E0; --z-sombra: 0 18px 50px #000a;
