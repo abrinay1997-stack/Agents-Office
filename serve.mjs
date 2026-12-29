@@ -99,6 +99,7 @@ import * as understand from './understand.mjs'; // V4.8: video and audio → tex
 import * as voces from './minimax-voices.mjs'; // V4.10: the owner's MiniMax voices (cloned and designed), data/minimax-voices.json
 import { crearAlmacen } from './contenido/piezas.mjs'; // V4.7: the content pieces (notes in the brain) and their routes
 import { crearRutas } from './contenido/rutas.mjs';
+import { crearBuscaInstagram } from './contenido/instagram-busca.mjs'; // 29 dic 2026: la canción y el lugar de una publicación
 import { prepararSubida } from './media/formatos-imagen.mjs'; // CON-02: gif/avif/bmp/tiff al subir → JPEG
 import { porDefecto as porDefectoCuentasContenido, motivoNoPublica, listaCuentas, MOTIVO_METRICOOL } from './src/contenido-cuentas.js'; // 9 oct 2026: la cuenta de cada pieza
 import { crearHistoriasAuto, interaccionesDe } from './contenido/historias-auto.mjs'; // 11 nov 2026: lo ya publicado vuelve como historia
@@ -2020,6 +2021,7 @@ const contenidoRoutes = crearRutas({ almacen: contenido, historias: historiasAut
   encargar: async ({ texto, titulo }) => { const a = agenteDeContenido(AGENTS, CONTENIDO_DEPTS); const t = await newTask({ dept: a?.department || 'marketing', text: texto, agent: a?.id || null, title: titulo, needsOk: false }); return { id: t.id, titulo: t.title, agente: AGENTS.find(x => x.id === t.agent)?.name || t.agent }; },
   quienLlena: () => agenteDeContenido(AGENTS, CONTENIDO_DEPTS)?.name || '',
   plantillas: crearPlantillasContenido({ cerebro: BRAIN }), // C3: las plantillas de publicación (notas del Cerebro)
+  buscaInstagram: crearBuscaInstagram({ meta, porDefecto: () => porDefectoCuentasContenido(cuentasMeta(), cfg.contenido?.metaPagina || '').instagram }),
   cuentas: () => listaCuentas({ cuentas: cuentasMeta(), metaPagina: cfg.contenido?.metaPagina || '', conductor: conductorActual().id }), // 9 oct 2026: a qué cuenta sale
   alBorrador: p => TG?.pieza?.(p, 'Un agente dejó un borrador'), // C3: aprobar desde el teléfono, con la vista previa
   analiticasTexto: async (dias, redes, cuenta = '') => resumenAnaliticas(metricas.leer({ dias: Math.max(90, dias * 2) }), { dias, cuenta, cuentas: meta.estado().cuentas || [], hora: await mejorHora.horas(redes) }), ajustes: () => ({ publicarYa: cfg.contenido?.publicarYa === true, departamentos: CONTENIDO_DEPTS, modo: contenidoModo(), conductor: conductorActual().id, zona: zonaHoraria(), redes: Array.isArray(cfg.contenido?.redes) && cfg.contenido.redes.length ? cfg.contenido.redes : ['instagram', 'facebook'] }) });

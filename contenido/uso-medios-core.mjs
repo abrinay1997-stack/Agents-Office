@@ -5,6 +5,7 @@
 //   · pendiente  → todavía puede salir: se avisa y, si la persona insiste (`quitar`), se quita de la pieza (una aprobada vuelve a revisión).
 //     Lo «publicado» en simulacro cuenta como pendiente: no salió de verdad.
 //   · saliendo   → se está publicando en este momento: hay que esperar unos minutos. Es lo único que no se puede forzar.
+import { portadaDe } from '../src/contenido-instagram.js';
 export const ANTES_MS = 3 * 60e3;        // desde aquí ya puede estar saliendo
 export const DESPUES_MS = 45 * 60e3;     // Meta directo publica como mucho 30 min tarde; pasado esto, el archivo ya no se usa
 const OLVIDADA_MS = 2 * 864e5;           // la cola olvida lo terminado a los 60 días: una aprobada con su día ya pasado no va a salir
@@ -23,7 +24,7 @@ export function claseDeUso(p = {}, salida = null, ahora = Date.now()) {
   return 'pendiente';
 }
 
-export const usaMedio = (p, file) => (p?.medios || []).includes(file) || (p?.historias || []).includes(file);
+export const usaMedio = (p, file) => (p?.medios || []).includes(file) || (p?.historias || []).includes(file) || portadaDe(p).includes(file);
 
 /** Las piezas que impiden borrar `file` (las publicadas no están): [{ id, titulo, clase }]. `piezas` puede ser cualquier lista; `salidaDe(id)` es síncrona. */
 export function estorban(piezas, file, salidaDe, ahora = Date.now()) {
@@ -43,7 +44,7 @@ export async function quitarDePiezas(almacen, file, usos) {
   const quitadas = [];
   for (const u of usos) {
     const p = await almacen.leer(u.id); if (!p || !usaMedio(p, file)) continue;
-    const r = await almacen.guardar(u.id, { medios: (p.medios || []).filter(m => m !== file), historias: (p.historias || []).filter(m => m !== file) });
+    const r = await almacen.guardar(u.id, { medios: (p.medios || []).filter(m => m !== file), historias: (p.historias || []).filter(m => m !== file), ...(portadaDe(p).includes(file) ? { instagram: { portada: null } } : {}) });
     if (r.error) return { error: `no pude quitarlo de «${p.titulo || p.id}»: ${r.error}`, quitadas };
     quitadas.push({ id: u.id, titulo: p.titulo || '', soltada: !!r.soltada });
   }

@@ -5,6 +5,7 @@
 // Tope de llamadas: un Worker del plan gratuito puede hacer ~50 llamadas externas y ~50 consultas a D1 por invocación (el de pago, 1.000). Todo lo que habla con Meta
 // pasa por un contador (`llamadas`) y las vueltas se cortan con `puedeSeguir()` antes de pasarse; lo que falta sigue en la próxima. `CONTENIDO_MAX_LLAMADAS` lo cambia.
 import { crearControlador } from '../../../../contenido/rutas-nucleo.mjs';
+import { crearBuscaInstagram } from '../../../../contenido/instagram-busca.mjs';
 import { crearMejorHoraNucleo } from '../../../../contenido/mejor-hora-core.mjs';
 import { informeDelMes } from '../../../../contenido/informe.mjs';
 import { resumenAnaliticas } from '../../../../contenido/resumen-analiticas.mjs';
@@ -133,6 +134,7 @@ export async function crearServicio({ env, db, ahora = Date.now, fetchFn = (...a
     historias,
     almacen, notice: aviso, programador, metricool: cond.metricool, conductorMeta: () => (config.conductor === 'meta' ? cond.conductores.meta : null),
     puedeConvertir: () => !!env['IMAGES'], mejorHora, informe, guardados, mejorar: mejorar.mejorar, publicadas, plantillas, analiticasTexto, quienLlena: mejorar.quien, ahora,
+    buscaInstagram: crearBuscaInstagram({ meta: cond.meta, porDefecto: () => porDefectoCuentas(cuentasMeta(), config.metaPagina || '').instagram }),
     cuentas: () => listaCuentas({ cuentas: cuentasMeta(), metaPagina: config.metaPagina || '', conductor: cond.actual().id }),
     ajustes: () => ({ publicarYa: config.publicarYa === true, departamentos: config.departamentos, modo: config.modo, conductor: cond.actual().id, zona: describirZona(config.zona, ahora()), redes: config.redes }),
     // Con ctx.waitUntil la respuesta sale ya y lo demás sigue detrás (y al terminar vacía lo pendiente); sin él (pruebas), se espera antes de contestar, en `vaciar()`.

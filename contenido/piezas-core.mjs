@@ -2,6 +2,7 @@
 // Salió de contenido/piezas.mjs (que lo re-exporta tal cual) para que el Worker de Cloudflare (cloudflare/worker/lib/contenido/) use EXACTAMENTE
 // las mismas reglas que la oficina local. Aquí no hay `fs`: solo texto, fechas y un hash. Lo prueban tests/contenido-piezas.test.mjs y
 // cloudflare/tests/contenido-piezas.test.mjs.
+import { limpiarInstagram, sinHuerfanas } from '../src/contenido-instagram.js'; // 29 dic 2026: música, portada, ubicación, etiquetas y colaboradores
 import { createHash } from 'node:crypto';
 import { normalizarFormatos, formatoDe, PRONTO_MIN } from '../src/contenido-reglas.js';
 import { limpiarCuentas, cuentasLimpias, cuentasDeRedes } from '../src/contenido-cuentas.js'; // 9 oct 2026: la cuenta de cada red (qué página, qué Instagram)
@@ -22,7 +23,7 @@ export const existe = f => { const [y, m, d] = f.split('-').map(Number), x = new
 // los campos que definen LO QUE SALE: si cambian tras aprobarla, el OK ya no vale (lo aprobado es este texto, esta hora, estos archivos)
 const PUBLICABLES = ['fecha', 'hora', 'formato', 'redes', 'medios', 'texto', 'hashtags', 'hashtagsEnComentario', 'comentario', 'textoFacebook', 'historias', 'historiaTambien'];
 // M2: también lo que sale en las redes nuevas. Va APARTE y solo si tiene algo: así la huella de lo aprobado antes de M2 no cambia
-const PUBLICABLES_M2 = ['textos', 'pinterest', 'youtube', 'tiktok', 'formatos']; // C1 (8 oct 2026): `formatos`, el formato de cada red que sale distinto
+const PUBLICABLES_M2 = ['textos', 'pinterest', 'youtube', 'tiktok', 'formatos', 'instagram']; // C1 (8 oct 2026): `formatos`, el formato de cada red que sale distinto
 
 /* ---------- la cabecera: un YAML mínimo (cadenas, números, booleanos, listas, un objeto en una línea) ---------- */
 const BARE = /^[\p{L}\p{N}][\p{L}\p{N} ._/()\-áéíóúñÁÉÍÓÚÑ]*$/u;
@@ -43,8 +44,8 @@ function splitList(s) { // «a, "b, c", d»: las comas dentro de comillas no sep
   for (let i = 0; i < s.length; i++) { const c = s[i]; if (c === '"' && s[i - 1] !== '\\') q = !q; if (c === ',' && !q) { out.push(cur); cur = ''; } else cur += c; }
   out.push(cur); return out.map(x => x.trim()).filter(x => x !== '');
 }
-const ORDEN = ['tipo', 'id', 'titulo', 'fecha', 'hora', 'formato', 'formatos', 'redes', 'cuentas', 'estado', 'responsable', 'medios', 'historiaTambien', 'historias', 'hashtagsEnComentario', 'pinterest', 'youtube', 'tiktok', 'origen', 'tarea', 'creada', 'actualizada', 'aprobada', 'entregada'];
-const OBJETOS = ['aprobada', 'entregada', 'pinterest', 'youtube', 'tiktok', 'formatos', 'cuentas']; // van en la cabecera como JSON en una línea
+const ORDEN = ['tipo', 'id', 'titulo', 'fecha', 'hora', 'formato', 'formatos', 'redes', 'cuentas', 'estado', 'responsable', 'medios', 'historiaTambien', 'historias', 'hashtagsEnComentario', 'pinterest', 'youtube', 'tiktok', 'instagram', 'origen', 'tarea', 'creada', 'actualizada', 'aprobada', 'entregada'];
+const OBJETOS = ['aprobada', 'entregada', 'pinterest', 'youtube', 'tiktok', 'instagram', 'formatos', 'cuentas']; // van en la cabecera como JSON en una línea
 
 /** C1: los formatos por red de la cabecera: solo redes y formatos que existen. */
 const formatosLimpios = v => (v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).filter(([r, f]) => REDES.includes(r) && FORMATOS.includes(f))) : {});
@@ -89,7 +90,7 @@ export function parsear(md, { file = '' } = {}) {
     origen: String(head.origen ?? 'dueno'), tarea: head.tarea ? String(head.tarea) : '', creada: String(head.creada ?? ''), actualizada: String(head.actualizada ?? ''),
     aprobada: head.aprobada && typeof head.aprobada === 'object' && !Array.isArray(head.aprobada) ? { cuando: String(head.aprobada.cuando ?? ''), huella: String(head.aprobada.huella ?? ''), por: String(head.aprobada.por ?? ''), ...(head.aprobada.ya === true ? { ya: true } : {}) } : null,
     // M1 (6 oct 2026): el doble testigo de lo entregado al conductor (Metricool, simulacro): la cola lo apunta, y la nota también
-    textos, pinterest: opciones('pinterest', head.pinterest), youtube: opciones('youtube', head.youtube), tiktok: opciones('tiktok', head.tiktok),
+    textos, pinterest: opciones('pinterest', head.pinterest), youtube: opciones('youtube', head.youtube), tiktok: opciones('tiktok', head.tiktok), instagram: limpiarInstagram(head.instagram),
     entregada: head.entregada && typeof head.entregada === 'object' && !Array.isArray(head.entregada) ? { conductor: String(head.entregada.conductor ?? ''), huella: String(head.entregada.huella ?? ''), cuando: String(head.entregada.cuando ?? ''), remoto: head.entregada.remoto && typeof head.entregada.remoto === 'object' ? head.entregada.remoto : {} } : null,
   };
 }
@@ -97,7 +98,7 @@ export function parsear(md, { file = '' } = {}) {
 /** La pieza → la nota. `parsear(serializar(p))` devuelve la misma pieza. */
 export function serializar(p) {
   const v = { tipo: 'pieza', ...p, aprobada: p.aprobada ? JSON.stringify({ cuando: p.aprobada.cuando, huella: p.aprobada.huella, por: p.aprobada.por ?? '', ...(p.aprobada.ya === true ? { ya: true } : {}) }) : null, entregada: p.entregada ? JSON.stringify(p.entregada) : null };
-  for (const k of ['pinterest', 'youtube', 'tiktok']) v[k] = p[k] ? JSON.stringify(p[k]) : null;
+  for (const k of ['pinterest', 'youtube', 'tiktok', 'instagram']) v[k] = p[k] ? JSON.stringify(p[k]) : null;
   v.formatos = p.formatos && Object.keys(p.formatos).length ? JSON.stringify(p.formatos) : null;
   v.cuentas = p.cuentas && Object.keys(p.cuentas).length ? JSON.stringify(p.cuentas) : null; // 9 oct 2026: { red: 'red:<id>' }, en una línea
   const cab = ORDEN.map(k => {
@@ -130,7 +131,7 @@ const lista = (v, max = 30) => (Array.isArray(v) ? v : String(v ?? '').split(/[\
  * un campo ausente conserva su valor. Devuelve { pieza } o { error } en palabras.
  */
 export function normalizar(d = {}, previa = null) {
-  const p = previa ? { ...previa } : { id: '', titulo: '', fecha: '', hora: '', formato: 'post', redes: ['instagram'], estado: 'borrador', responsable: '', medios: [], historiaTambien: false, historias: [], texto: '', comentario: '', hashtags: '', hashtagsEnComentario: false, textoFacebook: '', notas: '', textos: {}, formatos: {}, cuentas: {}, pinterest: null, youtube: null, tiktok: null, origen: 'dueno', tarea: '', creada: '', actualizada: '', aprobada: null, entregada: null };
+  const p = previa ? { ...previa } : { id: '', titulo: '', fecha: '', hora: '', formato: 'post', redes: ['instagram'], estado: 'borrador', responsable: '', medios: [], historiaTambien: false, historias: [], texto: '', comentario: '', hashtags: '', hashtagsEnComentario: false, textoFacebook: '', notas: '', textos: {}, formatos: {}, cuentas: {}, pinterest: null, youtube: null, tiktok: null, instagram: null, origen: 'dueno', tarea: '', creada: '', actualizada: '', aprobada: null, entregada: null };
   const has = k => Object.prototype.hasOwnProperty.call(d, k) && d[k] !== undefined;
   if (has('titulo')) p.titulo = cadena(d.titulo, 140).replace(/\n/g, ' ').trim();
   if (has('fecha')) { const f = String(d.fecha ?? ''); if (f && !FECHA_RE.test(f)) return { error: 'la fecha va como AAAA-MM-DD' }; if (f && !existe(f)) return { error: 'esa fecha no existe' }; p.fecha = f; }
@@ -166,8 +167,10 @@ export function normalizar(d = {}, previa = null) {
     p.textos = t;
   }
   for (const r of ['pinterest', 'youtube', 'tiktok']) if (has(r)) p[r] = d[r] === null ? null : opciones(r, { ...(p[r] || {}), ...d[r] });
+  if (has('instagram')) p.instagram = d.instagram === null ? null : limpiarInstagram({ ...(p.instagram || {}), ...(typeof d.instagram === 'object' && !Array.isArray(d.instagram) ? d.instagram : {}) }); // 29 dic 2026: solo cambia el detalle que viene; null lo quita
   if (has('origen')) p.origen = cadena(d.origen, 40) || 'dueno';
   if (has('tarea')) p.tarea = cadena(d.tarea, 40);
+  p.instagram = sinHuerfanas(p.instagram, p.medios);
   if (!p.redes.length) p.redes = ['instagram'];
   // C1: los formatos por red, siempre limpios: solo las redes de la pieza y solo los que salen distinto (como en la pantalla)
   if (p.formatos && Object.keys(p.formatos).length) { const n = normalizarFormatos(p.redes, Object.fromEntries(p.redes.map(r => [r, formatoDe(p, r)]))); p.formato = n.formato; p.formatos = n.formatos; } else p.formatos = {};

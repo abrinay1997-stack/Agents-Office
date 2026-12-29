@@ -178,7 +178,7 @@ body:has(#studioOv .st-prompt:focus) #aoDictado:not([aria-pressed="true"]) { opa
 @media (prefers-reduced-motion: reduce) { #studioOv .st-job .bl { animation: none; } }
 /* últimos detalles (29 dic 2026) */
 @media (min-width: 761px) { :root #studioOv .st-ptabs { display: none; } } /* con ratón, plegar y desplegar Crear basta: sin pestañas ni con Dimitri al lado */
-:root #studioOv .st-mpick.st-mp-off .st-mp-eng { flex: 0 1 auto; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+:root #studioOv .st-mpick.st-mp-off .st-mp-eng { display: none; } /* debajo ya dice cómo activarlo */
 :root #studioOv .st-mpick.st-mp-off .st-mp-cost { display: none; } /* apagado, lo que importa es cómo se activa */
 :root #studioOv .st-mpick .st-mp-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 :root #studioOv .st-mpick .st-mp-caret { flex: none; }

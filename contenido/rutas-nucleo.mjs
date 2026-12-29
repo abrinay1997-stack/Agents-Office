@@ -25,7 +25,7 @@ const DE_AGENTE = new Set(['idea', 'borrador']); // lo que un agente puede dejar
 const ymdLocal = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 const R = (status, datos) => ({ status, datos });
 
-export function crearControlador({ almacen, notice = () => {}, ajustes = () => ({}), programador = null, metricool = null, conductorMeta = () => null, mejorHora = null, analiticasTexto = null, informe = null, guardados = null, mejorar = null, publicadas = null, encargar = null, quienLlena = () => '', plantillas = null, historias = null, alBorrador = () => {}, cuentas = null, puedeConvertir = () => true, ahora = Date.now, segundoPlano = p => Promise.resolve(p).catch(() => {}) }) {
+export function crearControlador({ almacen, notice = () => {}, ajustes = () => ({}), programador = null, metricool = null, conductorMeta = () => null, mejorHora = null, analiticasTexto = null, informe = null, guardados = null, mejorar = null, publicadas = null, encargar = null, quienLlena = () => '', plantillas = null, historias = null, alBorrador = () => {}, cuentas = null, buscaInstagram = null, puedeConvertir = () => true, ahora = Date.now, segundoPlano = p => Promise.resolve(p).catch(() => {}) }) {
   // `segundoPlano(promesa)` — lo que no se espera para contestar (en el Worker: ctx.waitUntil, para que la vuelta de la cola no se corte al responder)
   const revisado = async p => { const r = revisarPublicacion(postDePieza(p), p.redes); return { ...p, revision: { errores: r.errores, avisos: r.avisos, arreglos: r.arreglos }, salida: programador ? await programador.salidaDe(p.id) : null }; };
   const todasRevisadas = async piezas => { const out = []; for (const p of piezas) out.push(await revisado(p)); return out; };
@@ -105,6 +105,9 @@ export function crearControlador({ almacen, notice = () => {}, ajustes = () => (
       if (p === '/api/contenido/resumen' && metodo === 'GET') return R(200, await resumen());
       // 9 oct 2026: las cuentas en que puede salir una pieza (lo que ya se sabe de Meta, sin llamarla) y las de por defecto
       if (p === '/api/contenido/cuentas' && metodo === 'GET') return R(200, cuentas ? await cuentas() : { cuentas: [], porDefecto: { facebook: '', instagram: '' }, conectada: false });
+      // 29 dic 2026: la canción y el lugar de Instagram, buscados en Meta (solo lee)
+      const bi = /^\/api\/contenido\/instagram\/(musica|lugares)$/.exec(p);
+      if (bi && metodo === 'GET') return R(200, buscaInstagram ? await buscaInstagram[bi[1]]({ q: query.get('q') || '', cuenta: query.get('cuenta') || '' }) : { items: [], motivo: 'Conecta Meta en Ajustes para buscar en Instagram.' });
       if (p === '/api/contenido/piezas' && metodo === 'POST') {
         const b = await body(); const deAgente = b.por === 'agente';
         const datos = { ...b }; delete datos.por; delete datos.agente;

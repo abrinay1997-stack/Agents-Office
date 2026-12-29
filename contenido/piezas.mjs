@@ -12,6 +12,7 @@
 // (1 oct 2026) Cada pieza que sale de aquí lleva `medidas` ({ id: { ancho, alto, duracion } }, del registro .json de cada archivo del Estudio):
 // sin ellas las reglas de proporción y de duración no se disparaban nunca. Y aprobar exige hora y un momento que venga (revisarMomento).
 // Cubierto por tests/contenido-piezas.test.mjs.
+import { portadaDe } from '../src/contenido-instagram.js';
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
@@ -55,7 +56,7 @@ export function crearAlmacen({ dir, medioExiste = () => true, medida, ahora = Da
   const todas = meses => { const out = []; for (const c of carpetas()) { if (meses && !meses.has(c)) continue; for (const f of fs.readdirSync(path.join(dir, c)).filter(x => x.endsWith('.md'))) { const p = deArchivo(path.join(dir, c, f)); if (p) out.push(p); } } return out; };
   const conEstado = p => ({ ...p, medidas: medidas(p), cambiadaTrasAprobar: p.estado === 'aprobada' && !!p.aprobada && p.aprobada.huella !== huella(p) });
   const revisar = p => revisarPublicacion(postDePieza({ ...p, medidas: p.medidas || medidas(p) }), p.redes);
-  const medios = (p, previa = null) => { for (const m of [...p.medios, ...p.historias]) if (!previa?.medios?.includes(m) && !previa?.historias?.includes(m) && !medioExiste(m)) return `el Estudio no tiene «${m}»`; return null; };
+  const medios = (p, previa = null) => { for (const m of [...p.medios, ...p.historias, ...portadaDe(p)]) if (m !== portadaDe(previa)[0] && !previa?.medios?.includes(m) && !previa?.historias?.includes(m) && !medioExiste(m)) return `el Estudio no tiene «${m}»`; return null; };
 
   return {
     dir, revisar,
@@ -127,6 +128,6 @@ export function crearAlmacen({ dir, medioExiste = () => true, medida, ahora = Da
       renombrar(f, path.join(bin, `${ahora()}-${path.basename(f)}`)); return { ok: true };
     },
     /** Las piezas que usan un archivo del Estudio (para no dejar que la papelera se lo lleve). */
-    usos(medio) { return todas().filter(p => p.medios.includes(medio) || p.historias.includes(medio)).map(p => ({ id: p.id, titulo: p.titulo, fecha: p.fecha })); },
+    usos(medio) { return todas().filter(p => p.medios.includes(medio) || p.historias.includes(medio) || portadaDe(p).includes(medio)).map(p => ({ id: p.id, titulo: p.titulo, fecha: p.fecha })); },
   };
 }
