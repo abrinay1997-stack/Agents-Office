@@ -22,7 +22,7 @@ export function secciones(d) {
 export class Chat {
   constructor(raiz, { api, cerrar }) {
     this.r = raiz; this.api = api; this.id = null;
-    const q = s => raiz.querySelector(s); this.h = q('h2'); this.p = q('.pu'); this.sw = q('.sw'); this.caja = q('.co'); this.fi = q('.fi');
+    const q = s => raiz.querySelector(s); this.h = q('h2'); this.p = q('.pu'); this.sw = q('.sw'); this.caja = q('.co'); this.fi = q('.fi'); this.pi = q('.pide');
     this.sw.onclick = () => this.ficha(!this.enFicha); q('.x').onclick = () => cerrar();
   }
   abre(id, color, pestana) {
@@ -31,6 +31,11 @@ export class Chat {
     this.caja.append(this.api.chat.toma(id)); this.i = this.caja.querySelector('textarea'); this.i.placeholder = 'Escríbele a ' + a.name;
     this.fi.replaceChildren(); this.ficha(pestana === 'ficha', 1); this.r.classList.add('on'); this.r.inert = false; const m = this.caja.querySelector('#mMsgs'); m.scrollTop = m.scrollHeight;
     if (!this.enFicha) this.t0 = setTimeout(() => { if (matchMedia('(pointer:fine)').matches && !document.activeElement.closest('input,textarea,[role=dialog]')) this.i.focus({ preventScroll: true }); }, 900);
+  }
+  /** Lo que te vino a decir y no está ya en la conversación (el visto bueno sí está: trae sus botones). `l`: src/atencion.js, o null. */
+  pide(l, texto) {
+    this.pi.hidden = !l || l.tipo === 'ok'; if (this.pi.hidden) return this.pi.replaceChildren();
+    const b = el('button', '', l.tipo === 'sugerencia' ? 'Aceptar o descartar' : 'Abrir la tarea'); b.type = 'button'; b.onclick = () => this.api.abreMia(l.id); this.pi.replaceChildren(el('p', '', texto), b);
   }
   cierra() {
     clearTimeout(this.t0); if (this.id) this.api.chat.suelta(); this.id = null; this.r.classList.remove('on'); this.r.inert = true;

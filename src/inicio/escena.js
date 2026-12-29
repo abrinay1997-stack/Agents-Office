@@ -10,6 +10,8 @@ import {Chat} from './chat.js';
 import {pagina,horaDePintar,navega} from './pagina.js';
 import {DEPTO,ID,bonito} from './nombres.js';
 import {cl,ss,lerp} from './mat.js';
+import {Llamadas} from './llama.js';
+import {larga} from '../atencion.js';
 import {limpia,peina,radar,materialRadar} from './retoque.js';
 /* global __AO_INICIO_DATOS__ */
 const QUIETO=new URLSearchParams(location.search).has('inicio-quieto'); // las pruebas mueven el reloj a mano y toman una foto
@@ -106,7 +108,7 @@ export async function arranca(api){
  const chat=new Chat($('.ini-ch'),{api,cerrar:()=>calla()});chat.cierra();
  const pon=e=>{if(!S.hab||S.hab.e==e)return;S.hab.e=e;if(S.hab.g&&S.hab.g.hab)S.hab.g.hab.e=e};
  /** g = un personaje de la isla elegida; null = Dimitri, que habla en su chat de siempre (#subOv), colocado a su derecha. */
- function habla(g,pestana){toca();if(g)frente();if(S.hab&&S.hab.g)S.hab.g.hab=null;if(g&&api.dimitri.abierto()){S.hab=null;api.dimitri.cierra()}S.hab={g,k:g?S.sel:null,e:'oye'};S.hazO=0;if(g){g.hab={p:[0,0,2],e:'oye'};S.luz=null;S.fg=g;S.toc=g;api.panel(false);chat.abre(g.id,INFO[S.sel],pestana)}
+ function habla(g,pestana){toca();if(g)frente();if(S.hab&&S.hab.g)S.hab.g.hab=null;if(g&&api.dimitri.abierto()){S.hab=null;api.dimitri.cierra()}S.hab={g,k:g?S.sel:null,e:'oye'};S.hazO=0;if(g){g.hab={p:[0,0,2],e:'oye'};S.luz=null;S.fg=g;S.toc=g;api.panel(false);chat.abre(g.id,INFO[S.sel],pestana);const l=lla.atendida(g.id);chat.pide(l,l&&larga(l))}
   else{const s=S.sel;chat.cierra();S.hab.pos=!s?[0,-8.35,.16]:s=='direccion'?[4.1,.9,.5]:[3.55,-4.9,.42]}clase('habla',true)}
  const hablaD=t=>{habla(null);api.dimitri.abre(t)};
  function calla(){if(!S.hab)return;const d=!S.hab.g;if(!d)S.hab.g.hab=null;S.hab=null;S.ult=S.t;S.prox=6;clase('habla',false);chat.cierra();if(d&&api.dimitri.abierto())api.dimitri.cierra()}
@@ -118,7 +120,7 @@ export async function arranca(api){
     if(S.hab)S.hazO=cl(S.hazO-dx*.003,-.5,.5);else if(S.sel){S.giO+=dx*.006;S.sel_elO=cl((S.sel_elO||0)+dy*.09,-11,20)}else{const k=dx*.0036*(S.disO/34);S.phiO+=k;S.vel=lerp(S.vel,k/dt,.35);S.elO=cl(S.elO+dy*.075,17,64)}}
    else if(e.pointerType!='touch'){if(S.hab){S.sob=S.sobI=null;S.sobD=0;c.classList.remove('mano');return}S.sob=S.sel?agente(e.clientX,e.clientY):null;S.sobD=!S.sob&&!!enDim(e.clientX,e.clientY);const i=S.sob||S.sobD?1:isla(e.clientX,e.clientY);S.sobI=S.sob||S.sobD?null:i;
      c.classList.toggle('mano',!!i&&i!==S.sel)}});
- const sue=e=>{if(!dr)return;c.classList.remove('ag');const cl1=dr.mov<6;dr=null;if(cl1){if(S.hab){calla();return}toca();const dob=S.toc&&S.t-S.tocT<.6&&Math.hypot(e.clientX-S.tx0,e.clientY-S.ty0)<14,g=dob?S.toc:agente(e.clientX,e.clientY);if(g){if(S.toc===g)habla(g);
+ const sue=e=>{if(!dr)return;c.classList.remove('ag');const cl1=dr.mov<6;dr=null;if(cl1){if(S.hab){calla();return}toca();const dob=S.toc&&S.t-S.tocT<.6&&Math.hypot(e.clientX-S.tx0,e.clientY-S.ty0)<14,g=dob?S.toc:agente(e.clientX,e.clientY);if(g){if(S.toc===g||g.llama)habla(g);
    else{S.toc=g;S.tocT=S.t;S.tx0=e.clientX;S.ty0=e.clientY;muestra(U[S.sel],g)}return}if(enDim(e.clientX,e.clientY)){hablaD();return}const k=isla(e.clientX,e.clientY);if(k)elige(k)}else if(!S.sel&&!S.hab){S.phiO+=cl(S.vel,-5,5)*.34;S.phiO=casa()}S.vel=0};
  c.addEventListener('pointerup',sue);c.addEventListener('pointercancel',sue);c.addEventListener('pointerleave',()=>{S.sob=null;S.sobI=null;S.sobD=0});
  function muestra(o,g){o.g.muestra(g,5.5);S.luz=g;S.luzT=5.5;S.prox=8;S.fg=g;S.zsO=Math.min(S.zsO,.66);S.azO*=.5}
@@ -165,8 +167,10 @@ export async function arranca(api){
   [[-2.2,-3.4,4.6],[2.4,-3.2,2.6],[.7,3.0,4.2]].forEach((l,j)=>{ud['uL'+j].value.set(X[0]+l[0],X[1]+l[1],X[2]+l[2]);const w=[.62,.26,.62][j];ud['uI'+j].value.set(CL[j][0]*w,CL[j][1]*w,CL[j][2]*w)});
   uDP.value.set(X[0],X[1],X[2]+1.75);fl.material.uniforms.uDi.value.set(X[0],X[1],X[2],U.dimitri.foco);
   // gente: de cerca todo; de lejos, por turnos
+  const ojoDe=(o,c,s)=>{const x=P[0]-o.x,y=P[1]-o.y;return[(x*c-y*s)/o.e,(x*s+y*c)/o.e,P[2]/o.e]};
+  lla.coloca(S,(k,g,h)=>punto(U[k],g,h),VW,VH);
   let n=0;for(const k of islas){const o=U[k],cer=S.sel==k;o.dt=(o.dt||0)+dt;if(!o.ver&&par>3)continue;if(!cer&&S.m>.5&&(par+o.k)%2&&par>3)continue;const x=X[0]-o.x,y=X[1]-o.y,c=Math.cos(-o.rot),s=Math.sin(-o.rot);
-    o.g.paso(Math.min(o.dt,.1),cer?1:0,{p:[(x*c-y*s)/o.e,(x*s+y*c)/o.e,(X[2]+1.75)/o.e],d:Math.hypot(x,y)});o.dt=0;n++}
+    o.g.paso(Math.min(o.dt,.1),cer?1:0,{p:[(x*c-y*s)/o.e,(x*s+y*c)/o.e,(X[2]+1.75)/o.e],d:Math.hypot(x,y)},ojoDe(o,c,s));o.dt=0;n++}
   if(S.sel&&S.m>.8&&!S.hab){S.prox-=dt;if(S.prox<=0){const o=U[S.sel],L=o.g.A.filter(g=>g.el&&g!==S.ulg);const g=L[Math.random()*L.length|0];S.ulg=g;if(g){o.g.muestra(g,4.6);S.luz=g;S.luzT=4.6}S.prox=8.5+Math.random()*3}}
   if(S.luzT>0){S.luzT-=dt;if(S.luzT<=0)S.luz=null}
   tB.needsUpdate=true;
@@ -187,7 +191,7 @@ export async function arranca(api){
   mBl.uniforms.t.value=b[0].texture;mBl.uniforms.d.value.set(0,0);tira(mBl,b[2]);bl(b[2],b[3],1);mCo.uniforms.t.value=rP.texture;tira(mCo,null)}
  // ---- con la oficina: se dibuja solo cuando se ve; con una vista encima (o la versión móvil) no gasta nada
  let visible=false,reloj=0;
- function mira(){if(S.hab&&S.hab.g&&!document.body.classList.contains('tpMin'))calla();const v=api.visible();if(v!==visible){visible=v;document.body.classList.toggle('ini-ve',v);api.tema();if(v)horaDePintar(raiz,api)}
+ function mira(){if(S.hab&&S.hab.g&&!document.body.classList.contains('tpMin'))calla();const v=api.visible();if(v!==visible){visible=v;document.body.classList.toggle('ini-ve',v);api.tema();if(v)pintaHora()}
   if(!v)return false;const d=api.dimitri.abierto();if(d&&(!S.hab||S.hab.g))habla(null);else if(!d&&S.hab&&!S.hab.g)calla();return true}
  function estado(){if(!S.hab)return;const p=S.hab.g?api.pensando(S.hab.g.id):api.dimitri.pensando();if(p){S.pensaba=1;pon('piensa')}else if(S.pensaba){S.pensaba=0;S.hablaT=S.t+3.2;pon('habla')}else if(S.hab.e=='habla'&&S.t>S.hablaT)pon('oye')}
  const busca=id=>{for(const k of islas){const g=U[k].g.A.find(g=>g.id===id);if(g)return[k,g]}return null};
@@ -195,10 +199,11 @@ export async function arranca(api){
   entra(dep,id){if(id)return cara.habla(id);calla();const k=Object.keys(DEPTO).find(x=>DEPTO[x]===dep);elige(k||null)},
   casa(){if(S.hab)calla();else elige(null)},
   habla(id,pestana){const q=busca(id);if(!q)return;if(S.sel!==q[0]){if(S.hab)calla();elige(q[0])}habla(q[1],pestana)},
-  refresca(){for(const q of eti)q.e.textContent=api.agente(q.a).name;eD.textContent=api.dimitri.nombre();nav();horaDePintar(raiz,api)},
+  refresca(){for(const q of eti)q.e.textContent=api.agente(q.a).name;eD.textContent=api.dimitri.nombre();nav();pintaHora()},
  };
- if(QUIETO)window.__inicio={S,U,dim,paso,dibuja,elige,muestra,habla,hablaD,calla,punto,mira,estado,R,rP,rR,cam,busca,cara,nivel(n){cal=n;mide()},get tri(){return tri},get lla(){return lla}};
- nav();mira();setInterval(()=>{if(visible&&!document.hidden)horaDePintar(raiz,api)},180000);
+ const lla=new Llamadas({raiz,api,busca,color:k=>INFO[k],abre:id=>cara.habla(id)}),pintaHora=()=>horaDePintar(raiz,api,l=>lla.deMias(l));
+ if(QUIETO)window.__inicio={S,U,dim,paso,dibuja,elige,muestra,habla,hablaD,calla,punto,mira,estado,lla,R,rP,rR,cam,busca,cara,nivel(n){cal=n;mide()},get tri(){return tri},get lla(){return lla}};
+ nav();mira();setInterval(()=>{if(visible&&!document.hidden)pintaHora()},180000);setInterval(()=>{if(visible&&!document.hidden)lla.revisa()},2000);lla.revisa();
  paso(1/60);if(QUIETO){dibuja();clase('lista',true);return cara}
  try{if(R.compileAsync)await R.compileAsync(esc,cam)}catch(e){}
  dibuja();clase('lista',true);

@@ -34,7 +34,7 @@ export function crearRutasDueno({ alm, cat, json, body, yo = () => null, pump = 
   const comentar = (t, texto, q) => { if (texto) (t.comments ||= []).push({ at: ahora(), by: q ? nom(q) : DUENO, text: texto }); };
   // una persona a la que asignar: de la lista de la oficina (las cuentas de la nube y Ajustes → Equipo), sin distinguir mayúsculas. → el nombre tal cual está allí, o null
   const personaDe = n => { const k = String(n ?? '').trim().toLowerCase(); return k ? personas().find(p => String(p).toLowerCase() === k) || null : null; };
-  const ligera = t => ({ id: t.id, title: t.title, state: t.state, prioridad: t.prioridad, limite: t.limite || null, proyecto: t.proyecto || null, empezada: t.empezada || null, dept: t.dept || null, agent: t.agent || null, person: t.person || null, sugeridaPor: t.sugeridaPor || null, delegada: t.delegada || null, doneAt: t.doneAt || null });
+  const ligera = t => ({ id: t.id, title: t.title, state: t.state, prioridad: t.prioridad, limite: t.limite || null, proyecto: t.proyecto || null, empezada: t.empezada || null, dept: t.dept || null, agent: t.agent || null, person: t.person || null, sugeridaPor: t.sugeridaPor || null, deAgente: agenteDeOrigen(t), tomada: t.tomada || null, delegada: t.delegada || null, doneAt: t.doneAt || null });
 
   // una tarea para el dueño: lo que escribió (ya leído por tareas/rapida.mjs en la página) + los campos de T1.
   // Con `persona` (26 oct 2026) la tarea nace ASIGNADA a otra cuenta o persona del equipo: es de ella, y yo la sigo en Delegadas.
