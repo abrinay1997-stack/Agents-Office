@@ -1,0 +1,72 @@
+// Versión móvil (28 dic 2026) — DIMITRI EN EL INICIO: el botón es él. Pasea sobre el fondo oscuro; al tocarlo, la cámara se acerca hasta que su
+// cabeza cubre la pantalla con el color de su chat, y al salir del chat vuelve a su sitio.
+//   · El 3D viaja aparte (dist/movil-dimitri.js, src/movil/tresd/) y llega cuando el inicio ya se ve. Mientras tanto, o si no llega, o sin WebGL2,
+//     o con «reducir movimiento», queda su imagen quieta y el toque abre el chat directamente: nunca hay un hueco ni un botón muerto.
+//   · Un navegador automático ve la imagen quieta, salvo `ao.dimitri3d` = `si` (los recorridos no dependen de una tarjeta de video).
+const VERSION = typeof __AO_MOVIL_3D_VERSION__ === 'string' ? __AO_MOVIL_3D_VERSION__ : 'dev';
+const quieto = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+const lee = k => { try { return localStorage.getItem(k); } catch { return null; } };
+export const quiere3d = () => !quieto() && !!window.WebGL2RenderingContext && !!window.DecompressionStream && !!window.AO_PON_THREE && (!navigator.webdriver || lee('ao.dimitri3d') === 'si');
+
+let cargando = null, viva = null;
+function traer() {
+  if (window.AO_MOVIL_DIMITRI) return Promise.resolve(window.AO_MOVIL_DIMITRI);
+  return (cargando ||= new Promise((ok, mal) => {
+    window.AO_PON_THREE(); // three.js es el de la página: no viaja dos veces
+    const s = document.createElement('script'); s.src = 'movil-dimitri.js?v=' + VERSION;
+    s.onload = () => (window.AO_MOVIL_DIMITRI ? ok(window.AO_MOVIL_DIMITRI) : mal(new Error('sin paquete')));
+    s.onerror = () => { cargando = null; mal(new Error('sin conexión')); };
+    document.head.append(s);
+  }));
+}
+/** La pantalla de Dimitri lo llama al irse: si lo siguiente que se ve es el inicio, él vuelve a su sitio desde donde quedó. */
+export const salioDelChat = () => viva?.salio();
+
+export function crearPortada({ raiz, hueco, ctx }) {
+  let d3 = null, capa = null, ocupado = false, marca = 0, a = true, falla = false, espera = 0;
+  const main = raiz.querySelector('.mv-main'), clase = si => raiz.classList.toggle('mv-dim3d', si);
+  /** Su cuadro en px de la capa. Sin getBoundingClientRect: la pantalla puede estar entrando con una animación. */
+  function sitio() {
+    let x = 0, y = 0; for (let n = hueco; n && n !== raiz; n = n.offsetParent) { x += n.offsetLeft; y += n.offsetTop; }
+    const l = Math.round(Math.min(320, hueco.offsetHeight * .98, raiz.clientWidth - 30)), sc = hueco.closest('.mv-scroll');
+    hueco.style.setProperty('--l', l + 'px');
+    return { x: Math.round(x + (hueco.offsetWidth - l) / 2), y: Math.round(y - (sc ? sc.scrollTop : 0) + (hueco.offsetHeight - l) / 2), l };
+  }
+  async function encender() {
+    if (d3 || falla || capa || !quiere3d()) return;
+    capa = document.createElement('div'); capa.className = 'md-capa'; capa.setAttribute('aria-hidden', 'true'); raiz.append(capa);
+    try { const p = await traer(); if (!capa) return; d3 = await p.crear({ capa, sitio, listo: () => hueco.classList.add('en3d') }); if (!a) dormir(); }
+    catch (e) { console.warn('Dimitri en 3D no se pudo mostrar:', e?.message); falla = true; soltar(); }
+  }
+  function soltar() { d3?.quitar?.(); d3 = null; capa?.remove(); capa = null; hueco.classList.remove('en3d'); clase(false); }
+  const hay = () => { if (d3 && !d3.vivo) { falla = true; soltar(); } return !!d3; };
+  function dormir() { if (!capa || ocupado) return; capa.hidden = true; d3?.ver(false); }
+
+  const yo = {
+    async tocar() {
+      if (ocupado) return;
+      if (!hay()) return ctx.navegar('dimitri');
+      ocupado = true; clase(true);
+      await d3.abrir(); ctx.navegar('dimitri'); // el chat se monta debajo, ya cubierto con su mismo color
+      requestAnimationFrame(() => requestAnimationFrame(() => {
+        capa?.classList.add('md-suelta');
+        setTimeout(() => { ocupado = false; if (!d3) return; if (!a) { capa.hidden = true; d3.ver(false); } d3.reposo(); capa.classList.remove('md-suelta'); if (!espera) clase(false); }, 320);
+      }));
+    },
+    salio() { if (!hay() || ocupado) return; marca = performance.now(); clase(true); setTimeout(() => { if (marca && !espera) { marca = 0; clase(false); } }, 160); },
+    mostrar() {
+      a = true; const vuelve = marca && performance.now() - marca < 160; marca = 0;
+      if (hay() && !ocupado) {
+        capa.hidden = false;
+        if (vuelve) { ocupado = true; d3.mide(); d3.cerrar(); clearInterval(espera); espera = setInterval(() => { if (!d3 || !d3.vivo || d3.zk <= 0) { clearInterval(espera); espera = 0; ocupado = false; clase(false); if (!a) dormir(); hay(); } }, 60); }
+        else d3.ver(true);
+      } else if (!d3 && !falla) (window.requestIdleCallback || (f => setTimeout(f, 200)))(() => { if (a) encender(); }, { timeout: 1200 });
+      sitio();
+    },
+    ocultar() { a = false; dormir(); },
+    mide() { if (d3 && !ocupado && a) d3.mide(); else sitio(); },
+    quitar() { clearInterval(espera); ro.disconnect(); if (viva === yo) viva = null; soltar(); },
+  };
+  const ro = new ResizeObserver(() => { if (a) yo.mide(); }); ro.observe(hueco); ro.observe(main);
+  viva = yo; return yo;
+}

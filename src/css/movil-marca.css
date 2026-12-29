@@ -1,7 +1,4 @@
 /* Grafito y platino por zonas en el teléfono: lo mismo que src/css/marca.css, con las variables --mv-*. */
-/* Inicio: la cabecera de la marca, en grafito */
-#mvRoot.en-inicio .mv-bar { --mv-bg: #1E2023; --mv-ink: #F7F7F6; --mv-grey: #A7ACB2; --mv-line: #1E2023; --mv-surf: #2A2C30; --mv-surf2: #2A2C30; --mv-foco: #F7F7F6; color: var(--mv-ink); }
-body.dark #mvRoot.en-inicio .mv-bar { --mv-bg: #17181B; --mv-line: rgba(247,247,246,.12); }
 /* Calendario: blanco */
 #mvRoot[data-zona="calendario"] { --mv-bg: #FFFFFF; --mv-surf2: #F0F1F2; --mv-line: #DEE0E2; }
 /* Contenido: gris platino con tarjetas blancas */

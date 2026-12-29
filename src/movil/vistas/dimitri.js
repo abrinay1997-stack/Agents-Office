@@ -4,6 +4,7 @@
 // de lo que propone: un PLAN (cada pieza se revisa antes de ENVIAR A LOS JEFES), CAMBIOS en el calendario o las tareas (Hacerlo ·
 // Descartar · Deshacer 30 s) y preguntas con opciones. Lo que GASTA (generar en el Estudio, activar un anuncio) NO se confirma aquí: la
 // tarjeta lo manda a la vista de escritorio, donde están los dos clics y los topes. Todo lo que dice Dimitri se pinta con md.js.
+import { salioDelChat } from '../dimitri-portada.js';
 import { mdToHtml } from '../../md.js';
 import { alertasIa, avisosParaHilo, popoverHTML } from '../../dimitri-ia.js';
 import { derivarHTML, toqueDerivar } from '../../sub-recepcion.js';
@@ -23,7 +24,7 @@ const SUG = {
 
 export function registrar(shell) {
   shell.registrarVista({
-    id: 'dimitri', titulo: 'Dimitri', icono: 'dimitri', grupo: 'tab',
+    id: 'dimitri', titulo: 'Dimitri', icono: 'dimitri', grupo: 'oculta',
     montar(el, ctx) {
       let mensajes = [], pasosVivos = [], iaInfo = null, avisosIa = [], iaFallo = null, cargado = false, ocupado = false, nombre = 'Dimitri', error = '', fallo = null, vivo = '', vivoModo = '', corrida = '', deteniendo = false, sinCtx = false, ctxUlt = '', tic = 0;
       const edits = new Map(), opEdits = new Map(), picks = new Map(), opsOcupadas = new Set();
@@ -65,7 +66,7 @@ export function registrar(shell) {
         if (!cargado) { hilo.innerHTML = error ? `<div class="mv-vacio" role="alert"><h3>No se pudo abrir el chat</h3><p>${esc(error)}</p><button type="button" class="mv-btn" data-reintentar>Reintentar</button></div>` : '<div class="mv-esq" aria-hidden="true"><i></i><i></i></div><span class="mv-sr" role="status">Abriendo el chat…</span>'; return; }
         const nuevo = !mensajes.length && !ocupado;
         const ult = mensajes.length ? mensajes[mensajes.length - 1] : null;
-        hilo.innerHTML = (nuevo ? `<div class="mv-saludo">${svg('dimitri', 'mv-vacio-i')}<h3>Hola, soy ${esc(nombre)}</h3><p>Tu mano derecha. Pregúntame cómo va la oficina o pídeme que organice trabajo.</p></div>` : mensajes.map(m => burbuja(m, m === ult)).join(''))
+        hilo.innerHTML = (nuevo ? `<div class="mv-saludo mv-que"><h3>¿Qué necesitas?</h3></div>` : mensajes.map(m => burbuja(m, m === ult)).join(''))
           + avisosIa.map(t => `<div class="mv-ia-aviso" role="status">⚠ ${esc(t)}</div>`).join('') + (ocupado ? vivoHTML() : '') + (fallo ? falloHTML() : '') + (!ocupado && !fallo ? sugerencias() : '');
         env.disabled = !puede(); chipViendo();
         if (fondo !== false) abajo();
@@ -263,6 +264,6 @@ export function registrar(shell) {
       el._cargar = () => { sinCtx = false; ctxUlt = ''; return cargar(); }; el._adjuntar = id => X.agregarGaleria([id]); pintar();
     },
     alMostrar(el, ctx, p) { el._cargar?.(); el._tick?.(); if (p && p.adjuntar) setTimeout(() => el._adjuntar?.(p.adjuntar), 80); },
-    alOcultar(el) { clearInterval(el._timer); },
+    alOcultar(el) { clearInterval(el._timer); salioDelChat(); },
   });
 }

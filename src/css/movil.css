@@ -4,14 +4,14 @@
 #mvRoot {
   --mv-bg: #F7F7F6; --mv-surf: #FFFFFF; --mv-surf2: #EDEEEF; --mv-ink: #1E2023; --mv-grey: #52575D; --mv-line: rgba(30,32,35,.14);
   --mv-acc: #1E7B4F; --mv-acc-bg: #E3F3EA; --mv-rojo: #B3261E; --mv-rojo-bg: #FBE9E7; --mv-ambar: #7A4F00; --mv-ambar-bg: #FFF1CF; --mv-foco: #1E2023; --mv-azul: #1F5FD1;
-  --mv-bar: 52px; --mv-tab: 62px; --mv-radio: 16px;
+  --mv-bar: 52px; --mv-tab: 80px; --mv-radio: 16px;
 }
 body.dark #mvRoot {
   color-scheme: dark;
   --mv-bg: #131416; --mv-surf: #1E2023; --mv-surf2: #272A2D; --mv-ink: #F0F1F2; --mv-grey: #A2A5A9; --mv-line: rgba(240,241,242,.17);
   --mv-acc: #5FD39A; --mv-acc-bg: #16301F; --mv-rojo: #FF9A92; --mv-rojo-bg: #3A1D1B; --mv-ambar: #F2C25B; --mv-ambar-bg: #33270C; --mv-foco: #DEE0E2; --mv-azul: #8FB0FF;
 }
-body.movil { --mv-top: calc(52px + env(safe-area-inset-top)); --mv-bot: calc(62px + env(safe-area-inset-bottom)); overscroll-behavior: none; }
+body.movil { --mv-top: calc(52px + env(safe-area-inset-top)); --mv-bot: calc(80px + env(safe-area-inset-bottom)); overscroll-behavior: none; }
 html.mv-pre body > *:not(#mvRoot) { visibility: hidden; }
 /* lo que sobra de la oficina de escritorio: sigue en la página (sus botones se usan por detrás) pero no se ve */
 body.movil :is(#office, #scene, #hud, #topbar, #vignette, #cornerBL, #licence, #rail, #overviewBtn, #tpanel, #tpBig, #zoomCtl, #tpTab, #board, #boardDim, #topMoreMenu, #subOv:not(.on)) { display: none !important; }
@@ -36,7 +36,7 @@ body.movil.subOpen #subOv, body.movil.subOpen #subOv * { visibility: visible; }
 .mv-ic:active { background: var(--mv-surf2); }
 .mv-pend { min-height: 44px; min-width: 56px; padding: 0 12px 0 8px; display: inline-flex; align-items: center; gap: 4px; border: 0; border-radius: 22px; background: var(--mv-ambar-bg); color: var(--mv-ambar); font-weight: 800; font-size: 15px; }
 .mv-pend .mv-i { width: 20px; height: 20px; }
-/* la campanita, el chat del equipo y la lupa solo en Inicio (los tres están también en «Más» o a un toque de Inicio) */
+/* la campanita, el chat del equipo y la lupa solo en Inicio (a un toque de cualquier otra) */
 #mvRoot:not(.en-inicio) .mv-bar-der :is(.mv-buscar, #nbChatBtn, #nbCampana) { display: none; }
 .mv-conex { font-size: 12px; font-weight: 700; padding: 4px 8px; border-radius: 99px; background: var(--mv-rojo-bg); color: var(--mv-rojo); margin-right: 4px; }
 
@@ -57,13 +57,10 @@ body.mv-esc .mv-main { display: none; }
 @keyframes mv-gira { to { transform: rotate(360deg); } }
 
 /* ---- la barra de pestañas ---- */
-.mv-tabs { position: absolute; z-index: 5; left: 0; right: 0; bottom: 0; height: calc(var(--mv-tab) + env(safe-area-inset-bottom)); padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); display: grid; grid-template-columns: repeat(5, 1fr); background: var(--mv-bg); border-top: 1px solid var(--mv-line); pointer-events: auto; }
-.mv-tab { position: relative; min-height: 44px; border: 0; background: none; padding: 6px 2px 4px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font-size: 12px; font-weight: 600; color: var(--mv-grey); }
-.mv-tab.on { color: var(--mv-ink); font-weight: 800; }
-.mv-tab[data-tab="dimitri"] .mv-i { background: var(--mv-ink); color: var(--mv-bg); border-radius: 14px; padding: 4px; width: 38px; height: 30px; }
-.mv-tab[data-tab="dimitri"].on .mv-i { box-shadow: 0 0 0 2px var(--mv-bg), 0 0 0 4px var(--mv-ink); }
-.mv-tab.on::before { content: ''; position: absolute; top: 0; left: 24%; right: 24%; height: 3px; border-radius: 0 0 3px 3px; background: var(--mv-ink); }
-.mv-tab .mv-i { width: 26px; height: 26px; }
+.mv-tabs { position: absolute; z-index: 5; left: 0; right: 0; bottom: 0; height: calc(var(--mv-tab) + env(safe-area-inset-bottom)); padding: 6px max(6px, env(safe-area-inset-right)) calc(16px + env(safe-area-inset-bottom)) max(6px, env(safe-area-inset-left)); display: grid; grid-template-columns: repeat(5, 1fr); background: var(--mv-bg); border-top: 1px solid var(--mv-line); pointer-events: auto; }
+.mv-tab { position: relative; min-height: 44px; border: 0; background: none; padding: 4px 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font-size: 11px; font-weight: 500; color: var(--mv-grey); }
+.mv-tab.on { color: var(--mv-ink); font-weight: 600; }
+.mv-tab .mv-i { width: 23px; height: 23px; }
 .mv-punto { position: absolute; top: 3px; left: calc(50% + 5px); min-width: 20px; height: 20px; padding: 0 4px; border-radius: 10px; background: var(--mv-rojo); color: var(--mv-bg); border: 2px solid var(--mv-bg); font: 800 11px/16px var(--ui); text-align: center; }
 
 /* ---- botones, campos, fichas ---- */
@@ -229,5 +226,5 @@ body.movil #nubeAviso { bottom: calc(var(--mv-bot) + 12px); z-index: 130; }
 body.movil :is(.st-note, .tp-toast) { bottom: calc(var(--mv-bot) + 12px); }
 body.movil #tdDrawer { top: var(--mv-top); left: 0; right: 0; bottom: 0; width: auto; border-radius: 0; z-index: 91; }
 
-@media (max-width: 340px) { .mv-tab span { font-size: 11px; } .mv-chip { padding: 0 12px; } .mv-titulo { font-size: 17px; } }
+@media (max-width: 340px) { .mv-chip { padding: 0 12px; } .mv-titulo { font-size: 17px; } }
 @media (prefers-reduced-motion: reduce) { #mvRoot *, #mvRoot *::before { animation: none !important; transition: none !important; } }
