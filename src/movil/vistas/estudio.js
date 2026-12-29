@@ -2,7 +2,7 @@
 // cierra, se ponen sus cuatro iconos en la cabecera (Filtrar, Carpetas, Importar, Más) y el «atrás» cierra lo que tenga encima. Cómo se ve en el teléfono
 // está en src/css/estudio-z-telefono.css y en `telefono()` de src/studio.js. El aviso de precio antes de generar es, por eso, el mismo.
 // `elegirArchivos` es la hoja para tomar imágenes de la galería desde otras pantallas (Dimitri).
-import { esc, vacio, esqueleto, falla } from '../ui.js';
+import { esc, svg, vacio, esqueleto, falla } from '../ui.js';
 import { ic, mediaSrc, leerDataURL } from '../b-comun.js';
 
 export function registrar(shell) {
@@ -15,9 +15,10 @@ export function registrar(shell) {
       ctx.cabecera({ titulo: 'Estudio', acciones: [
         { icono: 'filtro', etiqueta: 'Filtrar', alTocar: abre('filtrar') }, { icono: 'carpeta', etiqueta: 'Carpetas', alTocar: abre('carpetas') },
         { icono: 'importar', etiqueta: 'Importar', alTocar: () => st().importar() }, { icono: 'mas', etiqueta: 'Más', alTocar: abre('mas') }] });
-      const puentes = { // lo que en la computadora abre otra ventana, aquí abre su pantalla
-        toCalendar: (file, kind) => ctx.navegar('crear', { medio: file, tipo: kind }), openSettings: () => ctx.navegar('ajustes-seccion', { s: 'estudio' }),
-        openTask: t => ctx.navegar('tareas', { t }), askDimitri: files => ctx.navegar('dimitri', files[0] ? { adjuntar: files[0] } : {}) };
+      // lo que en la computadora abre otra ventana, aquí abre su pantalla: primero se cierra lo de encima, para que un solo «atrás» vuelva al Estudio
+      const ir = (id, p) => { for (let i = 0; i < 9; i++) { const l = st().capas(); if (!l.length) break; l.pop()(); } alDia(); ctx.navegar(id, p); };
+      const puentes = { toCalendar: (file, kind) => ir('crear', { medio: file, tipo: kind }), openSettings: () => ir('ajustes-seccion', { s: 'estudio' }),
+        openTask: t => ir('tareas', { t }), askDimitri: files => ir('dimitri', files[0] ? { adjuntar: files[0] } : {}) };
       // «atrás»: una capa del historial por cada cosa abierta encima (la foto, un panel, lo elegido, un lote)
       let puestas = [], visible = false;
       const alDia = () => {
@@ -36,6 +37,7 @@ export function registrar(shell) {
     },
     alMostrar(el, ctx, p) { el._entrar?.(p); },
     alOcultar(el) { el._salir?.(); },
+    desmontar(el) { if (!el.hidden) el._salir?.(); }, // la ventana creció y se vuelve a la oficina de computadora
   });
 }
 

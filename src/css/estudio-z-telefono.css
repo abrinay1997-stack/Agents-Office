@@ -58,3 +58,7 @@ body.movil:has(#mvRoot.con-hoja) #studioOv.st-tel { z-index: 57; visibility: hid
 :root #studioOv.st-tel .st-muro .st-card { flex-basis: calc(var(--r) * 130px); max-width: 100%; } /* dos o tres por fila; una muy ancha, sola */
 :root #studioOv.st-tel .st-muro .st-job { min-width: 150px; }
 #studioOv.st-tel .st-hlist li:not([class]) { display: block; }
+/* en el teléfono la tarjeta no lleva botones encima: se toca para abrirla y se deja el dedo puesto para elegirla */
+:root #studioOv.st-tel .st-grid .st-card :is(.st-oi, .st-more) { display: none !important; }
+:root #studioOv.st-tel :is(.st-fdm, .st-gen .st-b) { min-width: 44px; }
+#studioOv.st-tel .st-hx { min-width: 44px; min-height: 44px; }

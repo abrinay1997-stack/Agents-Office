@@ -19,5 +19,5 @@ test('cableado: trashMany conserva e.piezas y usa el texto; el móvil muestra el
   const s = rd('src/studio.js');
   assert.match(s, /e\.piezas = j\.piezas/); assert.match(s, /textoFalloPapelera\(fallos, files\.length\)/); assert.doesNotMatch(s, /catch \{ failed\+\+; \}/);
   assert.match(rd('src/movil/datos.js'), /e\.datos = j/);
-  assert.match(rd('src/movil/vistas/estudio.js'), /conEstado\([^\n]*\/api\/media\/item\/[^\n]*DELETE/);
+  assert.match(rd('src/movil/vistas/estudio.js'), /window\.AO_ESTUDIO/, 'el teléfono usa el mismo Estudio (y su misma papelera), no una copia');
 });

@@ -60,6 +60,8 @@ const I = { // line icons (stroke = currentColor)
   mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7"/>', note: '<path d="M9 18V5l11-2v13"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/>',
   anim: '<rect x="2.5" y="5" width="14" height="14" rx="3"/><path d="m7.8 9.3 4.4 2.7-4.4 2.7z"/><path d="M19 8.5v7M21.5 10.5v3"/>', // IMG-18: Animar has its own icon (the clapperboard is the Estudio and «Video»)
   panel: '<rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M9 4v16M15.5 9.5 13 12l2.5 2.5"/>', // IMG-51: fold the composer
+  copiar: '<rect x="8.5" y="8.5" width="12" height="12" rx="2.5"/><path d="M15.5 8.5V6A2.5 2.5 0 0 0 13 3.5H6A2.5 2.5 0 0 0 3.5 6v7A2.5 2.5 0 0 0 6 15.5h2.5"/>',
+  lapiz: '<path d="M4 20l1-4.5L16.5 4a2 2 0 0 1 3 3L8.5 19 4 20z"/>',
   cal: '<rect x="3" y="4.5" width="18" height="17" rx="2.5"/><path d="M8 2.5v4M16 2.5v4M3 10h18"/><path d="M12 13v5M9.5 15.5h5"/>', x: '<path d="M6 6l12 12M18 6 6 18"/>', filtro: '<path d="M4 6h16M7 12h10M10 18h4"/>', importar: '<path d="M12 15V4M8 8l4-4 4 4M4 15v5h16v-5"/>', todas: '<path d="M4 7.5 10 13M3 12.5l3.5 3.5L15 7M10.5 16 21 7"/>', zip: '<path d="M5 3h14v18H5zM12 3v2M12 7v2M12 11v2M10.5 16h3"/>', comparar: '<path d="M4 5h7v14H4zM13 5h7v14h-7z"/>', lote: '<path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM16.5 13v7M13 16.5h7"/>', corazon: '<path d="M12 20S4 15.2 4 9.3A4.3 4.3 0 0 1 12 7a4.3 4.3 0 0 1 8 2.3C20 15.2 12 20 12 20z"/>', check: '<path d="m5 12.5 4.5 4.5L19 7.5"/>', izq: '<path d="m14.5 5-7 7 7 7"/>', der: '<path d="m9.5 5 7 7-7 7"/>', abajo: '<path d="m6 9.5 6 6 6-6"/>', ajustes: '<path d="M4 7h9M17 7h3M4 17h3M11 17h9M15 5v4M9 15v4"/>', reloj: '<path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7.5V12l3 2"/>',
   dots: '<circle cx="5.5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="18.5" cy="12" r="1.3"/>', search: '<circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/>', grid: '<rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/>',
 };
@@ -906,7 +908,7 @@ export function initStudio(ctx) {
     let secs = null; try { secs = (await decodeAudio(await (await fetch(src(it))).arrayBuffer())).duration; } catch {}
     vsay('.st-vbusy', '');
     if (secs != null && secs < SV.CLONE.minS) return step1Err(VC.lengthLine(secs).text);
-    if (secs != null && secs > SV.CLONE.maxS) return step1Err(`Ese audio dura ${SV.clock(secs)}: MiniMax toma hasta ${SV.clock(SV.CLONE.maxS)}. Súbelo con «Subir un audio» y la oficina lo recorta sola.`);
+    if (secs != null && secs > SV.CLONE.maxS) return step1Err(`Ese audio dura ${SV.clock(secs)}: MiniMax toma hasta ${SV.clock(SV.CLONE.maxS)}. Súbelo con «Importar un audio» y la oficina lo recorta sola.`);
     setTake({ file, url: src(it), name: it.prompt || file, seconds: secs, source: 'gallery' });
   }
   /* ---- the recorder: the script to read, the level in dBFS (silence · low · ok · clip), the clock, an announcement every 30 s ---- */
@@ -980,7 +982,7 @@ export function initStudio(ctx) {
         <button type="button" class="pri st-vrecbtn" data-vo="rec">● Grabar con el micrófono</button>
         <p class="st-vrechelp">Te damos un texto para leer en voz alta. Se para sola a los ${SV.clock(SV.CLONE.maxS)}.</p>
         <div class="st-valt"><span class="st-vor">o usa un audio que ya tengas:</span>
-          <button type="button" data-vo="pick">${svg('up')} Subir un audio…</button>
+          <button type="button" data-vo="pick">${svg('up')} Importar un audio…</button>
           ${audios.length ? `<label class="vh" for="stVcA">De la galería</label><select id="stVcA" class="st-vca">${vcaOptions(audios)}</select>` : ''}</div>
         <input type="file" class="st-vcf" accept="audio/*,.mp3,.wav,.m4a,.ogg,.flac,.webm" hidden>
       </div>
@@ -1295,7 +1297,7 @@ export function initStudio(ctx) {
   function reuse(it, quiet) { return cargar(() => reuseRaw(it, quiet)); }
   function animate(it) { return cargar(() => animateRaw(it)); }
   function useAsRef(it) { return cargar(() => useAsRefRaw(it)); }
-  function moverA(it) { sel.clear(); sel.add(it.file); selecting = true; showPane('gal'); renderGrid(); $('.st-mv').focus(); say('Elige la carpeta en «Mover», arriba (o arrastra la imagen a una carpeta).'); }
+  function moverA(it) { sel.clear(); sel.add(it.file); selecting = true; showPane('gal'); renderGrid(); const mv = $('.st-mv'); mv.focus(); try { mv.showPicker(); } catch { say('Elige la carpeta en «Mover».'); } }
   function presetDe(it) { const k = isVid(it.file) ? 'video' : 'image'; if (kind !== k) setKind(k); setNivel('avanzado'); showPane('gen'); banco.guardarDesde(it); }
   /** La única puerta antes de gastar (Generar, Variar, Reintentar, los presets y los lotes): el aviso con el precio, siempre y cueste lo que cueste. */
   function okCosto(c, { titulo, nota, si, sinPrecio } = {}) { return avisoPrecio({ titulo: titulo || vasACrear(kind, total_()), costo: c, nota, si, sinPrecio, budget }); }
@@ -1407,7 +1409,7 @@ export function initStudio(ctx) {
     if (box._html !== html) { box._html = html; box.innerHTML = html; const inp = box.querySelector('.st-fdin'); if (inp) { inp.focus(); if (inp.dataset.fdr) inp.select(); } } // the same chips stay the same elements: a double click is not lost to a redraw
     box.querySelectorAll('.st-fd').forEach(b => { const on = b.dataset.fd === folderF; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
   }
-  function setFolder(id) { folderF = id; store.set('folder', id); closeFdMenu(); requery(); }
+  function setFolder(id) { folderF = id; store.set('folder', id); closeFdMenu(); cerrarMas(false); requery(); }
   async function moveFiles(files, folder, quiet) { // folder: an id, or null (out of any folder)
     files = files.filter(f => itemOf(f)); if (!files.length) return;
     const prev = new Map(files.map(f => [f, itemOf(f).folder || null]));
@@ -1470,7 +1472,7 @@ export function initStudio(ctx) {
   function openFdMenu(btn) {
     const id = btn.dataset.fdm; if (fdMenu && fdMenu.dataset.for === id) return closeFdMenu(); closeFdMenu();
     fdMenu = document.createElement('div'); fdMenu.className = 'st-menu st-fdmenu'; fdMenu.setAttribute('role', 'menu'); fdMenu.dataset.for = id;
-    fdMenu.innerHTML = `<button type="button" role="menuitem" data-fda="rename">${svg('spark')}<span>Renombrar</span></button><button type="button" role="menuitem" data-fda="remove" class="warn">${svg('trash')}<span>Eliminar la carpeta</span></button>`;
+    fdMenu.innerHTML = `<button type="button" role="menuitem" data-fda="rename">${svg('lapiz')}<span>Renombrar</span></button><button type="button" role="menuitem" data-fda="remove" class="warn">${svg('trash')}<span>Eliminar la carpeta</span></button>`;
     el.appendChild(fdMenu);
     const r = btn.getBoundingClientRect(); fdMenu.style.left = Math.max(8, Math.min(innerWidth - fdMenu.offsetWidth - 8, r.left)) + 'px'; fdMenu.style.top = (r.bottom + 6) + 'px';
     fdMenu.querySelector('button').focus();
@@ -1503,11 +1505,11 @@ export function initStudio(ctx) {
       const c = e.target.closest?.('.st-card[data-f]');
       const files = c ? (sel.has(c.dataset.f) && sel.size > 1 ? [...sel] : [c.dataset.f]) : null;
       if (!files || !files.length) return;
-      dragFiles = files; el.classList.add('st-dragging');
+      dragFiles = files; el.classList.add('st-dragging'); setTimeout(() => { if (dragFiles && $('.st-pop:has(.st-folders)')?.hidden) abrirPop('carpetas', { foco: false }); }, 0); // las carpetas se abren para soltar ahí
       e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('application/x-ao-media', JSON.stringify(files)); e.dataTransfer.setData('text/plain', files.length + ' archivo(s)');
       if (files.length > 1) { const b = document.createElement('div'); b.className = 'st-dragn'; b.textContent = `${files.length} archivos`; document.body.appendChild(b); e.dataTransfer.setDragImage(b, 20, 20); setTimeout(() => b.remove(), 0); }
     });
-    grid.addEventListener('dragend', () => { dragFiles = null; el.classList.remove('st-dragging'); $('.st-folders').querySelectorAll('.drop').forEach(x => x.classList.remove('drop')); });
+    grid.addEventListener('dragend', () => { if (dragFiles) cerrarMas(false); dragFiles = null; el.classList.remove('st-dragging'); $('.st-folders').querySelectorAll('.drop').forEach(x => x.classList.remove('drop')); });
     // «Mover a…» in the selection bar (the keyboard's and the phone's way: a finger cannot drag here)
     el.addEventListener('change', e => {
       if (!e.target.classList.contains('st-mv')) return;
@@ -1723,7 +1725,7 @@ export function initStudio(ctx) {
     if (e.target.closest('.st-unfold')) { el.classList.remove('st-folded'); store.set('fold', false); relayout(); $('.st-prompt').focus(); return; }
     if (e.target.closest('.st-open-engs, .st-engbtn')) { cerrarMas(); openEngs(); return; } // IMG-50: the engines, in their own panel (they were at the bottom of the composer)
     { const pb = e.target.closest('[data-pop]'); if (pb && el.contains(pb)) { abrirPop(pb.dataset.pop, { foco: e.detail === 0 }); return; } }
-    if (!e.target.closest('.st-popw') || e.target.closest('.st-pop [data-pt]')) cerrarMas(false);
+    if (e.target.isConnected && !e.target.closest('.st-popw') || e.target.closest('.st-pop [data-pt]')) cerrarMas(false);
     { const f = e.target.closest('[data-filtro]'); if (f) { filter = f.dataset.filtro === 'all' ? 'all' : GF.ponFiltro(filter, f.dataset.filtro); pintarLinea(); requery(); return; } }
     { const x = e.target.closest('[data-quita]'); if (x) { if (x.dataset.quita === 'filtro') filter = GF.ponFiltro(filter, x.dataset.v); else if (x.dataset.quita === 'q') q = ''; else { setFolder('all'); return; } requery(); return; } }
     if (e.target.closest('.st-histbtn')) { cerrarMas(false); openHist(); return; }

@@ -2,7 +2,7 @@
    · Página principal y todo lo demás: la marca completa, con la barra de arriba en grafito.
    · Calendario: blanco, líneas finas y texto; se lee por horas.
    · Contenido: gris platino con tarjetas blancas; se lee por imagen. Los dos sobrios, pero que no se confundan.
-   · Estudio: oscuro siempre (src/tema-estudio.js pone el tema oscuro mientras está abierto).
+   · Estudio: claro u oscuro, según el tema elegido (src/tema-estudio.js; su aspecto, en estudio-z-rediseno.css).
    Los colores de los departamentos viven en src/marca-deptos.js y sus placas en marca-deptos.css. */
 
 /* ---------- la barra de arriba, en grafito ---------- */

@@ -1,5 +1,5 @@
-// Recorrido de navegador de las CARPETAS del Estudio en el teléfono (26 oct 2026): crear, mover con «Seleccionar», mover desde el visor, renombrar,
-// eliminar y DESHACER, en Chromium de teléfono con toque, contra una oficina temporal (la de scripts/movil-recorrido.mjs) y el motor gratis «Prueba».
+// Recorrido de navegador del ESTUDIO en el teléfono (29 dic 2026; antes, solo sus carpetas): pestañas, iconos, «atrás», elegir con el dedo puesto, carpetas,
+// papelera, el aviso de precio, Publicar desde la foto y DESHACER, en Chromium de teléfono con toque, contra una oficina temporal (la de scripts/movil-recorrido.mjs) y el motor gratis «Prueba».
 // Falla si algo no se cumple: objetivos táctiles ≥ 44 px, campos ≥ 16 px, sin desbordes a 320/360/390/430, y que el servidor quede como se ve en pantalla.
 //   node scripts/movil-carpetas-recorrido.mjs [--capturas]     → ✓/✗ por paso y, con --capturas, docs/capturas-movil/despues/carpetas-*.jpg
 import { chromium } from 'playwright-core';
@@ -27,7 +27,7 @@ export async function correr({ capturas = false } = {}) {
 
     const errores = [];
     const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 }), page = await ctx.newPage();
-    page.on('pageerror', e => errores.push('pageerror: ' + e.message)); page.on('console', m => { if (m.type() === 'error' && !/Failed to load resource|favicon/i.test(m.text())) errores.push(m.text()); });
+    page.setDefaultTimeout(6000); page.on('pageerror', e => errores.push('pageerror: ' + e.message)); page.on('console', m => { if (m.type() === 'error' && !/Failed to load resource|favicon/i.test(m.text())) errores.push(m.text()); });
     if (process.env.DEPURAR) { page.on('console', m => console.log('consola:', m.type(), m.text())); await page.addInitScript(() => addEventListener('unhandledrejection', e => console.log('RECHAZO', e.reason && (e.reason.stack || e.reason.message || e.reason)))); }
     await page.goto(o.base); await page.waitForSelector('#mvRoot .mv-tabs'); await page.waitForSelector('[data-vista="inicio"] .ini-sec:not(.ini-esq)', { timeout: 15000 }); await espera(400);
     let toques = 0; const tocar = async sel => { toques++; await page.locator(sel).first().tap(); await espera(300); };
@@ -36,7 +36,7 @@ export async function correr({ capturas = false } = {}) {
       const r = await page.evaluate(() => {
         const vis = e => { const r = e.getBoundingClientRect(), cs = getComputedStyle(e); return r.width > 0 && r.height > 0 && cs.visibility !== 'hidden' && !e.closest('[hidden],[inert]') && !e.closest('.mv-capa.saliendo'); };
         const malos = [], chicos = [], sinNombre = [];
-        for (const e of document.getElementById('mvRoot').querySelectorAll('button, [role="button"], input:not([type="hidden"]):not(.mv-sr), select, textarea')) {
+        for (const e of document.querySelectorAll('#mvRoot button, #studioOv :is(button, select, textarea, input:not([type="hidden"]):not([type="file"]):not([type="checkbox"]))')) {
           if (!vis(e)) continue; const r = e.getBoundingClientRect();
           if (r.height < 43.5 || r.width < 43.5) malos.push(`${e.tagName.toLowerCase()}.${(e.className || '').toString().split(' ')[0]} ${Math.round(r.width)}×${Math.round(r.height)} «${(e.textContent || e.getAttribute('aria-label') || '').trim().slice(0, 24)}»`);
           if (/INPUT|TEXTAREA|SELECT/.test(e.tagName) && parseFloat(getComputedStyle(e).fontSize) < 16) chicos.push(e.id || e.className);
@@ -51,106 +51,79 @@ export async function correr({ capturas = false } = {}) {
       const r = await page.evaluate(() => { const w = innerWidth; const sobran = [...document.querySelectorAll('#mvRoot *')].filter(e => { const b = e.getBoundingClientRect(); return b.width > 0 && (b.right > w + 1 || b.left < -1) && !e.closest('.mv-chips, .mv-capa:not(.entrando)'); }).map(e => e.className).slice(0, 4); return { ancho: document.documentElement.scrollWidth <= innerWidth + 1, sobran }; });
       paso(r.ancho && !r.sobran.length, `${nombre}: sin desplazamiento horizontal${r.sobran.length ? ' → ' + r.sobran.join(', ') : ''}`);
     };
-    const toast = () => page.locator('.mv-toast').innerText().catch(() => '');
-    const esperarToast = async re => { await page.waitForFunction(r => new RegExp(r, 'i').test(document.querySelector('.mv-toast')?.innerText || ''), re.source, { timeout: 6000 }).catch(() => {}); return toast(); };
-    const abrirMas = async id => { await abrirVista(page, id, tocar); await page.waitForSelector(`section[data-vista="${id}"]:not([hidden])`); await espera(300); };
-    const chip = nombre => page.locator(`[data-vista="estudio"] [data-carp]`, { hasText: nombre });
+    const V = '#studioOv.st-tel', T = n => page.locator(`${V} .st-card[data-f]`).nth(n), icono = async n => { await page.locator('.mv-acc button').nth(n).tap(); await espera(350); };
+    const toast = () => page.locator(`${V} .st-toast`).innerText().catch(() => '');
+    const esperarToast = re => page.waitForFunction(([r]) => new RegExp(r, 'i').test(document.querySelector('#studioOv .st-toast:not([hidden])')?.innerText || ''), [re.source], { timeout: 6000 }).then(() => true, () => false);
+    const dedoPuesto = async n => { const b = await T(n).boundingBox(); await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2); await page.mouse.down(); await espera(560); await page.mouse.up(); await espera(300); };
+    const visible = s => page.locator(`${V} ${s}`).first().isVisible();
+    page.on('dialog', d => d.accept());
 
-    await abrirMas('estudio'); await page.waitForSelector('[data-vista="estudio"] .mv-tile', { timeout: 10000 });
-    paso(await page.locator('[data-vista="estudio"] [data-carp-nueva]').isVisible(), 'Carpetas: «+ Carpeta» está a la vista aunque todavía no haya ninguna');
-    paso(await page.locator('[data-vista="estudio"] [data-sel-modo]').isVisible(), 'Carpetas: «Seleccionar» está a la vista');
-    await foto('galeria'); await medir('Galería con carpetas'); 
+    // ---- las dos pestañas y los iconos de la cabecera ----
+    await abrirVista(page, 'estudio', tocar); await page.waitForSelector(`${V} .st-card[data-f]`, { timeout: 15000 }); await espera(400);
+    paso(await page.evaluate(() => document.getElementById('studioOv').getBoundingClientRect().bottom <= document.querySelector('.mv-tabs').getBoundingClientRect().top + 1), 'Estudio: queda entre la cabecera y la barra de abajo');
+    const pest = (await page.locator(`${V} .st-ptabs button:visible`).allInnerTexts()).map(t => t.replace(/[\d\s.]+$/, '').trim()); paso(pest.join('|') === 'Galería|Crear', `Estudio: dos pestañas, Galería y Crear (${pest.join(', ')})`);
+    const ics = await page.locator('.mv-acc button').evaluateAll(l => l.map(b => b.getAttribute('aria-label'))); paso(ics.join('|') === 'Filtrar|Carpetas|Importar|Más', `Estudio: iconos arriba: ${ics.join(', ')}`);
+    await foto('galeria'); await medir('Galería');
 
-    // ---- crear una carpeta ----
-    toques = 0; await tocar('[data-vista="estudio"] [data-carp-nueva]'); await page.waitForSelector('.mv-hoja #mvCN');
-    await foto('nueva'); await medir('Hoja «Nueva carpeta»');
-    await page.fill('#mvCN', '   '); await page.locator('.mv-hoja [data-acc="1"]').tap(); await espera(250);
-    paso(/nombre/i.test(await page.locator('#mvCNe').innerText()), 'Carpetas: un nombre vacío se rechaza en palabras');
-    await page.fill('#mvCN', 'Navidad'); await page.locator('.mv-hoja [data-acc="1"]').tap(); toques += 2; await page.waitForSelector('.mv-hoja', { state: 'detached', timeout: 5000 }); await espera(500);
-    paso((await carpetas()).some(f => f.name === 'Navidad'), 'Carpetas: «Navidad» quedó creada en el servidor');
-    paso(await chip('Navidad').count() === 1 && toques <= 3, `Carpetas: aparece su chip (${toques} toques)`);
-    await tocar('[data-vista="estudio"] [data-carp-nueva]'); await page.waitForSelector('.mv-hoja #mvCN'); await page.fill('#mvCN', 'navidad'); await page.locator('.mv-hoja [data-acc="1"]').tap(); await espera(250);
-    paso(/Ya hay una carpeta/i.test(await page.locator('#mvCNe').innerText()), 'Carpetas: un nombre repetido (aunque cambie la mayúscula) se rechaza'); await page.locator('.mv-hoja [data-acc="0"]').tap(); await page.waitForSelector('.mv-hoja', { state: 'detached' });
+    // ---- filtrar y Más ----
+    await icono(0); paso(await visible('.st-pfiltrar'), 'Filtrar abre su menú'); await medir('Filtrar'); await foto('filtrar');
+    await icono(3); paso(!(await visible('.st-pfiltrar')) && await visible('.st-binbtn'), 'Más cierra Filtrar y se abre');
+    paso((await page.locator(`${V} .st-popw .st-pop:visible [role="menuitem"]:visible`).allInnerTexts()).at(-1)?.trim() === 'Papelera', 'Más: Papelera es la última'); await medir('Más');
+    await page.locator('.mv-tit, .mv-bar h1, .mv-bar').first().tap(); await espera(200); paso(!(await visible('.st-binbtn')), 'Tocar fuera cierra el menú');
 
-    // ---- seleccionar 2 y moverlas ----
-    toques = 0; await tocar('[data-vista="estudio"] [data-sel-modo]');
-    paso(await page.locator('[data-vista="estudio"] .mv-selbar').isVisible(), 'Carpetas: «Seleccionar» muestra la barra de acciones');
-    await tocar('[data-vista="estudio"] .mv-tile >> nth=0'); await tocar('[data-vista="estudio"] .mv-tile >> nth=1');
-    paso(/2 elegidas/.test(await page.locator('.mv-selbar').innerText()) && await page.locator('[data-vista="estudio"] .mv-tile.sel').count() === 2, 'Carpetas: tocar dos imágenes las elige (marca visible y contador «2 elegidas»)');
-    paso(await page.locator('.mv-visor').count() === 0, 'Carpetas: en modo selección tocar una imagen NO abre el visor'); await foto('seleccion'); await medir('Selección');
-    await tocar('[data-vista="estudio"] [data-sel-mover]'); await page.waitForSelector('.mv-hoja [data-c]'); await foto('mover'); await medir('Hoja «Mover a…»');
-    const opciones = await page.locator('.mv-hoja [data-c]').allInnerTexts();
-    paso(opciones.some(t => /Nueva carpeta/.test(t)) && opciones.some(t => /Sin carpeta/.test(t)) && opciones.some(t => /Navidad/.test(t)), `Carpetas: la hoja ofrece «Nueva carpeta…», «Sin carpeta» y «Navidad» (${opciones.length} opciones)`);
-    await page.locator('.mv-hoja [data-c^="c:"]', { hasText: 'Navidad' }).tap(); toques++; await esperarToast(/movidos/); await espera(600);
-    paso(/2 archivos movidos a «Navidad»/.test(await toast()), `Carpetas: avisa «${(await toast()).split('\n')[0]}» (${toques} toques para mover 2)`);
-    paso((await o.api('/api/media?n=50&folder=' + (await carpetas()).find(f => f.name === 'Navidad').id)).items.length === 2, 'Carpetas: el servidor guarda las 2 imágenes dentro de «Navidad»');
-    paso(await page.locator('[data-vista="estudio"] .mv-tile.sel').count() === 0 && !(await page.locator('[data-vista="estudio"] .mv-selbar').count()), 'Carpetas: al mover, termina el modo selección');
-    paso(/Navidad\s*2/.test((await chip('Navidad').innerText()).replace(/\s+/g, ' ')), 'Carpetas: el chip de «Navidad» cuenta 2');
+    // ---- atrás cierra lo que está encima, una cosa cada vez ----
+    await icono(3); await page.locator(`${V} .st-histbtn`).tap(); await espera(400); paso(await visible('.st-hist'), 'Historial abre a pantalla completa'); await medir('Historial');
+    await page.goBack(); await espera(500); paso(!(await visible('.st-hist')) && await visible('.st-card'), 'Atrás cierra el Historial y sigues en el Estudio');
+    await T(0).locator('img').tap(); await espera(700); paso(await visible('.st-light'), 'Un toque abre la foto'); await foto('visor'); await medir('Foto abierta');
+    const orden = await page.locator(`${V} .st-light .st-lacts .st-la:visible`).allInnerTexts(); paso(orden.length > 2, `Foto abierta: ${orden.map(t => t.trim()).join(', ')}`);
+    await page.goBack(); await espera(500); paso(!(await visible('.st-light')) && await visible('.st-card'), 'Atrás cierra la foto y sigues en la galería');
 
-    // ---- DESHACER ----
-    await page.locator('.mv-toast .mv-toast-b').first().tap(); await espera(900);
-    paso((await o.api('/api/media?n=50&folder=' + (await carpetas()).find(f => f.name === 'Navidad').id)).items.length === 0, 'Carpetas: «Deshacer» devuelve las 2 a donde estaban');
-    // volver a moverlas para seguir
-    await tocar('[data-vista="estudio"] [data-sel-modo]'); await tocar('[data-vista="estudio"] .mv-tile >> nth=0'); await tocar('[data-vista="estudio"] .mv-tile >> nth=1'); await tocar('[data-vista="estudio"] [data-sel-mover]'); await page.waitForSelector('.mv-hoja [data-c]');
-    await page.locator('.mv-hoja [data-c^="c:"]', { hasText: 'Navidad' }).tap(); await espera(900);
+    // ---- elegir con el dedo puesto, y las acciones de abajo ----
+    await dedoPuesto(0); paso(await visible('.st-selpie') && !(await visible('.st-light')), 'Dejar el dedo puesto elige y no abre la foto');
+    await T(1).tap(); await espera(300); paso(/\(2\)/.test(await page.locator(`${V} .st-seln`).innerText()), 'Con algo elegido, un toque elige otra: «Elegidas (2)»'); await foto('seleccion'); await medir('Elegidas');
+    const pie = await page.locator(`${V} .st-selpie > *`).evaluateAll(l => l.map(x => (x.querySelector('button span, select') || x.querySelector('span') || x)).map(x => (x.tagName === 'SELECT' ? 'Mover' : x.textContent).trim())); paso(pie.at(-1) === 'Papelera', `Abajo: ${pie.join(', ')} (Papelera de último)`);
+    await page.goBack(); await espera(500); paso(!(await visible('.st-selpie')) && await visible('.st-card'), 'Atrás suelta lo elegido y sigues en el Estudio');
 
-    // ---- ver la carpeta, renombrarla ----
-    await tocar('[data-vista="estudio"] [data-carp]:has-text("Navidad")'); await espera(600);
-    paso(await page.locator('[data-vista="estudio"] .mv-tile').count() === 2, 'Carpetas: abrir «Navidad» enseña solo sus 2 imágenes');
-    paso(await page.locator('[data-vista="estudio"] [data-carp-ren]').isVisible() && await page.locator('[data-vista="estudio"] [data-carp-del]').isVisible(), 'Carpetas: la carpeta abierta trae «Renombrar» y «Eliminar»'); await foto('carpeta-abierta'); await medir('Carpeta abierta');
-    await tocar('[data-vista="estudio"] [data-carp-ren]'); await page.waitForSelector('.mv-hoja #mvCN');
-    paso((await page.locator('#mvCN').inputValue()) === 'Navidad', 'Carpetas: renombrar trae el nombre de ahora');
-    await page.fill('#mvCN', 'Fiestas'); await page.locator('.mv-hoja [data-acc="1"]').tap(); await page.waitForSelector('.mv-hoja', { state: 'detached' }); await espera(700);
-    paso((await carpetas()).some(f => f.name === 'Fiestas') && !(await carpetas()).some(f => f.name === 'Navidad'), 'Carpetas: renombrar cambia el nombre en el servidor');
-    paso(await chip('Fiestas').count() === 1, 'Carpetas: el chip dice «Fiestas»');
+    // ---- carpetas: crear, mover, ver, deshacer, eliminar ----
+    await icono(1); await page.locator(`${V} .st-fdnew`).tap(); await espera(200); await page.locator(`${V} .st-fdin`).fill('Navidad'); await page.keyboard.press('Enter'); await espera(800);
+    paso((await carpetas()).some(f => f.name === 'Navidad'), 'Carpetas: «Navidad» quedó creada en el servidor'); await medir('Carpetas'); await foto('carpetas');
+    await page.locator('.mv-bar').first().tap(); await espera(200);
+    const id = (await carpetas()).find(f => f.name === 'Navidad')?.id, dentro = async () => (await o.api('/api/media?n=50&folder=' + id)).items.length;
+    await dedoPuesto(0); await T(1).tap(); await espera(200); await page.locator(`${V} .st-mv`).selectOption(id); await esperarToast(/Navidad|movid/); await espera(500);
+    paso(await dentro() === 2, `Mover: las 2 quedan en «Navidad» (${(await toast()).split('\n')[0]})`);
+    await page.locator(`${V} .st-toast button`).first().tap(); await espera(900); paso(await dentro() === 0, 'Mover: DESHACER las devuelve');
+    if (await visible('.st-selpie')) { await page.goBack(); await espera(500); }
+    await dedoPuesto(0); await page.locator(`${V} .st-mv`).selectOption(id); await espera(900); if (await visible('.st-selpie')) { await page.goBack(); await espera(500); }
+    await icono(1); await page.locator(`${V} .st-folders [data-fd="${id}"]`).tap(); await espera(900);
+    paso(await page.locator(`${V} .st-card[data-f]`).count() === 1 && !(await visible('.st-folders')), 'Carpetas: elegir una la abre y cierra el menú'); await foto('carpeta-abierta');
+    await icono(1); await page.locator(`${V} .st-folders [data-fd="all"]`).tap(); await espera(900); paso(await page.locator(`${V} .st-card[data-f]`).count() >= 5, 'Carpetas: «Todas» vuelve a la galería entera');
 
-    // ---- mover desde el visor ----
-    await tocar('[data-vista="estudio"] .mv-tile >> nth=0'); await page.waitForSelector('.mv-hoja.mv-visor .mv-stage'); await espera(400);
-    paso(/en «Fiestas»/.test(await page.locator('.mv-visor .mv-vis-pie').innerText()), 'Carpetas: el visor dice en qué carpeta está la imagen');
-    await tocar('.mv-visor [data-acc]'); await page.waitForSelector('[data-a="carpeta"]'); await foto('visor-acciones'); await medir('Acciones del visor');
-    paso(/Fiestas/.test(await page.locator('[data-a="carpeta"]').innerText()), 'Carpetas: «Mover a una carpeta…» dice dónde está ahora');
-    await tocar('[data-a="carpeta"]'); if (process.env.DEPURAR) { await espera(1500); console.log('errores:', errores); console.log(await page.evaluate(() => [...document.querySelectorAll('.mv-capa')].map(c => `${c.className} | ${c.querySelector('h2')?.textContent} | ${(c.querySelector('.mv-hoja-cuerpo')?.innerHTML || '').slice(0, 160)}`))); } await page.waitForSelector('.mv-hoja [data-c]'); await page.locator('.mv-hoja [data-c=""]').tap(); await esperarToast(/sacado/);
-    paso(/sacado de su carpeta/.test(await toast()), 'Carpetas: desde el visor se saca de la carpeta');
-    await page.goBack(); await page.waitForSelector('.mv-hoja.mv-visor', { state: 'detached', timeout: 4000 }).catch(() => {}); await espera(900);
-    paso(await page.locator('[data-vista="estudio"] .mv-tile').count() === 1, 'Carpetas: al cerrar el visor la galería de «Fiestas» queda con 1');
-    paso((await carpetas()).find(f => f.name === 'Fiestas').n === 1, 'Carpetas: el servidor cuenta 1 en «Fiestas»');
+    // ---- papelera con DESHACER ----
+    const n1 = await total(); await dedoPuesto(0); await page.locator(`${V} [data-b="del"]`).tap(); await espera(1200); paso(await total() === n1 - 1, 'Papelera: la elegida sale de la galería');
+    await page.locator(`${V} .st-toast button`).first().tap(); await espera(1200); paso(await total() === n1, 'Papelera: DESHACER la recupera');
+    if (await visible('.st-selpie')) { await page.goBack(); await espera(500); }
 
-    // ---- crear una carpeta ya con imágenes elegidas ----
-    await tocar('[data-vista="estudio"] [data-carp="all"]'); await espera(500);
-    await tocar('[data-vista="estudio"] [data-sel-modo]'); await tocar('[data-vista="estudio"] .mv-tile >> nth=2'); await tocar('[data-vista="estudio"] [data-carp-nueva]'); await page.waitForSelector('.mv-hoja #mvCN');
-    paso(/Crear y mover/.test(await page.locator('.mv-hoja [data-acc="1"]').innerText()), 'Carpetas: con imágenes elegidas, «+ Carpeta» ofrece «Crear y mover»');
-    await page.fill('#mvCN', 'Producto'); await page.locator('.mv-hoja [data-acc="1"]').tap(); await page.waitForSelector('.mv-hoja', { state: 'detached' }); await espera(900);
-    paso((await carpetas()).find(f => f.name === 'Producto')?.n === 1, 'Carpetas: «Producto» nace con la imagen elegida dentro');
+    // ---- crear: nada se genera sin el aviso ----
+    let pedidos = 0; page.on('request', r => { if (/\/api\/media\/jobs$/.test(r.url()) && r.method() === 'POST') pedidos++; });
+    await tocar(`${V} .st-ptabs [data-pt="gen"]`); await page.locator(`${V} .st-prompt`).fill('una casa blanca'); await espera(400); await foto('crear'); await medir('Crear');
+    await tocar(`${V} .st-go`); await espera(400); paso(pedidos === 0 && await page.locator('.ao-precio:visible').count() === 1, 'Crear: Generar primero avisa del precio y todavía no pide nada'); await foto('aviso');
+    paso(await page.evaluate(() => { const c = document.querySelector('.ao-precio-c').getBoundingClientRect(); return c.left >= 0 && c.right <= innerWidth; }), 'Crear: el aviso cabe en la pantalla');
+    await page.locator('.ao-precio button', { hasText: 'Cancelar' }).tap(); await espera(300); paso(pedidos === 0, 'Crear: Cancelar no pide nada');
+    await tocar(`${V} .st-go`); await page.locator('.ao-precio button', { hasText: /generar/i }).last().tap(); await espera(1500); paso(pedidos === 1, 'Crear: con el sí, un solo pedido');
+    await tocar(`${V} .st-ptabs [data-pt="gal"]`); for (let i = 0; i < 20 && await total() < n1 + 1; i++) await espera(400); paso(await total() === n1 + 1, 'Crear: lo creado llega a la galería');
 
-    // ---- eliminar ----
-    const antesTotal = await total();
-    await tocar('[data-vista="estudio"] [data-carp]:has-text("Fiestas")'); await espera(500); await tocar('[data-vista="estudio"] [data-carp-del]'); await page.waitForSelector('.mv-capa .mv-hoja'); await espera(300); await foto('eliminar');
-    paso(/no se borra ninguna imagen/i.test(await page.locator('.mv-capa .mv-hoja').last().innerText()), 'Carpetas: eliminar avisa que NO se borra ninguna imagen');
-    await page.locator('.mv-capa .mv-hoja button', { hasText: /Eliminar la carpeta/ }).first().tap(); await espera(1000);
-    paso(!(await carpetas()).some(f => f.name === 'Fiestas') && (await total()) === antesTotal, 'Carpetas: eliminar quita la carpeta y NO borra imágenes');
-    paso(await chip('Fiestas').count() === 0, 'Carpetas: su chip desaparece');
-    await page.locator(".mv-toast .mv-toast-b").first().tap(); await espera(1000);
-    paso((await carpetas()).some(f => f.name === 'Fiestas' && f.n === 1), 'Carpetas: «Deshacer» la vuelve a crear con su imagen');
+    // ---- publicar desde la foto, y volver ----
+    await T(0).locator('img').tap(); await espera(700); await page.locator(`${V} .st-light button:visible`, { hasText: 'Publicar' }).last().tap(); await page.waitForSelector('[data-vista="crear"]:not([hidden]) .pz-telefono, #mvRoot .pz-telefono', { timeout: 12000 }); await espera(1200);
+    paso(!(await page.locator(`${V}`).count()), 'Publicar: el Estudio se quita de encima'); paso(await page.locator('#mvRoot .pz-telefono img[src*="/media/"], #mvRoot .pz-telefono video').count() >= 1, 'Publicar: se abre con esa foto puesta'); await foto('publicar');
+    await page.goBack(); await espera(900); paso(await page.locator(`${V} .st-card[data-f]`).count() >= 5, 'Atrás desde Publicar vuelve al Estudio');
 
-    // ---- crear dentro de una carpeta: se guarda ahí ----
-    await tocar('[data-vista="estudio"] [data-carp]:has-text("Producto")'); await espera(500); await tocar('[data-tab="crear"]'); await espera(500);
-    paso(/carpeta «Producto»/.test(await page.locator('[data-gen]').innerText()), 'Carpetas: la pestaña Crear dice en qué carpeta se guardará lo nuevo'); await foto('crear-en-carpeta');
-
-    // ---- anchos y consola ----
-    await tocar('[data-tab="galeria"]'); await tocar('[data-vista="estudio"] [data-carp="all"]'); await espera(400);
-    for (const w of [320, 360, 390, 430]) { await page.setViewportSize({ width: w, height: 800 }); await espera(250); await desborda(`${w} px · galería con carpetas`); }
-    await page.setViewportSize({ width: 390, height: 844 }); await espera(200);
-    await tocar('[data-vista="estudio"] [data-sel-modo]'); await tocar('[data-vista="estudio"] .mv-tile >> nth=0');
-    for (const w of [320, 360, 390, 430]) { await page.setViewportSize({ width: w, height: 800 }); await espera(250); await desborda(`${w} px · selección`); }
-    // ---- mandar a un departamento (24 dic 2026) ----
-    await page.setViewportSize({ width: 390, height: 844 }); await tocar('[data-vista="estudio"] [data-sel-modo]');
-    await tocar('[data-vista="estudio"] .mv-tile >> nth=0'); await page.waitForSelector('.mv-hoja.mv-visor .mv-stage'); await espera(400);
-    await tocar('.mv-visor [data-acc]'); await page.waitForSelector('[data-a="depto"]'); await tocar('[data-a="depto"]'); await page.waitForSelector('.mv-hoja #mvDT'); await espera(300);
-    await foto('departamento'); await medir('Hoja «Mandar a un departamento»');
-    await page.locator('.mv-hoja [data-acc="1"]').last().tap(); await espera(250); paso(/qué hacer/i.test(await page.locator('#mvDE').innerText()), 'Departamento: sin decir qué hacer no crea nada y lo explica');
-    await page.fill('#mvDT', 'Úsala en el post del viernes'); for (const w of [320, 360, 430, 390]) { await page.setViewportSize({ width: w, height: 800 }); await espera(150); await desborda(`${w} px · departamento`); }
-    await page.locator('.mv-hoja [data-acc="1"]').last().tap(); paso(/Tarea creada/.test(await esperarToast(/Tarea creada/)), 'Departamento: avisa que la tarea quedó creada');
-    const mandada = [].concat((await o.api('/api/tasks')).tasks || await o.api('/api/tasks')).find(t => /post del viernes/.test(t.text || '')); paso(mandada?.refs?.length === 1, 'Departamento: la tarea lleva el archivo de referencia');
+    // ---- anchos, oscuro, y de teléfono a computadora ----
+    const cabe = async n => { const r = await page.evaluate(() => { const w = innerWidth; return [...document.querySelectorAll('#studioOv *')].filter(e => { const b = e.getBoundingClientRect(); return b.width > 0 && b.height > 0 && (b.right > w + 1 || b.left < -1) && getComputedStyle(e).visibility !== 'hidden'; }).map(e => String(e.className?.baseVal ?? e.className)).slice(0, 4); }); paso(!r.length, `${n}: nada se sale${r.length ? ' → ' + r.join(' | ') : ''}`); };
+    for (const w of [320, 360, 430, 390]) { await page.setViewportSize({ width: w, height: 800 }); await espera(300); await cabe(`${w} px · Galería`); await tocar(`${V} .st-ptabs [data-pt="gen"]`); await cabe(`${w} px · Crear`); await tocar(`${V} .st-ptabs [data-pt="gal"]`); await dedoPuesto(0); await cabe(`${w} px · Elegidas`); await page.goBack(); await espera(400); }
+    await page.evaluate(() => window.CC?.setDark(true)); await espera(300); await foto('oscuro');
+    if (process.env.AO_AXE) { await page.addScriptTag({ path: process.env.AO_AXE }); for (const osc of [true, false]) { await page.evaluate(x => window.CC?.setDark(x), osc); for (const pt of ['gal', 'gen']) { await tocar(`${V} .st-ptabs [data-pt="${pt}"]`); const v = await page.evaluate(async () => (await window.axe.run('#studioOv')).violations.filter(x => /critical|serious/.test(x.impact)).map(x => `${x.id}: ${x.nodes[0].html.slice(0, 120)}`)); paso(!v.length, `axe ${osc ? 'oscuro' : 'claro'} ${pt}${v.length ? ' → ' + v.join(' | ') : ''}`); } } }
+    await page.evaluate(() => window.CC?.setDark(false)); await page.setViewportSize({ width: 1280, height: 800 }); await espera(900);
+    paso(await page.evaluate(() => { const e = document.getElementById('studioOv'); return !e.classList.contains('st-tel') && !!e.querySelector('.st-selbar [data-b="del"]'); }), 'Al ensanchar la ventana, el Estudio vuelve a su forma de computadora');
     paso(!errores.length, `sin errores de JavaScript en la consola${errores.length ? ': ' + errores.slice(0, 3).join(' | ') : ''}`);
     await ctx.close();
   } finally { await browser.close(); o.cerrar(); }

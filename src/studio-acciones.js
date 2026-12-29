@@ -29,7 +29,7 @@ export function acciones(it, cap = {}) {
     ...(t === 'img' ? [A('anim', 'Animar', 'anim', 'La lleva a Crear para hacer un video con ella. No genera sola'), A('ref', 'Usar de referencia', 'ref', 'Tu producto, logo, personaje o estilo en lo próximo que crees')] : []),
   ];
   const organizar = [
-    A('copy', t === 'aud' ? 'Copiar el texto' : 'Copiar la idea', 'note', 'Copiar al portapapeles'),
+    A('copy', t === 'aud' ? 'Copiar el texto' : 'Copiar la idea', 'copiar', 'Copiar al portapapeles'),
     A('move', 'Mover a carpeta', 'folder'),
     ...(cap.dimitri ? [A('dimitri', 'Pedírselo a Dimitri', 'chat', 'Abre el chat de Dimitri con este archivo adjunto')] : []),
     A('dept', 'Mandar a un departamento', 'send', 'Crea una tarea con este archivo de referencia'),
