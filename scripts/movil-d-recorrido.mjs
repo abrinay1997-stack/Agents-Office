@@ -1,4 +1,4 @@
-// Herramienta de desarrollo y prueba de navegador de la VERSIÓN MÓVIL: Contenido (Agenda, Cola, Bandeja, Perfil), «Crear publicación» por pasos, Analíticas y
+// Herramienta de desarrollo y prueba de navegador de la VERSIÓN MÓVIL: Contenido (Agenda, Cola, Bandeja, Perfil), Publicar en una sola pantalla, Analíticas y
 // Anuncios (25 oct 2026). Oficina temporal (la misma de scripts/movil-recorrido.mjs), un Chromium de teléfono (390×844, con toque) y, donde la oficina no tiene
 // Meta (no hay token), una Meta de mentira para la Bandeja (page.route) y los datos de ejemplo de la propia pantalla para Analíticas y Anuncios. Comprueba, y
 // falla si algo no se cumple:
@@ -289,42 +289,40 @@ export async function correr({ capturas = false } = {}) {
 
     // ============================================================ CREAR PUBLICACIÓN
     await tocar('[data-vista="contenido"] [data-tab="agenda"]');
-    toques = 0; await tocar('[data-vista="contenido"] [data-nueva]'); await page.waitForSelector('[data-vista="crear"]:not([hidden]) .md-red'); await espera(500);
-    paso(await page.locator('.mv-tabs').evaluate(t => getComputedStyle(t).display === 'none'), 'Crear: es a pantalla completa (la barra de pestañas se va)');
-    paso(await page.locator('[data-vista="crear"] .md-red.on').count() >= 1 && await page.locator('[data-vista="crear"] .md-red svg.ao-red').count() >= 2, 'Crear · ① Dónde: las redes de siempre ya vienen elegidas, con sus iconos reales');
-    await foto('11-crear-donde'); await medir('Crear · Dónde'); await anchos('Crear · Dónde'); await axe('Crear · Dónde');
-    await tocar('[data-vista="crear"] [data-ir="1"]');
-    paso(/¿Qué dice\?/.test(await page.locator('[data-vista="crear"]').innerText()), 'Crear · ② Qué');
-    await tocar('#mdTexto'); await page.locator('#mdTexto').fill('Hoy abrimos más temprano: te esperamos desde las 8 con café recién hecho.');
-    paso(/\d+ \/ 2200/.test(await page.locator('[data-conts]').innerText()), 'Crear · ② el contador de cada red sale mientras escribes'); await foto('12-crear-que'); await medir('Crear · Qué'); await anchos('Crear · Qué');
-    await tocar('[data-vista="crear"] [data-ir="1"]');
-    paso(await page.locator('[data-vista="crear"] [data-gal]').count() >= 3, 'Crear · ③ Medios: la galería del Estudio sale a la vista (sin abrir nada)'); await foto('13-crear-medios'); await medir('Crear · Medios'); await anchos('Crear · Medios');
-    await tocar('[data-vista="crear"] [data-gal]');
-    await tocar('[data-vista="crear"] [data-ir="1"]'); await page.waitForSelector('[data-vista="crear"] .md-semaforo'); await espera(500);
-    paso(await page.locator('[data-vista="crear"] .md-prev svg.ao-red').count() >= 1, 'Crear · ④ Cuándo: la vista previa por red lleva el icono real');
-    paso(/Lista para aprobar|Puede salir/.test(await page.locator('[data-vista="crear"] .md-semaforo').innerText()), 'Crear · ④ el semáforo dice «Lista para aprobar»');
-    paso(/\d{2}:\d{2}/.test(await page.locator('[data-vista="crear"] .md-cuando').innerText()), 'Crear · ④ el día y la hora vienen puestos (la mejor hora)');
-    await foto('14-crear-cuando'); await medir('Crear · Cuándo'); await anchos('Crear · Cuándo'); await axe('Crear · Cuándo');
-    await tocar('[data-vista="crear"] [data-guardar]'); await espera(900);
+    // 29 dic 2026: una sola pantalla con el panel compartido (src/pieza.js): dónde, foto y texto juntos, detalles y el pie con la fecha y Aprobar
+    const PUB = '[data-vista="crear"] .pz-telefono';
+    const abrirPub = async () => { toques = 0; await tocar('[data-vista="contenido"] [data-nueva]'); await page.waitForSelector(`${PUB} .pz-net`); await espera(500); };
+    const delEstudio = async () => { await tocar(`${PUB} [data-pop="importar"], ${PUB} .pz-madd`); await tocar('[data-fx="estudio"]'); await hojaAbierta(); await page.waitForSelector('.mv-hoja [data-gal]'); await tocar('.mv-hoja [data-gal]'); await tocar('.mv-hoja-acc [data-acc="0"]'); await sinHoja(); };
+    await abrirPub();
+    paso(await page.locator('.mv-tabs').evaluate(t => getComputedStyle(t).display === 'none'), 'Publicar: es a pantalla completa (la barra de pestañas se va)');
+    paso(await page.locator(`${PUB} .pz-net[aria-pressed="true"]`).count() >= 1 && await page.locator(`${PUB} .pz-net svg.ao-red`).count() >= 2, 'Publicar: las redes de siempre ya vienen elegidas, con sus iconos reales');
+    paso(await page.locator(`${PUB} .pz-madd`).isVisible() && await page.locator(`${PUB} .pz-ta.pz-main`).isVisible() && await page.evaluate(() => document.querySelector('.pz-telefono .pz-madd').getBoundingClientRect().top < document.querySelector('.pz-telefono .pz-ta.pz-main').getBoundingClientRect().top), 'Publicar: la foto y el texto caben en la misma pantalla, la foto primero');
+    await tocar(`${PUB} .pz-madd`); { const t = await page.locator('.pz-float').innerText(); paso(/Del Estudio[\s\S]*Fotos del teléfono[\s\S]*Cámara[\s\S]*Archivos/.test(t), 'Publicar: Importar ofrece Del Estudio, Fotos del teléfono, Cámara y Archivos'); } await foto('11-publicar-importar'); await medir('Publicar · Importar'); await page.keyboard.press('Escape'); await espera(200);
+    toques = 1; await delEstudio();
+    await tocar(`${PUB} .pz-ta.pz-main`); await page.locator(`${PUB} .pz-ta.pz-main`).fill('Hoy abrimos más temprano: te esperamos desde las 8 con café recién hecho.');
+    paso(/\d+ \/ 2200/.test(await page.locator(PUB).innerText()), 'Publicar: el contador de cada red sale mientras escribes'); await espera(1500);
+    paso(/Lista para salir/.test(await page.locator(`${PUB} .pz-foot`).innerText()) && /\d{2}:\d{2}/.test(await page.locator(`${PUB} .pz-cbtn`).innerText()), 'Publicar: el pie dice que está lista, con el día y la hora puestos');
+    await foto('12-publicar'); await medir('Publicar'); await anchos('Publicar'); await axe('Publicar');
+    await tocar(`${PUB} .pz-cbtn`); await foto('13-publicar-cuando'); await medir('Publicar · Cuándo'); await tocar(`${PUB} .pz-cbtn`); toques -= 2;
+    await tocar(`${PUB} .pz-verb`); await espera(500); paso(await page.locator(`${PUB} .pz-preview svg.ao-red`).count() >= 1, 'Publicar: la vista previa por red lleva el icono real'); await foto('14-publicar-vista'); await anchos('Publicar · Vista previa'); await tocar(`${PUB} .pz-verb`); toques -= 2;
+    await tocar(`${PUB} .pz-head [data-a="close"]`); await espera(1200);
     paso(toques <= 8, `Crear una publicación completa: ${toques} toques (≤ 8)`);
     const todas = (await api('/api/contenido?sin_fecha=1')).piezas, nueva = todas.find(p => /Hoy abrimos más temprano/.test(p.texto));
-    paso(nueva && nueva.estado === 'borrador' && nueva.medios.length === 1 && nueva.redes.length >= 1 && nueva.fecha && nueva.hora, 'Crear: queda guardada como BORRADOR (guardar no aprueba) con texto, imagen, redes, día y hora');
+    paso(nueva && nueva.estado === 'borrador' && nueva.medios.length === 1 && nueva.redes.length >= 1 && nueva.fecha && nueva.hora, 'Publicar: queda guardada como BORRADOR (guardar no aprueba) con texto, imagen, redes, día y hora');
     await page.waitForSelector('[data-vista="contenido"]:not([hidden])', { timeout: 6000 }).catch(() => {});
     // y aprobando: ≤ 8 toques
-    toques = 0; await tocar('[data-vista="contenido"] [data-nueva]'); await page.waitForSelector('[data-vista="crear"]:not([hidden]) .md-red'); await espera(400);
-    await tocar('[data-vista="crear"] [data-ir="1"]'); await tocar('#mdTexto'); await page.locator('#mdTexto').fill('Nuevo menú de fin de semana, con opciones para toda la familia.'); await tocar('[data-vista="crear"] [data-ir="1"]');
-    await tocar('[data-vista="crear"] [data-gal]'); await tocar('[data-vista="crear"] [data-ir="1"]'); await page.waitForSelector('[data-vista="crear"] .md-semaforo'); await espera(400);
-    await tocar('[data-vista="crear"] [data-aprobar]'); await hojaAbierta();
-    paso(/¿Aprobar y programar\?/.test(await page.locator('.mv-hoja').innerText()), 'Crear · aprobar pide la hoja de confirmación (segundo toque)');
+    await abrirPub(); await delEstudio(); await tocar(`${PUB} .pz-ta.pz-main`); await page.locator(`${PUB} .pz-ta.pz-main`).fill('Nuevo menú de fin de semana, con opciones para toda la familia.'); await espera(300);
+    await tocar(`${PUB} .pz-go[data-a="approve"]`); await hojaAbierta();
+    paso(/¿Aprobar y programar\?/.test(await page.locator('.mv-hoja').innerText()), 'Publicar · aprobar pide la hoja de confirmación (segundo toque)');
     await tocar('.mv-hoja-acc [data-acc="1"]'); await sinHoja(); await espera(700);
     paso(toques <= 8, `Crear y APROBAR una publicación: ${toques} toques (≤ 8)`);
     const aprobada = (await api('/api/contenido?sin_fecha=1')).piezas.find(p => /Nuevo menú de fin de semana/.test(p.texto));
-    paso(aprobada && aprobada.estado === 'aprobada', 'Crear: aprobada por el servidor tras el segundo toque');
-    // editar una pieza existente: abre el asistente con sus datos
+    paso(aprobada && aprobada.estado === 'aprobada', 'Publicar: aprobada por el servidor tras el segundo toque');
+    if (await page.locator(PUB).isVisible()) await tocar(`${PUB} .pz-head [data-a="close"]`);
+    // editar una pieza existente: abre el mismo panel con sus datos
     await page.waitForSelector('[data-vista="contenido"]:not([hidden])', { timeout: 6000 }).catch(() => {});
-    await tocar(`[data-vista="contenido"] [data-pz="${pRev.id}"]`); await hojaAbierta(); await tocar('.mv-hoja [data-a="editar"]'); await page.waitForSelector('[data-vista="crear"]:not([hidden]) .md-red.on'); await espera(500);
-    await tocar('[data-vista="crear"] [data-ir="1"]');
-    paso(await page.locator('#mdTexto').inputValue() === 'Así preparamos cada pedido, paso a paso.', 'Editar: el asistente abre con el texto de la pieza');
+    await tocar(`[data-vista="contenido"] [data-pz="${pRev.id}"]`); await hojaAbierta(); await tocar('.mv-hoja [data-a="editar"]'); await page.waitForSelector(`${PUB} .pz-net[aria-pressed="true"]`); await espera(500);
+    paso(await page.locator(`${PUB} .pz-ta.pz-main`).inputValue() === 'Así preparamos cada pedido, paso a paso.', 'Editar: abre con el texto de la pieza');
     await page.goBack(); await espera(500);
 
     // ============================================================ ANALÍTICAS (datos de ejemplo de la propia pantalla)

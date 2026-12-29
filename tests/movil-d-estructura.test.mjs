@@ -76,6 +76,7 @@ test('aprobar y enviar siempre pasan por una hoja de confirmación (nada sale co
   assert.equal([...crear.matchAll(/\/aprobar/g)].length, 0, 'crear.js aprueba solo por aprobarPieza');
   assert.equal([...contenido.matchAll(/\/aprobar`/g)].length, 1);
   assert.match(contenido, /ctx\.confirmar\(\{ titulo: `¿Aprobar \$\{ok\.length\}/, 'aprobar varias también confirma');
-  // guardar no aprueba: crear.js manda siempre estado «borrador» al crear y nunca un estado al guardar
-  assert.match(crear, /body: \{ \.\.\.b, estado: 'borrador' \}/); assert.ok(!/estado: 'aprobada'/.test(crear));
+  // Publicar usa el panel compartido (29 dic 2026): guardar no aprueba (la pieza nace borrador) y aprobar pasa antes por la hoja del teléfono
+  const pieza = leer('src/pieza.js'); assert.match(crear, /confirmar: p => ctx\.confirmar\(\{ titulo: '¿Aprobar y programar\?'/); assert.ok(!/estado: 'aprobada'/.test(crear));
+  const ap = pieza.slice(pieza.indexOf('async function aprobar(')); assert.ok(ap.indexOf('telefono.confirmar(cur)') > 0 && ap.indexOf('telefono.confirmar(cur)') < ap.indexOf('datos.approve('), 'la hoja va antes de aprobar');
 });
