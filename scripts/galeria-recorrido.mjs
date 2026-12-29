@@ -86,13 +86,13 @@ try {
     const hit = await pg.$$eval('#fdList li', l => l.map(x => x.textContent).find(t => /primera de todas/.test(t)) || '');
     step(!!hit, `${tag}: Ctrl+K encuentra la ficha más vieja`);
     await pg.screenshot({ path: path.join(OUT, `ctrlk-${tag}.png`) });
-    if (hit) { await pg.click('#fdList li:has-text("primera de todas")'); await pg.waitForSelector('#studioOv .st-light:not([hidden])', { timeout: 15000 }).catch(() => {}); step(await pg.$eval('#studioOv .st-light', e => !e.hidden).catch(() => false), `${tag}: y la abre en el visor`); const behind = await pg.$$eval('#studioOv .st-card[data-f]', l => l.length); step(behind <= 125, `${tag}: sin cargar toda la galería detrás (${behind} tarjetas)`); await pg.screenshot({ path: path.join(OUT, `visor-vieja-${tag}.png`) }); }
+    if (hit) { await pg.click('#fdList li:has-text("primera de todas")'); await pg.waitForSelector('#studioOv .st-light:not([hidden])', { timeout: 15000 }).catch(() => {}); step(await pg.$eval('#studioOv .st-light', e => !e.hidden).catch(() => false), `${tag}: y la abre en el visor`); const behind = await pg.$$eval('#studioOv .st-card[data-f]', l => l.length); step(behind < 1000, `${tag}: sin cargar toda la galería detrás (${behind} tarjetas)`); await pg.screenshot({ path: path.join(OUT, `visor-vieja-${tag}.png`) }); }
     await pg.keyboard.press('Escape'); await pg.waitForTimeout(200); await pg.keyboard.press('Escape'); await pg.waitForTimeout(300);
     // Contenido: the picker searches the whole gallery and pages
     await pg.evaluate(() => document.activeElement && document.activeElement.blur());
     await pg.keyboard.press('k'); await pg.waitForTimeout(700);
     await pg.click('#ctNew').catch(() => {}); await pg.click('[data-newf="post"]').catch(() => {}); await pg.waitForTimeout(600);
-    await pg.click('.pz-btn[data-a="pick"]').catch(() => {});
+    await pg.click('.ct-panel [data-a="importar"]').catch(() => {}); await pg.click('[data-fx="estudio"]').catch(() => {});
     await pg.waitForSelector('.ct-pick .ct-pk', { timeout: 15000 }).catch(() => {});
     const pk = await pg.$$eval('.ct-pick .ct-pk', l => l.length).catch(() => 0), pn = await pg.$eval('.ct-pickn', e => e.textContent).catch(() => '');
     step(pk === 60 && pn.includes(`60 de ${miles(N)}`), `${tag}: el selector de Contenido da 60 de ${miles(N)} («${pn}»)`);

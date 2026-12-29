@@ -54,6 +54,29 @@ Pedido del dueño: la oficina se llama **solo «Agents Office»**, con un logo p
 - **El logo:** `src/logo-seda.js` (barra), `cloudflare/public/web/icono-seda-{180,192,512}.png` (app y pestaña) y `assets/agents-office.ico` (acceso directo). Si cambia el dibujo, cambia también el nombre del archivo: los PNG se guardan 7 días en el navegador.
 - **No se tocan:** `oficina.panaclaw.com` y la carpeta `brain-panaclaw/` (son direcciones: cambiarlas rompe conexiones), ni la línea de licencia. La esquina dice «by agentsoffice» por decisión del dueño (sin enlace: no hay dominio propio); va abajo a la derecha (28 dic 2026) y la versión con la línea de licencia se lee en Ajustes → Apariencia.
 
+## El Estudio y Publicar, rediseñados (29 dic 2026; gana a lo que digan las secciones de abajo sobre sus botones)
+
+Pedido del dueño: más espacio para ver el contenido, menos botones y menos ruido. Maqueta aprobada el 28 dic 2026.
+- **Un solo Estudio:** el teléfono monta el mismo `src/studio.js` (`src/movil/vistas/estudio.js`; `telefono()` decide lo que cambia), con las
+  pestañas Galería y Crear y la barra de elegir abajo. Un cambio del Estudio se prueba en los dos. El estilo vive en
+  `src/css/estudio-z-rediseno.css` y `estudio-z-telefono.css`; sigue el tema elegido. **Oro solo para precios; coral solo para favorita y borrar.**
+- **Aviso de precio en todo lo que crea** (foto, video, voz, música, lote, Dimitri): `avisoPrecio()` de `src/aviso-precio.js`, con los textos de
+  `src/precio-texto.js` (`dinero`). Un botón nuevo que genere pasa por ahí, cueste lo que cueste. El servidor y sus topes no cambian.
+- **La línea del título** (`src/studio-linea.js`): Filtrar, Carpetas, Importar y ⋯ Más. No hay buscador, tope ni botón «Seleccionar».
+  Un menú es `[data-pop]` + `.st-pop`. **Papelera, Borrar y Eliminar van siempre de últimos**, y en computadora nunca se dice «Cámara».
+- **Crear:** Básico y Avanzado empiezan igual; lo de Avanzado va debajo. Cada referencia es «Se conserva» o «Solo el estilo»
+  (`media/roles-referencia.mjs`: el servidor lo dice en el prompt). «Mejorar» del Estudio (`media/mejorar-idea.mjs`) no lleva marca ni agente.
+- **Publicar** (`src/pieza.js`, `src/pieza-detalles.js`, `src/css/editor-z-publicar.css`): sin pasos ni título; primero la foto o el video, debajo
+  el texto. El teléfono usa el mismo editor (`dist/pieza-editor.js`). Con Dimitri al lado y la vista a menos de 820 px, llena la vista.
+- **Los cinco detalles de Instagram** (`src/contenido-instagram.js`, puro): música y portada solo en reels; ubicación, etiquetas y hasta 3
+  colaboradores, no en historias. Van en `instagram` de la pieza, cuentan en su huella y los manda Meta directo (Metricool, solo los colaboradores).
+  **Sin probar con la cuenta real** (`/ig_audio` y los lugares dependen de los permisos del token).
+- **«Mejorar» de Publicar** escribe con la voz de la cuenta de la pieza (`contenido/voz-cuenta.mjs`): la nota `voz-<cuenta>` del Cerebro; la del
+  negocio usa `voice`; una cuenta sin nota lo dice y no copia la voz de otra.
+- No hay botón «Editar» en la imagen abierta hasta que exista el editor (texto, logo, subtítulos, sonido).
+- Los recorridos abren los menús con `scripts/estudio-abrir.mjs` (`estudioFacil`, `ponerFoto`, `aceptarPrecio`), no con un selector propio.
+  `scripts/estudio-imagen-recorrido.mjs` mide la auditoría de octubre y no se adaptó.
+
 ## La página de inicio en 3D (27 dic 2026)
 
 Pedido del dueño: la primera pantalla de la oficina, oscura y con aura, con las seis islas, los 30 agentes y Dimitri. **Solo en computadora y con la oficina servida**; el teléfono y la demo `file://` no cambian. Las animaciones, las islas, los personajes y Dimitri están aprobados: no se tocan sin que lo pida.

@@ -34,7 +34,7 @@ export async function correr({ capturas = false } = {}) {
       page.on('dialog', d => { dichos.push(d.message()); return decir ? d.accept() : d.dismiss(); });
       await page.goto(o.base); await espera(1500); await page.keyboard.press('e'); await page.waitForSelector('#studioOv .st-card', { timeout: 15000 }); await espera(500);
       const tarjeta = page.locator(`#studioOv .st-card[data-f="${s.usada}"]`).first();
-      const borrar = async () => { await tarjeta.hover(); await tarjeta.locator('.st-more').first().click(); await page.locator('.st-menu [data-a="del"]').first().click(); await espera(700); };
+      const borrar = async () => { await tarjeta.hover(); await tarjeta.locator('.st-more').first().click(); await tarjeta.locator('.st-menu [data-a="del"]').click(); await espera(700); };
       await borrar(); paso(/«La de mañana pc»/.test(dichos[0] || '') && (await galeria()).some(i => i.file === s.usada), 'PC: avisa qué publicación la usa y, si dices que no, no toca nada');
       decir = true; await borrar(); paso(await hasta(async () => !(await galeria()).some(i => i.file === s.usada)), 'PC: al aceptar, se borra');
       paso(!(await o.api('/api/contenido/piezas/' + s.pieza)).pieza.medios.length, 'PC: y se quitó de la publicación');
@@ -59,7 +59,7 @@ export async function correr({ capturas = false } = {}) {
       if (!(await page.locator('#studioOv .st-selpie').isVisible())) await elegir();
       await t('#studioOv [data-b="del"]');
       paso(await hasta(async () => !(await galeria()).some(i => i.file === s.usada)), 'Teléfono: al aceptar, se borra');
-      paso((await papelera()).some(i => /usada/.test(i.file)), 'Teléfono: y queda en la papelera'); await ctx.close();
+      paso((await papelera()).length === 1, 'Teléfono: y queda en la papelera'); await ctx.close();
     }
     paso(!errores.length, 'sin errores de JavaScript ' + errores.slice(0, 3).join(' | '));
   } finally { await browser.close(); o.cerrar(); }

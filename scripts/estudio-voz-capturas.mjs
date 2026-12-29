@@ -157,23 +157,23 @@ try {
     await page.screenshot({ path: path.join(OUT, `musica-${tag}.png`) });
     // 3 · Galería: filtros Voz y Música, tarjetas de sonido con su reproductor
     if (phone) { await page.click('#studioOv [data-pt="gal"]'); await page.waitForTimeout(300); }
-    await filtrar(page, 'voice'); await page.waitForTimeout(250);
+    await filtrar(page, 'audio'); await page.waitForTimeout(250);
     const gv = await page.evaluate(() => ({ n: document.querySelectorAll('#studioOv .st-grid .st-card[data-f]').length, play: document.querySelectorAll('#studioOv .st-grid .st-cplay').length, lab: [...document.querySelectorAll('#studioOv [data-filtro="voice"], #studioOv [data-filtro="music"]')].map(b => b.textContent.trim()) }));
-    nota(gv.n >= 2 && gv.play === gv.n, `${tag} · filtro Voz: ${gv.n} tarjetas con reproductor (${gv.lab.join(' · ')})`, gv);
+    nota(gv.n >= 4 && gv.play === gv.n, `${tag} · filtro Voz: ${gv.n} tarjetas con reproductor (${gv.lab.join(' · ')})`, gv);
     await page.screenshot({ path: path.join(OUT, `galeria-voz-${tag}.png`) });
-    await filtrar(page, 'music'); await page.waitForTimeout(250);
-    const gm = await page.evaluate(() => [...document.querySelectorAll('#studioOv .st-grid .st-slab')].map(x => x.textContent));
-    nota(gm.length === 2, `${tag} · filtro Música: ${gm.join(' | ')}`);
+    await filtrar(page, 'audio'); await page.waitForTimeout(250);
+    const gm = await page.evaluate(() => [...document.querySelectorAll('#studioOv .st-grid .st-card[data-f]')].map(x => x.dataset.f.split('/').at(-1)));
+    nota(gm.length >= 4, `${tag} · filtro Música: ${gm.join(' | ')}`);
     nota(true, `${tag} · medida galería`, await medir(page));
     await page.screenshot({ path: path.join(OUT, `galeria-musica-${tag}.png`) });
     // 4 · el visor de una voz: reproductor grande y «Repetir con otra voz»
-    await filtrar(page, 'voice'); await page.waitForTimeout(200);
+    await filtrar(page, 'audio'); await page.waitForTimeout(200);
     await page.evaluate(() => [...document.querySelectorAll('#studioOv .st-card[data-f]')].find(c => c.dataset.f.includes(' voz '))?.querySelector('.st-thumb').click());
     await page.waitForSelector('#studioOv .st-light:not([hidden]) .st-laud audio');
-    const vis = await page.evaluate(() => ({ voz: document.querySelector('#studioOv .st-lvoz')?.textContent, otra: !!document.querySelector('#studioOv .st-light [data-l="othervoice"]'), lab: document.querySelector('#studioOv .st-lslab')?.textContent }));
+    const vis = await page.evaluate(() => ({ voz: document.querySelector('#studioOv .st-lvoz')?.textContent, otra: !!document.querySelector('#studioOv .st-light [data-a="othervoice"]'), lab: document.querySelector('#studioOv .st-lslab')?.textContent }));
     nota(vis.otra && /Voz/.test(vis.voz || ''), `${tag} · visor: «${vis.lab}», ${vis.voz}, «Repetir con otra voz» ${vis.otra}`);
     await page.screenshot({ path: path.join(OUT, `visor-voz-${tag}.png`) });
-    await page.click('#studioOv .st-light [data-l="othervoice"]'); await page.waitForTimeout(300);
+    await page.click('#studioOv .st-light [data-l="menu"]'); await page.click('#studioOv .st-light [data-a="othervoice"]'); await page.waitForTimeout(300);
     const ov = await page.evaluate(() => ({ kind: document.querySelector('#studioOv [data-kind="audio"]').getAttribute('aria-checked'), foco: document.activeElement && document.activeElement.className, txt: document.querySelector('#studioOv .st-prompt').value.slice(0, 20) }));
     nota(ov.kind === 'true' && (on ? /st-vsel|st-vid/.test(ov.foco) : true), `${tag} · «Repetir con otra voz»: Voz, mismo texto «${ov.txt}…», foco en ${ov.foco || '—'}`);
     // 5 · el panel «Voces»
@@ -235,7 +235,7 @@ try {
       // «Usar en un audio» la pone en el selector y lo dice por el título del paso (no «paso 5»)
       await page.click('#studioOv .st-vlist > li[data-vid] [data-vo="use"]'); await page.waitForTimeout(300);
       const use = await page.evaluate(() => ({ cerrado: document.querySelector('#studioOv .st-vocov').hidden, vid: document.querySelector('#studioOv .st-vid')?.value, msg: document.querySelector('#studioOv .st-msg')?.textContent || '' }));
-      nota(use.cerrado && !!use.vid && /«Voz y ajustes»/.test(use.msg) && !/paso 5/.test(use.msg), `${tag} · «Usar en un audio» cierra el panel y pone «${use.vid}»: «${use.msg}»`);
+      nota(use.cerrado && !!use.vid && /pulsa Generar/.test(use.msg) && !/paso 5/.test(use.msg), `${tag} · «Usar en un audio» cierra el panel y pone «${use.vid}»: «${use.msg}»`);
       await page.evaluate(() => document.querySelector('#studioOv .st-sets')?.scrollIntoView({ block: 'center' })); await page.waitForTimeout(100);
       await page.screenshot({ path: path.join(OUT, `voz-usada-${tag}.png`) });
     } else {

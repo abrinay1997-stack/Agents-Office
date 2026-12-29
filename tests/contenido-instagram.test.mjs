@@ -1,4 +1,7 @@
 // 29 dic 2026: los cinco detalles de Instagram (música, portada, ubicación, etiquetas, colaboradores): se guardan, se revisan y salen a Meta
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { limpiarInstagram, detallesQueSalen, etiquetasDe, resumenDetalle, usuarioIG } from '../src/contenido-instagram.js';
@@ -50,7 +53,7 @@ async function montar() {
   let reloj = new Date(2026, 11, 29, 10, 0).getTime();
   const g = crearMetaStand({ token: env.META_ACCESS_TOKEN, permisos: [...PERMISOS_LECTURA, ...PERMISOS_PUBLICAR], rupload: 'https://rupload.test', paginas: [{ id: 'P1', name: 'PanaClaw', access_token: 'PAGINA-larga-de-prueba', instagram_business_account: { id: 'IG1', username: 'pana.claw' } }] });
   g.st.reloj = reloj;
-  const meta = crearMeta({ env, fetchFn: g.fetchFn, ahora: () => reloj, crypto: undefined });
+  const meta = crearMeta({ env, fetchFn: g.fetchFn, dir: fs.mkdtempSync(path.join(os.tmpdir(), 'ao-ig-')), ahora: () => reloj, crypto: undefined });
   await meta.sincronizar();
   const c = crearConductorMeta({ meta, medios: { tipo: async i => (/mp4$/.test(i) ? 'video' : 'imagen'), bytes: async i => ({ datos: Buffer.from(i), nombre: i, tipo: 'image/jpeg' }) }, ahora: () => reloj, inmediato: false });
   return { g, c, meta, ir: ms => { reloj = ms; g.st.reloj = ms; }, get reloj() { return reloj; } };

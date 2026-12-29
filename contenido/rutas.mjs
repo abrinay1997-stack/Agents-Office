@@ -23,6 +23,8 @@ import { fechasRepetidas, copiaDe, CADA, MAX_VECES } from '../src/contenido-repe
 //   GET    /api/contenido/llenar?desde=&dias=&redes=                           → { huecos (con lo que va en cada uno), vuelven, hora, agente }
 //   POST   /api/contenido/llenar { huecos: [{ fecha, hora, que, vuelve? }], redes, pide } → copias «que vuelven» (a revisión) + una tarea a Marketing
 //   GET|POST /api/contenido/plantillas · DELETE /api/contenido/plantillas/<nombre> → las plantillas (notas del Cerebro, Contenido/Plantillas)
+// 29 dic 2026, los detalles de Instagram (música, portada, ubicación, etiquetas, colaboradores; src/contenido-instagram.js):
+//   GET    /api/contenido/instagram/musica?q=&cuenta= | /lugares?q=&cuenta=     → { items, motivo? } de Meta (solo lee; contenido/instagram-busca.mjs)
 // Cada pieza que sale de aquí lleva `salida` (lo que pasó al entregarla) cuando la cola la conoce.
 // Los agentes llegan por aquí con `por: 'agente'` (contenido-mcp.mjs): pueden dejar borradores y leer, NUNCA aprobar. Eso se comprueba
 // (9 oct 2026 y 25 oct 2026) Las rutas de Contenido salieron a contenido/rutas-nucleo.mjs (un controlador sin servidor ni disco, que el Worker de Cloudflare
