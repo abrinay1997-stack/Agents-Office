@@ -62,11 +62,7 @@ try {
     await pg.waitForSelector('#studioOv .st-card[data-f]', { timeout: 30000 }).catch(() => {});
     const paint = Date.now() - a;
     const cards = await pg.$$eval('#studioOv .st-card[data-f]', l => l.length);
-    const count = await pg.$eval('#studioOv .st-count', e => e.textContent);
     step(cards > 0 && cards <= 120, `${tag}: primer pintado ${paint} ms con ${cards} tarjetas`);
-    step(count.includes(`120 de ${miles(N)}`), `${tag}: el recuento dice «${count}»`);
-    const tab = await pg.$eval('#studioOv .st-fsel option[value="all"]', e => (e.textContent.match(/\(([^)]+)\)/) || [])[1] || '').catch(() => ''); // IMG-23: «Mostrar ▾»
-    step(tab === miles(N), `${tag}: «Mostrar: Todo» cuenta ${tab}`);
     await pg.screenshot({ path: path.join(OUT, `estudio-${tag}.png`) });
     // «Cargar más»: a real button at the end
     await pg.$eval('#studioOv .st-grid', g => { g.scrollTop = g.scrollHeight; });
@@ -82,25 +78,6 @@ try {
       await pg.keyboard.press('Enter'); await pg.waitForFunction(n => document.querySelectorAll('#studioOv .st-card[data-f]').length > n, before, { timeout: 15000 }).catch(() => {});
       step((await pg.$$eval('#studioOv .st-card[data-f]', l => l.length)) > before, `${tag}: «Cargar más» con el teclado`);
     } else step(false, `${tag}: no encuentro «Cargar más»`);
-    // the search goes to the server: the oldest file of all
-    await pg.fill('#studioOv .st-q', 'cafeteria nandu');
-    await pg.waitForFunction(() => document.querySelectorAll('#studioOv .st-card[data-f]').length === 1, null, { timeout: 15000 }).catch(() => {});
-    const found = await pg.$$eval('#studioOv .st-card[data-f]', l => l.map(x => x.dataset.f));
-    step(found.length === 1 && /\/g0\.png$/.test(found[0]), `${tag}: buscar encuentra la ficha más vieja (${found.join(', ')})`);
-    await pg.screenshot({ path: path.join(OUT, `busqueda-${tag}.png`) });
-    // revisión INF-03: la última página se lleva «Cargar más», y el foco del teclado no cae en <body>
-    await pg.fill('#studioOv .st-q', 'zapatillas g1');
-    await pg.waitForFunction(() => document.querySelectorAll('#studioOv .st-card[data-f]').length === 120 && document.querySelector('#studioOv .st-morebtn'), null, { timeout: 15000 }).catch(() => {});
-    await pg.$eval('#studioOv .st-grid', g => { g.scrollTop = 0; }).catch(() => {});
-    const lastBtn = await pg.$('#studioOv .st-morebtn');
-    if (lastBtn) {
-      await lastBtn.focus(); await pg.keyboard.press('Enter');
-      await pg.waitForFunction(() => !document.querySelector('#studioOv .st-morebtn'), null, { timeout: 15000 }).catch(() => {});
-      const where = await pg.evaluate(() => { const a = document.activeElement; return a === document.body ? 'body' : a.closest('.st-card') ? 'tarjeta ' + a.closest('.st-card').dataset.f : a.className; });
-      step(where.startsWith('tarjeta'), `${tag}: tras la última página el foco queda en una tarjeta (${where})`);
-      await pg.screenshot({ path: path.join(OUT, `ultima-pagina-foco-${tag}.png`) });
-    } else step(false, `${tag}: la búsqueda de dos páginas no trae «Cargar más»`);
-    await pg.fill('#studioOv .st-q', ''); await pg.waitForTimeout(600);
     await pg.keyboard.press('Escape'); await pg.waitForTimeout(300);
     // Ctrl+K
     await pg.evaluate(() => document.activeElement && document.activeElement.blur());

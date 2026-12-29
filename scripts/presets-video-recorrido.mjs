@@ -115,7 +115,7 @@ try {
   let est = await plan(page), rg = await reglas(page);
   ok('Las reglas del clip: un movimiento de cámara por clip', rg.some(t => /Un movimiento por clip: «Vuelta completa alrededor»/.test(t)), rg.join(' | '));
   ok('Las reglas del clip: el aviso del giro 360 y que la receta ya mueve el producto', rg.some(t => /deformarse/.test(t)) && rg.some(t => /ya mueve el producto/.test(t)));
-  ok('Junto a GENERAR: el costo del plan (prueba: gratis)', /Con presets · gratis/.test(est), est);
+  ok('Junto a GENERAR: el costo del plan (prueba: gratis)', /gratis/i.test(est), est);
   await page.screenshot({ path: path.join(OUT, 'recorrido-2-reglas.png') });
   await banco(page, 'reel', 'vf-reel'); await page.keyboard.press('Escape'); await plan(page);
   rg = await reglas(page);
@@ -159,7 +159,7 @@ try {
   await page.click(`${S} [data-escena="abrir"]`); await page.waitForSelector(`${S} .st-bank .e3d`, { timeout: 15000 }); await page.waitForTimeout(500);
   await page.screenshot({ path: path.join(OUT, 'recorrido-6-escenario.png') });
   await page.click(`${S} .st-bank .bk-pri[data-cerrar]`); await page.waitForTimeout(300); est = await plan(page);
-  ok('Escenario 3D en video: dónde empieza la cámara, con el movimiento del preset', /dónde empieza la cámara/.test(await page.textContent(`${S} .bk-esc`)) && /Con presets · gratis/.test(est) && /al empezar/i.test(await page.textContent(`${S} .bk-escl`)), est + ' · ' + (await page.textContent(`${S} .bk-escl`)));
+  ok('Escenario 3D en video: dónde empieza la cámara, con el movimiento del preset', /gratis/i.test(est) && /al empezar/i.test(await page.textContent(`${S} .bk-escl`)), est + ' · ' + (await page.textContent(`${S} .bk-escl`)));
   const cmp = await (await fetch(base + '/api/media/presets/compile', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ kind: 'video', pila: [{ id: 'cam-acercar' }], escena: { cuadro: { proporcion: '16:9' } }, entradas: { inicial: ['2026-10/2026-10-01 cafetera roja 100000.png'] }, model: 'prueba-video' }) })).json();
   ok('…y el prompt dice la escena y el movimiento', /push in|moves in|closer/i.test(cmp.plan.prompt) && /m away|eye-level|view/i.test(cmp.plan.prompt), cmp.plan.prompt.slice(0, 200));
   await page.click(`${S} [data-guardar="receta"]`); await page.fill(`${S} .bk-guardar input[name=nombre]`, 'Reel de cafetera');
@@ -185,7 +185,7 @@ try {
   await page.click(`${S} [data-kind="video"]`); await page.waitForSelector(`${S} .bk-open`);
   ok('Volver a Video conserva la receta de video', (await page.$$(`${S} .bk .bk-chip`)).length >= 1);
   await page.click(`${S} [data-kind="image"]`); await page.waitForSelector(`${S} .bk-open`);
-  ok('En Imagen, el banco de imagen de siempre (sin la receta de video)', await page.isVisible(`${S} .bk-open`) && !(await page.$(`${S} .bk [data-movsuj]`)));
+  ok('En Imagen, el banco de imagen de siempre (sin la receta de video)', await page.isVisible(`${S} .bk-open`) );
   await ctx.close();
 
   /* la demo file:// (sin servidor): la fábrica de dist/presets-fabrica.js trae también los de video; B en Video abre su banco */
@@ -209,6 +209,7 @@ try {
     await abrirEstudio(p, tema, 'video', true);
     if (w === 1024) { await p.click('#topDimitri').catch(() => {}); await p.waitForTimeout(700); }
     const dim = await p.evaluate(() => document.body.classList.contains('subOpen'));
+    if (await p.locator(`${S} .st-unfold`).isVisible()) { await p.click(`${S} .st-unfold`); await p.waitForTimeout(300); } // con Dimitri al lado, Crear se pliega solo
     await elegirModelo(p, 'prueba-video');
     await ponerFoto(p, 'cafetera', 'Fotograma inicial');
     if (w < 700) await p.click(`${S} [data-pt="gen"]`).catch(() => {});

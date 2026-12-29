@@ -157,3 +157,5 @@ body.mv-publicar #mvRoot .mv-main { top: 0; bottom: 0; }
 /* nada bajo 11 px en el teléfono */
 #mvRoot .pz-telefono .pz-mi, #mvRoot .pz-telefono i, #mvRoot .pz-float i, .pz-float.pz-float i { font-size: 11px; }
 :root .ct-panel.pz-telefono .pz-go.sm { min-height: 44px; height: auto; }
+/* con Dimitri al lado de una ventana pequeña no cabe una ventana centrada: llena la vista, como en contenido.css */
+@container cvview (max-width: 819.98px) { :root .ct-panel { width: 100%; height: 100%; margin: 0; border: 0; border-radius: 0; } }

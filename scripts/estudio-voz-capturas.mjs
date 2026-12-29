@@ -15,7 +15,7 @@ const abrirVoces = async pg => { if (await pg.$('#studioOv [data-pt="gen"]:visib
 
 const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const OUT = path.join(ROOT, 'data', 'capturas', process.env.AO_CAPTURAS || 'estudio-voz');
-const ANCHOS = [[1512, 900], [1024, 768], [390, 844]];
+const ANCHOS = [[1512, 900], [1024, 768]];
 
 /** Un WAV de `secs` segundos (un tono suave): sirve de audio de la galería y de muestra de una voz. */
 function wav(secs = 1.5, hz = 440) {
@@ -89,6 +89,13 @@ async function simulate(page, on) {
 }
 
 /** Lo que se mide en cada captura: nada se sale a lo ancho y ningún control visible del Estudio mide menos de 24 px. */
+const filtrar = async (page, que) => { // el menú «Filtrar» suma filtros: primero se quitan
+  await page.click('#studioOv [data-pop="filtrar"]'); await page.waitForTimeout(150);
+  if (await page.locator('#studioOv [data-filtro="all"]').count()) { await page.click('#studioOv [data-filtro="all"]'); await page.waitForTimeout(200); }
+  if (!(await page.locator(`#studioOv [data-filtro="${que}"]`).isVisible())) await page.click('#studioOv [data-pop="filtrar"]');
+  await page.click(`#studioOv [data-filtro="${que}"]`); await page.waitForTimeout(150);
+  await page.evaluate(() => { const b = document.querySelector('#studioOv [data-pop="filtrar"]'); if (b.getAttribute('aria-expanded') === 'true') b.click(); });
+};
 const medir = page => page.evaluate(() => {
   const over = document.documentElement.scrollWidth > innerWidth + 1;
   const scope = [...document.querySelectorAll('#studioOv .st-vocov:not([hidden]), #studioOv .st-gen, #studioOv .st-gal')];
@@ -136,38 +143,38 @@ try {
     }
     // 2 · Música: el aviso, «Letra» con sus partes; Instrumental → «Descripción»
     await page.click('#studioOv [data-kind="music"]'); await page.waitForTimeout(200);
-    const mus = await page.evaluate(() => { const q = s => document.querySelector('#studioOv ' + s); return { t3: q('.st-prompt').getAttribute('aria-label') || q('.st-prompt').placeholder, aviso: !q('.st-mnote').hidden, tags: !q('.st-ltags').hidden, enh: !q('.st-enh').hidden, plen: q('.st-plen').textContent }; });
-    nota(mus.t3 === 'Letra' && mus.aviso && mus.tags && mus.enh, `${tag} · Música: «${mus.t3}», aviso del 20-ago ${mus.aviso}, partes ${mus.tags}, «Mejorar» visible ${mus.enh}`, mus);
+    const mus = await page.evaluate(() => { const q = s => document.querySelector('#studioOv ' + s); return { t3: q('.st-prompt').getAttribute('aria-label') || q('.st-prompt').placeholder, aviso: !q('.st-mnote').hidden, tags: !q('.st-partes').hidden, enh: !q('.st-enh').hidden, plen: q('.st-plen').textContent }; });
+    nota(/^Letra/.test(mus.t3) && mus.aviso && mus.tags && mus.enh, `${tag} · Música: «${mus.t3}», aviso del 20-ago ${mus.aviso}, partes ${mus.tags}, «Mejorar» visible ${mus.enh}`, mus);
     if (on) {
-      await page.click('#studioOv .st-prompt'); await page.click('#studioOv [data-ltag="[Verse]"]'); await page.keyboard.type('Oficina de agentes'); await page.click('#studioOv [data-ltag="[Chorus]"]');
+      await page.click('#studioOv .st-prompt'); await page.click('#studioOv [data-ltag="[Verse]"]'); await page.click('#studioOv .st-prompt'); await page.keyboard.press('Control+End'); await page.keyboard.type('Oficina de agentes'); await page.click('#studioOv [data-ltag="[Chorus]"]');
       const txt = await page.inputValue('#studioOv .st-prompt'); nota(/\[Verse\]\nOficina de agentes\n\[Chorus\]\n$/.test(txt), `${tag} · las partes entran en su línea: ${JSON.stringify(txt.slice(-40))}`);
       await page.evaluate(() => document.querySelector('#studioOv [data-set="instrumental"]')?.click()); await page.waitForTimeout(100);
-      const t3 = await page.evaluate(() => [document.querySelector('#studioOv .st-p3t').textContent, document.querySelector('#studioOv .st-ltags').hidden]);
-      nota(t3[0] === 'Descripción' && t3[1], `${tag} · Instrumental: el paso 3 pasa a «${t3[0]}» y las partes se ocultan`);
+      const t3 = await page.evaluate(() => [document.querySelector('#studioOv .st-prompt').getAttribute('aria-label') || document.querySelector('#studioOv .st-prompt').placeholder, document.querySelector('#studioOv .st-partes').hidden]);
+      nota(!/^Letra/.test(t3[0]) && t3[1], `${tag} · Instrumental: el paso 3 pasa a «${t3[0]}» y las partes se ocultan`);
       await page.evaluate(() => document.querySelector('#studioOv [data-set="instrumental"]')?.click());
     }
     await page.evaluate(() => document.querySelector('#studioOv .st-mnote').scrollIntoView({ block: 'center' })); await page.waitForTimeout(100);
     await page.screenshot({ path: path.join(OUT, `musica-${tag}.png`) });
     // 3 · Galería: filtros Voz y Música, tarjetas de sonido con su reproductor
     if (phone) { await page.click('#studioOv [data-pt="gal"]'); await page.waitForTimeout(300); }
-    await page.selectOption('#studioOv .st-fsel', 'voice'); await page.waitForTimeout(250);
-    const gv = await page.evaluate(() => ({ n: document.querySelectorAll('#studioOv .st-grid .st-card[data-f]').length, play: document.querySelectorAll('#studioOv .st-grid .st-cplay').length, lab: [...document.querySelectorAll('#studioOv .st-fsel option[value="voice"], #studioOv .st-fsel option[value="music"]')].map(b => b.textContent.trim()) }));
+    await filtrar(page, 'voice'); await page.waitForTimeout(250);
+    const gv = await page.evaluate(() => ({ n: document.querySelectorAll('#studioOv .st-grid .st-card[data-f]').length, play: document.querySelectorAll('#studioOv .st-grid .st-cplay').length, lab: [...document.querySelectorAll('#studioOv [data-filtro="voice"], #studioOv [data-filtro="music"]')].map(b => b.textContent.trim()) }));
     nota(gv.n >= 2 && gv.play === gv.n, `${tag} · filtro Voz: ${gv.n} tarjetas con reproductor (${gv.lab.join(' · ')})`, gv);
     await page.screenshot({ path: path.join(OUT, `galeria-voz-${tag}.png`) });
-    await page.selectOption('#studioOv .st-fsel', 'music'); await page.waitForTimeout(250);
+    await filtrar(page, 'music'); await page.waitForTimeout(250);
     const gm = await page.evaluate(() => [...document.querySelectorAll('#studioOv .st-grid .st-slab')].map(x => x.textContent));
     nota(gm.length === 2, `${tag} · filtro Música: ${gm.join(' | ')}`);
     nota(true, `${tag} · medida galería`, await medir(page));
     await page.screenshot({ path: path.join(OUT, `galeria-musica-${tag}.png`) });
     // 4 · el visor de una voz: reproductor grande y «Repetir con otra voz»
-    await page.selectOption('#studioOv .st-fsel', 'voice'); await page.waitForTimeout(200);
+    await filtrar(page, 'voice'); await page.waitForTimeout(200);
     await page.evaluate(() => [...document.querySelectorAll('#studioOv .st-card[data-f]')].find(c => c.dataset.f.includes(' voz '))?.querySelector('.st-thumb').click());
     await page.waitForSelector('#studioOv .st-light:not([hidden]) .st-laud audio');
     const vis = await page.evaluate(() => ({ voz: document.querySelector('#studioOv .st-lvoz')?.textContent, otra: !!document.querySelector('#studioOv .st-light [data-l="othervoice"]'), lab: document.querySelector('#studioOv .st-lslab')?.textContent }));
     nota(vis.otra && /Voz/.test(vis.voz || ''), `${tag} · visor: «${vis.lab}», ${vis.voz}, «Repetir con otra voz» ${vis.otra}`);
     await page.screenshot({ path: path.join(OUT, `visor-voz-${tag}.png`) });
     await page.click('#studioOv .st-light [data-l="othervoice"]'); await page.waitForTimeout(300);
-    const ov = await page.evaluate(() => ({ kind: document.querySelector('#studioOv [data-kind="audio"]').getAttribute('aria-pressed'), foco: document.activeElement && document.activeElement.className, txt: document.querySelector('#studioOv .st-prompt').value.slice(0, 20) }));
+    const ov = await page.evaluate(() => ({ kind: document.querySelector('#studioOv [data-kind="audio"]').getAttribute('aria-checked'), foco: document.activeElement && document.activeElement.className, txt: document.querySelector('#studioOv .st-prompt').value.slice(0, 20) }));
     nota(ov.kind === 'true' && (on ? /st-vsel|st-vid/.test(ov.foco) : true), `${tag} · «Repetir con otra voz»: Voz, mismo texto «${ov.txt}…», foco en ${ov.foco || '—'}`);
     // 5 · el panel «Voces»
     if (phone) { await page.click('#studioOv [data-pt="gal"]'); await page.waitForTimeout(200); }

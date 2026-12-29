@@ -33,31 +33,33 @@ export async function correr({ capturas = false } = {}) {
       const s = await sembrar('pc'), page = vigila(await browser.newPage({ viewport: { width: 1440, height: 900 } })), dichos = []; let decir = false;
       page.on('dialog', d => { dichos.push(d.message()); return decir ? d.accept() : d.dismiss(); });
       await page.goto(o.base); await espera(1500); await page.keyboard.press('e'); await page.waitForSelector('#studioOv .st-card', { timeout: 15000 }); await espera(500);
-      const tarjeta = page.locator('#studioOv .st-card', { hasText: 'usada en la de' }).first();
-      const borrar = async () => { await tarjeta.hover(); await tarjeta.locator('[data-a="del"]').first().click(); await espera(700); };
+      const tarjeta = page.locator(`#studioOv .st-card[data-f="${s.usada}"]`).first();
+      const borrar = async () => { await tarjeta.hover(); await tarjeta.locator('.st-more').first().click(); await page.locator('.st-menu [data-a="del"]').first().click(); await espera(700); };
       await borrar(); paso(/«La de mañana pc»/.test(dichos[0] || '') && (await galeria()).some(i => i.file === s.usada), 'PC: avisa qué publicación la usa y, si dices que no, no toca nada');
       decir = true; await borrar(); paso(await hasta(async () => !(await galeria()).some(i => i.file === s.usada)), 'PC: al aceptar, se borra');
       paso(!(await o.api('/api/contenido/piezas/' + s.pieza)).pieza.medios.length, 'PC: y se quitó de la publicación');
-      await page.locator(`#studioOv [data-fdm="${s.id}"]`).first().click(); await page.locator('[data-fda="remove"]').first().click();
+      await page.locator('#studioOv [data-pop="carpetas"]').click(); await page.locator(`#studioOv [data-fdm="${s.id}"]`).first().click(); await page.locator('[data-fda="remove"]').first().click();
       paso(await hasta(async () => !(await o.api('/api/media?n=0')).folders.length) && (await papelera()).length === 3, 'PC: la carpeta se borra con sus dos archivos'); paso(/2 archivos/.test(dichos.at(-1)), 'PC: antes dijo cuántos: ' + dichos.at(-1).slice(0, 90));
       await page.evaluate(() => fetch('/api/media/trash/purge', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{"all":true}' })); await page.close();
     }
-    { // ---- teléfono ----
-      const s = await sembrar('tel'), ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true }), page = vigila(estudioFacil(await ctx.newPage()));
-      const t = async sel => { await page.locator(sel).first().tap(); await espera(400); }, hoja = () => page.locator('.mv-capa:not(.saliendo) .mv-hoja').last();
-      await page.goto(o.base); await page.waitForSelector('#mvRoot .mv-tabs', { timeout: 15000 }); await espera(800); await abrirVista(page, 'estudio', t); await page.waitForSelector('[data-vista="estudio"] .mv-tile', { timeout: 10000 });
-      await t(`[data-vista="estudio"] .mv-tile[data-file*="usada"], [data-vista="estudio"] .mv-tile:has(img[src*="usada"]), [data-vista="estudio"] .mv-tile[aria-label*="usada"]`); await page.locator('.mv-visor button', { hasText: 'Acciones' }).tap(); await espera(500);
-      await hoja().locator('button', { hasText: /papelera/i }).first().tap(); await espera(1200);
-      paso(/«La de mañana tel»/.test(await hoja().innerText()), 'Teléfono: avisa qué publicación la usa'); await foto(page, 'pregunta');
-      await hoja().locator('button', { hasText: 'Quitar y borrar' }).tap(); paso(await hasta(async () => !(await galeria()).some(i => i.file === s.usada)), 'Teléfono: «Quitar y borrar» la borra');
-      await espera(900); await page.goBack(); await espera(700); await t(`[data-vista="estudio"] [data-carp="${s.id}"]`); await t('[data-vista="estudio"] [data-carp-del]'); await espera(500); paso(/2 archivos/.test(await hoja().innerText()), 'Teléfono: la carpeta dice cuántos archivos se lleva'); await foto(page, 'carpeta');
-      await hoja().locator('button', { hasText: 'Eliminar' }).first().tap(); paso(await hasta(async () => (await papelera()).length === 3), 'Teléfono: la carpeta se borra con lo suyo');
-      await page.locator('.mv-toast', { hasText: 'Mayo tel' }).locator('.mv-toast-b').tap(); paso(await hasta(async () => (await papelera()).length === 1), 'Teléfono: «Deshacer» la devuelve'); await espera(600);
-      await t('[data-vista="estudio"] [data-papelera]'); await page.waitForSelector('.mv-pap'); await espera(400); await foto(page, 'papelera');
-      const chicos = await hoja().evaluate(h => [...h.querySelectorAll('button')].filter(b => { const r = b.getBoundingClientRect(); return r.width && (r.height < 43.5 || r.width < 43.5); }).map(b => b.textContent)); paso(!chicos.length, 'Teléfono: papelera con botones de 44 px ' + chicos);
-      for (const w of [320, 360, 430, 390]) { await page.setViewportSize({ width: w, height: 800 }); await espera(150); paso(await hoja().evaluate(h => h.scrollWidth <= h.clientWidth + 1 && document.documentElement.scrollWidth <= innerWidth), `Teléfono: papelera sin desbordes a ${w} px`); }
-      await t('.mv-pap [data-fin]'); paso((await papelera()).length === 1, 'Teléfono: borrar para siempre pide un segundo toque');
-      await t('.mv-pap [data-fin]'); paso(await hasta(async () => !(await papelera()).length), 'Teléfono: y entonces lo borra del todo'); await ctx.close();
+    { // ---- teléfono: el mismo Estudio; se elige dejando el dedo puesto y la Papelera va de última abajo ----
+      const s = await sembrar('tel'), ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+      const page = vigila(estudioFacil(await ctx.newPage())), dichos = []; let decir = false;
+      page.on('dialog', d => { dichos.push(d.message()); return decir ? d.accept() : d.dismiss(); });
+      const t = async sel => { await page.locator(sel).first().tap(); await espera(400); };
+      await page.goto(o.base); await page.waitForSelector('#mvRoot .mv-tabs', { timeout: 15000 }); await espera(800); await abrirVista(page, 'estudio', t);
+      const tarjeta = page.locator(`#studioOv .st-card[data-f="${s.usada}"] .st-thumb`).first(); await tarjeta.waitFor({ timeout: 10000 }); await espera(500);
+      const elegir = async () => {
+        const c = await tarjeta.boundingBox(); await page.mouse.move(c.x + c.width / 2, c.y + c.height / 2);
+        await page.mouse.down(); await espera(560); await page.mouse.up(); await espera(300);
+      };
+      await elegir(); await t('#studioOv [data-b="del"]'); await espera(500);
+      paso(/«La de mañana tel»/.test(dichos[0] || '') && (await galeria()).some(i => i.file === s.usada), 'Teléfono: avisa qué publicación la usa y, si dices que no, no toca nada');
+      await foto(page, 'telefono'); decir = true;
+      if (!(await page.locator('#studioOv .st-selpie').isVisible())) await elegir();
+      await t('#studioOv [data-b="del"]');
+      paso(await hasta(async () => !(await galeria()).some(i => i.file === s.usada)), 'Teléfono: al aceptar, se borra');
+      paso((await papelera()).some(i => /usada/.test(i.file)), 'Teléfono: y queda en la papelera'); await ctx.close();
     }
     paso(!errores.length, 'sin errores de JavaScript ' + errores.slice(0, 3).join(' | '));
   } finally { await browser.close(); o.cerrar(); }

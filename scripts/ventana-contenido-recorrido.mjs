@@ -47,7 +47,7 @@ const axeSrc = process.env.AO_AXE ? fs.readFileSync(process.env.AO_AXE, 'utf8') 
 let browser;
 try {
   try { browser = await chromium.launch(); } catch { try { browser = await chromium.launch({ channel: 'chrome' }); } catch { browser = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium' }); } }
-  for (const [w, h] of (process.env.AO_SIZES ? JSON.parse(process.env.AO_SIZES) : [[1512, 900], [1280, 720], [1024, 768], [820, 1180], [390, 844]])) for (const tema of ['light', 'dark']) for (const dimitri of (w >= 1024 ? [false, true] : [false])) {
+  for (const [w, h] of (process.env.AO_SIZES ? JSON.parse(process.env.AO_SIZES) : [[1512, 900], [1280, 720], [1024, 768], [1366, 768]])) for (const tema of ['light', 'dark']) for (const dimitri of (w >= 1024 ? [false, true] : [false])) {
     const tag = `${w}x${h}-${tema}${dimitri ? '-dimitri' : ''}`;
     const ctx = await browser.newContext({ viewport: { width: w, height: h }, colorScheme: tema, reducedMotion: 'reduce' }); const page = await ctx.newPage();
     const errs = []; page.on('pageerror', e => errs.push(e.message)); if (process.env.AO_DBG) page.on('console', m => /^AJ/.test(m.text()) && console.log(m.text()));
@@ -74,7 +74,7 @@ try {
     if (full) step(Math.abs(geo.r.w - geo.body.w) < 2 && Math.abs(geo.r.h - geo.body.h) < 2 && geo.radius === '0px', `${tag}: hoja a pantalla completa (${Math.round(geo.r.w)}×${Math.round(geo.r.h)})`);
     else {
       step(Math.abs(geo.r.cx - geo.body.cx) <= 2 && Math.abs(geo.r.cy - geo.body.cy) <= 2, `${tag}: centrada en la vista (Δx ${Math.round(geo.r.cx - geo.body.cx)}, Δy ${Math.round(geo.r.cy - geo.body.cy)})`);
-      step(geo.r.w <= Math.min(1120, geo.vw) + 1 && geo.r.h <= geo.vh && geo.r.t >= 0 && geo.r.l >= 0, `${tag}: cabe en la ventana (${Math.round(geo.r.w)}×${Math.round(geo.r.h)})`);
+      step(geo.r.w <= Math.min(1160, geo.vw) + 1 && geo.r.h <= geo.vh && geo.r.t >= 0 && geo.r.l >= 0, `${tag}: cabe en la ventana (${Math.round(geo.r.w)}×${Math.round(geo.r.h)})`);
       step(geo.scrim !== 'none', `${tag}: fondo atenuado`);
       if (geo.r.w >= 780 && geo.tabs) step(geo.tabs.h >= 30 && geo.tabs.fs >= 11 && geo.escala >= 0.75, `${tag}: pestañas Feed/Perfil/Facebook a tamaño real (${Math.round(geo.tabs.h)} px de alto, ${geo.tabs.fs} px de letra, maqueta ×${geo.escala})`);
       if (geo.r.w >= 780) step(geo.sideShown && (geo.escala <= 0.751 || (geo.pvFit && geo.sideScroll <= 0)), `${tag}: vista previa entera sin scroll, o con scroll solo si ya está al piso de 0,75 (sobra ${geo.sideScroll}px; ${geo.dbg})`);

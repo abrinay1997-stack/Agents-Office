@@ -8,7 +8,9 @@ const ABRIR = s => {
 };
 export async function abrirMenuDe(page, sel) {
   const pop = await page.evaluate(ABRIR, sel).catch(() => ''); // un selector propio de Playwright (:has-text) no se busca aquí
-  if (pop) await page.locator(`#studioOv [data-pop="${pop}"]`).evaluate(b => b.click());
+  if (pop) { // a la vista primero: al desplazarse el panel, un menú abierto se cierra
+    const b = page.locator(`#studioOv [data-pop="${pop}"]`); await b.scrollIntoViewIfNeeded(); await page.waitForTimeout(120); await b.evaluate(x => x.click());
+  }
   return pop;
 }
 /** Acepta el aviso de precio si sale; devuelve su texto ('' si no salió). */

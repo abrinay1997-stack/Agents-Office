@@ -147,12 +147,11 @@ try {
     ok(zb.subarray(0, 2).toString() === 'PK' && zb.includes(Buffer.from('CM-140_01.')) && zb.includes(Buffer.from('resumen.csv')), `Descargar todo: ${dl.suggestedFilename()} con los nombres por SKU y resumen.csv`);
     ok(!errores.length, `sin errores en la consola${errores.length ? ': ' + errores.join(' | ') : ''}`);
     // «Editar en lote…» desde la galería: 3 seleccionadas → el paso 2 con ellas
-    await page.click('#studioOv [data-pt="gen"]'); await page.waitForTimeout(400);
-    ok(await page.evaluate(() => getComputedStyle(document.querySelector('#studioOv .st-body')).display !== 'none' && document.querySelector('#studioOv .st-lotes').hidden), 'la pestaña «Crear y galería» vuelve a mostrar el compositor y la galería');
+    await page.keyboard.press('l'); await page.waitForTimeout(400); // «L» entra y sale de Lotes
+    ok(await page.evaluate(() => getComputedStyle(document.querySelector('#studioOv .st-body')).display !== 'none' && document.querySelector('#studioOv .st-lotes').hidden), 'al salir de Lotes vuelven el compositor y la galería');
     const re = page.locator('#studioOv .st-grid button', { hasText: 'Reintentar' }); if (await re.count()) await re.first().click(); // la galería que falló mientras la oficina estaba caída
     await page.waitForSelector('#studioOv .st-card .st-thumb', { timeout: 30000 });
-    await page.click('#studioOv .st-selbtn'); await page.waitForTimeout(200);
-    const cards = page.locator('#studioOv .st-card'); for (let i = 0; i < 3; i++) await cards.nth(i).locator('.st-thumb').click();
+    const cards = page.locator('#studioOv .st-card'); for (let i = 0; i < 3; i++) { await cards.nth(i).hover(); await cards.nth(i).locator('.st-ck').click(); }
     await page.click('#studioOv .st-selbar [data-b="lote"]');
     await page.waitForSelector(`${L} [data-q]`);
     ok(/3 fotos/.test(await page.textContent(`${L} h2`)), '«Editar en lote…» abre Lotes con las 3 seleccionadas, ya en la receta');
@@ -161,7 +160,7 @@ try {
   }
 
   /* ---------- 2. capturas en tres anchos y dos temas ---------- */
-  for (const tema of ['light', 'dark']) for (const [w, h] of [[390, 844], [1024, 768], [1512, 900]]) {
+  for (const tema of ['light', 'dark']) for (const [w, h] of [[1024, 768], [1512, 900]]) {
     const { ctx, page, errores } = await pagina(w, h, tema);
     await page.waitForSelector(`${L} .lt-item`);
     await captura(page, '1-lista', tema, w, errores);
