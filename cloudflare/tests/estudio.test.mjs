@@ -62,7 +62,7 @@ test('GET /api/media: la misma forma que la oficina local (galería + catálogo 
   assert.equal(status, 200);
   // las claves de serve.mjs → GET /api/media: la página (≈ src/studio.js load) lee exactamente estas
   for (const k of ['folders', 'items', 'total', 'next', 'counts', 'rev', 'budget', 'engines', 'models', 'jobs', 'providers', 'default', 'editModels', 'departments']) assert.ok(k in j, k);
-  assert.deepEqual(Object.keys(j.counts).sort(), ['agent', 'all', 'fav', 'music', 'none', 'up', 'video', 'voice', 'you']);
+  assert.deepEqual(Object.keys(j.counts).sort(), ['agent', 'all', 'audio', 'bots', 'dimitri', 'fav', 'modelos', 'music', 'none', 'photo', 'up', 'video', 'voice', 'you']);
   const g = j.engines.find((e) => e.id === 'gemini'), h = j.engines.find((e) => e.id === 'higgsfield');
   assert.equal(g.on, true); assert.equal(h.on, false);
   assert.match(h.how, /secreto.*GitHub/, 'cómo activarlo EN LA NUBE (no «setx» en Windows)');

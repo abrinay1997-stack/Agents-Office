@@ -122,7 +122,6 @@ body.dark .bk .bk-doors button, body.dark .bk .bk-add, body.dark .bk .bk-addrow 
 
 /* con presets, el material es el del banco (tu foto y las referencias) y es una sola idea: esos dos se apartan. El modelo y el formato
    siguen a la vista y son los tuyos (2 oct 2026). */
-#studioOv.st-banco-on .st-matstep, #studioOv.st-banco-on .st-modeseg { display: none; }
 
 /* ---- la hoja sobre la galería ----
    Mide su propio ancho (@container bk). Con sitio: la lista y, si el compositor no se ve (plegado, o el teléfono apaisado), una

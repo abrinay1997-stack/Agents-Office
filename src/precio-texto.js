@@ -19,3 +19,9 @@ export function despues(costo, b) {
 export function textoAviso({ titulo, costo = 0, nota = '', budget = null, si = 'Sí, generar', sinPrecio = false } = {}) {
   return { titulo: titulo || 'Vas a generar', cifra: sinPrecio ? 'Sin precio publicado' : dinero(costo), nota, queda: sinPrecio ? 'El servicio cobra por su cuenta.' : despues(costo, budget), si };
 }
+
+/** «Vas a crear 2 fotos», según lo que se crea. */
+export function vasACrear(kind, n = 1) {
+  const [uno, varios] = { image: ['foto', 'fotos'], video: ['video', 'videos'], audio: ['audio', 'audios'], music: ['canción', 'canciones'] }[kind] || ['archivo', 'archivos'];
+  return `Vas a crear ${n} ${n === 1 ? uno : varios}`;
+}

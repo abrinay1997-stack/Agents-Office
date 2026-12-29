@@ -20,7 +20,8 @@ import * as LN from './studio-linea.js';
 import * as BR from './studio-borrador.js'; // 6 Oct 2026 (audit IMG-01/02): the composer's draft with DESHACER, and Variar as a request of its own
 import * as AV from './studio-avisos.js';
 import * as AC from './studio-acciones.js';
-import * as CF from './studio-confirmar.js';
+import { avisoPrecio } from './aviso-precio.js';
+import { dinero, vasACrear } from './precio-texto.js';
 import * as CMP from './studio-comparar.js'; // 6 Oct 2026 (audit IMG-14): compare 2–4 pictures, or a version with its original
 import { elegirAuto } from './studio-auto.js'; // 6 Oct 2026 (audit IMG-36): «Automático» in Básico picks the model by what is asked
 import { ignorar as ignorarTecla } from './teclas1.js'; // IMG-26: single-key shortcuts can be turned off // 6 Oct 2026 (audit IMG-11): a spend is confirmed with a second click, not the browser's confirm() // 6 Oct 2026 (audit IMG-09/48): one list of what can be done with a file — card, «⋯», group card and viewer // 6 Oct 2026 (audit IMG-03): what the Estudio says when jobs end, with its plurals // Auditoría 1 oct 2026 (INF-03): the gallery's filters, the same on the server and here
@@ -33,14 +34,13 @@ import { initPaneles } from './studio-paneles.js';
 import { necesitaJpeg, aJpegArchivo } from './imagen-jpeg.js'; // CON-02: gif/avif/bmp/tiff/heic → JPEG al subir
 import { bancoDiferido as initBanco, lotesDiferidos as initLotes } from './estudio-carga.js';
 const LBL = { seed: 'Semilla (vacía = al azar; un número repite el resultado)', aspectRatio: 'Formato', resolution: 'Resolución', duration: 'Duración (segundos)', batchSize: 'Imágenes por pedido', enhancePrompt: 'Que el motor mejore el prompt', sound: 'Con sonido', cfgScale: 'Fidelidad al prompt', multiShots: 'Varias tomas', generateAudio: 'Con audio', outputFormat: 'Archivo', quality: 'Calidad', keepOriginalSound: 'Mantener el sonido del video', characterOrientation: 'Orientación del personaje',
-  imageSize: 'Tamaño', mode: 'Modo', renderingSpeed: 'Velocidad', promptOptimizer: 'Que el motor mejore el prompt', promptExtend: 'Que el motor amplíe el prompt', cameraMovement: 'Movimiento de cámara', fps: 'Cuadros por segundo', genre: 'Género', era: 'Época', light: 'Luz', pacing: 'Ritmo', cameraModel: 'Cámara', cameraLens: 'Lente', cameraAperture: 'Apertura', colorPalette: 'Paleta de color', bitrateMode: 'Calidad del archivo',
+  imageSize: 'Tamaño', mode: 'Modo', renderingSpeed: 'Velocidad', promptOptimizer: 'Que el motor mejore el prompt', promptExtend: 'Que el motor amplíe el prompt', cameraMovement: 'Movimiento', fps: 'Cuadros por segundo', genre: 'Género', era: 'Época', light: 'Luz', pacing: 'Ritmo', cameraModel: 'Equipo', cameraLens: 'Lente', cameraAperture: 'Apertura', colorPalette: 'Paleta de color', bitrateMode: 'Calidad del archivo',
   voiceId: 'Voz', emotion: 'Emoción', speed: 'Velocidad', vol: 'Volumen', pitch: 'Tono', format: 'Archivo', languageBoost: 'Reforzar el idioma', instrumental: 'Instrumental (sin voz)', sampleRate: 'Frecuencia de muestreo', bitrate: 'Calidad (bitrate)', channel: 'Canales', style: 'Estilo de la música', promptExpansion: 'Que el motor amplíe el prompt' }; // V5.0: MiniMax's voice and music // V4.4: the settings Higgsfield's own schemas bring
 const CALIDAD = ['imageSize', 'resolution', 'quality', 'renderingSpeed']; // 6 Oct 2026: shown as buttons for a picture
 const VAL = { '': 'El motor decide', auto: 'Auto', adaptive: 'Se adapta', low: 'Baja', medium: 'Media', high: 'Alta', xhigh: 'Muy alta', max: 'Máxima', standard: 'Estándar', video: 'la del video', image: 'la de la imagen', std: 'Estándar', pro: 'Pro', '4k': '4K', TURBO: 'Rápida', DEFAULT: 'Normal', QUALITY: 'Máxima calidad',
   epic: 'Épico', drama: 'Drama', noir: 'Noir', comedy: 'Comedia', horror: 'Terror', action: 'Acción', calm: 'Calmado', dynamic: 'Dinámico', chaotic: 'Caótico', 'single-shot': 'Un solo plano', static: 'Fija', dolly_in: 'Acercarse', dolly_out: 'Alejarse', dolly_left: 'A la izquierda', dolly_right: 'A la derecha', jib_up: 'Subir', jib_down: 'Bajar', focus_shift: 'Cambio de foco',
   happy: 'Alegre', sad: 'Triste', angry: 'Enfadada', fearful: 'Con miedo', disgusted: 'Con asco', surprised: 'Sorprendida', neutral: 'Neutra', fluent: 'Fluida', whisper: 'Susurro', mp3: 'MP3', wav: 'WAV', flac: 'FLAC', pcm: 'PCM', Spanish: 'Español', English: 'Inglés', Portuguese: 'Portugués', French: 'Francés', Italian: 'Italiano', German: 'Alemán' }; // V5.0
-const RATIO_USE = { '1:1': 'Cuadrado', '4:5': 'Feed', '9:16': 'Reel · Story', '16:9': 'Web · YouTube', '3:4': 'Vertical', '4:3': 'Horizontal', '2:3': 'Póster', '3:2': 'Foto', '21:9': 'Cine', auto: 'Auto' };
-const RATIO_WORD = { '1:1': 'Cuadrado', '4:5': 'Feed', '9:16': 'Vertical', '16:9': 'Horizontal', '3:4': 'Retrato', '4:3': 'Clásico', '2:3': 'Póster', '3:2': 'Foto', '21:9': 'Cine', auto: 'Auto' }; // V4.2 (audit A15): one word that fits; the use goes in the title
+const RATIO_WORD = { '1:1': 'Cuadrado', '4:5': 'Publicación', '9:16': 'Historia o reel', '16:9': 'Horizontal', '3:4': 'Vertical', '4:3': 'Clásico', '2:3': 'Póster', '3:2': 'Foto', '21:9': 'Cine', auto: 'Auto' }; // V4.2 (audit A15): one word that fits; the use goes in the title
 // V4.2 (audit A5): the engine beside the model only when it adds something («Kling 3 · Higgsfield», not «Prueba (gratis) · Prueba (gratis)»)
 const engineAdds = m => m.engineName && !m.name.toLowerCase().includes(m.engineName.toLowerCase().split(/[\s.(]/)[0]);
 // The media a model takes. Fotogramas (start, end) are video-only: the first and the last picture of the clip. An image model takes
@@ -56,7 +56,7 @@ const I = { // line icons (stroke = currentColor)
   plus: '<circle cx="12" cy="12" r="8.5"/><path d="M12 8v8M8 12h8"/>', ref: '<rect x="3" y="7" width="13" height="13" rx="2.5"/><circle cx="7.8" cy="11.6" r="1.4"/><path d="m16 17-3.5-3.5L6 20"/><path d="M19.5 2.5v7M16 6h7"/>', again: '<path d="M4 12a8 8 0 0 1 13.7-5.6L20 8.5M20 4v4.5h-4.5M20 12a8 8 0 0 1-13.7 5.6L4 15.5M4 20v-4.5h4.5"/>',
   trash: '<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>', folder: '<path d="M3 7.5A2.5 2.5 0 0 1 5.5 5H9l2 2.2h7.5A2.5 2.5 0 0 1 21 9.7v7.8a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 17.5Z"/>', spark: '<path d="M12 3l1.8 4.7 4.7 1.8-4.7 1.8L12 16l-1.8-4.7-4.7-1.8 4.7-1.8z"/><path d="M19 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/>',
   pen: '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/>', chat: '<path d="M4 5.5h16v10.5H9.5L4 20z"/><path d="M8 9.5h8M8 12.5h5"/>', send: '<path d="M4 12h12M11 6l6 6-6 6"/><path d="M20.5 4v16"/>', full: '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>',
-  play: '<path d="M7.5 4.8v14.4L19 12z"/>',
+  play: '<path d="M7.5 4.8v14.4L19 12z"/>', mas: '<path d="M12 5v14M5 12h14"/>', cambia: '<path d="M7 4 3.5 7.5 7 11M3.5 7.5H18M17 13l3.5 3.5L17 20M20.5 16.5H6"/>',
   mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7"/>', note: '<path d="M9 18V5l11-2v13"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/>',
   anim: '<rect x="2.5" y="5" width="14" height="14" rx="3"/><path d="m7.8 9.3 4.4 2.7-4.4 2.7z"/><path d="M19 8.5v7M21.5 10.5v3"/>', // IMG-18: Animar has its own icon (the clapperboard is the Estudio and «Video»)
   panel: '<rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M9 4v16M15.5 9.5 13 12l2.5 2.5"/>', // IMG-51: fold the composer
@@ -93,33 +93,34 @@ export function initStudio(ctx) {
     <div class="st-forpiece" hidden role="status"></div>
     <div class="st-body">
       <section class="st-gen" aria-label="Crear">
-        <button type="button" class="st-unfold" title="Mostrar el compositor" aria-label="Mostrar el compositor">${svg('spark')}<span>Crear</span></button>
-        <div class="st-scroll"><button type="button" class="st-fold" title="Plegar el compositor: más sitio para la galería" aria-label="Plegar el compositor">${svg('panel')}<span>Plegar</span></button>
-          <div class="st-step st-s1"><div class="st-h"><b>1</b> ¿Qué quieres crear?</div>
-            <div class="st-kind" role="group" aria-label="Tipo"><button type="button" data-kind="image" aria-pressed="false">${svg('img')}<span>Imagen</span></button><button type="button" data-kind="video" aria-pressed="false">${svg('vid')}<span>Video</span></button><button type="button" data-kind="audio" aria-pressed="false" title="Un texto leído en voz alta (MiniMax)">${svg('mic')}<span>Voz</span></button><button type="button" data-kind="music" aria-pressed="false" title="Una canción con letra o una pista instrumental (MiniMax)">${svg('note')}<span>Música</span></button></div>
-            <div class="st-nivel" role="group" aria-label="Modo de imagen"><button type="button" data-nivel="basico" aria-pressed="true" title="Describe y genera: modelo, idea y formato">Básico</button><button type="button" data-nivel="avanzado" aria-pressed="false" title="Presets, tu foto, referencias y el escenario 3D (B)">Avanzado</button></div>
-            <button type="button" class="st-vcta" hidden>${svg('mic')}<span><b>Clonar tu voz o diseñar una</b><small>Para que tus audios suenen como tú</small></span></button></div>
-          <div class="st-step st-s2"><div class="st-h"><b>2</b> Modelo</div>
-            <div class="st-mwrap"><button type="button" class="st-mpick" aria-haspopup="listbox" aria-expanded="false"></button><div class="st-mlist" hidden></div></div>
+        <button type="button" class="st-unfold" title="Mostrar Crear" aria-label="Mostrar Crear">${svg('spark')}<span>Crear</span></button>
+        <div class="st-scroll">
+          <div class="st-fila">
+            <span class="st-popw"><button type="button" class="st-op st-tipo" data-pop="tipo" aria-haspopup="menu" aria-expanded="false"></button><div class="st-pop st-kind" role="menu" aria-label="Tipo" hidden>${[['image', 'img', 'Imagen'], ['video', 'vid', 'Video'], ['audio', 'mic', 'Voz'], ['music', 'note', 'Música']].map(([k, ic, t]) => `<button type="button" class="st-m" role="menuitemradio" aria-checked="false" data-kind="${k}">${svg(ic)}<span>${t}</span>${svg('check', 'st-ck')}</button>`).join('')}</div></span>
+            <span class="st-popw st-nvw"><button type="button" class="st-op st-nv" data-pop="nivel" aria-haspopup="menu" aria-expanded="false"></button><div class="st-pop st-nivel" role="menu" aria-label="Nivel" hidden>${[['basico', 'Básico', 'Tu idea y lo esencial'], ['avanzado', 'Avanzado', 'Lo mismo, y debajo presets y escenario 3D']].map(([k, t, d]) => `<button type="button" class="st-m" role="menuitemradio" aria-checked="false" data-nivel="${k}"><span>${t}<small>${d}</small></span>${svg('check', 'st-ck')}</button>`).join('')}</div></span>
+            <span class="sp"></span>
+            <span class="st-popw"><button type="button" class="st-b st-ic" data-pop="crearmas" aria-haspopup="menu" aria-expanded="false" aria-label="Más de Crear" title="Más">${svg('dots')}</button><div class="st-pop" role="menu" aria-label="Más de Crear" hidden><button type="button" class="st-m st-plsave" role="menuitem">${svg('star')}<span>Guardar como plantilla</span></button><button type="button" class="st-m st-new" role="menuitem">${svg('x')}<span>Vaciar</span></button></div></span>
+            <button type="button" class="st-b st-ic st-fold" title="Plegar: más sitio para la galería" aria-label="Plegar Crear">${svg('panel')}</button>
+          </div>
+          <div class="st-step st-s3">
+            <div class="st-pwrap"><textarea class="st-prompt" rows="5" aria-label="Qué quieres crear"></textarea>
+              <div class="st-ferr" hidden role="alert"></div>
+              <div class="st-prow"><button type="button" class="st-b st-dic" hidden>${svg('mic')}<span>Dictar</span></button><button type="button" class="st-b st-enh" title="Ordena tu idea para que el modelo la entienda">${svg('spark')}<span>Mejorar</span></button>
+                <span class="st-popw st-partes" hidden><button type="button" class="st-b" data-pop="partes" aria-haspopup="menu" aria-expanded="false"><span>Partes de la canción</span></button><div class="st-pop st-ltags" role="menu" aria-label="Partes de la canción" hidden>${SV.LYRIC_TAGS.map(t => `<button type="button" class="st-m" role="menuitem" data-ltag="${t}" title="Añadir ${t} en una línea nueva"><span>${t}</span></button>`).join('')}</div></span>
+                <span class="st-popw st-plant"><button type="button" class="st-b" data-pop="plantillas" aria-haspopup="menu" aria-expanded="false"><span>Plantillas</span></button><div class="st-pop st-pllist" role="menu" aria-label="Plantillas" hidden></div></span><span class="sp"></span><span class="st-plen"></span></div></div>
+            <div class="st-sug" hidden role="status"><p class="st-sugt"></p><small>Ordena tu idea para que el modelo la entienda. No cambia lo que pediste ni pone una marca que no nombraste.</small><span class="st-sugb"><button type="button" data-sug="usar" class="pri">Usar este texto</button><button type="button" data-sug="no">Dejar el mío</button></span></div>
+            <div class="st-plform" hidden><input type="text" class="st-plname" maxlength="48" aria-label="Nombre de la plantilla" placeholder="Nombre, p. ej. Catálogo 4:5"><button type="button" class="st-plok pri">Guardar</button><button type="button" class="st-plno">Cancelar</button></div></div>
+          <div class="st-step st-matstep"><div class="st-slots"></div></div>
+          <div class="st-step st-s2"><div class="st-mwrap"><button type="button" class="st-mpick" aria-haspopup="listbox" aria-expanded="false"></button><div class="st-mlist" hidden></div></div>
             <p class="st-mnote" hidden role="note"><b>Aviso:</b> MiniMax cerró su API de música a usuarios nuevos el 20 de agosto de 2026. Si tu cuenta no la tiene, el error lo dirá.</p></div>
-          <div class="st-step st-s3"><div class="st-h"><b>3</b> <span class="st-p3t">Describe lo que quieres</span></div>
-            <div class="st-modeseg" role="group" aria-label="Cuántas ideas"><button type="button" data-mode="one" aria-pressed="true">Una idea</button><button type="button" data-mode="batch" aria-pressed="false" title="Una idea por línea: cada línea es un pedido aparte">Varias ideas, una por línea</button></div>
-            <div class="st-pwrap"><textarea class="st-prompt" rows="4" aria-label="Qué quieres crear"></textarea>
-              <div class="st-ltags" hidden role="group" aria-label="Partes de la canción"><span>Marca las partes:</span>${SV.LYRIC_TAGS.map(t => `<button type="button" data-ltag="${t}" title="Añadir ${t} en una línea nueva">${t}</button>`).join('')}</div><div class="st-bcount" hidden></div><div class="st-ferr" hidden role="alert"></div><div class="st-prow"><button type="button" class="st-enh" title="Claude lo reescribe como un prompt de producción">${svg('spark')}<span>Mejorar el prompt</span></button><select class="st-lang" aria-label="Idioma del prompt mejorado" title="En inglés los motores suelen entenderlo mejor; te muestro la traducción debajo"><option value="en">en inglés</option><option value="es">en español</option></select><button type="button" class="st-undo-enh" hidden>Volver al mío</button><button type="button" class="st-addimg" title="Añade una imagen de referencia: tu producto, tu logo, un estilo (o suéltala aquí)">${svg('up')}<span>Imagen</span></button><span class="sp"></span><span class="st-plen"></span><span class="st-kbh" title="Ctrl + Enter genera">Ctrl+Enter</span><button type="button" class="st-new" title="Vacía la idea y el material de partida (con DESHACER)">Vaciar</button></div>
-              <div class="st-es" hidden><b>En español:</b> <span></span></div>
-              <div class="st-sug" hidden role="status"><b>Propuesta:</b> <span class="st-sugt"></span><span class="st-sugb"><button type="button" data-sug="usar" class="pri">Usar esta</button><button type="button" data-sug="no">Seguir con la mía</button></span></div></div></div>
-          <div class="st-step st-matstep"><div class="st-h"><b>4</b> <span class="st-mt">Material de partida</span> <span class="st-hn">opcional</span></div><div class="st-slots"></div></div>
-          <div class="st-step st-s5"><div class="st-h"><b class="st-n5">5</b> <span class="st-s5t">Formato y ajustes</span></div><div class="st-ratios"></div><div class="st-sets"></div><div class="st-bchips" role="group" aria-label="Cantidad"><div class="st-lab" id="stQnL">Cantidad</div><div class="st-qch st-qn" role="radiogroup" aria-labelledby="stQnL"></div></div>
-            <details class="st-more"><summary>Más ajustes</summary><div class="st-sets2"></div></details>
-            <div class="st-plant" role="group" aria-label="Plantillas"><label class="st-lab">Plantilla<select class="st-plsel"></select></label><button type="button" class="st-plsave" title="Guarda el modelo, el formato y los ajustes, la cantidad, la idea y las imágenes de referencia como una plantilla (una nota del Cerebro)">Guardar como plantilla…</button><button type="button" class="st-pldel" hidden data-tip="Borrar la plantilla elegida" aria-label="Borrar la plantilla elegida">${svg('trash')}</button>
-              <div class="st-plform" hidden><input type="text" class="st-plname" maxlength="48" aria-label="Nombre de la plantilla" placeholder="Nombre, p. ej. Catálogo 4:5"><button type="button" class="st-plok pri">Guardar</button><button type="button" class="st-plno">Cancelar</button></div></div></div>
+          <div class="st-ops"><span class="st-popw st-fw"><button type="button" class="st-op st-fb" data-pop="formato" aria-haspopup="true" aria-expanded="false"></button><div class="st-pop st-ratios" hidden></div></span><span class="st-popw st-dw"><button type="button" class="st-op st-db" data-pop="dura" aria-haspopup="true" aria-expanded="false"></button><div class="st-pop st-durs" hidden></div></span><span class="st-popw st-cw"><button type="button" class="st-op st-cb" data-pop="cantidad" aria-haspopup="true" aria-expanded="false"></button><div class="st-pop st-qch st-qn" role="radiogroup" aria-label="Cantidad" hidden></div></span></div>
+          <div class="st-avanz"><h2>Avanzado</h2>
+            <div class="st-step st-calw"><button type="button" class="st-op st-calb" aria-expanded="false" aria-controls="stCalc"></button><div class="st-calc" id="stCalc" hidden><div class="st-sets"></div><details class="st-more"><summary>Más ajustes</summary><div class="st-sets2"></div></details></div></div>
+            <button type="button" class="st-op st-vcta st-vopen" hidden>${svg('mic')}<span>Clonar una voz</span></button></div>
         </div>
         <div class="st-foot">
-          <div class="st-qty" role="group" aria-label="Cantidad"><span>Cantidad</span><button type="button" data-d="-1" aria-label="Menos">−</button><output class="st-n">1</output><button type="button" data-d="1" aria-label="Más">+</button></div>
-          <button type="button" class="st-go" title="Generar (Ctrl + Enter desde la idea)" aria-keyshortcuts="Control+Enter">GENERAR</button>
-          <button type="button" class="st-sum" title="Cambiar el formato y los ajustes"></button>
-          <div class="st-est"></div>
-          <div class="st-refwarn" hidden role="status"><span></span><button type="button" data-refpass>Pasarlas a «Referencias»</button></div>
+          <button type="button" class="st-go" title="Generar (Ctrl + Enter desde la idea)" aria-keyshortcuts="Control+Enter"></button>
+          <div class="st-est" id="stEst"></div>
           <div class="st-keyhelp" hidden role="alert"></div>
           <div class="st-msg" aria-live="polite"></div>
         </div>
@@ -144,6 +145,7 @@ export function initStudio(ctx) {
     <input type="file" class="st-file" accept="image/png,image/jpeg,image/webp,image/gif,image/avif,image/bmp,image/heic,image/heif,.heic,.heif,video/mp4,video/webm,audio/mpeg,audio/wav,audio/mp4,audio/x-m4a,.m4a" multiple hidden>`;
   document.body.appendChild(el);
   const $ = s => el.querySelector(s);
+  if (window.SpeechRecognition || window.webkitSpeechRecognition) $('.st-dic').hidden = false; // el micrófono, solo donde el navegador sabe dictar
   let items = [], models = [], engines = [], budget = null, jobs = [], def = {}, loadErr = '', catalogSig = '';
   // INF-03: `items` is what is loaded of the view (filter · folder · search), page by page, never the whole gallery. The server
   // searches, filters and counts over everything: `total` is how many match, `counts` the tabs and «Sin carpeta» over the whole
@@ -157,26 +159,24 @@ export function initStudio(ctx) {
   let folders = [], folderF = store.get('folder', 'all'), dragFiles = null, fdEdit = null, fdNewFor = null; // fdEdit: 'new' or a folder id being renamed · fdNewFor: files waiting for the new folder
   const folderName = id => (folders.find(f => f.id === id) || {}).name || '';
   const inFolder = it => (it.folder && folders.some(f => f.id === it.folder) ? it.folder : null);
-  let lastSig = '', lastAt = 0, armed = false, verMasFormatos = false;
+  let estilo = new Set(), plSel = ''; // estilo: las referencias de las que solo se toma el estilo · plSel: la plantilla cargada
   const nuevos = new Set(); let nuevosT = 0; // IMG-07: the files that just came out, marked «Nuevo» for a few seconds
-  let kind = store.get('kind', 'image'), mode = 'one', filter = 'all', q = '', sel = new Set(), selecting = false, lastPick = -1, picking = null, uploadRole = null, busy = false, opener = null, lightIdx = -1, lightAt = null, lightFrom = null, prevPrompt = null, qty = 1;
+  let kind = store.get('kind', 'image'), filter = 'all', q = '', sel = new Set(), selecting = false, lastPick = -1, picking = null, uploadRole = null, busy = false, opener = null, lightIdx = -1, lightAt = null, lightFrom = null, qty = 1;
   let nivel = store.get('modo', 'basico') === 'avanzado' ? 'avanzado' : 'basico'; // 2 Oct 2026: images in Básico (the plain composer) or Avanzado (presets and the 3D stage)
   const modelOf = { image: store.get('model.image', ''), video: store.get('model.video', ''), audio: store.get('model.audio', ''), music: store.get('model.music', '') };
   if (!SV.KINDS.includes(kind)) kind = 'image';
-  $('.st-lang').value = store.get('lang', 'en') === 'es' ? 'es' : 'en';
   const setsOf = store.get('sets', {}); // model id → its settings
   let media = { start: [], end: [], reference: [], video: [] };
   let banco = null; // banco de presets (F1): src/studio-banco.js, created once the composer exists (below)
   let lotesUI = null; // banco de presets (F2): src/studio-lotes.js, the Lotes tab (below)
 
-  // IMG-36 (6 Oct 2026): in Básico, «Automático» (on by default) picks the image model by what is asked; the owner's own choice stays in modelOf
+  // IMG-36 (6 Oct 2026): «Automático» (on by default) picks the image model by what is asked; the owner's own choice stays in modelOf
   let auto = store.get('auto.image', true), autoSel = null;
-  const basico = () => kind === 'image' && nivel === 'basico';
-  const autoOn = () => basico() && auto && !!autoSel;
+  const autoOn = () => kind === 'image' && auto && !!autoSel;
   const cur = () => models.find(m => m.id === (kind === 'image' && autoOn() ? autoSel.id : modelOf[kind])) || null;
   /** Picks the automatic model again; true when it changed. `masRefs`: an image is about to be added. */
   function aplicarAuto(masRefs = 0) {
-    if (!basico() || !auto) return false;
+    if (kind !== 'image' || !auto) return false;
     const prev = autoSel && autoSel.id; autoSel = elegirAuto(models, { refs: (media.reference || []).length + masRefs, prompt: $('.st-prompt').value, def: def.image });
     return (autoSel && autoSel.id) !== prev;
   }
@@ -217,18 +217,19 @@ export function initStudio(ctx) {
     pick: (label, take) => { picking = { label, take }; renderSel(); showPane('gal'); say(`${label}: haz clic en una imagen de la galería.`); },
     subir: files => uploadFiles(files, null), idea: () => $('.st-prompt').value.trim(), n: () => qty, onState: () => bancoState(),
     abrirArchivo: f => lightFile(f), mostrarGaleria: () => { if (phone()) showPane('gal'); },
-    confirmar: c => okCosto(c, 'banco'), // IMG-11: the presets spend through the same gate
+    confirmar: (c, o) => okCosto(c, o), // el mismo aviso de precio, siempre
     trabajos: (js, b) => { jobs.unshift(...js); if (b) budget = b; renderHead(); renderGrid(); watch(); }, recargar: () => load({ full: false }),
     pedirDimitri: ctx.askDimitri ? () => ctx.askDimitri([]) : null,
     // the model and the format are always the composer's (2 Oct 2026): the bank reads them and never picks them
-    modelo: () => modelOf[kind] || '', proporcion: () => ratioNow(), kind: () => kind,
-    material: () => JSON.parse(JSON.stringify(media)), usarModelo: id => { modelOf[kind] = id; store.set('model.' + kind, id); renderModels(); }, // F5: video uses step 4
-    elegir: r => { const m = cur(); if (!(m && m.roles[r] > 0)) return say(`${m ? m.name : 'Ese modelo'} no toma «${roleName(r)}»: elige otro en el paso 2.`, true); picking = r; renderSel(); showPane('gal'); },
+    modelo: () => cur()?.id || '', proporcion: () => ratioNow(), kind: () => kind,
+    material: () => JSON.parse(JSON.stringify(media)), verMaterial: () => { const b = $('.st-slots button'); $('.st-matstep').scrollIntoView({ block: 'center' }); b?.focus(); },
+    usarModelo: id => { if (kind === 'image') { auto = false; store.set('auto.image', false); } modelOf[kind] = id; store.set('model.' + kind, id); renderModels(); },
+    elegir: r => { const m = cur(); if (!(m && m.roles[r] > 0)) return say(`${m ? m.name : 'Ese modelo'} no toma «${roleName(r)}»: elige otro en «Modelo».`, true); picking = r; renderSel(); showPane('gal'); },
     ajustes: () => { const m = cur(); return m && { id: m.id, name: m.name, settings: m.settings, valores: settingsOf(m) }; }, ponerAjustes: o => { for (const k in o) setSetting(k, o[k]); renderModel(); }, // F6: Voz and Música quick cards
-    setProporcion: v => { const m = cur(), vals = m?.settings.aspectRatio?.values || []; if (vals.includes(v)) { setSetting('aspectRatio', v); renderModel(); } else { say(m ? `${m.name} no hace ${v}: el cuadro se queda en el de «Formato y ajustes».` : 'Elige antes un modelo.', true); banco.replan(); } } });
-  $('.st-mwrap').closest('.st-step').after(banco.el); $('.st-gal').appendChild(banco.sheet);
+    setProporcion: v => { const m = cur(), vals = m?.settings.aspectRatio?.values || []; if (vals.includes(v)) { setSetting('aspectRatio', v); renderModel(); } else { say(m ? `${m.name} no hace ${v}: el cuadro se queda en el de «Formato».` : 'Elige antes un modelo.', true); banco.replan(); } } });
+  $('.st-avanz h2').after(banco.el); $('.st-gal').appendChild(banco.sheet);
   // IMG-42 (6 Oct 2026): with room, the bank's sheet is a panel beside the gallery, not over it — the class says when it is open
-  $('.st-plname').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); guardarPlantilla(e.target.value); } if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); $('.st-plform').hidden = true; $('.st-plsave').focus(); } }); // IMG-46
+  $('.st-plname').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); guardarPlantilla(e.target.value); } if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); $('.st-plform').hidden = true; $('[data-pop="crearmas"]').focus(); } }); // IMG-46
   new MutationObserver(() => el.classList.toggle('st-hoja', !!el.querySelector('.st-gal > .st-bank:not([hidden])'))).observe($('.st-gal'), { attributes: true, attributeFilter: ['hidden'], subtree: true, childList: true });
   initPaneles({ el, store }); // 6 Oct 2026 (the owner): both side panels widen by dragging their edge; the right one hides or fills the window
   /* ---------- lotes (F2, §6 y §7.4): many photos with the same recipe, in their own tab. Nothing is spent until PROBAR or GENERAR there ---------- */
@@ -253,26 +254,30 @@ export function initStudio(ctx) {
   const VB = () => kind === 'image' || kind === 'video'; // F5: the bank serves images and video (Avanzado); Voz and Música get its quick cards
   const avanzado = () => VB() && nivel === 'avanzado';
   const bancoManda = () => !!banco && avanzado() && banco.activo();
+  /** Lo que el banco usa de «+ Imagen»: la primera que se conserva es tu foto; las demás, referencias (cada una con lo que presta). */
+  function materialBanco() {
+    const refs = media.reference, foto = refs.find(f => !estilo.has(f)) || null;
+    const EST = { estilo: 2, color: 2, composicion: 0, luz: 0, fondo: 0, pose: 0, producto: 0 }, PRO = { estilo: 0, color: 0, composicion: 0, luz: 0, fondo: 0, pose: 0, producto: 3 };
+    return { foto, refs: refs.filter(f => f !== foto).slice(0, 3).map(f => ({ id: f, ejes: estilo.has(f) ? EST : PRO })) };
+  }
   function bancoState() {
     if (!banco) return;
-    const av = avanzado(), on = av && banco.activo();
-    const nv = $('.st-nivel'); nv.hidden = !VB(); nv.querySelectorAll('[data-nivel]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.nivel === nivel)));
-    banco.el.hidden = !av && !sound(); if (!av) banco.cerrar(false);
-    if ((av || sound()) && document.body.classList.contains('studioOpen')) banco.preparar(); // Avanzado shows the bank's step: it comes now (once); Básico never loads it
-    const im = kind === 'image'; el.classList.toggle('st-banco-on', on && im); el.classList.toggle('st-avz', av && im); // in video the bank uses the composer's own material (step 4)
-    if (av && media.reference.length) { const ok = banco.anadirRefs(media.reference.slice()); if (ok.length) { media.reference = media.reference.filter(f => !ok.includes(f)); renderModel(); } } // IMG-39 (Fase 6): in Avanzado, the references live in «Tu foto · Referencias»; what does not fit stays in sight
-    el.classList.toggle('st-basico', basico()); if (basico() && mode !== 'one') setMode('one'); // IMG-32: Básico is the plain composer — one idea, the format and the quantity as selects
-    const refs = on && im ? media.reference.length : 0, W = $('.st-refwarn'); // IMG-39: with presets, the composer's references are not used — said, with the way to pass them over
-    W.hidden = !refs; if (refs) W.querySelector('span').textContent = `${refs === 1 ? 'Tu referencia del paso «Imágenes de referencia» no se usa' : `Tus ${refs} referencias del paso «Imágenes de referencia» no se usan`} con presets.`;
-    if (!on) { $('.st-n5').textContent = $('.st-matstep').hidden ? '4' : '5'; return; }
-    if (im) $('.st-n5').textContent = '4'; // the step «Imágenes de referencia» is hidden with presets: the numbers go on without a gap
-    const err = banco.error ? banco.error() : '', bl = banco.bloqueado ? banco.bloqueado() : '';
-    $('.st-n').textContent = qty; $('.st-p3t').textContent = 'Opcional: algo más para la IA';
-    $('.st-est').textContent = err || `Con presets · ${banco.costo()}`; $('.st-est').classList.toggle('over', !!err);
-    const go = $('.st-go'); go.textContent = bl || 'GENERAR'; go.classList.toggle('st-go-falta', !!bl); // IMG-41: the button says what is missing; its click takes you there
-    $('.st-est').id = 'stEst'; if (bl) go.setAttribute('aria-describedby', 'stEst'); else go.removeAttribute('aria-describedby'); // not aria-disabled: the click works — it takes you to what is missing
+    const av = avanzado(), son = sound(), nv = $('.st-nv');
+    $('.st-nvw').hidden = !VB(); el.querySelectorAll('[data-nivel]').forEach(b => b.setAttribute('aria-checked', String(b.dataset.nivel === nivel)));
+    nv.innerHTML = `<span>${nivel === 'avanzado' ? 'Avanzado' : 'Básico'}</span>${svg('abajo')}`;
+    banco.el.hidden = !av && !son; if (!av) banco.cerrar(false);
+    if ((av || son) && document.body.classList.contains('studioOpen')) banco.preparar(); // llega al entrar en Avanzado; Básico nunca lo descarga
+    const A = $('.st-avanz'); A.hidden = !av && !son; A.classList.toggle('st-son', son); A.querySelector('h2').hidden = son;
+    if (av && kind === 'image') banco.ponerMaterial?.(materialBanco());
+    const go = $('.st-go'), on = av && banco.activo();
+    if (!on) { go.classList.remove('st-go-falta'); go.removeAttribute('aria-describedby'); return; }
+    const err = banco.error ? banco.error() : '', bl = banco.bloqueado ? banco.bloqueado() : '', E = $('.st-est');
+    E.textContent = err || ''; E.classList.toggle('over', !!err);
+    go.innerHTML = bl ? `<span>${esc(bl)}</span>` : `<span>Generar</span><span class="st-precio">${esc(banco.costo())}</span>`;
+    go.classList.toggle('st-go-falta', !!bl); // IMG-41: el botón dice qué falta; su clic lleva ahí
+    if (bl) go.setAttribute('aria-describedby', 'stEst'); else go.removeAttribute('aria-describedby');
   }
-  function setNivel(v) { if (v === nivel || !['basico', 'avanzado'].includes(v)) return; nivel = v; store.set('modo', v); if (v === 'basico' && picking && typeof picking === 'object') { picking = null; renderSel(); } /* a pick for the bank's photo ends with Avanzado */ if (v === 'basico' && banco) { const back = banco.vaciarMaterial(); if (back.length) media.reference = [...new Set([...media.reference, ...back])]; } bancoState(); renderModel(); } // IMG-39: nothing is left behind when the level changes
+  function setNivel(v) { if (v === nivel || !['basico', 'avanzado'].includes(v)) return; nivel = v; store.set('modo', v); if (v === 'basico' && picking && typeof picking === 'object') { picking = null; renderSel(); } /* a pick for the bank's photo ends with Avanzado */ bancoState(); renderModel(); }
 
   /* ---------- the composer ---------- */
   function pickModel(k = kind) { // the remembered one if it is on, else the office's default, else the first that is on
@@ -287,19 +292,20 @@ export function initStudio(ctx) {
   function setSetting(k, v) { const m = cur(); if (!m) return; const s = settingsOf(m); s[k] = v; setsOf[m.id] = s; store.set('sets', setsOf); }
   function renderModels() {
     pickModel(); aplicarAuto(); pintarPlantillas();
-    el.querySelectorAll('[data-kind]').forEach(b => { const on = b.dataset.kind === kind; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
+    el.querySelectorAll('[data-kind]').forEach(b => b.setAttribute('aria-checked', String(b.dataset.kind === kind)));
+    { const [ic, t] = { image: ['img', 'Imagen'], video: ['vid', 'Video'], audio: ['mic', 'Voz'], music: ['note', 'Música'] }[kind]; $('.st-tipo').innerHTML = `${svg(ic)}<span>${t}</span>${svg('abajo')}`; $('.st-tipo').setAttribute('aria-label', `Tipo: ${t}`); }
     renderPick(); renderModel(); bancoState();
   }
   function renderPick() {
     const m = cur(), b = $('.st-mpick');
-    b.innerHTML = m ? `<span class="st-mp-top"><span class="st-mp-name">${autoOn() ? `Automático · ${esc(m.name)}` : esc(m.name)}</span>${engineAdds(m) ? `<span class="st-mp-eng">${esc(m.engineName)}</span>` : ''}<span class="sp"></span><span class="st-mp-cost">${price(m)}</span><span class="st-mp-caret" aria-hidden="true">▾</span></span>${autoOn() ? `<span class="st-mp-why">Elegido porque ${esc(autoSel.porque)}. Cambia con «▾».</span>` : ''}${m.note ? `<span class="st-mp-note">${esc(m.note)}</span>` : ''}${tags(m).length ? `<span class="st-tags">${tags(m).map(t => `<i>${t}</i>`).join('')}</span>` : ''}`
+    b.innerHTML = m ? `<span class="st-mp-top"><span class="st-mp-name">${autoOn() ? `Automático · ${esc(m.name)}` : esc(m.name)}</span>${engineAdds(m) ? `<span class="st-mp-eng">${esc(m.engineName)}</span>` : ''}<span class="sp"></span><span class="st-mp-cost">${price(m)}</span><span class="st-mp-caret">${svg('abajo')}</span></span>${autoOn() ? `<span class="st-mp-why">Elegido porque ${esc(autoSel.porque)}. Puedes cambiarlo aquí.</span>` : ''}${m.note ? `<span class="st-mp-note">${esc(m.note)}</span>` : ''}${tags(m).length ? `<span class="st-tags">${tags(m).map(t => `<i>${t}</i>`).join('')}</span>` : ''}`
       : offModel() ? offPick(offModel()) // V5.0: Voz and Música show their model even without the key — dimmed, with how to switch it on
-      : `<span class="st-mp-top"><span class="st-mp-name">Ningún modelo de ${SV.words(kind).none} encendido</span><span class="sp"></span><span class="st-mp-caret">▾</span></span><span class="st-mp-note">Mira «Motores y keys» en el «⋯» de la galería.</span>`;
+      : `<span class="st-mp-top"><span class="st-mp-name">Ningún modelo de ${SV.words(kind).none} encendido</span><span class="sp"></span><span class="st-mp-caret">${svg('abajo')}</span></span><span class="st-mp-note">Mira «Motores», en «Más».</span>`;
     b.classList.toggle('st-mp-off', !m && !!offModel());
   }
   function offPick(o) {
     const e = engines.find(x => x.id === o.engine) || {};
-    return `<span class="st-mp-top"><span class="st-mp-name">${esc(o.name)}</span><span class="st-mp-eng">${esc(o.engineName || e.name || '')} · sin activar</span><span class="sp"></span><span class="st-mp-cost">${price(o)}</span><span class="st-mp-caret" aria-hidden="true">▾</span></span><span class="st-mp-note">Para activarlo: ${e.site ? `crea la key en <b>${esc(e.site)}</b>, ` : ''}${NB() ? esc(minus(e.how)) : `pega <code>${esc(e.how || '')}</code> en una ventana de comandos y reinicia la oficina.`}</span>`;
+    return `<span class="st-mp-top"><span class="st-mp-name">${esc(o.name)}</span><span class="st-mp-eng">${esc(o.engineName || e.name || '')} · sin activar</span><span class="sp"></span><span class="st-mp-cost">${price(o)}</span><span class="st-mp-caret">${svg('abajo')}</span></span><span class="st-mp-note">Para activarlo: ${e.site ? `crea la key en <b>${esc(e.site)}</b>, ` : ''}${NB() ? esc(minus(e.how)) : `pega <code>${esc(e.how || '')}</code> en una ventana de comandos y reinicia la oficina.`}</span>`;
   }
   // V4.4 (27 Sep 2026): the model list sorts (recommended, best quality, cheapest, most expensive, fastest, by maker) and
   // filters by maker; each model says its maker, its quality (1–4), its speed and what it is good for. The ones without a
@@ -315,7 +321,7 @@ export function initStudio(ctx) {
     const mine = all.filter(x => (!maker || x.maker === maker) && (!w || `${x.name} ${x.engineName} ${x.note} ${x.maker} ${(x.uses || []).join(' ')}`.toLowerCase().includes(w)));
     const unit = x => x.cost || 0;
     const cmp = { tier: (a, b) => b.tier - a.tier || unit(a) - unit(b), cheap: (a, b) => unit(a) - unit(b) || b.tier - a.tier, dear: (a, b) => unit(b) - unit(a) || b.tier - a.tier, fast: (a, b) => SPEED[a.speed] - SPEED[b.speed] || b.tier - a.tier, maker: (a, b) => a.maker.localeCompare(b.maker, 'es') || b.tier - a.tier }[sort];
-    const row = x => `<button type="button" role="option" class="st-mo${x.id === modelOf[kind] ? ' on' : ''}" data-id="${x.id}" aria-selected="${x.id === modelOf[kind]}"${x.on ? '' : ' aria-disabled="true" disabled'} tabindex="-1"><span class="st-mo-top"><b>${esc(x.name)}</b><span class="sp"></span><span class="st-mp-cost">${price(x)}</span></span>
+    const row = x => `<button type="button" role="option" class="st-mo${!autoOn() && x.id === modelOf[kind] ? ' on' : ''}" data-id="${x.id}" aria-selected="${!autoOn() && x.id === modelOf[kind]}"${x.on ? '' : ' aria-disabled="true" disabled'} tabindex="-1"><span class="st-mo-top"><b>${esc(x.name)}</b><span class="sp"></span><span class="st-mp-cost">${price(x)}</span></span>
       <span class="st-mo-meta">${dots(x.tier)}<span>${esc(x.maker)}</span><span>· ${esc(x.speed)}</span>${x.legacy ? '<span class="st-old">· antiguo</span>' : ''}</span>
       ${x.note ? `<span class="st-mo-note">${esc(x.note)}</span>` : ''}${(x.uses || []).length ? `<span class="st-mo-uses"><b>Para:</b> ${x.uses.map(esc).join(' · ')}</span>` : ''}${tags(x).length ? `<span class="st-tags">${tags(x).map(t => `<i>${t}</i>`).join('')}</span>` : ''}</button>`;
     const how = e => `<div class="st-mg-how">Para activarlo: ${e.site ? `crea la key en <b>${esc(e.site)}</b> y ` : ''}${NB() ? esc(minus(e.how)) : `pega <code>${esc(e.how || '')}</code> en una ventana de comandos; luego reinicia la oficina.`}</div>`;
@@ -334,7 +340,7 @@ export function initStudio(ctx) {
     }
     L.innerHTML = `<label class="st-mq">${svg('search')}<input type="search" placeholder="Buscar modelo, creador o uso…" aria-label="Buscar modelo" value="${esc(qs)}"></label>` +
       `<div class="st-mctl"><label>Ordenar<select data-msort aria-label="Ordenar los modelos">${SORTS.map(([k, t]) => `<option value="${k}"${k === sort ? ' selected' : ''}>${t}</option>`).join('')}</select></label><label>Creador<select data-mmaker aria-label="Filtrar por creador"><option value="">Todos (${all.length})</option>${makers.map(mk => `<option${mk === maker ? ' selected' : ''}>${esc(mk)}</option>`).join('')}</select></label></div>` +
-      `<div role="listbox" aria-label="Modelos">${basico() && !w ? `<div class="st-mg" role="group" aria-label="Automático"><button type="button" role="option" class="st-mo st-moauto${auto ? ' on' : ''}" data-id="auto" aria-selected="${auto}" tabindex="-1"><span class="st-mo-top"><b>Automático (recomendado)</b></span><span class="st-mo-note">La oficina elige por lo que pides: con una imagen tuya, uno que edita; con texto que se tiene que leer, uno que lo escribe bien; si no, el de uso general. Siempre dice cuál usó.</span></button></div>` : ''}${body}</div>` + (mine.length ? '' : '<div class="st-empty-s">Ningún modelo con eso.</div>');
+      `<div role="listbox" aria-label="Modelos">${kind === 'image' && !w ? `<div class="st-mg" role="group" aria-label="Automático"><button type="button" role="option" class="st-mo st-moauto${auto ? ' on' : ''}" data-id="auto" aria-selected="${auto}" tabindex="-1"><span class="st-mo-top"><b>Automático (recomendado)</b></span><span class="st-mo-note">La oficina elige por lo que pides: con una imagen tuya, uno que edita; con texto que se tiene que leer, uno que lo escribe bien; si no, el de uso general. Siempre dice cuál usó.</span></button></div>` : ''}${body}</div>` + (mine.length ? '' : '<div class="st-empty-s">Ningún modelo con eso.</div>');
   }
   function openList(on) {
     const L = $('.st-mlist'), b = $('.st-mpick');
@@ -342,51 +348,59 @@ export function initStudio(ctx) {
     L.hidden = !on; b.setAttribute('aria-expanded', on); b.hidden = on; // V4.2 (audit A8): the list takes the card's place — the chosen model is marked in it, not shown twice
     if (on) { renderList(); setTimeout(() => L.querySelector('input').focus(), 20); }
   }
-  /** V5.0: step 3 says what goes in it — the idea, the text a voice reads, a song's lyrics or (instrumental) its description — and counts against the model's limit. */
+  /** Lo que se escribe en la caja: la idea, el texto que lee una voz, la letra de una canción o cómo suena (instrumental). */
   function paintStep3() {
-    const m = cur(), inst = !!(m && settingsOf(m).instrumental), st = SV.promptStep(kind, inst), snd = sound();
-    $('.st-p3t').textContent = st.title;
-    if (snd) { $('.st-prompt').placeholder = st.placeholder; $('.st-prompt').setAttribute('aria-label', st.label); } else $('.st-prompt').setAttribute('aria-label', 'Qué quieres crear');
-    $('.st-modeseg').hidden = snd; $('.st-vcta').hidden = kind !== 'audio'; // EST-14: the way to a voice of one's own, where Voz is chosen
-    $('.st-ltags').hidden = !(kind === 'music' && !inst);
-    $('.st-mnote').hidden = kind !== 'music';
-    const noEnh = kind === 'audio'; // a voice reads the text as it is written: nothing to «improve»
-    $('.st-enh').hidden = noEnh; $('.st-lang').hidden = noEnh; if (noEnh) { $('.st-undo-enh').hidden = true; $('.st-es').hidden = true; }
-    $('.st-s5t').textContent = kind === 'audio' ? 'Voz y ajustes' : kind === 'music' ? 'Ajustes' : 'Formato y ajustes';
+    const m = cur(), inst = !!(m && settingsOf(m).instrumental), st = SV.promptStep(kind, inst), snd = sound(), pr = $('.st-prompt');
+    pr.placeholder = snd ? st.placeholder : kind === 'video' ? (media.start.length ? '¿Qué se mueve?' : '¿Qué pasa en el video?') : '¿Qué quieres crear?';
+    pr.setAttribute('aria-label', snd ? st.label : 'Qué quieres crear');
+    $('.st-vcta').hidden = kind !== 'audio'; $('.st-partes').hidden = !(kind === 'music' && !inst); $('.st-mnote').hidden = kind !== 'music';
+    $('.st-enh').hidden = kind === 'audio'; if (kind === 'audio') $('.st-sug').hidden = true; // una voz lee el texto tal cual: nada que mejorar
   }
   const limitNow = () => { const m = cur(); return SV.textLimit(m, kind, !!(m && settingsOf(m).instrumental)); };
   function renderModel() {
     if (aplicarAuto()) renderPick(); // IMG-36: the references just changed, so may the automatic model
     const m = cur();
     paintStep3();
-    if (!sound()) $('.st-prompt').placeholder = mode === 'batch' ? 'Una idea por línea — cada línea genera «Cantidad» archivos. Ej.: los 12 fondos del mes de Instagram.' : kind === 'video' ? (media.start.length ? 'Describe el movimiento: la cámara se acerca despacio, el vapor sube, luz de tarde…' : 'Qué pasa en el video: sujeto, acción, cámara, luz, estilo. Para animar una imagen, pulsa Animar sobre ella en la galería.') : 'Ej.: fondo oscuro de roca volcánica con brillo naranja #FF5100, espacio limpio abajo para el texto';
-    if (!m) { $('.st-slots').innerHTML = ''; $('.st-matstep').hidden = true; $('.st-ratios').innerHTML = ''; $('.st-sets').innerHTML = ''; $('.st-sets2').innerHTML = ''; $('.st-more').hidden = true; estimate(); return; }
+    if (!m) { $('.st-slots').innerHTML = ''; $('.st-matstep').hidden = true; for (const c of ['.st-ratios', '.st-durs', '.st-sets', '.st-sets2']) $(c).innerHTML = ''; $('.st-more').hidden = true; $('.st-ops').hidden = true; $('.st-calw').hidden = true; estimate(); return; }
     for (const r of Object.keys(media)) media[r] = media[r].slice(0, m.roles[r] || 0); // what no longer fits this model is dropped
     const roles = Object.entries(m.roles).filter(([r, n]) => n > 0 && ROLE[r]);
-    $('.st-matstep').hidden = !roles.length; $('.st-n5').textContent = roles.length ? '5' : '4'; // the steps count on without a gap
-    $('.st-matstep .st-hn').textContent = (m.needs || []).length ? 'obligatorio' : 'opcional';
-    $('.st-mt').textContent = m.kind === 'image' ? 'Imágenes de referencia' : roles.some(([r]) => r === 'start' || r === 'end') ? 'Fotogramas y material' : 'Material de partida'; // the title says what this model takes
-    $('.st-slots').innerHTML = roles.map(([r, n]) => `<div class="st-slot${(m.needs || []).includes(r) && !media[r].length ? ' need' : ''}" data-role="${r}">
-        <div class="st-slot-h"><b>${roleName(r, m)}</b> <span>${roleHelp(r, m)}${n > 1 ? ` · ${media[r].length} de ${n}` : ''}</span></div>
-        <div class="st-chips">${media[r].map(f => `<span class="st-chip" data-f="${esc(f)}">${isVid(f) ? `<video src="${src(f)}" muted preload="metadata"></video>` : `<img src="${src(f)}" alt="">`}<button type="button" data-unslot="${esc(f)}" aria-label="Quitar" data-tip="Quitar">${svg('x')}</button></span>`).join('')}
-          ${media[r].length < n ? `<button type="button" class="st-add" data-slot="${r}">${svg('up')}<span>Subir</span></button><button type="button" class="st-add" data-gpick="${r}">${svg('grid')}<span>De la galería</span></button>` : ''}</div></div>`).join('');
+    estilo = new Set([...estilo].filter(x => media.reference.includes(x)));
+    $('.st-matstep').hidden = !roles.length; $('.st-ops').hidden = false;
+    const foco = document.activeElement?.closest?.('.st-slots') ? document.activeElement.dataset.alterna : null;
+    const falta = roles.find(([r]) => (m.needs || []).includes(r) && !media[r].length), libres = roles.filter(([r, n]) => media[r].length < n);
+    const rolDe = (r, x, i) => (kind === 'image'
+      ? `<button type="button" class="st-rol" data-alterna="${esc(x)}" title="${estilo.has(x) ? 'Solo se copia el estilo. Toca para que se conserve lo que sale en ella.' : 'Lo que sale en ella se conserva. Toca para copiar solo el estilo.'}">${estilo.has(x) ? 'Solo el estilo' : 'Se conserva'}${svg('cambia')}</button>`
+      : roles.length > 1 && !isVid(x) ? `<span class="st-popw"><button type="button" class="st-rol" data-pop="rol-${r}-${i}" aria-haspopup="menu" aria-expanded="false">${roleName(r)}${svg('abajo')}</button><div class="st-pop" role="menu" aria-label="Qué es esta imagen" hidden>${roles.filter(([q]) => q !== 'video').map(([q, n]) => `<button type="button" class="st-m" role="menuitemradio" aria-checked="${q === r}" data-rolde="${esc(x)}" data-arol="${q}"${q !== r && media[q].length >= n && n > 1 ? ' disabled' : ''}><span>${roleName(q)}<small>${roleHelp(q, m)}</small></span>${svg('check', 'st-ck')}</button>`).join('')}</div></span>`
+      : `<span class="st-rol">${roleName(r)}</span>`);
+    const figs = roles.flatMap(([r]) => media[r].map((x, i) => `<figure class="st-fig st-chip" data-f="${esc(x)}">${isVid(x) ? `<video src="${src(x)}" muted preload="metadata"></video>` : `<img src="${src(x)}" alt="">`}<figcaption>${rolDe(r, x, i)}</figcaption><button type="button" class="st-fx" data-unslot="${esc(x)}" aria-label="Quitar" data-tip="Quitar">${svg('x')}</button></figure>`)).join('');
+    const orden = falta ? [falta, ...libres.filter(x => x !== falta)] : libres, soloVideo = orden.length && orden.every(([r]) => r === 'video');
+    const op2 = r => `<button type="button" class="st-m" role="menuitem" data-slot="${r}">${svg('up')}<span>Importar</span></button><button type="button" class="st-m" role="menuitem" data-gpick="${r}">${svg('grid')}<span>Del Estudio</span></button>`;
+    $('.st-slots').innerHTML = figs + (orden.length ? `<span class="st-popw st-slot${falta ? ' need' : ''}" data-role="${orden[0][0]}"><button type="button" class="st-mas" data-pop="material" aria-haspopup="menu" aria-expanded="false">${svg('mas')}<span>${falta ? `Falta: ${roleName(falta[0]).toLowerCase()}` : soloVideo ? 'Video' : 'Imagen'}</span></button><div class="st-pop" role="menu" aria-label="Añadir" hidden>${orden.length > 1 ? orden.map(([r]) => `<div role="group" aria-label="${roleName(r)}"><h3>${roleName(r)}</h3>${op2(r)}</div>`).join('') : op2(orden[0][0])}</div></span>` : '');
+    if (foco) $(`[data-alterna="${CSS.escape(foco)}"]`)?.focus();
     const s = settingsOf(m), ent = Object.entries(m.settings);
     const ratio = m.settings.aspectRatio;
-    const COMUNES = ['1:1', '4:5', '9:16', '16:9'], cur_ = String(s.aspectRatio), raro = v => !COMUNES.includes(v) && v !== cur_; // IMG-33 (6 Oct 2026): four formats in sight, the rest under «Más formatos»
-    const nRaros = ratio ? ratio.values.filter(raro).length : 0;
-    $('.st-ratios').innerHTML = ratio ? `<div class="st-lab">Formato</div><div class="st-ars${verMasFormatos ? ' ver-mas' : ''}" role="radiogroup" aria-label="Formato">${ratio.values.map(v => { const [w, h] = /^\d+:\d+$/.test(v) ? v.split(':').map(Number) : [1, 1]; const k = Math.min(26 / Math.max(w, h), 26); return `<button type="button" role="radio" class="st-ar${String(s.aspectRatio) === v ? ' on' : ''}${raro(v) ? ' st-ar-mas' : ''}" data-ar="${esc(v)}" aria-checked="${String(s.aspectRatio) === v}" tabindex="${String(s.aspectRatio) === v ? 0 : -1}" title="${esc(!/^\d+:\d+$/.test(v) ? 'El motor elige' : `${v} · ${RATIO_USE[v] || ''}`)}"><i style="width:${Math.round(w * k)}px;height:${Math.round(h * k)}px"></i><b>${esc(v === 'auto' ? 'Auto' : v)}</b><small>${esc(RATIO_WORD[v] || '')}</small></button>`; }).join('')}</div>${nRaros ? `<button type="button" class="st-armas" aria-expanded="${verMasFormatos}">${verMasFormatos ? 'Menos formatos' : `Más formatos (${nRaros})`}</button>` : ''}` : '';
-    $('.st-matstep').classList.toggle('st-vacio', !Object.values(media).some(l => l.length) && !(m.needs || []).length); // Básico shows the references only once there is one
+    $('.st-fw').hidden = !ratio;
+    const dib = (v, t) => { const [w, h] = /^\d+:\d+$/.test(v) ? v.split(':').map(Number) : [1, 1], k = t / Math.max(w, h); return `<i class="st-dib" style="width:${Math.round(w * k)}px;height:${Math.round(h * k)}px"></i>`; };
+    if (ratio) {
+      const a = String(s.aspectRatio), nom = v => (v === 'auto' ? 'Automático' : v), H = `<div class="st-ars" role="radiogroup" aria-label="Formato">${ratio.values.map(v => `<button type="button" role="radio" class="st-ar${a === v ? ' on' : ''}" data-ar="${esc(v)}" aria-checked="${a === v}" tabindex="${a === v ? 0 : -1}">${dib(v, 24)}<b>${esc(nom(v))}</b><small>${esc(RATIO_WORD[v] && v !== 'auto' ? RATIO_WORD[v] : '')}</small></button>`).join('')}</div>`;
+      if ($('.st-ratios').innerHTML !== H) $('.st-ratios').innerHTML = H;
+      $('.st-fb').innerHTML = `${dib(a, 18)}<span>${esc(nom(a))}<small>${esc(a === 'auto' ? 'El modelo decide' : RATIO_WORD[a] || 'Formato')}</small></span>${svg('abajo')}`; $('.st-fb').setAttribute('aria-label', `Formato: ${nom(a)}`);
+    } else $('.st-ratios').innerHTML = '';
     const ctl = ([k, f]) => {
       // 6 Oct 2026 (the owner): the quality of a picture as buttons in sight, like the format — not a menu (Básico and Avanzado)
-      if (f.type === 'enum' && kind === 'image' && CALIDAD.includes(k) && f.values.length <= 6) { const on = String(s[k]); return `<div class="st-qgrp"><div class="st-lab" id="stQ${k}">${LBL[k] || k}</div><div class="st-qch" role="radiogroup" aria-labelledby="stQ${k}">${f.values.map(v => `<button type="button" role="radio" class="st-qc${on === v ? ' on' : ''}" data-qset="${k}" data-v="${esc(v)}" aria-checked="${on === v}" tabindex="${on === v ? 0 : -1}">${esc(VAL[v] || v)}</button>`).join('')}</div></div>`; }
+      if (f.type === 'enum' && ((kind === 'image' && CALIDAD.includes(k) && f.values.length <= 6) || k === 'duration')) { const on = String(s[k]); return `<div class="st-qgrp"><div class="st-lab" id="stQ${k}">${LBL[k] || k}</div><div class="st-qch" role="radiogroup" aria-labelledby="stQ${k}">${f.values.map(v => `<button type="button" role="radio" class="st-qc${on === v ? ' on' : ''}" data-qset="${k}" data-v="${esc(v)}" aria-checked="${on === v}" tabindex="${on === v ? 0 : -1}">${esc(VAL[v] || v)}${k === 'duration' && /^\d/.test(v) ? ' s' : ''}</button>`).join('')}</div></div>`; }
       if (f.type === 'enum') return `<label class="st-lab">${LBL[k] || k}<select data-set="${k}">${f.values.map(v => `<option value="${esc(v)}"${String(s[k]) === v ? ' selected' : ''}>${esc(VAL[v] || v)}</option>`).join('')}</select></label>`;
       if (f.type === 'text') return k === 'voiceId' ? voicePicker(f, s[k]) : `<label class="st-lab">${LBL[k] || k}<input type="text" data-set="${k}" value="${esc(s[k] ?? '')}" maxlength="${+f.max || 2000}" placeholder="${esc(f.placeholder || '')}"${k === 'seed' ? ' inputmode="numeric" pattern="[0-9]*"' : ''} autocomplete="off"></label>`; // V5.0
       if (f.type === 'range') return `<label class="st-lab st-range">${LBL[k] || k} <output>${s[k]}${k === 'duration' ? ' s' : ''}</output><input type="range" data-set="${k}" min="${f.min}" max="${f.max}" step="${f.step || 1}" value="${s[k]}"></label>`;
       return `<label class="st-tog"><input type="checkbox" data-set="${k}"${s[k] ? ' checked' : ''}><span>${LBL[k] || k}</span></label>`;
     };
     const SOUND_MORE = ['languageBoost', 'sampleRate', 'bitrate', 'channel']; // V5.0: a voice's picker, emotion, speed, volume, pitch and file in sight; the rest folded
-    const isMain = k => (sound() ? k !== 'aspectRatio' && !SOUND_MORE.includes(k) : k === 'duration' || k === 'resolution' || (kind === 'image' && CALIDAD.includes(k)));
-    const main = ent.filter(([k]) => isMain(k)), rest = ent.filter(([k]) => k !== 'aspectRatio' && !isMain(k));
+    const isMain = k => (sound() ? k !== 'aspectRatio' && !SOUND_MORE.includes(k) : k === 'resolution' || (kind === 'image' && CALIDAD.includes(k)));
+    const enOps = k => k === 'aspectRatio' || (k === 'duration' && !sound()); // van en su propio botón
+    const main = ent.filter(([k]) => !enOps(k) && isMain(k)), rest = ent.filter(([k]) => !enOps(k) && !isMain(k));
+    const dur = !sound() && m.settings.duration; $('.st-dw').hidden = !dur; $('.st-durs').innerHTML = dur ? ctl(['duration', dur]) : '';
+    if (dur) { const d = String(s.duration), t = /^\d/.test(d) ? `${d} s` : VAL[d] || d; $('.st-db').innerHTML = `<span>${esc(t)}<small>Duración</small></span>${svg('abajo')}`; $('.st-db').setAttribute('aria-label', `Duración: ${t}`); }
+    { const C = $('.st-calb'), abierto = sound() || !$('.st-calc').hidden, res = main.map(([k]) => VAL[String(s[k])] || String(s[k])).filter(x => x && x !== 'undefined').slice(0, 2).join(' · '); $('.st-calw').hidden = !main.length && !rest.length; C.hidden = sound(); if (sound()) $('.st-calc').hidden = false; C.setAttribute('aria-expanded', String(abierto)); C.innerHTML = `<span>Calidad y ajustes<small>${esc(res || 'Lo que trae el modelo')}</small></span>${svg('abajo')}`; }
     $('.st-sets').innerHTML = main.map(ctl).join('');
     $('.st-sets2').innerHTML = rest.map(ctl).join('');
     $('.st-more').hidden = !rest.length;
@@ -406,8 +420,7 @@ export function initStudio(ctx) {
     const g = SV.voiceGroups(voices), known = g.some(gr => gr.voices.some(v => v.voiceId === val));
     const field = `<input id="stVid" class="st-vid" type="text" data-set="voiceId" value="${esc(val || '')}" maxlength="${+f.max || 256}" placeholder="${esc(f.placeholder || f.default || 'Spanish_Narrator')}" autocomplete="off" spellcheck="false" aria-describedby="stVidH"${g.length ? ' aria-label="Id de la voz"' : ''}>`;
     return `<div class="st-lab st-vpick">${g.length ? '<label for="stVsel">Voz</label>' : '<label for="stVid">Voz (id de MiniMax)</label>'}<div class="st-vrow2">
-      ${g.length ? `<select id="stVsel" class="st-vsel" aria-describedby="stVidH">${val && !known ? `<option value="${esc(val)}" selected data-other>Otra: ${esc(val)}</option>` : !val ? '<option value="" data-other>Elegir una voz…</option>' : ''}${g.map(gr => `<optgroup label="${esc(gr.label)}">${gr.voices.map(v => `<option value="${esc(v.voiceId)}"${v.voiceId === val ? ' selected' : ''}>${esc(v.name)}${v.line ? ' · ' + esc(v.line) : ''}</option>`).join('')}</optgroup>`).join('')}</select>` : field}
-      <button type="button" class="st-vopen" aria-label="Tus voces: clonar o diseñar" title="Tus voces: clonar la tuya, diseñar una, elegir">${svg('mic')}<span>Voces</span></button></div>
+      ${g.length ? `<select id="stVsel" class="st-vsel" aria-describedby="stVidH">${val && !known ? `<option value="${esc(val)}" selected data-other>Otra: ${esc(val)}</option>` : !val ? '<option value="" data-other>Elegir una voz…</option>' : ''}${g.map(gr => `<optgroup label="${esc(gr.label)}">${gr.voices.map(v => `<option value="${esc(v.voiceId)}"${v.voiceId === val ? ' selected' : ''}>${esc(v.name)}${v.line ? ' · ' + esc(v.line) : ''}</option>`).join('')}</optgroup>`).join('')}</select>` : field}</div>
       ${g.length ? `<details class="st-vadv2"${val && !known ? ' open' : ''}><summary>Escribir el id a mano</summary>${field}</details>` : ''}
       <span class="st-vhint" id="stVidH">${esc(voiceHint(val))}</span></div>`;
   }
@@ -419,28 +432,21 @@ export function initStudio(ctx) {
     if (o.add) { const op = new Option(o.add.label, o.add.value); op.dataset.other = ''; sl.prepend(op); }
     sl.value = o.value;
   }
-  const lines = () => $('.st-prompt').value.split('\n').map(x => x.trim()).filter(Boolean);
+  const total_ = () => { const m = cur(), s = m ? settingsOf(m) : {}; return qty * (Number(s.batchSize) || 1); };
   function estimate() {
-    if (banco) banco.sync(kind); // F5/F6: the bank follows the kind, step 4 and the settings
-    $('.st-n').textContent = qty;
-    if (bancoManda()) { banco.replan(); bancoState(); return 0; } // the bank's plan has the cost
-    const m = cur(); const n = (mode === 'batch' ? Math.max(1, lines().length) : 1) * qty;
-    if (!m) { $('.st-est').textContent = ''; $('.st-go').textContent = SV.goLabel(kind, 1); $('.st-sum').hidden = true; const pl = $('.st-plen'), len = $('.st-prompt').value.length, lim = limitNow(); pl.textContent = sound() ? `${SV.num(len)}/${SV.num(lim)}` : ''; pl.classList.remove('near'); pl.classList.toggle('over', sound() && len > lim); return 0; } // V5.0: Voz / Música without the key still say what they would make
-    const s = settingsOf(m), per = Number(s.batchSize) || 1, secs = m.seconds || Number(s.duration) || 5;
-    const cost = SV.unitCost(m, s, $('.st-prompt').value.length) * n * per, total = n * per; // V5.0: a voice may cost by the characters it reads
-    const room = moneyLeft(); // V4.5: the Estudio's own spending caps (Ajustes → Estudio)
-    $('.st-est').textContent = `${SV.countOf(kind, total)}${m.per === 's' ? ` de ${secs} s` : ''} · ${cost ? 'aprox. US$' + cost.toFixed(2) : 'gratis'}${budget ? ` · hoy llevas US$${(budget.cost || 0).toFixed(2)}${budget.left == null ? '' : ` · te quedan ${budget.left}`}${room == null ? '' : ` · quedan US$${room.toFixed(2)} de tu presupuesto`}` : ''}`;
-    $('.st-est').classList.toggle('over', !!(cost && room != null && cost > room + 1e-9 && m.engine !== 'prueba'));
-    const sum = sound() ? [s.voiceId ? SV.voiceName(s.voiceId, voices) : '', s.instrumental ? 'instrumental' : '', s.format ? String(s.format).toUpperCase() : ''].filter(Boolean) : [s.aspectRatio && s.aspectRatio !== 'auto' ? `${s.aspectRatio}${RATIO_WORD[s.aspectRatio] ? ' ' + RATIO_WORD[s.aspectRatio] : ''}` : s.aspectRatio ? 'formato auto' : '', m.settings.duration ? `${secs} s` : '', s.resolution ? String(s.resolution) : ''].filter(Boolean);
-    $('.st-sum').innerHTML = sum.length ? `${sum.map(esc).join(' · ')} <u>cambiar</u>` : ''; $('.st-sum').hidden = !sum.length;
-    $('.st-go').textContent = `${SV.goLabel(kind, total)} · ${cost ? 'US$' + cost.toFixed(2) : 'gratis'}`; $('.st-go').classList.remove('st-go-falta'); $('.st-go').removeAttribute('aria-describedby'); // IMG-05: the price is in the button, where the decision is
-    const len = $('.st-prompt').value.length, lim = limitNow(), pl = $('.st-plen'); // V4.2 (audit A11) · V5.0: the model's own limit (a voice reads up to 9 999)
-    pl.textContent = len || sound() ? `${SV.num(len)}/${SV.num(lim)}` : ''; pl.classList.toggle('near', len > lim * 0.875 && len <= lim); pl.classList.toggle('over', len > lim);
+    if (banco) banco.sync(kind); // F5/F6: the bank follows the kind, the material and the settings
+    const m = cur(), s = m ? settingsOf(m) : {}, per = Number(s.batchSize) || 1, total = qty * per, len = $('.st-prompt').value.length, lim = limitNow(), pl = $('.st-plen');
+    pl.textContent = sound() || len > lim * 0.875 ? `${SV.num(len)}/${SV.num(lim)}` : ''; pl.classList.toggle('near', len > lim * 0.875 && len <= lim); pl.classList.toggle('over', len > lim);
     pl.title = len > lim ? `Sobran ${len - lim} caracteres` : sound() ? `Caben ${SV.num(lim)} caracteres` : '';
-    const bc = $('.st-bcount'); bc.hidden = mode !== 'batch'; if (mode === 'batch') { const nl = lines().length; bc.textContent = nl ? `${nl} ${nl === 1 ? 'idea' : 'ideas'} × ${qty} = ${SV.countOf(kind, nl * qty * per)}` : 'Escribe una idea por línea.'; }
-    const maxQ = SV.maxQty(kind, budget && budget.maxPerRequest); // V4.2 (audit A12): the ends say why they stop
-    { const qs = $('.st-qn'), ops = [...new Set([1, 2, 4, qty])].filter(n => n <= maxQ || n === qty).sort((a, b) => a - b); const h = ops.map(n => `<button type="button" role="radio" class="st-qc${n === qty ? ' on' : ''}" data-qty="${n}" aria-checked="${n === qty}" tabindex="${n === qty ? 0 : -1}">${n}</button>`).join(''); if (qs.innerHTML !== h) qs.innerHTML = h; } // 6 Oct 2026: buttons, not a menu // IMG-37: 1 · 2 · 4
-    const [dn, up] = el.querySelectorAll('.st-qty [data-d]'); dn.disabled = qty <= 1; up.disabled = qty >= maxQ; up.title = qty >= maxQ ? `Máximo ${maxQ} por pedido${kind === 'video' ? ' (un video pesa como 5 imágenes)' : kind === 'music' ? ' (una pista pesa como 3 imágenes)' : ''}` : 'Más';
+    const maxQ = SV.maxQty(kind, budget && budget.maxPerRequest), ops = [...new Set([1, 2, 4, qty])].filter(n => n <= maxQ || n === qty).sort((a, b) => a - b), cuantas = n => SV.countOf(kind, n * per);
+    { const qs = $('.st-qn'), h = ops.map(n => `<button type="button" role="radio" class="st-qc${n === qty ? ' on' : ''}" data-qty="${n}" aria-checked="${n === qty}" tabindex="${n === qty ? 0 : -1}">${cuantas(n)}</button>`).join(''); if (qs.innerHTML !== h) qs.innerHTML = h; }
+    $('.st-cw').hidden = ops.length < 2; $('.st-cb').innerHTML = `<span>${cuantas(qty)}<small>Cantidad</small></span>${svg('abajo')}`; $('.st-cb').setAttribute('aria-label', `Cantidad: ${cuantas(qty)}`);
+    if (bancoManda()) { banco.replan(); bancoState(); return 0; } // the bank's plan has the cost
+    const go = $('.st-go'), E = $('.st-est'); go.classList.remove('st-go-falta'); go.removeAttribute('aria-describedby');
+    if (!m) { E.textContent = ''; E.classList.remove('over'); go.innerHTML = '<span>Generar</span>'; return 0; }
+    const cost = SV.unitCost(m, s, len) * total, room = moneyLeft(), pasa = !!(cost && room != null && cost > room + 1e-9 && m.engine !== 'prueba'); // V5.0: a voice may cost by the characters it reads
+    go.innerHTML = `<span>Generar</span><span class="st-precio">${dinero(cost)}</span>`; // IMG-05: the price is in the button, where the decision is
+    E.textContent = pasa ? `Pasa tu tope: te quedan ${room > 0 ? dinero(room) : 'US$0,00'}.` : ''; E.classList.toggle('over', pasa);
     return cost;
   }
   // V4.5 (27 Sep 2026): the caps come from Ajustes → Estudio — a count a day (0 = none; a video counts 5) and, new, a spend
@@ -497,7 +503,7 @@ export function initStudio(ctx) {
       círculo para elegirla, Descargar y «Más»; la idea, el modelo y la fecha se leen al abrirla. Un audio sí dice qué es: no hay foto que mirar. */
   function card(it) {
     const aud = it.kind === 'audio', vid = it.kind === 'video', on = sel.has(it.file), label = String(it.prompt).slice(0, 70);
-    const cap = SV.soundCaption(it, voices), ac = AC.acciones(it, capDe(it)), mus = cap.badge === 'MÚSICA';
+    const cap = SV.soundCaption(it, voices) || {}, ac = AC.acciones(it, capDe(it)), mus = cap.badge === 'MÚSICA';
     const abre = `Ver en grande${nuevos.has(it.file) ? ' (nuevo)' : ''}: ${esc(label)}`;
     return `<figure class="st-card${on ? ' sel' : ''}${aud ? ' st-cad' : ''}${nuevos.has(it.file) ? ' st-nueva' : ''}" data-f="${esc(it.file)}" draggable="true" style="--r:${(1 / aspect(it)).toFixed(3)}">
       <button type="button" class="st-thumb" aria-label="${abre}">${aud ? `<span class="st-aud" aria-hidden="true">${svg(mus ? 'note' : 'mic')}</span><span class="st-audt"><b>${esc(cap.label || 'Audio')}</b>${cap.voice ? ` · ${esc(cap.voice)}` : cap.instrumental ? ' · instrumental' : ''}<i>${esc(it.prompt)}</i></span>` : vid ? `<video src="${src(it)}" preload="metadata" muted loop playsinline draggable="false"></video>` : `<img src="${src(it)}" alt="" loading="lazy" decoding="async" draggable="false">`}</button>
@@ -533,7 +539,7 @@ export function initStudio(ctx) {
     const empty = loadErr && !items.length ? `<div class="st-empty">No pude cargar la galería (${esc(loadErr)}). <button type="button" class="st-retry">Reintentar</button></div>`
       : !tj.length && !list.length && loadedKey !== viewKey() ? '<div class="st-empty">Buscando…</div>' // INF-03: a new search or tab is on its way
       : !tj.length && !list.length && nextCur ? '<div class="st-empty">Cargando…</div>' // what was loaded left this view (a star taken off): the next page is coming
-      : !tj.length && !list.length ? `<div class="st-empty">${all ? `Nada ${q.trim() ? `con «${esc(q.trim())}»` : 'con este filtro'}. <button type="button" class="st-all">Ver todo</button>` : `<div class="st-start"><h3>Empieza aquí</h3><ol><li>Escribe tu idea y pulsa <b>GENERAR</b>.</li><li>${empiezaModelo()}</li><li>Para imágenes y videos de verdad, activa un motor una sola vez: <button type="button" class="st-open-engs">Motores y keys</button></li><li>También puedes subir tus fotos (Subir) o pedírsela a un agente de Marketing.</li></ol></div>`}</div>` : '';
+      : !tj.length && !list.length ? `<div class="st-empty">${all ? `Nada ${q.trim() ? `con «${esc(q.trim())}»` : 'con este filtro'}. <button type="button" class="st-all">Ver todo</button>` : `<div class="st-start"><h3>Empieza aquí</h3><ol><li>Escribe tu idea y pulsa <b>Generar</b>.</li><li>${empiezaModelo()}</li><li>Para imágenes y videos de verdad, activa un motor una sola vez: <button type="button" class="st-open-engs">Motores</button></li><li>También puedes importar tus fotos (Importar, arriba) o pedírsela a un agente de Marketing.</li></ol></div>`}</div>` : '';
     if (empty && !list.length && nextCur && loadedKey === viewKey()) loadMore();
     if (empty) { if (G.innerHTML !== empty) G.innerHTML = empty; nodes.clear(); layoutSig = ''; lastWant = []; return; }
     let root = G.querySelector(':scope > .st-days'); if (!root) { G.innerHTML = '<div class="st-days"></div>'; root = G.firstElementChild; nodes.clear(); layoutSig = ''; }
@@ -700,10 +706,9 @@ export function initStudio(ctx) {
     const m = cur(); if (!m) return say('Elige un modelo.', true);
     if (busy) return; busy = true; $('.st-go').disabled = true;
     const settings = settingsOf(m), mediaNow = Object.fromEntries(Object.entries(media).filter(([, v]) => v.length));
-    if (avanzado() && banco) { const mat = banco.material(); if (mat.length) { if (!(m.roles.reference > 0)) { busy = false; $('.st-go').disabled = false; return say(`${m.name} no acepta imágenes: tus ${mat.length} de «Tu foto · Referencias» no irían. Elige otro modelo o quítalas.`, true); } mediaNow.reference = [...new Set([...(mediaNow.reference || []), ...mat])].slice(0, m.roles.reference); } } // IMG-39: the one Material is used, never dropped in silence
     let ok = 0;
     for (const p of prompts) {
-      try { const r = await api('POST', '/api/media/jobs', { prompt: p, n: qty, kind, model: m.id, settings, media: mediaNow, by: 'you', ...(folders.some(f => f.id === folderF) ? { folder: folderF } : {}) }); jobs.unshift(r.job); budget = r.budget; ok++; }
+      try { const r = await api('POST', '/api/media/jobs', { prompt: p, n: qty, kind, model: m.id, settings, media: mediaNow, ...(estilo.size && mediaNow.reference ? { estilo: mediaNow.reference.filter(x => estilo.has(x)) } : {}), by: 'you', ...(folders.some(f => f.id === folderF) ? { folder: folderF } : {}) }); jobs.unshift(r.job); budget = r.budget; ok++; }
       catch (e) { if (/key/i.test(e.message)) { keyHelp(m, e.message); break; } say(`No se pudo${prompts.length > 1 ? ` (${ok + 1} de ${prompts.length})` : ''}: ${e.message}`, true); if (/tope|presupuesto/.test(e.message)) break; }
     }
     if (ok) { say(`${ok === 1 ? 'En marcha' : `${ok} trabajos en marcha`}: ${kind === 'video' ? 'un video tarda unos minutos; ' : kind === 'music' ? 'una canción tarda uno o dos minutos; ' : ''}aparece en la galería al terminar. Puedes seguir.`); if (phone()) showPane('gal'); } // on a phone, the new tile is what to look at
@@ -715,7 +720,7 @@ export function initStudio(ctx) {
     const test = models.find(x => x.kind === kind && x.engine === 'prueba' && x.on);
     K.innerHTML = `<b>${esc(m.name)} necesita su key de ${esc(eng.name || m.engineName || 'su servicio')}.</b>
       <ol><li>Crea la key en ${eng.site ? `<code>${esc(eng.site)}</code>` : 'la web del servicio'} y ponle un límite de gasto.</li>
-      ${NB() ? `<li>${esc(eng.how || 'Guárdala como secreto del repositorio en GitHub y vuelve a desplegar.')}</li></ol>` : `<li>Guárdala en Windows: abre una ventana de comandos y pega ${eng.how ? `<code>${esc(eng.how)}</code>` : 'el comando de «Motores y keys»'}.</li>
+      ${NB() ? `<li>${esc(eng.how || 'Guárdala como secreto del repositorio en GitHub y vuelve a desplegar.')}</li></ol>` : `<li>Guárdala en Windows: abre una ventana de comandos y pega ${eng.how ? `<code>${esc(eng.how)}</code>` : 'el comando de «Motores»'}.</li>
       <li>Cierra la oficina y ábrela con el iniciador.</li></ol>`}
       <div class="st-kh-row">${test ? `<button type="button" data-kh="test" class="pri">Usar ${esc(test.name)} mientras tanto</button>` : ''}<button type="button" data-kh="engs">Ver los motores</button><button type="button" data-kh="x">Cerrar</button></div>`;
     K.hidden = false; K.dataset.test = test ? test.id : ''; say('');
@@ -803,10 +808,19 @@ export function initStudio(ctx) {
     const p = $('.st-pfiltrar'); if (!p.hidden) { const en = p.contains(document.activeElement) ? document.activeElement.dataset.filtro : null, nh = LN.filtrarHTML(filter, cuentasL, { esc, check: svg('check') }); if (p._h !== nh) { p._h = nh; p.innerHTML = nh; if (en) (p.querySelector(`[data-filtro="${CSS.escape(en)}"]`) || p.querySelector('button'))?.focus(); } }
   }
   function abrirPop(cual, { foco = true } = {}) {
-    const b = el.querySelector(`[data-pop="${cual}"]`), p = b.nextElementSibling, era = !p.hidden; cerrarMas(false); if (era) return;
-    p.hidden = false; b.setAttribute('aria-expanded', 'true'); if (cual === 'filtrar') { p._h = null; pintarLinea(); } if (foco) p.querySelector('button')?.focus({ preventScroll: true });
+    const b = el.querySelector(`[data-pop="${CSS.escape(cual)}"]`), p = b && b.nextElementSibling; if (!p) return; const era = !p.hidden; cerrarMas(false); if (era) return;
+    p.hidden = false; b.setAttribute('aria-expanded', 'true'); if (cual === 'filtrar') { p._h = null; pintarLinea(); } if (cual === 'plantillas') pintarPlantillas();
+    colocar(b, p); if (foco) (p.querySelector('[aria-checked="true"]:not([disabled])') || p.querySelector('button:not([disabled])'))?.focus({ preventScroll: true });
   }
-  function cerrarMas(foco) { const p = el.querySelector('.st-popw > .st-pop:not([hidden])'); if (!p) return false; p.hidden = true; const b = p.previousElementSibling; b.setAttribute('aria-expanded', 'false'); if (foco) b.focus(); return true; }
+  /** Los menús de «Crear» salen fuera de su columna (que se desplaza y los cortaría): fijos junto a su botón, sin pasarse de la ventana. */
+  function colocar(b, p) {
+    if (!b.closest('.st-gen')) return; p.style.cssText = ''; if (phone()) return;
+    const r = b.getBoundingClientRect(), H = innerHeight, W = innerWidth, abajo = H - r.bottom - 16, arriba = r.top - 16, h = p.scrollHeight, sube = abajo < Math.min(h, 260) && arriba > abajo;
+    p.style.position = 'fixed'; p.style.maxHeight = Math.max(160, Math.min(560, sube ? arriba : abajo)) + 'px'; p.style.right = 'auto';
+    p.style.left = Math.max(8, Math.min(r.left, W - p.offsetWidth - 8)) + 'px';
+    if (sube) { p.style.top = 'auto'; p.style.bottom = (H - r.top + 6) + 'px'; } else { p.style.bottom = 'auto'; p.style.top = (r.bottom + 6) + 'px'; }
+  }
+  function cerrarMas(foco) { const p = el.querySelector('.st-popw > .st-pop:not([hidden])'); if (!p) return false; p.hidden = true; p.style.cssText = ''; const b = p.previousElementSibling; b.setAttribute('aria-expanded', 'false'); if (foco) b.focus(); return true; }
   function closeHist() { const H = $('.st-hist'); if (H.hidden) return; H.hidden = true; H.innerHTML = ''; modal.close(H); if (histFrom && document.contains(histFrom)) histFrom.focus({ preventScroll: true }); }
   /* ---------- V5.0 (30 Sep 2026, the owner: «toda la plataforma MiniMax»): the Voces panel. Rebuilt on 1 Oct 2026 (the owner: «el panel
      de la clonación de voz tiene que verse más intuitivo»; audit EST-01…EST-22) as three screens:
@@ -1084,7 +1098,7 @@ export function initStudio(ctx) {
   }
   function addVoice(v) { voices.mine = [v, ...voices.mine.filter(x => x.voiceId !== v.voiceId)]; paintVList(); if (kind === 'audio') renderModel(); }
   const rowBtn = (id, a) => vq(`[data-vid="${CSS.escape(id)}"] [data-vo="${a}"]`);
-  const voiceStep = () => `«${$('.st-s5t').textContent}»`; // EST-01: the step by its title — in Voz it is number 4, not 5
+  const voiceStep = () => '«Voz»';
   function useVoice(id) { // «Usar en un audio»: Voz, its model, this voice in «Voz y ajustes»
     closeVoices(true);
     if (kind !== 'audio') setKind('audio');
@@ -1093,7 +1107,7 @@ export function initStudio(ctx) {
     if (!m || !m.settings.voiceId) { say(m ? `${m.name} no elige voz.` : 'No hay un modelo de voz encendido.', true); $('.st-mpick').focus(); return; }
     setVoice(id);
     const p = $('.st-prompt'); (p.value.trim() ? $('.st-go') : p).focus();
-    say(`Voz «${SV.voiceName(id, voices)}» puesta en ${voiceStep()}${p.value.trim() ? ': pulsa GENERAR.' : ': escribe el texto y pulsa GENERAR.'}`);
+    say(`Voz «${SV.voiceName(id, voices)}» puesta en ${voiceStep()}${p.value.trim() ? ': pulsa Generar.' : ': escribe el texto y pulsa Generar.'}`);
   }
   /** «Probar esta voz»: a short voice job with that voice (it also tells MiniMax the voice is in use). Its file plays here and stays in the gallery.
    *  Revisión EST: true when it played; false when it could not (the caller turns its button back on, so the owner can retry). */
@@ -1223,8 +1237,7 @@ export function initStudio(ctx) {
     const p = $('.st-prompt'), a = p.selectionStart ?? p.value.length, b = p.selectionEnd ?? a, before = p.value.slice(0, a);
     p.setRangeText(`${before && !before.endsWith('\n') ? '\n' : ''}${t}\n`, a, b, 'end'); p.focus(); clearFieldErr(); estimate();
   }
-  function setMode(m) { mode = m; el.querySelectorAll('[data-mode]').forEach(b => b.setAttribute('aria-pressed', b.dataset.mode === m)); renderModel(); }
-  function setKind(k) { if (k === kind || !SV.KINDS.includes(k)) return; clearFieldErr(); $('.st-keyhelp').hidden = true; kind = k; store.set('kind', kind); if (sound() && mode !== 'one') { mode = 'one'; el.querySelectorAll('[data-mode]').forEach(b => b.setAttribute('aria-pressed', b.dataset.mode === 'one')); } openList(false); renderModels(); } // V5.0: a voice or a song is one text, not one per line
+  function setKind(k) { if (k === kind || !SV.KINDS.includes(k)) return; clearFieldErr(); $('.st-keyhelp').hidden = true; kind = k; store.set('kind', kind); $('.st-sug').hidden = true; openList(false); renderModels(); } // V5.0: a voice or a song is one text, not one per line
   function useModelFor(role, want) { // a model of `want` kind that takes `role`: the current one if it does, else the best that is on
     const c = models.find(m => m.id === modelOf[want]);
     if (c && c.on && c.roles[role]) return c;
@@ -1237,7 +1250,7 @@ export function initStudio(ctx) {
     kind = 'video'; store.set('kind', kind); modelOf.video = m.id; store.set('model.video', m.id);
     media = { start: [it.file], end: [], reference: [], video: [] }; learn(it.file, 'ref'); // its first frame: used, so liked
     renderModels(); showPane('gen'); $('.st-prompt').focus();
-    say(m.engine === 'prueba' ? 'Animar: aún no tienes una key de video (Higgsfield o fal.ai); puedes probar el flujo gratis con «Prueba de video».' : `Animar con ${m.name}: describe el movimiento y pulsa GENERAR.`, m.engine === 'prueba');
+    say(m.engine === 'prueba' ? 'Animar: aún no tienes una key de video (Higgsfield o fal.ai); puedes probar el flujo gratis con «Prueba de video».' : `Animar con ${m.name}: describe el movimiento y pulsa Generar.`, m.engine === 'prueba');
   }
   function addMedia(role, f) {
     const m = cur(); if (!m || !m.roles[role]) return false;
@@ -1248,7 +1261,7 @@ export function initStudio(ctx) {
     media[role].push(f); renderModel(); return true;
   }
   function useAsRefRaw(it) { // IMG-02: a model it has to change is said, with its price; what was composed can come back (DESHACER)
-    if (basico() && auto && kind === 'image') { aplicarAuto(1); renderPick(); } // IMG-36: Automático takes a model that edits
+    if (auto && kind === 'image') { aplicarAuto(1); renderPick(); } // IMG-36: Automático takes a model that edits
     const prev = cur();
     let m = prev;
     if (!m || !m.roles.reference) { m = useModelFor('reference', kind); if (!m && kind !== 'image') { kind = 'image'; store.set('kind', kind); m = useModelFor('reference', 'image'); } if (!m) return say('Ningún modelo encendido acepta referencias.', true); modelOf[kind] = m.id; store.set('model.' + kind, m.id); renderModels(); }
@@ -1259,56 +1272,40 @@ export function initStudio(ctx) {
      composing (the idea, the model, the references, the quantity) with no way back. Now what was there is kept and a toast
      offers DESHACER. Variar no longer touches the composer at all: it is a request of its own, through the same cost gate. */
   const borrador = BR.pila(10);
-  function fotoBorrador() { return ({ auto, kind, mode, prompt: $('.st-prompt').value, modelOf: { ...modelOf }, media: BR.copia(media), qty, sets: BR.copia(setsOf) }); }
+  function fotoBorrador() { return ({ auto, kind, estilo: [...estilo], prompt: $('.st-prompt').value, modelOf: { ...modelOf }, media: BR.copia(media), qty, sets: BR.copia(setsOf) }); }
   function volverBorrador(e) {
     if (!e) return;
-    kind = e.kind; store.set('kind', kind); mode = e.mode; qty = e.qty; media = e.media; if (typeof e.auto === 'boolean') auto = e.auto;
+    kind = e.kind; store.set('kind', kind); estilo = new Set(e.estilo || []); qty = e.qty; media = e.media; if (typeof e.auto === 'boolean') auto = e.auto;
     for (const k of Object.keys(e.modelOf)) { modelOf[k] = e.modelOf[k]; store.set('model.' + k, modelOf[k]); }
     for (const k of Object.keys(setsOf)) delete setsOf[k]; Object.assign(setsOf, e.sets); store.set('sets', setsOf);
     $('.st-prompt').value = e.prompt;
-    el.querySelectorAll('[data-mode]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.mode === mode)));
     clearFieldErr(); openList(false); renderModels(); showPane('gen'); $('.st-prompt').focus();
-    say('El compositor vuelve a estar como lo tenías.');
+    say('«Crear» vuelve a estar como lo tenías.');
   }
   /** Runs `fn` (something that loads the composer); if the composer changed, the old one is kept and the toast offers DESHACER. */
   function cargar(fn) {
     const antes = fotoBorrador(), r = fn();
-    if (!BR.igual(antes, fotoBorrador()) && !BR.vacio(antes)) { borrador.guardar(antes); toast('Cargado en el compositor. Lo que tenías se guardó.', () => volverBorrador(borrador.deshacer())); }
+    if (!BR.igual(antes, fotoBorrador()) && !BR.vacio(antes)) { borrador.guardar(antes); toast('Puesto en «Crear». Lo que tenías se guardó.', () => volverBorrador(borrador.deshacer())); }
     return r;
   }
   function reuse(it, quiet) { return cargar(() => reuseRaw(it, quiet)); }
   function animate(it) { return cargar(() => animateRaw(it)); }
-  function useAsRef(it) { if (avanzado() && banco && banco.anadirRefs([it.file]).length) { learn(it.file, 'ref'); showPane('gen'); return say('Puesta en «Referencias» (Avanzado).'); } return cargar(() => useAsRefRaw(it)); } // IMG-39
+  function useAsRef(it) { return cargar(() => useAsRefRaw(it)); }
   function moverA(it) { sel.clear(); sel.add(it.file); selecting = true; showPane('gal'); renderGrid(); $('.st-mv').focus(); say('Elige la carpeta en «Mover», arriba (o arrastra la imagen a una carpeta).'); }
   function presetDe(it) { const k = isVid(it.file) ? 'video' : 'image'; if (kind !== k) setKind(k); setNivel('avanzado'); showPane('gen'); banco.guardarDesde(it); }
-  /** The one gate before spending (GENERAR, Variar, the presets): from US$0.50 the first click arms and the second spends (IMG-11). */
-  let armado = null, armadoT = 0;
-  function okCosto(c, clave = 'go') {
-    const r = CF.pedirOk(armado, clave, c); armado = r.armado; clearTimeout(armadoT);
-    const go = $('.st-go'); go.classList.remove('st-armado');
-    if (r.ok) return true;
-    const usd = 'US$' + c.toFixed(2), hoy = budget && budget.cost ? ` (hoy llevas US$${budget.cost.toFixed(2)})` : '';
-    if (clave.startsWith('go') || clave === 'banco') { go.textContent = `Confirmar · ${usd}`; go.classList.add('st-armado'); say(`Esto cuesta aprox. ${usd}${hoy}. Pulsa otra vez para generar.`); }
-    armadoT = setTimeout(() => { armado = null; go.classList.remove('st-armado'); if (bancoManda()) bancoState(); else estimate(); }, CF.VENTANA);
-    return false;
-  }
+  /** La única puerta antes de gastar (Generar, Variar, Reintentar, los presets y los lotes): el aviso con el precio, siempre y cueste lo que cueste. */
+  function okCosto(c, { titulo, nota, si, sinPrecio } = {}) { return avisoPrecio({ titulo: titulo || vasACrear(kind, total_()), costo: c, nota, si, sinPrecio, budget }); }
   function variarPedido(it) { return BR.pedidoVariar({ ...it, folder: inFolder(it) }, models, { respaldo: useModelFor('reference', 'image'), settingsDe: m => settingsOf(m) }); }
   async function vary(it, en = null) { // V4.2 (audit A35) · IMG-01: another take close to this one — its prompt, model and settings, the picture as the reference; the composer is not touched. en = { btn, decir }: from the viewer, which stays open (IMG-12)
     const decir = en ? (t, malo) => { en.decir(t, malo); say(t, malo); } : say;
     if (!isLive() || !location.protocol.startsWith('http')) return decir('Variar necesita la oficina real (ábrela con el iniciador).', true);
     const p = variarPedido(it); if (p.error) return decir(p.error, true);
     const m = p.modelo, cost = SV.unitCost(m, p.req.settings, p.req.prompt.length) * (Number(p.req.settings.batchSize) || 1);
-    if (!okCosto(cost, 'vary:' + it.file)) {
-      if (!en || !en.btn) return toast(`Variar con ${m.name} cuesta aprox. US$${cost.toFixed(2)}.`, () => vary(it), 'VARIAR'); // IMG-11: the toast's button is the second click
-      const b = en.btn, was = b.innerHTML; b.innerHTML = `${svg('spark')} Confirmar · US$${cost.toFixed(2)}`; b.classList.add('st-armado'); // in the viewer, the button itself is the second click
-      setTimeout(() => { if (document.contains(b) && b.classList.contains('st-armado')) { b.innerHTML = was; b.classList.remove('st-armado'); } }, CF.VENTANA);
-      return decir(`Variar con ${m.name} cuesta aprox. US$${cost.toFixed(2)}. Pulsa otra vez para variar.`);
-    }
-    if (en && en.btn) { en.btn.classList.remove('st-armado'); en.btn.innerHTML = `${svg('spark')} Variar`; }
+    if (!(await okCosto(cost, { titulo: vasACrear('image', Number(p.req.settings.batchSize) || 1), nota: `Variación con ${m.name}` }))) return;
     try { const r = await api('POST', '/api/media/jobs', p.req); jobs.unshift(r.job); budget = r.budget; }
     catch (e) { if (/key/i.test(e.message)) { if (en) closeLight(); return keyHelp(m, e.message); } return decir('No se pudo variar: ' + e.message, true); }
     learn(it.file, 'ref'); renderHead(); estimate(); renderGrid(); watch(); if (phone() && !en) showPane('gal');
-    decir(`Variando con ${m.name}${p.cambio ? ' (el modelo de esa imagen no acepta referencias)' : ''} · ${cost ? 'aprox. US$' + cost.toFixed(2) : 'gratis'}. Tu compositor sigue igual; sale en la galería al terminar.`);
+    decir(`Variando con ${m.name}${p.cambio ? ' (el modelo de esa imagen no acepta referencias)' : ''} · ${dinero(cost)}. Lo que tienes en «Crear» sigue igual; sale en la galería al terminar.`);
   }
   function reuseRaw(it, quiet) {
     const k = SV.kindOfItem(it); // V5.0: a voice goes back to Voz, a song to Música
@@ -1316,16 +1313,16 @@ export function initStudio(ctx) {
     const m = models.find(x => x.id === it.model && x.on); if (m) { modelOf[k] = m.id; if (k === 'image') auto = false; /* IMG-36: Repetir keeps its model, not Automático's */ if (it.settings) { setsOf[m.id] = { ...it.settings }; store.set('sets', setsOf); } }
     media = { start: [], end: [], reference: [], video: [], ...(it.media || {}) };
     for (const r of Object.keys(media)) media[r] = (media[r] || []).filter(f => !gone.has(f)); // INF-03: a reference may be an old file not loaded now; only one sent to the bin here goes
-    setMode('one');
+    estilo = new Set(it.estilo || []);
     $('.st-prompt').value = it.prompt; renderModels(); $('.st-prompt').focus();
-    if (!quiet) say(m ? (SV.SOUND(k) ? 'Mismo texto, modelo y ajustes: cambia lo que quieras y pulsa GENERAR.' : 'Mismo prompt, modelo y ajustes: cambia lo que quieras y pulsa GENERAR.') : 'Ese modelo no está encendido; elige otro.', !m);
+    if (!quiet) say(m ? (SV.SOUND(k) ? 'Mismo texto, modelo y ajustes: cambia lo que quieras y pulsa Generar.' : 'Misma idea, modelo y ajustes: cambia lo que quieras y pulsa Generar.') : 'Ese modelo no está encendido; elige otro.', !m);
   }
   /** V5.0: «Repetir con otra voz» — the same text and settings, the voice field ready to change. */
   function otherVoice(it) {
     reuse(it, true); showPane('gen');
     const i = $('.st-vsel') || $('.st-vid'); if (!i) { $('.st-mpick').focus(); return say('Ese modelo de voz no está encendido: arriba dice cómo activarlo.', true); }
     i.scrollIntoView({ block: 'center', behavior: 'smooth' }); i.focus({ preventScroll: true }); if (i.select) i.select();
-    say('Mismo texto: elige otra voz en la lista y pulsa GENERAR.');
+    say('Mismo texto: elige otra voz en la lista y pulsa Generar.');
   }
   /* IMG-46 (6 Oct 2026): templates — any composer setup (model, format and settings, quantity, the idea, the style pictures) as a Brain
      note (plantillas.mjs, /api/media/plantillas). In the demo they live in this browser. Choosing one loads it with DESHACER. */
@@ -1333,9 +1330,8 @@ export function initStudio(ctx) {
   const plLocal = { get: () => store.get('plantillas', []), set: l => store.set('plantillas', l) };
   async function cargarPlantillas() { try { plantillasL = isLive() ? (await api('GET', '/api/media/plantillas')).plantillas || [] : plLocal.get(); } catch { plantillasL = []; } pintarPlantillas(); }
   function pintarPlantillas() {
-    const S = $('.st-plsel'); if (!S) return; const mias = plantillasL.filter(p => p.kind === kind), was = S.value;
-    S.innerHTML = `<option value="">${mias.length ? `Elegir (${mias.length})…` : 'Aún no tienes'}</option>${mias.map(p => `<option value="${esc(p.id)}">${esc(p.nombre)}</option>`).join('')}`;
-    S.disabled = !mias.length; if (mias.some(p => p.id === was)) S.value = was; $('.st-pldel').hidden = !S.value;
+    const P = $('.st-pllist'); if (!P) return; const mias = plantillasL.filter(p => p.kind === kind); if (!mias.some(p => p.id === plSel)) plSel = '';
+    P.innerHTML = mias.length ? mias.map(p => `<div class="st-plr"><button type="button" class="st-m" role="menuitem" data-pl="${esc(p.id)}"><span>${esc(p.nombre)}</span>${p.id === plSel ? svg('check', 'st-ck') : ''}</button><button type="button" class="st-b st-ic" role="menuitem" data-plx="${esc(p.id)}" aria-label="Borrar la plantilla ${esc(p.nombre)}" title="Borrar">${svg('trash')}</button></div>`).join('') : '<p class="st-vac">Aún no tienes plantillas. Guarda una en «Más», arriba.</p>';
   }
   function aplicarPlantilla(p) {
     return cargar(() => {
@@ -1343,10 +1339,11 @@ export function initStudio(ctx) {
       const m = p.modelo && models.find(x => x.id === p.modelo && x.on);
       if (m) { modelOf[p.kind] = m.id; store.set('model.' + p.kind, m.id); if (p.kind === 'image') auto = false; setsOf[m.id] = { ...settingsOf(m), ...(p.ajustes || {}) }; store.set('sets', setsOf); }
       qty = Math.max(1, Math.min(8, p.n || 1));
-      const est = (p.estilo || []).filter(f => !gone.has(f)); if (est.length) media = { ...media, reference: [...new Set([...media.reference, ...est])] };
+      const est = (p.estilo || []).filter(f => !gone.has(f)); if (est.length) { media = { ...media, reference: [...new Set([...media.reference, ...est])] }; estilo = new Set([...estilo, ...est]); }
+      plSel = p.id;
       if (p.prompt) $('.st-prompt').value = p.prompt;
       renderModels(); estimate();
-      say(m || !p.modelo ? `Plantilla «${p.nombre}» cargada: cambia lo que quieras y pulsa GENERAR.` : `Plantilla «${p.nombre}» cargada, pero su modelo no está encendido aquí: elige otro.`, !!p.modelo && !m);
+      say(m || !p.modelo ? `Plantilla «${p.nombre}» cargada: cambia lo que quieras y pulsa Generar.` : `Plantilla «${p.nombre}» cargada, pero su modelo no está encendido aquí: elige otro.`, !!p.modelo && !m);
     });
   }
   async function guardarPlantilla(nombre) {
@@ -1356,19 +1353,19 @@ export function initStudio(ctx) {
       let p;
       if (isLive()) p = (await api('POST', '/api/media/plantillas', b)).plantilla;
       else { p = { ...b, id: 'pl-' + (nombre.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40) || 'plantilla') }; plLocal.set([...plLocal.get().filter(x => x.id !== p.id), p]); }
-      $('.st-plform').hidden = true; $('.st-plname').value = ''; await cargarPlantillas(); $('.st-plsel').value = p.id; $('.st-pldel').hidden = false; $('.st-plsel').focus();
+      $('.st-plform').hidden = true; $('.st-plname').value = ''; await cargarPlantillas(); plSel = p.id; $('[data-pop="plantillas"]').focus();
       say(isLive() ? `Plantilla «${p.nombre}» guardada en el Cerebro (Estudio/Plantillas).` : `Plantilla «${p.nombre}» guardada en este navegador (en la oficina va al Cerebro).`);
     } catch (err) { say('No se pudo guardar la plantilla: ' + err.message, true); }
   }
-  async function borrarPlantilla() {
-    const id = $('.st-plsel').value, p = plantillasL.find(x => x.id === id); if (!p) return;
-    try { if (isLive()) await api('DELETE', '/api/media/plantillas/' + encodeURIComponent(id)); else plLocal.set(plLocal.get().filter(x => x.id !== id)); await cargarPlantillas(); $('.st-plsel').focus(); say(`Plantilla «${p.nombre}» borrada${isLive() ? ' (queda en Estudio/Plantillas/.papelera del Cerebro)' : ''}.`); }
+  async function borrarPlantilla(id) {
+    const p = plantillasL.find(x => x.id === id); if (!p) return;
+    try { if (isLive()) await api('DELETE', '/api/media/plantillas/' + encodeURIComponent(id)); else plLocal.set(plLocal.get().filter(x => x.id !== id)); await cargarPlantillas(); $('[data-pop="plantillas"]').focus(); say(`Plantilla «${p.nombre}» borrada${isLive() ? ' (queda en Estudio/Plantillas/.papelera del Cerebro)' : ''}.`); }
     catch (err) { say('No se pudo borrar: ' + err.message, true); }
   }
   /* IMG-12 (6 Oct 2026): what the viewer sends to the composer (Repetir, Animar, Usar de referencia) leaves a way back: «VOLVER A LA IMAGEN» in the toast. */
   let volverA = null;
   function pintarVolver() { const b = $('.st-tback'), f = volverA; b.hidden = !f; if (f) b.onclick = () => { $('.st-toast').hidden = true; lightFile(f); }; }
-  function desdeVisor(it, fn) { closeLight(); volverA = it.file; try { fn(); if ($('.st-toast').hidden) toast('Listo en el compositor.', null); else pintarVolver(); } finally { volverA = null; } }
+  function desdeVisor(it, fn) { closeLight(); volverA = it.file; try { fn(); if ($('.st-toast').hidden) toast('Listo en «Crear».', null); else pintarVolver(); } finally { volverA = null; } }
   let toastT = null;
   function toast(text, undo, label = 'DESHACER') {
     const T = $('.st-toast'); T.querySelector('span').textContent = text; T.hidden = false;
@@ -1705,15 +1702,16 @@ export function initStudio(ctx) {
     if (!e.target.closest('.st-mwrap')) openList(false);
     const kb = e.target.closest('[data-kind]'); if (kb) return setKind(kb.dataset.kind);
     if (e.target.closest('.st-mpick')) return openList();
-    const mo = e.target.closest('.st-mo'); if (mo && !mo.disabled) { $('.st-keyhelp').hidden = true; if (mo.dataset.id === 'auto') { auto = true; store.set('auto.image', true); aplicarAuto(); openList(false); renderPick(); renderModel(); $('.st-mpick').focus(); return; } if (basico()) { auto = false; store.set('auto.image', false); } modelOf[kind] = mo.dataset.id; store.set('model.' + kind, mo.dataset.id); /* IMG-36: a model chosen by hand turns «Automático» off */ openList(false); renderPick(); renderModel(); $('.st-mpick').focus(); return; }
+    const mo = e.target.closest('.st-mo'); if (mo && !mo.disabled) { $('.st-keyhelp').hidden = true; if (mo.dataset.id === 'auto') { auto = true; store.set('auto.image', true); aplicarAuto(); openList(false); renderPick(); renderModel(); $('.st-mpick').focus(); return; } if (kind === 'image') { auto = false; store.set('auto.image', false); } modelOf[kind] = mo.dataset.id; store.set('model.' + kind, mo.dataset.id); /* IMG-36: a model chosen by hand turns «Automático» off */ openList(false); renderPick(); renderModel(); $('.st-mpick').focus(); return; }
     const nvb = e.target.closest('[data-nivel]'); if (nvb) { setNivel(nvb.dataset.nivel); if (!nvb.offsetParent) [...el.querySelectorAll('.st-nivel [data-nivel]')].find(b => b.offsetParent)?.focus(); return; } // Fase 6: the pressed one may hide (Básico shows only «Avanzado»): the focus is not lost
-    if (e.target.closest('.st-armas')) { verMasFormatos = !verMasFormatos; renderModel(); $('.st-armas')?.focus(); return; } // IMG-33
-    if (e.target.closest('.st-addimg')) { // IMG-38: «Imagen» beside the idea: a reference, like attaching it in a chat
-      if (basico() && auto) { aplicarAuto(1); renderPick(); renderModel(); }
-      const m = cur(); if (!m || !m.roles.reference) return say(m ? `${m.name} no acepta imágenes: elige «Automático» u otro modelo en «Modelo».` : 'Elige antes un modelo.', true);
-      uploadRole = 'reference'; $('.st-file').accept = 'image/png,image/jpeg,image/webp'; $('.st-file').click(); return;
-    }
-    const sg = e.target.closest('[data-sug]'); if (sg) { const S_ = $('.st-sug'); if (sg.dataset.sug === 'usar') { prevPrompt = $('.st-prompt').value; $('.st-prompt').value = S_.dataset.p || ''; $('.st-undo-enh').hidden = false; say('Usando la propuesta. «Volver al mío» lo deshace.'); if (aplicarAuto()) { renderPick(); renderModel(); } estimate(); } S_.hidden = true; $('.st-prompt').focus(); return; } // IMG-35
+    const sg = e.target.closest('[data-sug]'); if (sg) { const S_ = $('.st-sug'); if (sg.dataset.sug === 'usar') { const mio = $('.st-prompt').value; $('.st-prompt').value = S_.dataset.p || ''; toast('Puse la propuesta.', () => { $('.st-prompt').value = mio; estimate(); $('.st-prompt').focus(); }); if (aplicarAuto()) { renderPick(); renderModel(); } estimate(); } S_.hidden = true; $('.st-prompt').focus(); return; } // IMG-35
+    if (e.target.closest('.st-gen .st-pop :is(.st-m, .st-ar, .st-qc)')) cerrarMas(true); // en «Crear», elegir cierra el menú
+    { const x = e.target.closest('[data-alterna]'); if (x) { const a = x.dataset.alterna; if (estilo.has(a)) estilo.delete(a); else estilo.add(a); renderModel(); bancoState(); return; } }
+    { const x = e.target.closest('[data-rolde]'); if (x) { const a = x.dataset.rolde, r = x.dataset.arol, m = cur(); if (!media[r].includes(a)) { for (const q of Object.keys(media)) media[q] = media[q].filter(y => y !== a); if (m && m.roles[r] === 1) media[r] = []; media[r].push(a); } renderModel(); return; } }
+    { const x = e.target.closest('[data-pl]'); if (x) { const p = plantillasL.find(y => y.id === x.dataset.pl); if (p) aplicarPlantilla(p); return; } }
+    { const x = e.target.closest('[data-plx]'); if (x) { cerrarMas(false); borrarPlantilla(x.dataset.plx); return; } }
+    if (e.target.closest('.st-dic')) { $('.st-prompt').focus(); document.getElementById('aoDictado')?.click(); return; }
+    if (e.target.closest('.st-calb')) { const C = $('.st-calc'); C.hidden = !C.hidden; $('.st-calb').setAttribute('aria-expanded', String(!C.hidden)); return; }
     const arb = e.target.closest('[data-ar]'); if (arb) { setSetting('aspectRatio', arb.dataset.ar); renderModel(); return; }
     const qcb = e.target.closest('[data-qset]'); if (qcb) { setSetting(qcb.dataset.qset, qcb.dataset.v); renderModel(); el.querySelector(`[data-qset="${qcb.dataset.qset}"][data-v="${CSS.escape(qcb.dataset.v)}"]`)?.focus(); return; }
     const qnb = e.target.closest('[data-qty]'); if (qnb) { qty = +qnb.dataset.qty || 1; estimate(); el.querySelector(`[data-qty="${qty}"]`)?.focus(); return; }
@@ -1728,18 +1726,15 @@ export function initStudio(ctx) {
     if (e.target.closest('.st-binbtn')) { cerrarMas(false); openBin(); return; }
     if (e.target.closest('.st-vopen, .st-vcta')) { openVoices(); return; } // V5.0 · EST-14: also from step 1 when Voz is chosen
     const lt = e.target.closest('[data-ltag]'); if (lt) { insertTag(lt.dataset.ltag); return; }
-    const md = e.target.closest('[data-mode]'); if (md) { setMode(md.dataset.mode); $('.st-prompt').focus(); return; }
-    if (e.target.closest('.st-new')) { const antes = fotoBorrador(); $('.st-prompt').value = ''; media = { start: [], end: [], reference: [], video: [] }; prevPrompt = null; $('.st-undo-enh').hidden = true; $('.st-es').hidden = true; clearFieldErr(); armed = false; renderModel(); $('.st-prompt').focus(); if (BR.vacio(antes)) say('El compositor ya estaba vacío.'); else { borrador.guardar(antes); say(''); toast('Compositor vacío: empieza una idea nueva.', () => volverBorrador(borrador.deshacer())); } return; } // IMG-10: «Vaciar», with DESHACER
-    const qd = e.target.closest('.st-qty [data-d]'); if (qd) { const max = kind === 'video' ? 4 : (budget && budget.maxPerRequest) || 8; qty = Math.max(1, Math.min(max, qty + +qd.dataset.d)); estimate(); return; }
+    if (e.target.closest('.st-new')) { const antes = fotoBorrador(); $('.st-prompt').value = ''; media = { start: [], end: [], reference: [], video: [] }; estilo = new Set(); $('.st-sug').hidden = true; clearFieldErr(); renderModel(); $('.st-prompt').focus(); if (BR.vacio(antes)) say('«Crear» ya estaba vacío.'); else { borrador.guardar(antes); say(''); toast('Vacío: empieza una idea nueva.', () => volverBorrador(borrador.deshacer())); } return; } // IMG-10: «Vaciar», with DESHACER
     if (e.target.closest('.st-upbtn')) { uploadRole = null; $('.st-file').click(); return; }
     if (e.target.closest('.st-retry')) { load(); return; }
     if (e.target.closest('.st-all')) { q = ''; folderF = 'all'; store.set('folder', 'all'); filter = 'all'; requery(); return; } // INF-03: everything, the search too
     if (e.target.closest('.st-morebtn')) { loadMore(); return; }
-    const sl = e.target.closest('[data-slot]'); if (sl) { uploadRole = sl.dataset.slot; $('.st-file').accept = uploadRole === 'video' ? 'video/mp4,video/webm' : 'image/png,image/jpeg,image/webp'; $('.st-file').click(); return; }
-    if (e.target.closest('.st-plsave')) { const f = $('.st-plform'); f.hidden = !f.hidden; if (!f.hidden) { const sel_ = plantillasL.find(x => x.id === $('.st-plsel').value); $('.st-plname').value = sel_ ? sel_.nombre : ''; $('.st-plname').focus(); } return; } // IMG-46
+    const sl = e.target.closest('[data-slot]'); if (sl) { if (kind === 'image' && auto && sl.dataset.slot === 'reference') { aplicarAuto(1); renderPick(); renderModel(); } uploadRole = sl.dataset.slot; $('.st-file').accept = uploadRole === 'video' ? 'video/mp4,video/webm' : 'image/png,image/jpeg,image/webp'; $('.st-file').click(); return; }
+    if (e.target.closest('.st-plsave')) { const f = $('.st-plform'); f.hidden = !f.hidden; if (!f.hidden) { const sel_ = plantillasL.find(x => x.id === plSel); $('.st-plname').value = sel_ ? sel_.nombre : ''; $('.st-plname').focus(); } return; } // IMG-46
     if (e.target.closest('.st-plok')) { guardarPlantilla($('.st-plname').value); return; }
-    if (e.target.closest('.st-plno')) { $('.st-plform').hidden = true; $('.st-plsave').focus(); return; }
-    if (e.target.closest('.st-pldel')) { borrarPlantilla(); return; }
+    if (e.target.closest('.st-plno')) { $('.st-plform').hidden = true; $('[data-pop="crearmas"]').focus(); return; }
     const gp = e.target.closest('[data-gpick]'); if (gp) { picking = gp.dataset.gpick; renderSel(); return; }
     const us = e.target.closest('[data-unslot]'); if (us) { for (const r of Object.keys(media)) media[r] = media[r].filter(x => x !== us.dataset.unslot); renderModel(); return; }
     const bb = e.target.closest('[data-b]');
@@ -1759,40 +1754,32 @@ export function initStudio(ctx) {
     }
     if (e.target.closest('.st-enh')) {
       const p = $('.st-prompt').value.trim(); if (!p) { $('.st-prompt').focus(); return say('Escribe primero la idea, aunque sea corta.', true); }
-      if (!isLive()) return say('Mejorar el prompt necesita la oficina real.', true);
+      if (!isLive()) return say('Mejorar necesita la oficina real.', true);
       const b = $('.st-enh'); b.disabled = true; b.querySelector('span').textContent = 'Pensando…';
-      try { const lang = basico() ? 'es' : $('.st-lang').value; const r = await api('POST', '/api/media/enhance', { prompt: p, kind, lang });
-        if (basico()) { const S_ = $('.st-sug'); S_.dataset.p = r.prompt; S_.querySelector('.st-sugt').textContent = r.prompt; S_.hidden = false; say(''); S_.querySelector('[data-sug="usar"]').focus(); } else { prevPrompt = p; $('.st-prompt').value = r.prompt; $('.st-undo-enh').hidden = false;
-        const es = $('.st-es'); es.hidden = !(r.lang === 'en' && r.es); es.querySelector('span').textContent = r.es || '';
-        say(r.lang === 'en' ? 'Prompt mejorado, en inglés (los motores lo entienden mejor). Debajo tienes lo que dice en español; «Volver al mío» lo deshace.' : 'Prompt mejorado, en español. «Volver al mío» lo deshace.'); estimate(); } } // IMG-35: in Básico it is a suggestion, in Spanish, that the owner takes or leaves
+      try { const r = await api('POST', '/api/media/enhance', { prompt: p, kind, lang: 'es' }), S_ = $('.st-sug'); // es una propuesta: Abrinay la toma o la deja (28 dic 2026)
+        S_.dataset.p = r.prompt; S_.querySelector('.st-sugt').textContent = r.prompt; S_.hidden = false; say(''); S_.querySelector('[data-sug="usar"]').focus(); }
       catch (err) { say(err.message, true); }
-      b.disabled = false; b.querySelector('span').textContent = 'Mejorar el prompt'; return;
+      b.disabled = false; b.querySelector('span').textContent = 'Mejorar'; return;
     }
-    if (e.target.closest('.st-undo-enh')) { if (prevPrompt != null) $('.st-prompt').value = prevPrompt; prevPrompt = null; $('.st-undo-enh').hidden = true; $('.st-es').hidden = true; return; }
     if (e.target.closest('.st-go')) {
       if (bancoManda()) { banco.generar(); return; } // with presets (Avanzado), GENERAR is the bank's (its plan and its cost); a plan that cannot run lights up what is missing (IMG-41)
       if (!isLive()) return say('El Estudio necesita la oficina real (ábrela con el iniciador).', true);
       const m = cur(); if (!m) { const o = offModel(); return o ? keyHelp(o) : say('Elige un modelo.', true); } // V5.0: Voz / Música without the key say how to switch it on
       const miss = (m.needs || []).find(r => !media[r].length); if (miss) return fieldErr('slot', `${m.name} necesita «${roleName(miss)}»: súbela o elígela de la galería.`);
-      const ps = mode === 'batch' ? lines() : [$('.st-prompt').value.trim()].filter(Boolean);
-      if (!ps.length && !(m.needs || []).includes('video')) return fieldErr('prompt', mode === 'batch' ? 'Escribe al menos una idea: una por línea.' : kind === 'audio' ? 'Escribe el texto que leerá la voz.' : kind === 'music' ? (settingsOf(m).instrumental ? 'Describe la música: género, ánimo, instrumentos.' : 'Escribe la letra (o marca «Instrumental» y descríbela).') : 'Escribe qué quieres crear: qué se ve, el estilo, la luz.');
+      const ps = [$('.st-prompt').value.trim()].filter(Boolean);
+      if (!ps.length && !(m.needs || []).includes('video')) return fieldErr('prompt', kind === 'audio' ? 'Escribe el texto que leerá la voz.' : kind === 'music' ? (settingsOf(m).instrumental ? 'Describe la música: género, ánimo, instrumentos.' : 'Escribe la letra (o marca «Instrumental» y descríbela).') : 'Escribe qué quieres crear: qué se ve, el estilo, la luz.');
       if (sound()) { const lim = limitNow(), len = $('.st-prompt').value.trim().length; if (len > lim) return fieldErr('prompt', `${m.name} lee como mucho ${SV.num(lim)} caracteres: sobran ${(len - SV.num(lim))}.`); }
-      if (kind === 'audio' && m.settings.voiceId && !String(settingsOf(m).voiceId || '').trim()) { ($('.st-vsel') || $('.st-vid'))?.focus(); return say(`Elige una voz en «${$('.st-s5t').textContent}».`, true); }
-      const c = estimate(); if (!okCosto(c)) return; // V4.2 (audit A10): from US$0.50 · IMG-01: the same gate for Variar
-      const sig = JSON.stringify([ps, m.id, settingsOf(m), media, qty]); // V4.2 (audit A13): the same request twice in a row asks for a second click
-      if (sig === lastSig && Date.now() - lastAt < 10 * 60e3 && !armed) { armed = true; say('Es lo mismo que acabas de generar. Pulsa GENERAR otra vez para repetirlo, o cambia algo.', true); return; }
-      armed = false; lastSig = sig; lastAt = Date.now();
+      if (kind === 'audio' && m.settings.voiceId && !String(settingsOf(m).voiceId || '').trim()) { ($('.st-vsel') || $('.st-vid'))?.focus(); return say('Elige una voz.', true); }
+      if (busy || !(await okCosto(estimate(), { nota: `Con ${m.name}` }))) return; // siempre avisa del precio, cueste lo que cueste
       return generate(ps.length ? ps : ['']);
     }
     const kh = e.target.closest('[data-kh]'); if (kh) {
       const K = $('.st-keyhelp'); K.hidden = true;
-      if (kh.dataset.kh === 'test' && K.dataset.test) { modelOf[kind] = K.dataset.test; renderPick(); renderModel(); say('Con el motor de prueba: gratis, tarjetas de muestra para ver el flujo. Pulsa GENERAR.'); $('.st-go').focus(); }
+      if (kh.dataset.kh === 'test' && K.dataset.test) { modelOf[kind] = K.dataset.test; renderPick(); renderModel(); say('Con el motor de prueba: gratis, tarjetas de muestra para ver el flujo. Pulsa Generar.'); $('.st-go').focus(); }
       if (kh.dataset.kh === 'engs') openEngs();
       return;
     }
-    const fr = e.target.closest('[data-free]'); if (fr) { modelOf[kind] = fr.dataset.free; store.set('model.' + kind, fr.dataset.free); renderPick(); renderModel(); renderGrid(); showPane('gen'); $('.st-prompt').focus(); say('Con el motor de prueba: gratis, tarjetas de muestra para ver el flujo. Escribe la idea y pulsa GENERAR.'); return; } // IMG-05
-    if (e.target.closest('[data-refpass]')) { const ok = banco.anadirRefs(media.reference); media.reference = media.reference.filter(f => !ok.includes(f)); renderModel(); bancoState(); say(ok.length ? `${ok.length === 1 ? 'Pasé tu referencia' : `Pasé ${ok.length} referencias`} a «Referencias» de los presets${media.reference.length ? ` (caben 3: ${media.reference.length} se quedan fuera)` : ''}.` : 'Las referencias de los presets ya están completas (caben 3).', !ok.length); return; } // IMG-39
-    if (e.target.closest('.st-sum')) { const st = $('.st-ratios').closest('.st-step'); st.scrollIntoView({ block: 'start', behavior: 'smooth' }); st.classList.add('st-flash'); setTimeout(() => st.classList.remove('st-flash'), 1200); (st.querySelector('.st-ar.on') || st.querySelector('select, button'))?.focus({ preventScroll: true }); return; }
+    const fr = e.target.closest('[data-free]'); if (fr) { modelOf[kind] = fr.dataset.free; store.set('model.' + kind, fr.dataset.free); renderPick(); renderModel(); renderGrid(); showPane('gen'); $('.st-prompt').focus(); say('Con el motor de prueba: gratis, tarjetas de muestra para ver el flujo. Escribe la idea y pulsa Generar.'); return; } // IMG-05
     const pt = e.target.closest('[data-pt]'); if (pt) { showPane(pt.dataset.pt); return; }
     const jt = e.target.closest('.st-job');
     if (jt) {
@@ -1802,9 +1789,9 @@ export function initStudio(ctx) {
         if (a === 'cancel' && jj && jj.state === 'running' && jj.engine !== 'prueba') { askCancel.add(id); renderGrid(); el.querySelector(`[data-job="${id}"] [data-j="cancel-no"]`)?.focus(); return; }
         if (a === 'cancel-no') { askCancel.delete(id); renderGrid(); return; }
         if (a === 'cancel' || a === 'cancel-yes') { askCancel.delete(id); const r = await api('POST', `/api/media/jobs/${id}/cancel`); jobs = jobs.map(j => j.id === id ? r.job : j); say(jj && jj.state === 'queued' ? 'Cancelado antes de empezar: no se cobra.' : 'Cancelado.'); }
-        if (a === 'retry') { const r = await api('POST', `/api/media/jobs/${id}/retry`); await api('DELETE', `/api/media/jobs/${id}`).catch(() => {}); jobs = [r.job, ...jobs.filter(j => j.id !== id)]; say('Reintentando…'); }
+        if (a === 'retry') { const mj = jj && models.find(x => x.id === jj.model), sj = (jj && jj.s) || {}, nj = ((jj && jj.n) || 1) * (Number(sj.batchSize) || 1); if (!(await okCosto(mj ? SV.unitCost(mj, { ...settingsOf(mj), ...sj }, String(jj.prompt || '').length) * nj : 0, { titulo: vasACrear(jj ? SV.kindOfItem(jj) : kind, nj), nota: 'El mismo pedido, otra vez', sinPrecio: !mj }))) return; const r = await api('POST', `/api/media/jobs/${id}/retry`); await api('DELETE', `/api/media/jobs/${id}`).catch(() => {}); jobs = [r.job, ...jobs.filter(j => j.id !== id)]; say('Reintentando…'); }
         if (a === 'forget') { await api('DELETE', `/api/media/jobs/${id}`); jobs = jobs.filter(j => j.id !== id); }
-        if (a === 'other' && jj) { reuse({ prompt: jj.prompt, model: jj.model, settings: jj.s, media: jj.media, kind: jj.kind, wanted: jj.wanted }, true); showPane('gen'); openList(true); say('Mismo pedido en el compositor: elige otro modelo y pulsa GENERAR.'); return; } // IMG-04: the fix the error points at
+        if (a === 'other' && jj) { reuse({ prompt: jj.prompt, model: jj.model, settings: jj.s, media: jj.media, kind: jj.kind, wanted: jj.wanted }, true); showPane('gen'); openList(true); say('El mismo pedido, en «Crear»: elige otro modelo y pulsa Generar.'); return; } // IMG-04: the fix the error points at
       } catch (err) { say(err.message, true); }
       renderGrid(); watch(); return;
     }
@@ -1844,8 +1831,6 @@ export function initStudio(ctx) {
     if (a === 'task' && it.task && ctx.openTask) { close(); ctx.openTask(it.task); } // V4.2 (audit A25)
   });
   el.addEventListener('change', e => {
-    if (e.target.classList.contains('st-lang')) { store.set('lang', e.target.value); return; }
-    if (e.target.classList.contains('st-plsel')) { const p = plantillasL.find(x => x.id === e.target.value); $('.st-pldel').hidden = !p; if (p) aplicarPlantilla(p); return; } // IMG-46
 
     if (e.target.classList.contains('st-file')) { const fs = [...e.target.files]; e.target.value = ''; e.target.accept = 'image/png,image/jpeg,image/webp,image/gif,image/avif,image/bmp,image/heic,image/heif,.heic,.heif,video/mp4,video/webm,audio/mpeg,audio/wav,audio/mp4,audio/x-m4a,.m4a'; uploadFiles(fs, uploadRole); uploadRole = null; return; }
     if (e.target.matches?.('[data-msort], [data-mmaker]')) { store.set(e.target.hasAttribute('data-msort') ? 'msort' : 'mmaker', e.target.value); const qv = $('.st-mq input')?.value || ''; renderList(qv); $(e.target.hasAttribute('data-msort') ? '[data-msort]' : '[data-mmaker]')?.focus(); return; }
@@ -1854,7 +1839,7 @@ export function initStudio(ctx) {
     const k = e.target.dataset?.set; if (k && cur()) { setSetting(k, e.target.type === 'checkbox' ? e.target.checked : e.target.type === 'range' ? +e.target.value : e.target.value); if (k === 'instrumental') paintStep3(); if (k === 'aspectRatio') renderModel(); else estimate(); }
   });
   el.addEventListener('input', e => {
-    if (e.target.classList.contains('st-prompt')) { clearFieldErr(); if (prevPrompt == null) $('.st-es').hidden = true; if (VB() && e.target.value === '/') { e.target.value = ''; setNivel('avanzado'); banco.abrir('banco'); return; } if (bancoManda()) banco.replan(); if (aplicarAuto()) { renderPick(); renderModel(); } } // «/» at the start opens the bank (§7.1); the idea goes into its plan
+    if (e.target.classList.contains('st-prompt')) { clearFieldErr(); if (VB() && e.target.value === '/') { e.target.value = ''; setNivel('avanzado'); banco.abrir('banco'); return; } if (bancoManda()) banco.replan(); if (aplicarAuto()) { renderPick(); renderModel(); } } // «/» at the start opens the bank (§7.1); the idea goes into its plan
     if (e.target.closest('.st-mq')) { const v = e.target.value; renderList(v); const i = $('.st-mq input'); i.focus(); i.setSelectionRange(v.length, v.length); return; }
     if (e.target.type === 'range' && e.target.dataset.set && cur()) { const o = e.target.parentElement.querySelector('output'); if (o) o.textContent = e.target.value + (e.target.dataset.set === 'duration' ? ' s' : ''); setSetting(e.target.dataset.set, +e.target.value); }
     if (e.target.classList.contains('st-vid')) { const v = e.target.value.trim(); setSetting('voiceId', v); $('#stVidH').textContent = voiceHint(v); } // V5.0: the hint says whose voice it is while typing
@@ -1868,7 +1853,7 @@ export function initStudio(ctx) {
   el.addEventListener('dragleave', e => { if (e.target === el || !el.contains(e.relatedTarget)) el.classList.remove('st-drop'); });
   el.addEventListener('drop', e => {
     const aqui = enIdea(e); $('.st-pwrap').classList.remove('st-dropref');
-    if (aqui && (dragFiles || e.dataTransfer?.files?.length) && basico() && auto) { aplicarAuto(1); renderPick(); renderModel(); }
+    if (aqui && (dragFiles || e.dataTransfer?.files?.length) && kind === 'image' && auto) { aplicarAuto(1); renderPick(); renderModel(); }
     if (aqui && dragFiles) { e.preventDefault(); const fs = dragFiles.filter(f => !isVid(f) && !/\.(mp3|wav|m4a)$/i.test(f)); let n = 0; for (const f of fs) if (addMedia('reference', f)) { n++; learn(f, 'ref'); } say(n ? `${n === 1 ? 'Imagen puesta' : `${n} imágenes puestas`} de referencia.` : 'Este modelo no acepta imágenes: elige «Automático» u otro.', !n); return; }
     if (dragFiles || !e.dataTransfer?.files?.length) return; e.preventDefault(); el.classList.remove('st-drop'); const slot = e.target.closest('.st-slot'); uploadFiles([...e.dataTransfer.files], slot ? slot.dataset.role : aqui && cur()?.roles.reference ? 'reference' : null);
   });
@@ -1907,6 +1892,12 @@ export function initStudio(ctx) {
       if (e.key === 'Home' || e.key === 'End') { e.preventDefault(); its[e.key === 'Home' ? 0 : its.length - 1]?.focus(); return; }
       if (e.key === 'Escape' || e.key === 'Tab') { if (e.key === 'Escape') e.preventDefault(); closeMenus(); btn?.focus(); if (e.key === 'Escape') return; }
     }
+    const pm = e.target.closest && e.target.closest('.st-popw > .st-pop:not([hidden])'); // los menús de la línea y de Crear: flechas, Inicio y Fin
+    if (pm && !e.target.closest('.st-ars, .st-qch, .st-folders, select, input') && /^(ArrowDown|ArrowUp|Home|End)$/.test(e.key)) {
+      const its = [...pm.querySelectorAll('button:not([disabled])')].filter(x => x.offsetParent), i = its.indexOf(document.activeElement); e.preventDefault();
+      its[e.key === 'Home' ? 0 : e.key === 'End' ? its.length - 1 : (i + (e.key === 'ArrowDown' ? 1 : -1) + its.length) % its.length]?.focus(); return;
+    }
+    if (pm && e.key === 'Tab') cerrarMas(true);
     const arg = e.target.closest && e.target.closest('.st-ars'); // IMG-28: the formats are one stop for Tab; the arrows move and choose
     const qg = e.target.closest && e.target.closest('.st-qch'); // 6 Oct 2026: quality and quantity buttons, one Tab stop, the arrows choose
     if (qg && ['ArrowRight', 'ArrowLeft', 'ArrowDown', 'ArrowUp', 'Home', 'End'].includes(e.key)) { e.preventDefault(); const bs = [...qg.querySelectorAll('button')], i = bs.indexOf(e.target.closest('button')); const n = e.key === 'Home' ? 0 : e.key === 'End' ? bs.length - 1 : (i + (e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : -1) + bs.length) % bs.length; bs[n].click(); return; }

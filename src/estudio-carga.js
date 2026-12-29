@@ -67,7 +67,7 @@ export function cargarExtra() {
 
 /* ---------- lo que se ve mientras llega ---------- */
 const ESTRELLA = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 3l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.4 6.8 19.1l1-5.8L3.5 9.2l5.9-.9z"/></svg>';
-const REJILLA = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 5h7v6H4zM13 5h7v6h-7zM4 13h7v6H4zM13 13h7v6h-7z"/></svg>';
+const CUBO = ESTRELLA.replace(/<path.*\/>/, '<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9"/>');
 let uid = 0;
 /** Una caja de estado: el texto vivo («Cargando…») y, si falló, el motivo con «Reintentar». */
 function cajaEstado() {
@@ -89,10 +89,8 @@ export function bancoDiferido(ctx) {
   const U = 'bkd' + (++uid);
   let real = null, models = null, refrescado = false, pendiente = null, ultimo = '', preparado = false;
   const el = document.createElement('div'); el.className = 'st-step bk bk-dif'; el.setAttribute('role', 'group'); el.setAttribute('aria-labelledby', U + 'T');
-  el.innerHTML = `<div class="st-h" id="${U}T"><b>${ESTRELLA}</b> Presets <span class="st-hn">opcional · combínalos</span></div>
-    <div class="bk-pilah"><span class="bk-lbl">Lo que se hará</span><button type="button" class="bk-open" data-ir="banco" aria-expanded="false" title="Abrir el banco de presets (B)">${REJILLA}<span>Banco · B</span></button></div>
-    <p class="bk-vacio">${recetaGuardada() ? 'Tienes una receta de presets guardada: llega con el banco. GENERAR la usará, nunca el modelo solo.' : 'Ningún preset todavía: ábrelo con «Banco» o escribe <kbd>/</kbd> al principio de la idea.'}</p>
-    <div class="bk-esc"><span class="bk-lbl">Escenario 3D <small>la cámara a una distancia, en cm o m</small></span><span class="bk-addrow"><button type="button" class="bk-add" data-ir="escena">Usar un escenario 3D</button></span></div>`; // como el paso de verdad (src/studio-banco.js), en el mismo orden
+  const cara = (ir, icono, titulo, sub) => `<button type="button" class="bk-av" data-ir="${ir}" aria-expanded="false"><span class="bk-ci">${icono}</span><span class="bk-cn"><b>${titulo}</b><small>${sub}</small></span></button>`;
+  el.innerHTML = `<span class="st-sr" id="${U}T">Presets</span>${cara('banco', ESTRELLA, 'Presets', recetaGuardada() ? 'Tu receta guardada está llegando' : 'Fondos, luz, color, sombras')}${cara('escena', CUBO, 'Escenario 3D', 'Coloca el producto y elige el ángulo')}`; // como el paso de verdad (src/studio-banco.js), en el mismo orden
   const paso = cajaEstado(); el.appendChild(paso.box);
   const sheet = document.createElement('aside'); sheet.className = 'st-bank bk-dif'; sheet.hidden = true; sheet.setAttribute('role', 'region'); sheet.setAttribute('aria-label', 'Banco de presets');
   const hoja = cajaEstado();
@@ -154,7 +152,7 @@ export function bancoDiferido(ctx) {
     activo: () => (real ? real.activo() : recetaGuardada()),
     generar() {
       if (real) return real.generar();
-      ctx.say?.('Tu receta de presets todavía está llegando: pulsa GENERAR otra vez en cuanto aparezca. Sin ella no se genera nada.', true);
+      ctx.say?.('Tu receta de presets todavía está llegando: pulsa Generar otra vez en cuanto aparezca. Sin ella no se genera nada.', true);
       pedir(null, { texto: 'Cargando tu receta de presets…' });
     },
     toggle: () => (real ? real.toggle() : sheet.hidden ? pedir(r => r.abrir('banco'), { modo: 'banco' }) : cerrarHoja()),
@@ -169,9 +167,7 @@ export function bancoDiferido(ctx) {
     costo: () => (real ? real.costo() : 'calculando…'),
     error: () => (real ? real.error() : ''),
     bloqueado: () => (real && real.bloqueado ? real.bloqueado() : ''), // IMG-41: the text GENERAR shows when the plan cannot run
-    anadirRefs: files => (real && real.anadirRefs ? real.anadirRefs(files) : []), // IMG-39
-    material: () => (real && real.material ? real.material() : []),
-    vaciarMaterial: () => (real && real.vaciarMaterial ? real.vaciarMaterial() : []),
+    ponerMaterial: m => real?.ponerMaterial?.(m), // al llegar, onState lo vuelve a pedir
     enfocarFalta: () => { if (real && real.enfocarFalta) real.enfocarFalta(); },
     /** La galería lo usa siempre: no espera al banco. */
     qaHTML(it) { if (real) return real.qaHTML(it); const r = qaResumen(it?.qa); return r ? `<span class="bk-q bk-q-${r.estado}">${ctx.esc(r.texto)}</span>` : ''; },
@@ -189,7 +185,7 @@ export function lotesDiferidos(host, ctx = {}) {
   let real = null, cola = [];
   const ph = document.createElement('section'); ph.className = 'lt lt-dif'; ph.setAttribute('aria-labelledby', U + 'T');
   ph.innerHTML = `<div class="lt-cuerpo"><header class="lt-hd"><h2 id="${U}T" tabindex="-1">Lotes</h2></header>
-    <p class="lt-sub">Muchas fotos con la misma receta. Primero ves el plan y el costo; nada se gasta hasta que pulses PROBAR o GENERAR.</p></div>`;
+    <p class="lt-sub">Muchas fotos con la misma receta. Primero ves el plan y el costo; nada se gasta hasta que lo confirmes.</p></div>`;
   const caja = cajaEstado(); ph.querySelector('.lt-cuerpo').appendChild(caja.box);
   host.appendChild(ph);
   // la pestaña dice cuántos lotes van en marcha o esperan tu OK sin traer el paquete (una sola lectura, como hacía initLotes al
