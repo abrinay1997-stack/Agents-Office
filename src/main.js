@@ -1817,6 +1817,7 @@ document.getElementById('railSheet').addEventListener('click', () => { if (!moda
   addEventListener('resize', fit); new MutationObserver(fit).observe(tc, { childList: true }); setTimeout(fit, 400); setTimeout(fit, 3000);
 }
 const studio = initStudio({ isLive: () => tasks.isLive(), esc, agentName: id => (AGENTS.find(a => a.id === id) || {}).name || '', taskTitle: sid => (tasks.findBySid(sid) || {}).title || '', openTask: sid => { const t = tasks.findBySid(sid); if (t) tasks.openTask(t); }, openSettings: tab => settingsWin.open(tab), toCalendar: (file, kind, prompt) => contenido.fromMedia(file, kind, prompt), askDimitri: files => subger.open({ attach: files }) }); // V4.8: «Pedírselo a Dimitri» · V4.5: the caps chip opens Ajustes → Estudio · V4.7: «Enviar al calendario» (contenido is defined just below: it is only called on a click)
+window.AO_ESTUDIO = studio; // la versión del teléfono usa este mismo Estudio (src/movil/vistas/estudio.js)
 const finder = initSearch({ served: SERVED, esc, agents: AGENTS, // V4.4 (J7): Ctrl+K, everything at once
   getTasks: () => (tasks && tasks.tasks) || [], getRoutines: () => (tasks && tasks.routines) || [],
   openTask: t => tasks.openTask(t), openAgent: id => openAgent(id, 'chat'),

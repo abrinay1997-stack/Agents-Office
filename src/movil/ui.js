@@ -8,6 +8,7 @@ const P = {
   tareas: '<rect x="4" y="4" width="16" height="16" rx="4"/><path d="m8.5 12.3 2.5 2.5 4.6-5.3"/>',
   calendario: '<rect x="4" y="5.5" width="16" height="14.5" rx="3"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/>',
   dimitri: '<path d="M5 6.5A2.5 2.5 0 0 1 7.5 4h9A2.5 2.5 0 0 1 19 6.5v7a2.5 2.5 0 0 1-2.5 2.5H11l-4.5 3.5V16A2.5 2.5 0 0 1 5 13.5z"/><path d="M9 9.5h6M9 12.5h3.5"/>',
+  filtro: '<path d="M4 7h16M7 12h10M10 17h4"/>', carpeta: '<path d="M4 7.5A1.5 1.5 0 0 1 5.5 6h4l2 2.5h7A1.5 1.5 0 0 1 20 10v7.5a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 17.5z"/>', importar: '<path d="M12 15V4.5M8 8.2l4-3.8 4 3.8M4.5 15v4.5h15V15"/>',
   mas: '<circle cx="6" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="18" cy="12" r="1.3"/>',
   atras: '<path d="m14.5 5.5-6.5 6.5 6.5 6.5"/>', cerrar: '<path d="m6.5 6.5 11 11M17.5 6.5l-11 11"/>', der: '<path d="m9.5 5.5 6.5 6.5-6.5 6.5"/>', izq: '<path d="m14.5 5.5-6.5 6.5 6.5 6.5"/>',
   info: '<circle cx="12" cy="12" r="8.5"/><path d="M12 11v5.2M12 7.8v.1"/>', mas1: '<path d="M12 5v14M5 12h14"/>', check: '<path d="m5.5 12.5 4.2 4.2 8.8-9.4"/>', alerta: '<path d="M12 4.5 3.8 19h16.4z"/><path d="M12 10v4M12 16.8v.2"/>',

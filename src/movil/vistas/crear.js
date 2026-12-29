@@ -72,7 +72,7 @@ export function registrar(shell) {
         fuenteHora: () => FUENTE[S.fuente] || '', zona: () => S.ajustes.zona || null, otras: () => S.otras, cuenta: cuentaBase, cuentasMeta: () => S.cuentas, medidaDe: id => S.medidas[id] || null,
         redesUsadas: () => (S.ajustes.redes?.length ? S.ajustes.redes : PRINCIPALES), openSettings: () => ctx.escritorio('ajustes') });
 
-      async function iniciar({ id = '', fecha = '' } = {}) {
+      async function iniciar({ id = '', fecha = '', medio = '', tipo = '' } = {}) {
         const v = ++S.vuelta; S.saliendo = false; S.horas.clear(); panel.precargar();
         const [lista, cu, una] = await Promise.allSettled([datos.list({ desde: sumaDias(hoyYmd(), -1), hasta: sumaDias(hoyYmd(), 60) }), datos.cuentas(), id ? ctx.api(`/api/contenido/piezas/${encodeURIComponent(id)}`) : null]);
         if (v !== S.vuelta) return;
@@ -81,7 +81,7 @@ export function registrar(shell) {
         if (id && una.status === 'rejected') { ctx.toast(motivo(una.reason)); ctx.volver(); return; }
         let p;
         if (id) p = una.value.pieza;
-        else { const redes = (S.ajustes.redes?.length ? S.ajustes.redes : PRINCIPALES).slice(0, 4), h = await horaBuena(fecha, redes); if (v !== S.vuelta) return; p = { ...h, redes, formato: 'post', ...formatosConRedes({ formato: 'post', redes: [] }, redes) }; }
+        else { const redes = (S.ajustes.redes?.length ? S.ajustes.redes : PRINCIPALES).slice(0, 4), h = await horaBuena(fecha, redes); if (v !== S.vuelta) return; const formato = tipo === 'video' ? 'reel' : 'post'; p = { ...h, redes, formato, ...formatosConRedes({ formato, redes: [] }, redes), ...(medio ? { medios: [medio] } : {}) }; }
         await panel.open(p);
       }
       el._iniciar = iniciar;

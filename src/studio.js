@@ -141,6 +141,7 @@ export function initStudio(ctx) {
       <p class="st-hsub">Cada motor se enciende con su key, guardada en Windows una sola vez. Lo que ya está listo sale con ●.</p><div class="st-engs"></div>
       <p class="st-hsub">La key se guarda en Windows una sola vez (con el comando de su línea en una ventana de comandos, o en «Editar las variables de entorno de esta cuenta») y se reinicia la oficina con el iniciador. Nunca va en un archivo. Pon también un límite de gasto en la web de cada servicio.</p>
       <p class="st-hsub">El tope de generaciones al día y el gasto máximo (del día y del mes) se cambian en <button type="button" class="st-lk" data-open="settings">Ajustes → Estudio</button> (un video cuenta como 5 imágenes).</p></div></div>
+    <div class="st-selpie" hidden role="toolbar" aria-label="Qué hacer con lo elegido"><span class="st-popw"><button type="button" class="st-b" data-pop="selmas" aria-haspopup="menu" aria-expanded="false">${svg('dots')}<span>Más</span></button><div class="st-pop" role="menu" aria-label="Más" hidden></div></span></div>
     <div class="st-toast" hidden role="status"><span></span><button type="button">DESHACER</button><button type="button" class="st-tback" hidden>VOLVER A LA IMAGEN</button></div>
     <input type="file" class="st-file" accept="image/png,image/jpeg,image/webp,image/gif,image/avif,image/bmp,image/heic,image/heif,.heic,.heif,video/mp4,video/webm,audio/mpeg,audio/wav,audio/mp4,audio/x-m4a,.m4a" multiple hidden>`;
   document.body.appendChild(el);
@@ -164,7 +165,7 @@ export function initStudio(ctx) {
   const inFolder = it => (it.folder && folders.some(f => f.id === it.folder) ? it.folder : null);
   let estilo = new Set(), plSel = ''; // estilo: las referencias de las que solo se toma el estilo · plSel: la plantilla cargada
   const nuevos = new Set(); let nuevosT = 0; // IMG-07: the files that just came out, marked «Nuevo» for a few seconds
-  let kind = store.get('kind', 'image'), filter = 'all', q = '', sel = new Set(), selecting = false, lastPick = -1, picking = null, uploadRole = null, busy = false, opener = null, lightIdx = -1, lightAt = null, lightFrom = null, qty = 1;
+  let kind = store.get('kind', 'image'), filter = 'all', q = '', sel = new Set(), selecting = false, tel = false, lastPick = -1, picking = null, uploadRole = null, busy = false, opener = null, lightIdx = -1, lightAt = null, lightFrom = null, qty = 1;
   let nivel = store.get('modo', 'basico') === 'avanzado' ? 'avanzado' : 'basico'; // 2 Oct 2026: images in Básico (the plain composer) or Avanzado (presets and the 3D stage)
   const modelOf = { image: store.get('model.image', ''), video: store.get('model.video', ''), audio: store.get('model.audio', ''), music: store.get('model.music', '') };
   if (!SV.KINDS.includes(kind)) kind = 'image';
@@ -597,9 +598,9 @@ export function initStudio(ctx) {
   function relayout() { const root = $('.st-grid > .st-days'); if (root) layout(root); }
   function renderSel() {
     $('.st-selbar').hidden = !(selecting || sel.size); $('.st-seln').textContent = `Elegidas (${GF.miles(sel.size)})`;
-    el.classList.toggle('st-selecting', selecting || sel.size > 0);
-    { const b = el.querySelector('.st-selbar [data-b="cmp"]'); b.disabled = sel.size < CMP.MIN || sel.size > CMP.MAX; b.title = sel.size > CMP.MAX ? `Se comparan hasta ${CMP.MAX} a la vez` : 'Ver de 2 a 4 imágenes lado a lado; con dos, una cortina para el antes y el después'; } // IMG-14
-    el.querySelectorAll('.st-selbar [data-b="fav"], .st-selbar [data-b="zip"], .st-selbar [data-b="dl"], .st-selbar [data-b="del"], .st-selbar [data-b="lote"], .st-selbar .st-mv').forEach(b => { b.disabled = !sel.size; });
+    el.classList.toggle('st-selecting', selecting || sel.size > 0); $('.st-selpie').hidden = !tel || $('.st-selbar').hidden;
+    { const b = el.querySelector('[data-b="cmp"]'); b.disabled = sel.size < CMP.MIN || sel.size > CMP.MAX; b.title = sel.size > CMP.MAX ? `Se comparan hasta ${CMP.MAX} a la vez` : 'Ver de 2 a 4 imágenes lado a lado; con dos, una cortina para el antes y el después'; } // IMG-14
+    el.querySelectorAll(':is(.st-selbar, .st-selpie) :is([data-b="fav"], [data-b="zip"], [data-b="dl"], [data-b="del"], [data-b="lote"], .st-mv)').forEach(b => { b.disabled = !sel.size; });
     const mv = $('.st-mv'); if (mv && document.activeElement !== mv) mv.innerHTML = `<option value="">Mover</option>${folders.map(f => `<option value="${esc(f.id)}">${esc(f.name)}</option>`).join('')}<option value="none">Sin carpeta</option><option value="__new">+ Nueva carpeta…</option>`;
     $('.st-picking').hidden = !picking;
     if (picking) $('.st-picking').innerHTML = typeof picking === 'object' ? `${esc(picking.label)}: haz clic en una imagen. <button type="button" data-b="unpick">Cancelar</button>` : `Elige ${picking === 'video' ? 'un video' : 'una imagen'} para «${roleName(picking)}»: haz clic en ella. <button type="button" data-b="unpick">Cancelar</button>`; // banco de presets: { label, take(file) }
@@ -1498,7 +1499,7 @@ export function initStudio(ctx) {
     // dragging a card (or all the selected ones, when it is one of them)
     const grid = $('.st-grid');
     grid.addEventListener('dragstart', e => {
-      if (e.target.tagName === 'AUDIO') { e.preventDefault(); return; } // V5.0: moving along a card's player is not dragging the card
+      if (tel || e.target.tagName === 'AUDIO') { e.preventDefault(); return; } // V5.0: moving along a card's player is not dragging the card
       const c = e.target.closest?.('.st-card[data-f]');
       const files = c ? (sel.has(c.dataset.f) && sel.size > 1 ? [...sel] : [c.dataset.f]) : null;
       if (!files || !files.length) return;
@@ -1957,7 +1958,7 @@ export function initStudio(ctx) {
     }, 15000);
   }
   bgPoll();
-  const phone = () => matchMedia('(max-width: 760px)').matches;
+  const phone = () => tel || matchMedia('(max-width: 760px)').matches;
   function showPane(p) { // on a phone one pane at a time; on a wider screen both are always there. «Lotes» (F2) replaces both, on any screen
     const was = el.dataset.pane; el.dataset.pane = p;
     el.querySelectorAll('[data-pt]').forEach(b => b.setAttribute('aria-selected', b.dataset.pt === p || (b.dataset.pt === 'gen' && p === 'gal' && !phone()))); // on a wide screen «Crear y galería» is one tab
@@ -1984,7 +1985,7 @@ export function initStudio(ctx) {
   const isOn = () => document.body.classList.contains('studioOpen'); // not el.hidden: that waits 220 ms for the fade after close
   let hideT = 0;
   function alAbrir() { // el foco, sin arrastrar el compositor hacia abajo
-    if (!document.body.classList.contains('studioOpen')) return;
+    if (!document.body.classList.contains('studioOpen') || tel) return; // en el teléfono el foco abriría el teclado
     $('.st-prompt').focus({ preventScroll: true });
     const sc = $('.st-scroll'); if (sc) sc.scrollTop = 0;
   }
@@ -1997,7 +1998,26 @@ export function initStudio(ctx) {
     if (d.file) { open(); showPane('gal'); lightFile(d.file).then(ok => { if (!ok) say('Ese archivo ya no está en la galería (¿en la papelera?).', true); }); return; }
     open(); showPane('gal'); if (typeof d.q === 'string') { q = d.q; requery(); }
   });
-  return { open, close, toggle: () => (isOn() ? close() : open()), isOpen: isOn,
+  /* EL TELÉFONO (29 dic 2026): el mismo Estudio, en dos pestañas (Galería · Crear). Los iconos Filtrar, Carpetas, Importar y Más están en la cabecera del
+     teléfono (src/movil/vistas/estudio.js); elegir es dejar el dedo puesto, y lo elegido se maneja con una barra abajo. Los botones son los de siempre: se mudan. */
+  const deEscritorio = { ...ctx };
+  function telefono(on, puentes) { // `puentes`: a dónde llevan aquí «Enviar al calendario», «Pedírselo a Dimitri», la tarea y Ajustes
+    Object.assign(ctx, on ? puentes : deEscritorio); if (on === tel) return; tel = on; el.classList.toggle('st-tel', on);
+    const bar = $('.st-selbar'), pie = $('.st-selpie'), masB = pie.querySelector('.st-popw'), pop = masB.querySelector('.st-pop'), n = b => el.querySelector(`[data-b="${b}"]`), mv = $('.st-mvw');
+    if (on) { masB.before(n('fav'), n('dl'), mv); masB.after(n('del')); pop.append(n('zip'), n('cmp'), n('lote')); } else bar.append(n('fav'), n('dl'), n('zip'), mv, n('cmp'), n('lote'), n('del'));
+    pop.querySelectorAll('[data-b]').forEach(b => b.setAttribute('role', 'menuitem')); bar.querySelectorAll('[data-b]').forEach(b => b.removeAttribute('role'));
+    const g = el.querySelector('.st-ptabs [data-pt="gal"]'), c = el.querySelector('.st-ptabs [data-pt="gen"]'); if (on) c.before(g); else g.before(c); // Galería primero
+    showPane(on ? 'gal' : 'gen'); renderSel();
+  }
+  /** Lo que está abierto encima, de abajo hacia arriba: el «atrás» del teléfono cierra lo último. */
+  const capas = () => [[!$('.st-lotes').hidden, () => showPane('gal')], [sel.size > 0 || selecting, () => { sel.clear(); selecting = false; renderGrid(); }], [banco.abierto(), () => banco.cerrar()], [!$('.st-light').hidden, closeLight], [!$('.st-hist').hidden, closeHist], [!$('.st-binov').hidden, closeBin], [!$('.st-vocov').hidden, () => closeVoices()], [!$('.st-engov').hidden, closeEngs], [!$('.st-cmpov').hidden, closeCmp]].filter(x => x[0]).map(x => x[1]);
+  { let t = 0, x = 0, y = 0, puesto = 0; const g = $('.st-grid'), suelta = () => { clearTimeout(t); t = 0; };
+    g.addEventListener('pointerdown', e => { suelta(); puesto = 0; const c = tel && !picking && e.target.closest('.st-card[data-f]'); if (!c || e.target.closest('audio, .st-menu, .st-ov')) return; x = e.clientX; y = e.clientY; t = setTimeout(() => { t = 0; puesto = Date.now(); const f = c.dataset.f; if (sel.has(f)) sel.delete(f); else sel.add(f); navigator.vibrate?.(12); renderGrid(); }, 420); });
+    g.addEventListener('pointermove', e => { if (t && Math.hypot(e.clientX - x, e.clientY - y) > 10) suelta(); });
+    for (const ev of ['pointerup', 'pointercancel', 'scroll']) g.addEventListener(ev, suelta, { passive: true });
+    g.addEventListener('contextmenu', e => { if (tel && e.target.closest('.st-card')) e.preventDefault(); });
+    g.addEventListener('click', e => { if (puesto && Date.now() - puesto < 900) { e.preventDefault(); e.stopPropagation(); } puesto = 0; }, true); } // soltar el dedo no abre la foto
+  return { open, close, toggle: () => (isOn() ? close() : open()), isOpen: isOn, telefono, capas, menu: abrirPop, importar: () => { uploadRole = null; $('.st-file').click(); }, pestana: p => showPane(p),
     /** V4.7: open the Estudio for one piece of content; `onPick(ids)` gets the gallery files chosen when the owner goes back to it. */
     forTarget(target, onPick) { pickFor = { target, onPick, ids: [] }; open(); showPane('gal'); paintFor(); },
     /** V4.9: what the owner is looking at, for Dimitri's «Viendo: …» — the picture in the viewer, the selected ones, the open folder, or nothing. */
