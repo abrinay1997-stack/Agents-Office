@@ -7,11 +7,11 @@
 // C1 (8 oct 2026, pedido del dueño tras comparar con Metricool): el editor SE ESCRIBE PRIMERO. Arriba, una ficha por red con SU formato
 // (reel en Instagram, post en Facebook: `formatos`, ver contenido-reglas.js) y «N problemas» que se despliega con sus arreglos de un clic;
 // en medio, un solo cuadro con el texto, los archivos dentro (se ordenan arrastrando) y una barra: emoji, hashtags (tus juegos y los que más
-// usas), primer comentario, enlace, textos guardados (una nota del Cerebro) y «✨ Mejorar con Marketing» (la propuesta de TU agente de
+// usas), primer comentario, enlace, textos guardados (una nota del Cerebro) y «✨ Mejorar» (la propuesta de TU agente de
 // contenido, con la voz de la marca; nada se guarda solo), con un contador por red. «Editar por red» pone pestañas sobre el mismo cuadro.
 // Lo de cada red (la historia de Instagram, Pinterest, YouTube, TikTok) y las notas, plegados. Al pie, siempre a la vista: cuándo sale
 // (con las horas rápidas y la mejor hora, que se despliegan) y «Aprobar ▾» (pasar a revisión, volver a borrador, «Publicar ya»).
-//   initPieza({ host, datos, esc, pickMedia, openEstudio, onChange, note, otras, cuenta, medidaDe, redesUsadas, mejorHora, fuenteHora, zona, modal })
+//   initPieza({ host, datos, esc, pickMedia, openSettings, apuntar, onChange, note, otras, cuenta, medidaDe, redesUsadas, mejorHora, fuenteHora, zona, modal })
 //     → { open, close, isOpen, current, addMedios, flush, refresh, repaintPreview }
 // `datos` es lo de contenido-datos.js; `pickMedia()` abre el selector de la galería del Estudio y devuelve los ids elegidos; `otras()` las
 // demás piezas (choques, huecos, la cuadrícula del perfil); `cuenta()` con qué cuenta sale; `medidaDe(id)` las medidas de un archivo.
@@ -27,7 +27,7 @@ import { choqueDe, siguienteHueco, diasRapidos, textoSalida } from './contenido-
 import { mejoresDelDia, siguienteBuena } from './contenido-hora.js';
 import { CADA } from './contenido-repetir.js';
 import { cuentaDe, nombreCorto } from './contenido-cuentas.js'; // 9 oct 2026: «Publicar en» (qué página, qué Instagram)
-import { copiasDeMedios, tipoDeMedio, avisosDeLectura, PIDE_DESDE_IMAGEN } from './vision-copia.js'; // 28 oct 2026: «Mejorar con Marketing» MIRA las fotos y unos cuadros de los videos de la pieza
+import { copiasDeMedios, tipoDeMedio, avisosDeLectura, PIDE_DESDE_IMAGEN } from './vision-copia.js'; // 28 oct 2026: «Mejorar» MIRA las fotos y unos cuadros de los videos de la pieza
 import { crearFlotante, filasIG, IC } from './pieza-detalles.js'; // 29 dic 2026: los menús y los cinco detalles de Instagram
 import { sinHuerfanas } from './contenido-instagram.js';
 export { ESTADO, FORMATO, RED, FICON, HORAS_RAPIDAS, mediaUrl, thumbHTML };
@@ -441,7 +441,7 @@ export function initPieza({ host, datos, esc, pickMedia, openSettings = () => {}
 
   /* ---------- eventos ---------- */
   host.addEventListener('input', e => {
-    const f = e.target.dataset?.f; if (e.target.classList.contains('pz-title')) { set({ titulo: e.target.value }); return; }
+    const f = e.target.dataset?.f;
     if (e.target.dataset?.tx) { set({ textos: { ...(cur.textos || {}), [e.target.dataset.tx]: e.target.value } }); contadores(); preview.text(cur); return; }
     if (e.target.dataset?.op && e.target.tagName === 'INPUT' && e.target.type !== 'checkbox') { opcion(e.target.dataset.op, e.target.value); return; }
     if ('mpide' in (e.target.dataset || {})) { mej.pide = e.target.value; return; }

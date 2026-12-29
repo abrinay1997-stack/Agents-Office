@@ -112,3 +112,12 @@
 @container pzpanel (max-width: 779.98px) { .pz-h1 { font-size: 24px; } .ct-panel .pz-scroll { padding: 16px; } .ct-panel .pz-foot { padding: 12px 16px; } .pz-cq { display: none; } .ct-panel .pz-foot .pz-cuando { left: 8px; width: calc(100% - 16px); } .ct-panel .pz-head { padding-left: 16px; } }
 .ct-panel .pz-tlab.st-sr { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); } .ct-panel .pz-tpanel { position: relative; }
 :root .ct-panel .pz-net b { letter-spacing: 0; } .ct-panel .pz-ta.pz-main { resize: none; }
+
+/* Lo de cada persona etiquetada, los números de foto y el botón que confirma, dentro de un menú */
+:root .pz-float .pz-fper > button { display: grid; place-items: center; width: 36px; height: 36px; border: 0; border-radius: 10px; background: none; color: inherit; cursor: pointer; }
+:root .pz-float .pz-fper > button:hover { background: var(--z-suave); } .pz-float .pz-fper svg { width: 16px; height: 16px; }
+:root .pz-float .pz-fpag > button { min-width: 32px; height: 32px; border: 0; border-radius: 10px; background: var(--z-suave); color: inherit; font: 600 13px/1 var(--ui); cursor: pointer; }
+:root .pz-float .pz-fpag > button[aria-pressed="true"] { background: var(--z-fuerte); color: var(--z-enfuerte); }
+:root .pz-float .pz-fok { font: 600 14px/1 var(--ui); letter-spacing: 0; text-transform: none; margin: 4px 8px 6px; }
+:root .pz-float .pz-fhead .pz-fx svg { transform: rotate(180deg); }
+.pz-float.hoja :is(.pz-fper > button, .pz-fpag > button) { min-width: 44px; min-height: 44px; }
