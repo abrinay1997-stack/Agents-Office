@@ -167,7 +167,7 @@ body:has(#studioOv .st-prompt:focus) #aoDictado:not([aria-pressed="true"]) { opa
 :root #studioOv .st-start { background: var(--z-panel); border: 0; border-radius: 18px; padding: 24px 26px; margin: 24px auto; } #studioOv .st-start h3 { font: 400 25px var(--serif); }
 
 /* ---------- el aviso de precio ---------- */
-.ao-precio { position: fixed; inset: 0; z-index: 200; display: grid; place-items: center; padding: 16px; background: #0b0c0dd9; font-family: var(--ui); }
+.ao-precio { position: fixed; inset: 0; z-index: 200; display: grid; grid-template-columns: minmax(0, 400px); justify-content: center; align-items: center; padding: 16px; background: #0b0c0dd9; font-family: var(--ui); }
 .ao-precio-c { width: 400px; max-width: 100%; max-height: 100%; overflow: auto; box-sizing: border-box; padding: 24px; border-radius: 22px; background: var(--z-panel); color: var(--z-tinta); box-shadow: var(--z-sombra); }
 .ao-precio h2 { margin: 0; font: 400 25px/1.2 var(--serif); } .ao-precio p { margin: 8px 0 0; font-size: 14px; line-height: 1.45; color: var(--z-gris); }
 .ao-precio-n { display: block; margin: 16px 0 0; padding: 12px 18px; border-radius: 14px; background: var(--z-oro); color: var(--z-entoro); font: 400 44px/1.1 var(--serif); font-variant-numeric: tabular-nums; } .ao-precio-n.largo { font-size: 28px; }

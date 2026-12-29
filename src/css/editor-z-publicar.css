@@ -143,3 +143,5 @@ body.mv-publicar #mvRoot .mv-main { top: 0; bottom: 0; }
 @media (max-width: 379.98px) { .pz-telefono .pz-cbtn > svg:first-child { display: none; } }
 .pz-telefono .pz-acts > .sp, .pz-telefono .pz-head .pz-chip.borrador { display: none; } .pz-telefono .pz-vline { margin: -4px 0 2px; }
 :root .pz-telefono :is(.pz-qd, .pz-qh) { min-height: 44px; padding: 0 14px; font-size: 13px; }
+/* nada bajo 11 px en el teléfono */
+#mvRoot .pz-telefono .pz-mi, #mvRoot .pz-telefono .pz-float i { font-size: 11px; }
