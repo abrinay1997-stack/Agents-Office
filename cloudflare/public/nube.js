@@ -96,46 +96,24 @@
     return `<span class="nb-av ${clase}" style="--c:${esc(p.color || '#555')}" title="${esc(p.etiqueta !== undefined ? etiquetaDe(p) : p.nombre)}" role="img" aria-label="${esc(p.etiqueta !== undefined ? etiquetaDe(p) : p.nombre)}">${f ? `<img src="${esc(f)}" alt="" loading="lazy" decoding="async">` : esc(iniciales(p.nombre))}${p.etiqueta !== undefined ? '<i class="nb-on" aria-hidden="true"></i>' : ''}</span>`;
   }
 
-  // ---------- la barra: quién está + mi cuenta ----------
-  let caja = null, menu = null;
-  /** El chat del equipo vive en este menú (28 dic 2026): nube-chat.js dice si está encendido y cuántos mensajes hay sin leer; aquí se pinta el número sobre la foto. */
+  // ---------- la barra: quién está + mi foto, que abre Ajustes ----------
+  let caja = null;
+  /** El chat del equipo se abre desde Ajustes (28 dic 2026): nube-chat.js dice si está encendido y cuántos mensajes hay sin leer; aquí se pinta el número sobre la foto. */
   let chat = { activo: false, total: 0 };
   const sinLeerTxt = () => (chat.total > 9 ? '9+' : String(chat.total));
   function estadoChat(e) { if (e.activo === chat.activo && e.total === chat.total) return; chat = { activo: e.activo, total: e.total }; pintarBarra(); const m = document.querySelector('#topMoreMenu [data-nube="chat"]'); if (m) m.hidden = !chat.activo; }
   function montarBarra() {
     const dock = $('#topdock'); if (!dock || caja) return !!caja;
     caja = document.createElement('div'); caja.id = 'nubeBarra'; caja.setAttribute('data-shell', '');
-    caja.innerHTML = '<button type="button" id="nubeEquipo" class="nb-grupo" hidden></button><button type="button" id="nubeYo" class="nb-yo" aria-haspopup="menu" aria-expanded="false"></button><span class="nb-sr" id="nubeEstado" role="status" aria-live="polite"></span>';
+    caja.innerHTML = '<button type="button" id="nubeEquipo" class="nb-grupo" hidden></button><button type="button" id="nubeYo" class="nb-yo" aria-haspopup="dialog"></button><span class="nb-sr" id="nubeEstado" role="status" aria-live="polite"></span>';
     dock.after(caja); // 28 dic 2026: al final de la barra; mi foto es lo último y las de los demás van a su lado
-    menu = document.createElement('div'); menu.id = 'nubeMenu'; menu.setAttribute('role', 'menu'); menu.setAttribute('aria-label', 'Mi cuenta'); menu.hidden = true; menu.setAttribute('data-shell', '');
-    document.body.appendChild(menu);
     $('#nubeEquipo').addEventListener('click', () => abrirAjustes('nube-equipo'));
-    $('#nubeYo').addEventListener('click', () => (menu.hidden ? abrirMenu() : cerrarMenu()));
-    document.addEventListener('pointerdown', (e) => { if (!menu.hidden && !menu.contains(e.target) && !$('#nubeYo').contains(e.target)) cerrarMenu(false); });
-    menu.addEventListener('keydown', (e) => {
-      const l = [...menu.querySelectorAll('[role=menuitem]')], i = l.indexOf(document.activeElement);
-      if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); cerrarMenu(); }
-      else if (e.key === 'ArrowDown') { e.preventDefault(); l[(i + 1) % l.length].focus(); }
-      else if (e.key === 'ArrowUp') { e.preventDefault(); l[(i - 1 + l.length) % l.length].focus(); }
-      else if (e.key === 'Tab') cerrarMenu(false);
-    });
-    menu.addEventListener('click', (e) => {
-      const a = e.target.closest('[data-a]')?.dataset.a; if (!a) return;
-      cerrarMenu(false);
-      if (a === 'perfil') abrirAjustes('nube-perfil'); else if (a === 'equipo') abrirAjustes('nube-equipo'); else if (a === 'chat') window.AO_NUBE.chat?.abrir(); else if (a === 'salir') salir();
-    });
-    addEventListener('resize', () => cerrarMenu(false));
+    // Ajustes se abre al tocar mi foto (28 dic 2026, pedido de Abrinay): en Mi perfil o, si algo de la oficina pide atención, en Estado. La luz del engranaje va en la foto.
+    const luz = $('#topSettings'), atento = () => ['warn', 'bad'].includes(luz?.dataset.state);
+    $('#nubeYo').addEventListener('click', () => abrirAjustes(atento() ? 'estado' : 'nube-perfil'));
+    if (luz) { const copia = () => { $('#nubeYo').dataset.state = luz.dataset.state || ''; pintarBarra(); }; new MutationObserver(copia).observe(luz, { attributes: true, attributeFilter: ['data-state'] }); $('#nubeYo').dataset.state = luz.dataset.state || ''; }
     return true;
   }
-  function abrirMenu() {
-    const b = $('#nubeYo'), r = b.getBoundingClientRect();
-    menu.innerHTML = `<div class="nb-m-cab">${avatar({ ...yo, userId: yo.id })}<div><b>${esc(yo.nombre)}</b><small>${esc(yo.email)} · ${esc(rolTxt(yo.rol))}</small></div></div>
-      <button type="button" role="menuitem" tabindex="-1" data-a="perfil">Mi perfil</button><button type="button" role="menuitem" tabindex="-1" data-a="equipo">Equipo</button>${chat.activo ? `<button type="button" role="menuitem" tabindex="-1" data-a="chat">Chat${chat.total ? `<span class="nb-n" aria-hidden="true">${sinLeerTxt()}</span><span class="nb-sr">: ${chat.total} sin leer</span>` : ''}</button>` : ''}<button type="button" role="menuitem" tabindex="-1" data-a="salir">Salir</button>`;
-    menu.hidden = false; b.setAttribute('aria-expanded', 'true');
-    menu.style.top = Math.round(r.bottom + 6) + 'px'; menu.style.right = Math.max(8, Math.round(innerWidth - r.right)) + 'px';
-    menu.querySelector('[role=menuitem]').focus();
-  }
-  function cerrarMenu(volver = true) { if (!menu || menu.hidden) return; menu.hidden = true; $('#nubeYo').setAttribute('aria-expanded', 'false'); if (volver) $('#nubeYo').focus(); }
   async function salir() { try { await fetch0('/api/salir', { method: 'POST', headers: { 'X-Pestana': PESTANA } }); } catch { /* sin red: igual se vuelve al acceso */ } location.replace('/'); }
   const rolTxt = (r) => ({ admin: 'administrador', editor: 'editor', lectura: 'solo lectura' }[r] || r);
 
@@ -151,7 +129,7 @@
     const mio = presentes.find((p) => p.userId === yo.id);
     const b = $('#nubeYo');
     b.innerHTML = avatar({ ...yo, userId: yo.id, nombre: yo.nombre, etiqueta: undefined }, conexion === 'conectado' ? 'nb-vivo' : 'nb-sin') + (chat.activo && chat.total ? `<span class="nb-n" aria-hidden="true">${sinLeerTxt()}</span>` : '');
-    b.setAttribute('aria-label', `Mi cuenta: ${yo.nombre}${chat.activo && chat.total ? `, ${chat.total} mensajes del chat sin leer` : ''}${conexion === 'conectado' ? '' : conexion === 'conectando' ? ' (conectando en vivo…)' : ' (sin conexión en vivo)'}`);
+    b.setAttribute('aria-label', `Ajustes y mi cuenta: ${yo.nombre}${['warn', 'bad'].includes(b.dataset.state) ? ', la oficina necesita atención' : ''}${chat.activo && chat.total ? `, ${chat.total} mensajes del chat sin leer` : ''}${conexion === 'conectado' ? '' : conexion === 'conectando' ? ' (conectando en vivo…)' : ' (sin conexión en vivo)'}`);
     b.title = conexion === 'conectado' ? `${yo.nombre} · en vivo${mio?.etiqueta ? ' · ' + mio.etiqueta : ''}` : `${yo.nombre} · sin conexión en vivo`;
     $('#nubeEstado').textContent = conexion === 'desconectado' ? 'Sin conexión en vivo: los cambios de tus compañeros llegarán con un pequeño retraso.' : '';
     document.dispatchEvent(new CustomEvent('ao:presencia', { detail: { presentes: presentes.map(persona), conexion } }));
@@ -376,10 +354,12 @@
     return cargando;
   }
 
-  // Las dos pestañas de Ajustes (src/settings.js lee window.AO_AJUSTES_EXTRA al pintar).
+  // Lo mío en Ajustes: Mi perfil, Equipo, Chat y Salir (src/settings.js lee window.AO_AJUSTES_EXTRA al pintar).
   window.AO_AJUSTES_EXTRA = (window.AO_AJUSTES_EXTRA || []).concat([
     { key: 'nube-perfil', label: 'Mi perfil', primera: true, render: (pane) => { if (yo) pintarPerfil(pane); } },
-    { key: 'nube-equipo', label: 'Cuentas y roles', render: (pane) => { if (yo) pintarEquipo(pane); } },
+    { key: 'nube-equipo', label: 'Equipo', primera: true, render: (pane) => { if (yo) pintarEquipo(pane); } },
+    { key: 'nube-chat', get label() { return chat.total ? `Chat · ${sinLeerTxt()} sin leer` : 'Chat'; }, get oculta() { return !chat.activo; }, accion: () => window.AO_NUBE.chat?.abrir() },
+    { key: 'nube-salir', label: 'Salir', accion: () => salir() }, // la última de todas (src/settings.js)
   ]);
 
   // ---------- arranque ----------

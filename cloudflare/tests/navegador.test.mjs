@@ -25,7 +25,7 @@ async function pagina(rutas) {
   return { p, ctx, vistos };
 }
 
-test('nube.js: nombres con HTML se pintan como texto en el menú, el equipo y el perfil; el parche de fetch conserva las cabeceras de un Request', { skip: SALTAR }, async (t0) => {
+test('nube.js: nombres con HTML se pintan como texto en la barra, el equipo y el perfil; el parche de fetch conserva las cabeceras de un Request', { skip: SALTAR }, async (t0) => {
   if (!nav) return t0.skip('sin Chromium');
   const yo = { id: 'u1', email: 'a@x.test', rol: 'admin', nombre: MALO, color: '#123456" onmouseover="window.__pwn=3', foto: null };
   const { p, ctx, vistos } = await pagina((ruta) => {
@@ -37,7 +37,6 @@ test('nube.js: nombres con HTML se pintan como texto en el menú, el equipo y el
     return null;
   });
   await p.goto('https://oficina.test/'); await p.waitForSelector('#nubeYo');
-  await p.click('#nubeYo'); await p.waitForSelector('#nubeMenu:not([hidden])');
   for (const pane of ['perfil', 'equipo']) {
     await p.evaluate((k) => { const pn = document.querySelector('.sg-pane'); pn.innerHTML = ''; window.AO_AJUSTES_EXTRA.find((t) => t.key === 'nube-' + k).render(pn); }, pane);
     await p.waitForTimeout(150);
@@ -53,7 +52,7 @@ test('nube.js: nombres con HTML se pintan como texto en el menú, el equipo y el
   await ctx.close();
 });
 
-test('nube.js: «Chat» va en el menú de la foto con su número, y la foto de quien se conecta sale al lado de la mía', { skip: SALTAR }, async (t0) => {
+test('nube.js: la foto abre Ajustes; ahí van Chat con su número y, de último, Salir; y la foto de quien se conecta sale al lado de la mía', { skip: SALTAR }, async (t0) => {
   if (!nav) return t0.skip('sin Chromium');
   const json = (o) => ({ headers: { 'content-type': 'application/json' }, body: JSON.stringify(o) });
   const yo = { id: 'u1', email: 'a@x.test', rol: 'admin', nombre: 'Ana', color: '#123456', foto: null }, beto = { id: 'u2', email: 'b@x.test', rol: 'editor', nombre: 'Beto', color: '#345678', foto: null };
@@ -67,12 +66,14 @@ test('nube.js: «Chat» va en el menú de la foto con su número, y la foto de q
   const gente = [{ userId: 'u1', nombre: 'Ana', etiqueta: 'La oficina' }, { userId: 'u2', nombre: 'Beto', etiqueta: 'Calendario' }]; let canal;
   await p.routeWebSocket(/\/api\/live/, (ws) => { canal = ws; ws.onMessage(() => {}); ws.send(JSON.stringify({ tipo: 'hola', presentes: gente.slice(0, 1) })); });
   await p.goto('https://oficina.test/'); await p.waitForSelector('#nubeYo');
-  const opciones = () => p.$$eval('#nubeMenu [data-a]', (l) => l.filter((b) => !b.hidden).map((b) => b.dataset.a));
-  await p.click('#nubeYo'); assert.ok(!(await opciones()).includes('chat'), 'con el chat apagado no se ofrece'); await p.keyboard.press('Escape');
-  await p.evaluate(() => { window.AO_NUBE.chat = { abrir: () => { window.__abierto = 1; } }; window.AO_NUBE.estadoChat({ activo: true, total: 3 }); });
+  const pest = () => p.evaluate(() => window.AO_AJUSTES_EXTRA.map((t) => ({ key: t.key, label: t.label, oculta: !!(typeof t.oculta === 'function' ? t.oculta() : t.oculta), accion: !!t.accion })));
+  assert.equal((await pest()).find((t) => t.key === 'nube-chat').oculta, true, 'con el chat apagado no se ofrece');
+  await p.evaluate(() => { window.AO_NUBE.chat = { abrir: () => { window.__abierto = 1; } }; window.AO_NUBE.estadoChat({ activo: true, total: 3 }); document.getElementById('topSettings').addEventListener('click', () => { window.__ajustes = 1; }); });
   assert.equal((await p.textContent('#nubeYo .nb-n')).trim(), '3'); assert.match(await p.getAttribute('#nubeYo', 'aria-label'), /3 mensajes del chat sin leer/);
-  await p.click('#nubeYo'); const o = await opciones(); assert.ok(o.indexOf('chat') > o.indexOf('equipo') && o.indexOf('chat') < o.indexOf('salir'), o.join());
-  await p.click('#nubeMenu [data-a=chat]'); assert.equal(await p.evaluate(() => window.__abierto), 1);
+  const o = await pest(), chat = o.find((t) => t.key === 'nube-chat'); assert.deepEqual([chat.oculta, chat.accion], [false, true]); assert.match(chat.label, /3 sin leer/);
+  assert.ok(o.some((t) => t.key === 'nube-perfil') && o.some((t) => t.key === 'nube-equipo') && o.find((t) => t.key === 'nube-salir').accion);
+  assert.equal(await p.$('#nubeMenu'), null, 'la foto ya no abre un menú aparte');
+  await p.click('#nubeYo'); assert.equal(await p.evaluate(() => window.__ajustes), 1, 'la foto abre Ajustes');
   assert.equal(await p.isVisible('#nubeEquipo'), false, 'nadie más conectado: ninguna foto ajena');
   canal.send(JSON.stringify({ tipo: 'presencia', presentes: gente })); await p.waitForSelector('#nubeEquipo:not([hidden])');
   assert.match(await p.getAttribute('#nubeEquipo', 'aria-label'), /Beto/); assert.equal(await p.$eval('#nubeEquipo', (g) => g.nextElementSibling.id), 'nubeYo', 'su foto va al lado de la mía');

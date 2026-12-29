@@ -6,8 +6,33 @@
 const FOLDED = ['topAnaliticas', 'topAnuncios', 'topTareas', 'topBrain', 'topBiz', 'topSettings']; // 8 oct 2026: «Estado» is now Ajustes → Estado (no button of its own) // plan T2 (6 oct 2026): Tareas también (en el teléfono queda el panel T) · Fase A1 (9 oct 2026): Anuncios también
 const KEY_OF = { topTareas: 'H', topAnaliticas: 'R', topAnuncios: 'J', topBrain: 'G', topBiz: 'N', topSettings: ',' };
 
+/** «<» recoge las herramientas y «>» las guarda (28 dic 2026, pedido de Abrinay). Empieza recogido en cada carga y queda abierto hasta tocar «>».
+ *  Un navegador automático lo encuentra abierto salvo `ao.barra` = `cerrada` (como la página de inicio: los recorridos tocan los iconos). */
+function initPlegar(dock) {
+  const btn = document.getElementById('topPlegar'); if (!btn) return;
+  const dentro = () => [...dock.children].filter(e => !['topPlegar', 'topDimitri', 'topSettings', 'topmodels', 'topMore'].includes(e.id));
+  let t = 0;
+  const poner = (plegado, anima) => {
+    clearTimeout(t); dock.classList.toggle('plegado', plegado); dock.classList.toggle('abriendo', !plegado && !!anima);
+    if (!plegado && anima) { dentro().reverse().forEach((e, i) => e.style.setProperty('--i', i)); t = setTimeout(() => dock.classList.remove('abriendo'), 700); }
+    btn.setAttribute('aria-expanded', String(!plegado)); aviso();
+  };
+  // recogido, un punto dice que dentro hay algo que te espera: un borrador, un aviso o una novedad de Contenido
+  const aviso = () => {
+    const ap = document.getElementById('topAppr'), hay = (ap && ap.style.display !== 'none') || !!dock.querySelector('.nt-n, .ct-news');
+    if (btn.hasAttribute('data-aviso') !== hay) btn.toggleAttribute('data-aviso', hay);
+    const plegado = dock.classList.contains('plegado'), n = plegado ? 'Mostrar las herramientas' + (hay ? ': hay algo que te espera' : '') : 'Guardar las herramientas';
+    if (btn.getAttribute('aria-label') !== n) { btn.setAttribute('aria-label', n); btn.title = n; btn.dataset.tip = plegado ? 'Herramientas' : 'Guardar'; }
+  };
+  btn.addEventListener('click', () => poner(!dock.classList.contains('plegado'), true));
+  new MutationObserver(aviso).observe(dock, { subtree: true, childList: true, attributes: true, attributeFilter: ['style', 'class'] });
+  let forzado = ''; try { forzado = localStorage.getItem('ao.barra') || ''; } catch { /* sin almacén */ }
+  poner(!navigator.webdriver || forzado === 'cerrada');
+}
+
 export function initDock() {
   const dock = document.getElementById('topdock'), anchor = document.getElementById('topPanel');
+  if (dock) initPlegar(dock);
   const real = FOLDED.map(id => document.getElementById(id)).filter(Boolean);
   if (!dock || !anchor || !real.length) return null;
   const btn = document.createElement('button');

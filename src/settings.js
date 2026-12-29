@@ -25,19 +25,21 @@ export function initSettings({ served, esc, keys = [], runKey, theme, health = n
   const LOCAL = ['estado', 'apariencia', 'atajos'], NO_SAVE = ['empresa', ...LOCAL];
   const ESTADO = health ? [['estado', 'Estado']] : [];
   const ajeno = () => (Array.isArray(window.AO_AJUSTES_EXTRA) ? window.AO_AJUSTES_EXTRA : []); // pestañas que añade quien aloja la oficina (en la nube: Mi perfil y Equipo, cloudflare/public/nube.js); local: ninguna
-  const propias = primera => ajeno().filter(t => !!t.primera === primera).map(t => [t.key, t.label]); // «Mi perfil» va la primera
+  const propias = primera => ajeno().filter(t => !!t.primera === primera && !t.oculta).map(t => [t.key, t.label]); // «Mi perfil» va la primera
+  const accion = k => ajeno().find(t => t.key === k)?.accion; // «Chat» y «Salir» no son secciones: hacen algo y cierran Ajustes
   // La lista tenía veintitantas secciones seguidas: se leen en cinco grupos. Una sección nueva sin grupo cae en «La oficina».
   const GRUPOS = [
-    ['', ['nube-perfil', 'estado', 'apariencia', 'atajos']],
+    ['', ['nube-perfil', 'nube-equipo', 'nube-chat', 'estado', 'apariencia', 'atajos']],
     ['La oficina', ['general', 'cifras', 'voz', 'empresa', 'revisar-web']],
     ['Agentes y control', ['seguridad', 'aprobaciones', 'calidad', 'costos', 'limites', 'nube-modelos', 'nube-funciones']],
     ['Contenido', ['estudio', 'nube-series', 'contenido', 'anuncios']],
     ['Conexiones', ['conectores', 'nube-conectores', 'nube-conectar-claude', 'ia', 'avisos']],
-    ['Personas y cuentas', ['equipo', 'nube-equipo', 'restablecer']],
+    ['Personas y respaldo', ['equipo', 'restablecer']],
+    [' ', ['nube-salir']], // siempre lo último (Abrinay, 28 dic 2026)
   ];
   const grupoDe = k => { const i = GRUPOS.findIndex(g => g[1].includes(k)); return i < 0 ? 1 : i; };
   const lugar = k => { const i = GRUPOS[grupoDe(k)][1].indexOf(k); return grupoDe(k) * 100 + (i < 0 ? 99 : i); };
-  const tabList = () => secciones().sort((a, b) => lugar(a[0]) - lugar(b[0]));
+  const tabList = () => secciones().map(([k, t]) => [k, k === 'equipo' && ajeno().some(x => x.key === 'nube-equipo') ? 'Personas para tareas' : t]).sort((a, b) => lugar(a[0]) - lugar(b[0]));
   const secciones = () => (served && data ? [...propias(true), ...ESTADO, data.groups[0], ['apariencia', 'Apariencia'], ...data.groups.slice(1), ...EXTRA, ...propias(false), ['atajos', 'Atajos de teclado']] : [...propias(true), ...ESTADO, ['apariencia', 'Apariencia'], ...propias(false), ['atajos', 'Atajos de teclado']]);
   const THEME_NAME = { light: 'Claro', dark: 'Oscuro', auto: 'Automático' };
   function themeHTML() {
@@ -48,7 +50,7 @@ export function initSettings({ served, esc, keys = [], runKey, theme, health = n
       <fieldset class="sg-theme"><legend>Versión</legend>${[['auto', 'Automática'], ['movil', 'Móvil'], ['escritorio', 'Escritorio']].map(([v, t]) => `<label class="sg-th"><input type="radio" name="sgMv" value="${v}"${(localStorage.getItem('ao.movil') || 'auto') === v ? ' checked' : ''}><b>${t}</b></label>`).join('')}</fieldset>
       <fieldset class="sg-theme"><legend>Página de inicio (solo en computadora)</legend>${[['nueva', 'En 3D'], ['clasica', 'Clásica']].map(([v, t]) => `<label class="sg-th">
         <input type="radio" name="sgIni" value="${v}"${(localStorage.getItem('ao.inicio') === 'clasica' ? 'clasica' : 'nueva') === v ? ' checked' : ''}><b>${t}</b></label>`).join('')}</fieldset>
-      <p class="sg-lead">¿Grabas la pantalla? El modo cámara (tecla V) pone un fondo neutro que no se quema en video.</p>`;
+      <p class="sg-lead">¿Grabas la pantalla? El modo cámara (tecla V) pone un fondo neutro que no se quema en video.</p><p class="sg-lead">Versión 1.1.1 · © 2026 · Agents Office by Abrinay</p>`;
   }
   const keysHTML = () => `<div class="sg-keys"><label class="sg-k1"><input type="checkbox" class="sg-k1c"${unaTeclaOn() ? ' checked' : ''}> <span><b>Atajos de una tecla</b> (una letra sola, sin Ctrl). Apágalos si usas control por voz o si a veces pulsas teclas sin querer: Ctrl + K, Esc y las flechas siguen.</span></label><p class="sg-lead">Funcionan cuando no estás escribiendo. Pulsa una línea para hacerlo ahora. <kbd>?</kbd> abre esta lista desde cualquier sitio.</p>
     <div class="ks-grid">${keys.map(([h, rows]) => `<section><h3>${esc(h)}</h3>${rows.map(([k, t, key]) => key
@@ -81,7 +83,7 @@ export function initSettings({ served, esc, keys = [], runKey, theme, health = n
     if ((!served || data || sinAjustes) && !all.some(([k]) => k === tab)) tab = served && all.some(([k]) => k === 'general') ? 'general' : all[0][0]; // sinAjustes: el servidor no tiene /api/settings (la nube hasta la fase 6): no se queda esperando para siempre
     const arriba = tabs.scrollTop;
     const titulo = (k, i) => { const g = GRUPOS[grupoDe(k)][0]; return g && (!i || grupoDe(all[i - 1][0]) !== grupoDe(k)) ? `<span class="sg-gr" role="presentation">${g}</span>` : ''; };
-    tabs.innerHTML = all.map(([k, t], i) => `${titulo(k, i)}<button type="button" role="tab" id="sgt-${k}" aria-selected="${tab === k}" aria-controls="sgp" data-tab="${k}" tabindex="${tab === k ? 0 : -1}">${esc(t)}</button>`).join('');
+    tabs.innerHTML = all.map(([k, t], i) => `${titulo(k, i)}<button type="button" role="tab" id="sgt-${k}" aria-selected="${tab === k}" aria-controls="sgp" data-tab="${k}"${accion(k) ? ' data-acc' : ''} tabindex="${tab === k || accion(k) ? 0 : -1}">${esc(t)}</button>`).join('');
     tabs.scrollTop = arriba; // repintar no mueve la lista; al cambiar de sección, la elegida queda a la vista
     if (tabVista !== tab) { tabVista = tab; tabs.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }
     pane.id = 'sgp'; pane.setAttribute('aria-labelledby', 'sgt-' + tab); delete pane.dataset.nube;
@@ -152,6 +154,7 @@ export function initSettings({ served, esc, keys = [], runKey, theme, health = n
   }
   function showTab(t) { if (t === tab) return; if (tab === 'cifras' && cifras) cifras = readCifras(); if (tab === 'voz' && voice !== null) voice = el.querySelector('#sgVoice')?.value ?? voice; /* lo escrito se queda al cambiar de pestaña */ if (data) collect(); tab = t; render(); loadTab(); marcar(); el.querySelector(`[data-tab="${tab}"]`)?.focus(); }
   function open(at) { if (!el.hidden) { if (at) showTab(at); return; } opener = document.activeElement; if (at) tab = at; el.hidden = false; modal.open(el); btn?.setAttribute('aria-expanded', 'true'); msg(''); estado(''); render(); /* 8 oct 2026: at once, not after /api/settings — the tab it was on showed for a moment */ load().then(loadTab); if (tab === 'estado' && health) health.refresh(); requestAnimationFrame(() => el.classList.add('on')); el.querySelector('.sg-x').focus({ preventScroll: true }); }
+  let alCerrar = null;
   function close(fuerza) {
     if (el.hidden) return;
     if (!fuerza && pendientes()) { // cambios sin guardar: no se pierden sin decirlo
@@ -160,15 +163,16 @@ export function initSettings({ served, esc, keys = [], runKey, theme, health = n
       w.innerHTML = '<span>Tienes cambios sin guardar.</span><button type="button" class="sg-btn pri ac" data-a="warn-save">Guardar y cerrar</button><button type="button" class="sg-btn" data-a="warn-drop">Descartar</button><button type="button" class="sg-btn" data-a="warn-stay">Seguir editando</button>';
       el.querySelector('.sg-box').appendChild(w); w.querySelector('button').focus(); return;
     }
-    el.querySelector('.sg-warn')?.remove(); extraSucia = false; estado(''); if (el.contains(document.activeElement)) document.activeElement.blur(); modal.close(el); el.classList.remove('on'); el.hidden = true; btn?.setAttribute('aria-expanded', 'false'); dirty = {}; if (opener && document.contains(opener) && opener.focus) opener.focus({ preventScroll: true }); }
+    el.querySelector('.sg-warn')?.remove(); extraSucia = false; estado(''); if (el.contains(document.activeElement)) document.activeElement.blur(); modal.close(el); el.classList.remove('on'); el.hidden = true; btn?.setAttribute('aria-expanded', 'false'); dirty = {}; if (opener && document.contains(opener) && opener.focus) opener.focus({ preventScroll: true }); const ac = alCerrar; alCerrar = null; ac?.(); }
   el.addEventListener('click', async e => {
     if (e.target === el || e.target.closest('.sg-x')) return close();
+    const ac = accion(e.target.closest('[data-acc]')?.dataset.tab); if (ac) { alCerrar = ac; close(); return; } // con cambios sin guardar pregunta antes
     const t = e.target.closest('[data-tab]'); if (t) { showTab(t.dataset.tab); return; }
     const kr = e.target.closest('.ks-row[data-key]'); if (kr) { close(); if (runKey) runKey(kr.dataset.key); return; } // a shortcut pressed from the list does what the key does
     const a = e.target.closest('[data-a]')?.dataset.a; if (!a) return;
     if (a === 'save') return save();
     if (a === 'reload') { const b = e.target.closest('button'); await conEstado(b, async () => { await load(); if (!data && !sinAjustes) throw new Error(loadErr); }, { ocupado: 'Cargando…', hecho: 'Listo' }); return; }
-    if (a === 'warn-stay') { el.querySelector('.sg-warn')?.remove(); return; }
+    if (a === 'warn-stay') { alCerrar = null; el.querySelector('.sg-warn')?.remove(); return; }
     if (a === 'warn-drop') { dirty = {}; return close(true); }
     if (a === 'warn-save') { if (await save(e.target.closest('button'))) { el.querySelector('.sg-warn')?.remove(); close(true); } return; }
     if ((a === 'probe' || a === 'read' || a === 'retry') && health) { await health.act(a, e.target.closest('button')); return; } // Estado: it repaints itself (onData)
@@ -180,7 +184,7 @@ export function initSettings({ served, esc, keys = [], runKey, theme, health = n
   });
   el.addEventListener('keydown', e => {
     if (e.key === 'Escape') { e.stopPropagation(); close(); return; }
-    const t = e.target.closest('[role=tab]'); if (t && (e.key === 'ArrowRight' || e.key === 'ArrowLeft' || e.key === 'ArrowDown' || e.key === 'ArrowUp')) { e.preventDefault(); const l = [...el.querySelectorAll('[role=tab]')], i = l.indexOf(t), n = l[(i + (e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : -1) + l.length) % l.length]; n.click(); }
+    const t = e.target.closest('[role=tab]'); if (t && (e.key === 'ArrowRight' || e.key === 'ArrowLeft' || e.key === 'ArrowDown' || e.key === 'ArrowUp')) { e.preventDefault(); const l = [...el.querySelectorAll('[role=tab]:not([data-acc])')], i = l.indexOf(t), n = l[(i + (e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : -1) + l.length) % l.length]; n.click(); }
     if ((e.ctrlKey || e.metaKey) && e.key === 's') { e.preventDefault(); save(); }
   });
   el.addEventListener('input', e => { if (e.target.closest('.sg-pane') && (e.target.closest('#sgVoice, .sg-cif, .sg-person'))) extraSucia = true; if (e.target.closest('.sg-pane')) marcar(); });

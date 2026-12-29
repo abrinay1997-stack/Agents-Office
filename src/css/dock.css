@@ -10,6 +10,17 @@
 #topMoreMenu button:focus-visible { box-shadow: 0 0 0 2px var(--focus); }
 #topMoreMenu kbd { font-family: var(--ui); font-size: 10.5px; letter-spacing: .08em; border: 1px solid currentColor; border-radius: 5px; padding: 1px 6px; opacity: .8; }
 body.dark #topMoreMenu { background: #1A1C1F; }
+/* «<» y «>» (28 dic 2026, pedido de Abrinay): las herramientas entran en un solo botón y se despliegan a su izquierda. En el teléfono manda el «⋯». */
+#topPlegar .pl-cierra, #topdock.plegado #topPlegar .pl-abre { display: inline; } #topPlegar .pl-abre, #topdock.plegado #topPlegar .pl-cierra { display: none; }
+#topPlegar .pl-aviso { display: none; position: absolute; top: 6px; right: 5px; width: 7px; height: 7px; border-radius: 50%; background: #E2C48D; }
+#topdock.plegado #topPlegar[data-aviso] .pl-aviso { display: block; }
+@media (min-width: 441px) {
+  #topdock.plegado > :not(#topPlegar, #topDimitri, #topSettings) { display: none !important; }
+  #topdock.abriendo > :not(#topPlegar, #topDimitri, #topSettings) { animation: plegar .32s cubic-bezier(.2,.8,.2,1) both; animation-delay: calc(var(--i, 0) * 22ms); }
+}
+@keyframes plegar { from { opacity: 0; transform: translateX(16px); } }
+@media (max-width: 440px) { #topPlegar { display: none; } }
+@media (prefers-reduced-motion: reduce) { #topdock.abriendo > * { animation: none !important; } }
 /* La seda, el logo, junto al nombre; en una barra estrecha manda el nombre. */
 #topbar .brand .bl { width: 30px; height: 22px; flex: none; align-self: center; }
 @media (max-width: 760px) { #topbar .brand .bl { display: none; } }

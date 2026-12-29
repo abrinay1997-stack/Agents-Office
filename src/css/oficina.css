@@ -30,11 +30,6 @@
 .bv-leg input, .bv-tg input { width: 18px; height: 18px; }
 label.bv-leg, label.bv-tg { min-height: 26px; }
 
-/* A11-22: el pie de versión y firma — color sólido a 4,5:1 sobre un fondo propio, sin opacity ni mezcla con lo de debajo */
-#licence { opacity: 1; mix-blend-mode: normal; color: var(--grey); background: color-mix(in srgb, var(--cream) 88%, transparent); padding: 2px 9px; border-radius: 99px; }
-body.dark #licence { color: #AEB1B5; background: rgba(19,20,22,.86); }
-#licence .wm { color: inherit; }
-
 /* INF-13: con una vista encima, la oficina tapada no anima nada (16 animaciones infinitas seguían corriendo debajo) */
 body:is(.studioOpen, .calOpen, .ctOpen, .anOpen, .brainOpen) :is(#hud, #hud *) { animation-play-state: paused !important; }
 
