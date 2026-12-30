@@ -23,7 +23,7 @@ export function limpiarInstagram(v) {
   const out = {};
   if (obj(v.musica) && id(v.musica.id)) out.musica = { id: id(v.musica.id), titulo: txt(v.musica.titulo, 120), artista: txt(v.musica.artista, 120), volVideo: vol(v.musica.volVideo ?? 100), volMusica: vol(v.musica.volMusica ?? 100) };
   if (obj(v.portada)) {
-    if (txt(v.portada.medio, 200)) out.portada = { medio: txt(v.portada.medio, 200) };
+    if (txt(v.portada.medio, 200)) out.portada = { medio: txt(v.portada.medio, 200), ...(txt(v.portada.base, 200) ? { base: txt(v.portada.base, 200) } : {}), ...(Number.isFinite(v.portada.y) ? { y: de0a1(v.portada.y) } : {}) }; // `base` e `y`: de qué imagen salió y qué parte se eligió
     else if (Number.isFinite(Number(v.portada.ms)) && v.portada.ms !== null && Number(v.portada.ms) >= 0) out.portada = { ms: Math.round(Number(v.portada.ms)) };
   }
   if (obj(v.lugar) && id(v.lugar.id)) out.lugar = { id: id(v.lugar.id), nombre: txt(v.lugar.nombre, 120) };

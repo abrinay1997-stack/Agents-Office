@@ -66,7 +66,7 @@ const vistasCss = existsSync('src/css') ? readdirSync('src/css').filter(f => f.e
 // tal cual) para que el compilador de video quepa en el presupuesto sin subir el tope. El marcador se queda para el reemplazo.
 // 25 oct 2026: y sin la sangría ni los saltos de línea (cssCorto, ~22 KB): la página tenía 5 KB de margen y cada mejora de la interfaz se los comía. Antes del marcador, que se queda.
 const sinComentarios = s => s.replace(/<style>([\s\S]*?)<\/style>/, (m, css) => `<style>${css.split('/* <css-vistas> */').map(cssCorto).join('/* <css-vistas> */')}</style>`);
-const shell = sinComentarios(readFileSync('src/shell.html', 'utf8')).replace('/* <css-vistas> */', () => vistasCss);
+const shell = sinComentarios(readFileSync('src/shell.html', 'utf8')).replace('/* <css-vistas> */', () => vistasCss).replace('__AO_MOVIL_V__', movilV.version).replace('__AO_MOVIL_3D_V__', movil3.version);
 // Fase 0.0 (29 oct 2026): la demo file:// trae sus datos de mentira (dist/v1demo.js, ~135 KB) con un <script> sincrónico ANTES de la página; servida no lo pide.
 const CARGA_DEMO = `<script>if(location.protocol==='file:')document.write('<script src="v1demo.js"><\\/script>')</script>`;
 const html = shell.replace('<!--APP-->', () => `${CARGA_DEMO}<script>${js}</script>`);

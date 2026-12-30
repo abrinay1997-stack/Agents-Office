@@ -1,7 +1,8 @@
 // Agents Office (29 dic 2026) — buscar en Meta la canción y el lugar de una publicación de Instagram. Solo LEE. Sin disco ni servidor: la oficina
 // de la computadora y el Worker lo usan igual, con su cliente de contenido/meta-nucleo.mjs.
 //   · canciones: GET /ig_audio (audio_type, user_id, search_query) → { audio: [...] }. Sin búsqueda da las que están en tendencia.
-//   · lugares: GET /pages/search (q, fields) → las páginas; solo valen las que traen dirección.
+//   · lugares: GET /pages/search (q, fields) → las páginas; solo valen las que traen dirección. Meta pide para eso un permiso revisado de la app
+//     (Page Public Metadata Access). Sin él, o sin escribir nada, quedan las páginas propias con dirección.
 import { mensajeMeta } from './meta-nucleo.mjs';
 const corto = (v, n) => String(v ?? '').replace(/[\r\n]+/g, ' ').trim().slice(0, n);
 const https = u => (/^https:\/\//.test(String(u || '')) ? String(u) : '');
@@ -27,12 +28,18 @@ export function crearBuscaInstagram({ meta = null, porDefecto = () => '' } = {})
     },
     async lugares({ q = '' } = {}) {
       const m = falta(); if (m) return { items: [], motivo: m };
-      if (corto(q, 80).length < 2) return { items: [], motivo: '' };
+      const b = corto(q, 80), llano = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+      const forma = l => (l || []).filter(x => /^\d+$/.test(String(x?.id ?? '')) && x.location && (x.location.latitude || x.location.city || x.location.street)).slice(0, 20).map(x => ({
+        id: String(x.id), nombre: corto(x.name, 120), donde: [x.location.street, x.location.city, x.location.country].map(y => corto(y, 60)).filter(Boolean).join(', ') }));
+      const propias = async () => { try { const r = await meta.graph(await meta.tokenDe({}), '/me/accounts', { params: { fields: 'id,name,location', limit: 50 } }); return forma(r?.data).filter(x => llano(`${x.nombre} ${x.donde}`).includes(llano(b))); } catch { return []; } };
+      if (b.length < 2) return { items: await propias(), motivo: '' };
       try {
-        const r = await meta.graph(await meta.tokenDe({}), '/pages/search', { params: { q: corto(q, 80), fields: 'id,name,location' } });
-        return { items: (r?.data || []).filter(x => /^\d+$/.test(String(x?.id ?? '')) && x.location && (x.location.latitude || x.location.city || x.location.street)).slice(0, 20).map(x => ({
-          id: String(x.id), nombre: corto(x.name, 120), donde: [x.location.street, x.location.city, x.location.country].map(y => corto(y, 60)).filter(Boolean).join(', ') })), motivo: '' };
-      } catch (e) { return fallo(e); }
+        const r = await meta.graph(await meta.tokenDe({}), '/pages/search', { params: { q: b, fields: 'id,name,location' } });
+        return { items: forma(r?.data), motivo: '' };
+      } catch (e) {
+        const permiso = [3, 10, 200].includes(Number(e?.codigo ?? e?.code)) || /permis|authori|Page Public/i.test(`${e?.message} ${mensajeMeta(e)}`);
+        return { items: await propias(), motivo: permiso ? 'Meta todavía no le da a la oficina permiso para buscar lugares. Mientras tanto salen los de tus páginas y los que ya usaste.' : fallo(e).motivo };
+      }
     },
   };
 }

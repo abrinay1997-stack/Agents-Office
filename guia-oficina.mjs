@@ -82,7 +82,7 @@ export const GUIA = [
   { id: 'contenido-instagram', tema: 'contenido', titulo: 'Detalles de Instagram', donde: 'Contenido (K) → una publicación → Detalles de Instagram', vistas: ['contenido'],
     palabras: ['musica de instagram', 'portada', 'portada del reel', 'ubicacion', 'etiquetar', 'etiquetar personas', 'colaborador', 'colaboradores', 'collab', 'detalles de instagram'],
     texto: 'Debajo del texto de una publicación con Instagram hay cinco detalles. Música y Portada solo valen en un reel (la portada es un cuadro del video o una imagen). '
-      + 'Ubicación, Etiquetar personas y Colaboradores (hasta 3) valen en post, carrusel y reel; en una historia, ninguno. '
+      + 'Ubicación y «Etiquetar o colaborar» (hasta 3 colaboradores) valen en post, carrusel y reel; en una historia, ninguno. '
       + 'La música y los lugares se buscan en Meta y dependen de los permisos de la cuenta; el catálogo de música puede no ser igual al de la aplicación. Cambiar uno en una pieza aprobada le quita el OK.' },
   { id: 'bandeja', tema: 'contenido', titulo: 'La Bandeja (comentarios y mensajes)', donde: 'Contenido (K) → Bandeja', vistas: ['contenido'],
     palabras: ['bandeja', 'comentarios', 'mensajes', 'responder', 'ocultar comentario', 'mensaje privado', 'ventana de 24 horas', 'inbox'],

@@ -85,7 +85,7 @@ try {
     const orden0 = await orden(); step(orden0.split(',').length === 2, `${tag}: dos archivos puestos (${orden0})`);
     // 3. un reel lleva música y portada en Instagram; un post, no
     const detalles = await page.textContent(P + '.pz-dets');
-    step(/Música/.test(detalles) && /Portada/.test(detalles) && /Ubicación/.test(detalles) && /Etiquetar personas/.test(detalles) && /Colaboradores/.test(detalles), `${tag}: los cinco detalles de Instagram a la vista`);
+    step(/Música/.test(detalles) && /Portada/.test(detalles) && /Ubicación/.test(detalles) && /Etiquetar o colaborar/.test(detalles), `${tag}: los cinco detalles de Instagram a la vista`);
     await page.screenshot({ path: path.join(OUT, `${tag}-editor.png`) });
     if (full) {
       await page.dragAndDrop(P + '.pz-m >> nth=1', P + '.pz-m >> nth=0'); await page.waitForTimeout(400); const orden1 = await orden();
@@ -93,7 +93,7 @@ try {
       // 4. escribir: texto, emoji, hashtags
       await page.fill(main, 'Examen visual gratis en octubre.'); await page.waitForTimeout(200);
       await page.click(P + '[data-pop="emoji"]'); await page.click(P + '.pz-emo button >> nth=0'); await page.waitForTimeout(200);
-      step(/octubre\.😊$/.test(await page.inputValue(main)), `${tag}: el emoji entra donde estaba el cursor`);
+      step(/octubre\.😀$/.test(await page.inputValue(main)), `${tag}: el emoji entra donde estaba el cursor`);
       await page.click(P + '[data-pop="hash"]'); await page.waitForSelector(P + '[data-tag]', { timeout: 4000 }); await page.click(P + '[data-tag="#optica"]'); await page.waitForTimeout(300);
       step((await page.inputValue(P + '[data-f="hashtags"]')).includes('#optica'), `${tag}: un clic pone un hashtag de los que más usas`);
       // 5. un texto para cada red (Más opciones)

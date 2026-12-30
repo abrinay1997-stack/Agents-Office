@@ -3,12 +3,14 @@
 <head>
 <meta charset="utf-8">
 <title>Agents Office</title>
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="icon" type="image/png" href="/web/icono-seda-192.png">
 <link rel="apple-touch-icon" href="/web/icono-seda-180.png">
 <link rel="manifest" href="/web/manifest.webmanifest">
 <link rel="preload" href="/web/inter-5.3.2.woff2" as="font" type="font/woff2" crossorigin>
 <meta name="theme-color" content="#F7F7F6">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Agents Office">
 <style>
 @font-face { font-family: Inter; src: url(/web/inter-5.3.2.woff2) format("woff2"); font-weight: 100 900; font-style: normal; font-display: swap; }
@@ -2393,6 +2395,11 @@
 <script>(function(){var p=null,c=document.body.classList;try{p=localStorage.getItem('ao.inicio')}catch(e){}
 if(location.protocol==='file:'||window.HERO||p==='clasica'||(p!=='nueva'&&navigator.webdriver)||matchMedia('(max-width:820px),(pointer:coarse) and (max-height:500px)').matches||typeof WebGL2RenderingContext!=='function'||typeof DecompressionStream!=='function')return;
 c.add('ini-pronto');setTimeout(function(){c.remove('ini-pronto')},12000)})()</script>
+<!-- 29 dic 2026: lo mismo en el teléfono. Telón negro hasta que la versión móvil está puesta (src/movil/index.js la releva), y sus dos paquetes se piden ya, mientras llega el resto de la página. -->
+<script>(function(){var p=null,h=document.documentElement;try{p=localStorage.getItem('ao.movil')}catch(e){}
+if(location.protocol==='file:'||!(p==='movil'||(p!=='escritorio'&&matchMedia('(max-width:820px),(pointer:coarse) and (max-height:500px)').matches)))return;
+h.classList.add('mv-pronto');setTimeout(function(){h.classList.remove('mv-pronto')},12000);
+['movil.js?v=__AO_MOVIL_V__','movil-dimitri.js?v=__AO_MOVIL_3D_V__'].forEach(function(u){var l=document.createElement('link');l.rel='preload';l.as='script';l.href=u;document.head.appendChild(l)})})()</script>
 <main id="office" aria-label="La oficina"><!-- V4.1: landmarks (display: contents keeps the layout as it was) -->
 <canvas id="scene" role="img" aria-label="La oficina en 3D: seis departamentos alrededor del Cerebro y de Dimitri, con sus agentes en sus escritorios. Para moverte con el teclado usa las tarjetas de los departamentos, las teclas 1 a 6, o ? para ver todos los atajos."></canvas>
 <div id="hud"></div>

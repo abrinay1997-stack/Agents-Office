@@ -149,7 +149,7 @@ export function initStudio(ctx) {
   document.body.appendChild(el);
   const $ = s => el.querySelector(s);
   if (window.SpeechRecognition || window.webkitSpeechRecognition) { // el micrófono, solo donde el navegador sabe dictar; lo que hace lo hace el botón de siempre (src/dictado.js) y aquí se ve si escucha
-    const dic = $('.st-dic'); dic.hidden = false; dic.title = 'Dictar'; dic.setAttribute('aria-pressed', 'false');
+    const dic = $('.st-dic'); dic.hidden = false; dic.addEventListener('pointerdown', e => e.preventDefault()); /* la caja no pierde el foco: el segundo toque para */ dic.title = 'Dictar'; dic.setAttribute('aria-pressed', 'false');
     new MutationObserver(() => { const on = document.getElementById('aoDictado')?.getAttribute('aria-pressed') === 'true' && document.activeElement === $('.st-prompt'); if (dic.getAttribute('aria-pressed') !== String(on)) { dic.setAttribute('aria-pressed', String(on)); dic.title = on ? 'Dejar de dictar' : 'Dictar'; } }).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['aria-pressed'] });
   }
   let items = [], models = [], engines = [], budget = null, jobs = [], def = {}, loadErr = '', catalogSig = '';
@@ -317,43 +317,21 @@ export function initStudio(ctx) {
   // V4.4 (27 Sep 2026): the model list sorts (recommended, best quality, cheapest, most expensive, fastest, by maker) and
   // filters by maker; each model says its maker, its quality (1–4), its speed and what it is good for. The ones without a
   // key stay in the list, apart and dimmed, with how to switch their engine on.
-  const SORTS = [['rec', 'Recomendado'], ['tier', 'Mejor calidad'], ['cheap', 'Más barato'], ['dear', 'Más caro'], ['fast', 'Más rápido'], ['maker', 'Por creador']];
-  const SPEED = { 'muy rápido': 0, 'rápido': 1, normal: 2, lento: 3 };
-  const TIER = { 1: 'básica', 2: 'buena', 3: 'alta', 4: 'la mejor' };
-  const dots = n => `<span class="st-tier" title="Calidad ${TIER[n] || ''}" aria-label="Calidad ${TIER[n] || ''}">${'●'.repeat(n)}<span aria-hidden="true">${'●'.repeat(4 - n)}</span></span>`;
-  function renderList(qs = '') {
-    const L = $('.st-mlist'), w = qs.toLowerCase(), sort = store.get('msort', 'rec'), maker = store.get('mmaker', '');
-    const all = models.filter(x => x.kind === kind);
-    const makers = [...new Set(all.map(x => x.maker))].sort((a, b) => a.localeCompare(b, 'es'));
-    const mine = all.filter(x => (!maker || x.maker === maker) && (!w || `${x.name} ${x.engineName} ${x.note} ${x.maker} ${(x.uses || []).join(' ')}`.toLowerCase().includes(w)));
-    const unit = x => x.cost || 0;
-    const cmp = { tier: (a, b) => b.tier - a.tier || unit(a) - unit(b), cheap: (a, b) => unit(a) - unit(b) || b.tier - a.tier, dear: (a, b) => unit(b) - unit(a) || b.tier - a.tier, fast: (a, b) => SPEED[a.speed] - SPEED[b.speed] || b.tier - a.tier, maker: (a, b) => a.maker.localeCompare(b.maker, 'es') || b.tier - a.tier }[sort];
-    const row = x => `<button type="button" role="option" class="st-mo${!autoOn() && x.id === modelOf[kind] ? ' on' : ''}" data-id="${x.id}" aria-selected="${!autoOn() && x.id === modelOf[kind]}"${x.on ? '' : ' aria-disabled="true" disabled'} tabindex="-1"><span class="st-mo-top"><b>${esc(x.name)}</b><span class="sp"></span><span class="st-mp-cost">${price(x)}</span></span>
-      <span class="st-mo-meta">${dots(x.tier)}<span>${esc(x.maker)}</span><span>· ${esc(x.speed)}</span>${x.legacy ? '<span class="st-old">· antiguo</span>' : ''}</span>
-      ${x.note ? `<span class="st-mo-note">${esc(x.note)}</span>` : ''}${(x.uses || []).length ? `<span class="st-mo-uses"><b>Para:</b> ${x.uses.map(esc).join(' · ')}</span>` : ''}${tags(x).length ? `<span class="st-tags">${tags(x).map(t => `<i>${t}</i>`).join('')}</span>` : ''}</button>`;
+  function renderList() { // 29 dic 2026, pedido del dueño: se despliegan todas las opciones y ya, sin buscador, orden ni filtro
+    const mine = models.filter(x => x.kind === kind);
+    const row = x => { const on = !autoOn() && x.id === modelOf[kind], para = (x.uses || []).length ? x.uses.join(', ') : x.note;
+      return `<button type="button" role="option" class="st-mo${on ? ' on' : ''}" data-id="${x.id}" aria-selected="${on}"${x.on ? '' : ' aria-disabled="true" disabled'} tabindex="-1"><span class="st-mo-top"><b>${esc(x.name)}</b><span class="sp"></span><span class="st-mp-cost">${price(x)}</span></span>${para ? `<span class="st-mo-note">${esc(para)}</span>` : ''}</button>`; };
     const how = e => `<div class="st-mg-how">Para activarlo: ${e.site ? `crea la key en <b>${esc(e.site)}</b> y ` : ''}${NB() ? esc(minus(e.how)) : `pega <code>${esc(e.how || '')}</code> en una ventana de comandos; luego reinicia la oficina.`}</div>`;
-    let body = '';
-    if (sort === 'rec') { // as before: by engine, the ones that are on first
-      const engs = engines.filter(e => mine.some(x => x.engine === e.id)).sort((a, b) => (b.on - a.on) || (a.id === 'prueba') - (b.id === 'prueba'));
-      body = engs.filter(e => e.on).map(e => `<div class="st-mg" role="group" aria-label="${esc(e.name)}, listo"><div class="st-mg-h" aria-hidden="true">${esc(e.name)} <span class="ok">● listo</span></div>${mine.filter(x => x.engine === e.id).map(row).join('')}</div>`).join('') +
-        (n => n ? `<details class="st-moff"><summary>Ver los ${n} sin activar</summary>` : '')(mine.filter(x => !x.on).length) + engs.filter(e => !e.on).map(e => `<div class="st-mg off" role="group" aria-label="${esc(e.name)}, sin activar"><div class="st-mg-h">${esc(e.name)} <span class="st-mg-off">sin activar</span></div>${how(e)}${mine.filter(x => x.engine === e.id).map(row).join('')}</div>`).join('') + (mine.some(x => !x.on) ? '</details>' : '');
-    } else if (sort === 'maker') {
-      const ms = [...new Set(mine.slice().sort(cmp).map(x => x.maker))];
-      body = ms.map(mk => { const l = mine.filter(x => x.maker === mk).sort((a, b) => (b.on - a.on) || cmp(a, b)); return `<div class="st-mg" role="group" aria-label="${esc(mk)}"><div class="st-mg-h" aria-hidden="true">${esc(mk)} <span class="st-mg-n">${l.length}</span></div>${l.map(row).join('')}</div>`; }).join('');
-    } else {
-      const on = mine.filter(x => x.on).sort(cmp), off = mine.filter(x => !x.on).sort(cmp);
-      body = (on.length ? `<div class="st-mg" role="group" aria-label="Listos"><div class="st-mg-h" aria-hidden="true">Listos para usar <span class="ok">● ${on.length}</span></div>${on.map(row).join('')}</div>` : '') +
-        (off.length ? `<details class="st-moff"><summary>Ver los ${off.length} sin activar</summary><div class="st-mg off" role="group" aria-label="Sin activar"><div class="st-mg-h">Sin activar <span class="st-mg-off">${off.length} · su motor necesita una key</span></div>${off.map(row).join('')}</div></details>` : '');
-    }
-    L.innerHTML = `<label class="st-mq">${svg('search')}<input type="search" placeholder="Buscar modelo, creador o uso…" aria-label="Buscar modelo" value="${esc(qs)}"></label>` +
-      `<div class="st-mctl"><label>Ordenar<select data-msort aria-label="Ordenar los modelos">${SORTS.map(([k, t]) => `<option value="${k}"${k === sort ? ' selected' : ''}>${t}</option>`).join('')}</select></label><label>Creador<select data-mmaker aria-label="Filtrar por creador"><option value="">Todos (${all.length})</option>${makers.map(mk => `<option${mk === maker ? ' selected' : ''}>${esc(mk)}</option>`).join('')}</select></label></div>` +
-      `<div role="listbox" aria-label="Modelos">${kind === 'image' && !w ? `<div class="st-mg" role="group" aria-label="Automático"><button type="button" role="option" class="st-mo st-moauto${auto ? ' on' : ''}" data-id="auto" aria-selected="${auto}" tabindex="-1"><span class="st-mo-top"><b>Automático (recomendado)</b></span><span class="st-mo-note">La oficina elige por lo que pides: con una imagen tuya, uno que edita; con texto que se tiene que leer, uno que lo escribe bien; si no, el de uso general. Siempre dice cuál usó.</span></button></div>` : ''}${body}</div>` + (mine.length ? '' : '<div class="st-empty-s">Ningún modelo con eso.</div>');
+    const engs = engines.filter(e => mine.some(x => x.engine === e.id)).sort((a, b) => (b.on - a.on) || (a.id === 'prueba') - (b.id === 'prueba')), off = mine.filter(x => !x.on).length;
+    $('.st-mlist').innerHTML = `<div role="listbox" aria-label="Modelos">${kind === 'image' ? `<div class="st-mg" role="group" aria-label="Automático"><button type="button" role="option" class="st-mo st-moauto${auto ? ' on' : ''}" data-id="auto" aria-selected="${auto}" tabindex="-1"><span class="st-mo-top"><b>Automático (recomendado)</b></span><span class="st-mo-note">La oficina elige por lo que pides y dice cuál usó.</span></button></div>` : ''}${
+      engs.filter(e => e.on).map(e => `<div class="st-mg" role="group" aria-label="${esc(e.name)}">${mine.filter(x => x.engine === e.id).map(row).join('')}</div>`).join('')}${
+      off ? `<details class="st-moff"><summary>Ver los ${off} sin activar</summary>${engs.filter(e => !e.on).map(e => `<div class="st-mg off" role="group" aria-label="${esc(e.name)}, sin activar"><div class="st-mg-h">${esc(e.name)} <span class="st-mg-off">sin activar</span></div>${how(e)}${mine.filter(x => x.engine === e.id).map(row).join('')}</div>`).join('')}</details>` : ''}</div>`;
   }
   function openList(on) {
     const L = $('.st-mlist'), b = $('.st-mpick');
     if (on === undefined) on = L.hidden;
-    L.hidden = !on; b.setAttribute('aria-expanded', on); b.hidden = on; // V4.2 (audit A8): the list takes the card's place — the chosen model is marked in it, not shown twice
-    if (on) { renderList(); setTimeout(() => L.querySelector('input').focus(), 20); }
+    L.hidden = !on; b.setAttribute('aria-expanded', on);
+    if (on) { renderList(); (L.querySelector('.st-mo.on') || L.querySelector('.st-mo:not([disabled])'))?.focus({ preventScroll: true }); }
   }
   /** Lo que se escribe en la caja: la idea, el texto que lee una voz, la letra de una canción o cómo suena (instrumental). */
   function paintStep3() {
@@ -379,7 +357,7 @@ export function initStudio(ctx) {
       ? `<button type="button" class="st-rol" data-alterna="${esc(x)}" title="${estilo.has(x) ? 'Solo se copia el estilo. Toca para que se conserve lo que sale en ella.' : 'Lo que sale en ella se conserva. Toca para copiar solo el estilo.'}">${estilo.has(x) ? 'Solo el estilo' : 'Se conserva'}${svg('cambia')}</button>`
       : roles.length > 1 && !isVid(x) ? `<span class="st-popw"><button type="button" class="st-rol" data-pop="rol-${r}-${i}" aria-haspopup="menu" aria-expanded="false">${roleName(r)}${svg('abajo')}</button><div class="st-pop" role="menu" aria-label="Qué es esta imagen" hidden>${roles.filter(([q]) => q !== 'video').map(([q, n]) => `<button type="button" class="st-m" role="menuitemradio" aria-checked="${q === r}" data-rolde="${esc(x)}" data-arol="${q}"${q !== r && media[q].length >= n && n > 1 ? ' disabled' : ''}><span>${roleName(q)}<small>${roleHelp(q, m)}</small></span>${svg('check', 'st-ck')}</button>`).join('')}</div></span>`
       : `<span class="st-rol">${roleName(r)}</span>`);
-    const figs = roles.flatMap(([r]) => media[r].map((x, i) => `<figure class="st-fig st-chip" data-f="${esc(x)}">${isVid(x) ? `<video src="${src(x)}" muted preload="metadata"></video>` : `<img src="${src(x)}" alt="">`}<figcaption>${rolDe(r, x, i)}</figcaption><button type="button" class="st-fx" data-unslot="${esc(x)}" aria-label="Quitar" data-tip="Quitar">${svg('x')}</button></figure>`)).join('');
+    const figs = roles.map(([r]) => subFig(r)).join('') + roles.flatMap(([r]) => media[r].map((x, i) => `<figure class="st-fig st-chip" data-f="${esc(x)}">${isVid(x) ? `<video src="${src(x)}" muted preload="metadata"></video>` : `<img src="${src(x)}" alt="">`}<figcaption>${rolDe(r, x, i)}</figcaption><button type="button" class="st-fx" data-unslot="${esc(x)}" aria-label="Quitar" data-tip="Quitar">${svg('x')}</button></figure>`)).join('');
     const orden = falta ? [falta, ...libres.filter(x => x !== falta)] : libres, soloVideo = orden.length && orden.every(([r]) => r === 'video');
     const op2 = r => `<button type="button" class="st-m" role="menuitem" data-slot="${r}">${svg('up')}<span>Importar</span></button><button type="button" class="st-m" role="menuitem" data-gpick="${r}">${svg('grid')}<span>Del Estudio</span></button>`;
     $('.st-slots').innerHTML = figs + (orden.length ? `<span class="st-popw st-slot${falta ? ' need' : ''}" data-role="${orden[0][0]}"><button type="button" class="st-mas" data-pop="material" aria-haspopup="menu" aria-expanded="false">${svg('mas')}<span>${falta ? `Falta: ${roleName(falta[0]).toLowerCase()}` : soloVideo ? 'Video' : 'Imagen'}</span></button><div class="st-pop" role="menu" aria-label="Añadir" hidden>${orden.length > 1 ? orden.map(([r]) => `<div role="group" aria-label="${roleName(r)}"><h3>${roleName(r)}</h3>${op2(r)}</div>`).join('') : op2(orden[0][0])}</div></span>` : '');
@@ -389,7 +367,7 @@ export function initStudio(ctx) {
     $('.st-fw').hidden = !ratio;
     const dib = (v, t) => { const [w, h] = /^\d+:\d+$/.test(v) ? v.split(':').map(Number) : [1, 1], k = t / Math.max(w, h); return `<i class="st-dib" style="width:${Math.round(w * k)}px;height:${Math.round(h * k)}px"></i>`; };
     if (ratio) {
-      const a = String(s.aspectRatio), nom = v => (v === 'auto' ? 'Automático' : v), H = `<div class="st-ars" role="radiogroup" aria-label="Formato">${ratio.values.map(v => `<button type="button" role="radio" class="st-ar${a === v ? ' on' : ''}" data-ar="${esc(v)}" aria-checked="${a === v}" tabindex="${a === v ? 0 : -1}">${dib(v, 24)}<b>${esc(nom(v))}</b><small>${esc(RATIO_WORD[v] && v !== 'auto' ? RATIO_WORD[v] : '')}</small></button>`).join('')}</div>`;
+      const a = String(s.aspectRatio), nom = v => (v === 'auto' ? 'Automático' : v), H = `<div class="st-ars" role="radiogroup" aria-label="Formato">${ratio.values.filter(v => v === a || !/^(1:4|4:1|1:8|8:1)$/.test(v)).map(v => `<button type="button" role="radio" class="st-ar${a === v ? ' on' : ''}" data-ar="${esc(v)}" aria-checked="${a === v}" tabindex="${a === v ? 0 : -1}">${dib(v, 24)}<b>${esc(nom(v))}</b><small>${esc(RATIO_WORD[v] && v !== 'auto' ? RATIO_WORD[v] : '')}</small></button>`).join('')}</div>`;
       if ($('.st-ratios').innerHTML !== H) $('.st-ratios').innerHTML = H;
       $('.st-fb').innerHTML = `${dib(a, 18)}<span>${esc(nom(a))}<small>${esc(a === 'auto' ? 'El modelo decide' : RATIO_WORD[a] || 'Formato')}</small></span>${svg('abajo')}`; $('.st-fb').setAttribute('aria-label', `Formato: ${nom(a)}`);
     } else $('.st-ratios').innerHTML = '';
@@ -485,6 +463,11 @@ export function initStudio(ctx) {
     if (m.engine === 'prueba') return `Ahora usas <b>${esc(m.name)}</b>: tarjetas de muestra con tu texto, sin gastar. Para imágenes de verdad, elige otro modelo en «Modelo».`;
     return `Ahora usas <b>${esc(m.name)}</b> (${esc(price(m))}): cada archivo se cobra en tu cuenta del servicio.${free ? ` <button type="button" class="st-lk" data-free="${esc(free.id)}">Probar gratis primero</button>, con tarjetas de muestra.` : ''}`;
   }
+  const subiendo = []; let subN = 0; // lo que se está importando: su tarjeta «Cargando» en la galería y en «Crear», como lo que se genera
+  const subTxt = u => (u.pct == null ? 'Preparando el archivo' : u.pct < 100 ? `${u.pct} %` : 'Guardando en el Estudio');
+  const subTile = u => `<figure class="st-card st-job running st-sube" style="--r:1" title="${esc(u.name)}"><div class="st-jbody">${LOGO_SEDA}<b>Cargando…</b><span class="st-jt" data-sub="${u.id}">${subTxt(u)}</span></div></figure>`;
+  const subFig = r => subiendo.filter(u => u.role === r).map(() => `<figure class="st-fig st-chip st-figsube">${LOGO_SEDA}<figcaption><span class="st-rol">Cargando…</span></figcaption></figure>`).join('');
+  function subPct(u, n) { u.pct = n; el.querySelectorAll(`[data-sub="${u.id}"]`).forEach(x => { x.textContent = subTxt(u); }); }
   function jobTile(j) { // 29 dic 2026: lo que se crea ocupa ya su sitio en la galería, con el logo latiendo; lo que falló dice por qué ahí mismo
     const live = j.state !== 'failed', t = Date.now() - (j.startedAt || j.at);
     const typ = typical(j), slow = j.state === 'running' && t > typ * 1.6;
@@ -534,7 +517,7 @@ export function initStudio(ctx) {
   const aspect = it => { if (it.kind === 'audio' || SV.SOUND(it.kind)) return 0.85; /* V5.0: a 16:9 tile, its player and the text */ if (it.w && it.h) return it.h / it.w; const r = String(it.ratio || (it.s && it.s.aspectRatio) || '').split(':').map(Number); return r.length === 2 && r[0] && r[1] ? r[1] / r[0] : 1; };
   function when(ts) { const d = new Date(ts), n = new Date(), y = new Date(n); y.setDate(n.getDate() - 1); const t = `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; return d.toDateString() === n.toDateString() ? `hoy ${t}` : d.toDateString() === y.toDateString() ? `ayer ${t}` : d.toLocaleDateString('es', { day: 'numeric', month: 'short', ...(d.getFullYear() !== n.getFullYear() ? { year: 'numeric' } : {}) }); }
   function renderGrid() {
-    const list = shown(), tj = tileJobs().filter(j => (folderF === 'all' || (folderF === 'none' ? !j.folder : j.folder === folderF)) && GF.passFilter(filter, comoFicha(j)));
+    const list = shown(), nSub = subiendo.length, tj = tileJobs().filter(j => (folderF === 'all' || (folderF === 'none' ? !j.folder : j.folder === folderF)) && GF.passFilter(filter, comoFicha(j)));
     renderFolders();
     const active = tileJobs().filter(j => j.state !== 'failed').length;
     const cnt = counts || GF.counts(items, new Set(folders.map(f => f.id))), all = cnt.all; // INF-03: the server's counts, over the whole gallery
@@ -543,14 +526,14 @@ export function initStudio(ctx) {
     $('.st-ptn').textContent = active ? `· ${active} en curso` : all ? GF.miles(all) : '';
     renderSel();
     const G = $('.st-grid');
-    const empty = loadErr && !items.length ? `<div class="st-empty">No pude cargar la galería (${esc(loadErr)}). <button type="button" class="st-retry">Reintentar</button></div>`
-      : !tj.length && !list.length && loadedKey !== viewKey() ? '<div class="st-empty">Buscando…</div>' // INF-03: a new search or tab is on its way
-      : !tj.length && !list.length && nextCur ? '<div class="st-empty">Cargando…</div>' // what was loaded left this view (a star taken off): the next page is coming
-      : !tj.length && !list.length ? `<div class="st-empty">${all ? `Nada ${q.trim() ? `con «${esc(q.trim())}»` : 'con este filtro'}. <button type="button" class="st-all">Ver todo</button>` : `<div class="st-start"><h3>Empieza aquí</h3><ol><li>Escribe tu idea y pulsa <b>Generar</b>.</li><li>${empiezaModelo()}</li><li>Para imágenes y videos de verdad, activa un motor una sola vez: <button type="button" class="st-open-engs">Motores</button></li><li>También puedes importar tus fotos (Importar, arriba) o pedírsela a un agente de Marketing.</li></ol></div>`}</div>` : '';
+    const empty = loadErr && !items.length && !nSub ? `<div class="st-empty">No pude cargar la galería (${esc(loadErr)}). <button type="button" class="st-retry">Reintentar</button></div>`
+      : !nSub && !tj.length && !list.length && loadedKey !== viewKey() ? '<div class="st-empty">Buscando…</div>' // INF-03: a new search or tab is on its way
+      : !nSub && !tj.length && !list.length && nextCur ? '<div class="st-empty">Cargando…</div>' // what was loaded left this view (a star taken off): the next page is coming
+      : !nSub && !tj.length && !list.length ? `<div class="st-empty">${all ? `Nada ${q.trim() ? `con «${esc(q.trim())}»` : 'con este filtro'}. <button type="button" class="st-all">Ver todo</button>` : `<div class="st-start"><h3>Empieza aquí</h3><ol><li>Escribe tu idea y pulsa <b>Generar</b>.</li><li>${empiezaModelo()}</li><li>Para imágenes y videos de verdad, activa un motor una sola vez: <button type="button" class="st-open-engs">Motores</button></li><li>También puedes importar tus fotos (Importar, arriba) o pedírsela a un agente de Marketing.</li></ol></div>`}</div>` : '';
     if (empty && !list.length && nextCur && loadedKey === viewKey()) loadMore();
     if (empty) { if (G.innerHTML !== empty) G.innerHTML = empty; nodes.clear(); layoutSig = ''; lastWant = []; return; }
     let root = G.querySelector(':scope > .st-days'); if (!root) { G.innerHTML = '<div class="st-days"></div>'; root = G.firstElementChild; nodes.clear(); layoutSig = ''; }
-    const want = tj.map(j => ['j:' + j.id, jobTile(j), 0, dayKey(Date.now()), 0, Date.now(), j.state]); // IMG-13: a job's tile is not a file: the day counts it apart
+    const want = subiendo.map(u => ['s:' + u.id, subTile(u), 0, dayKey(Date.now()), 0, Date.now(), 'running']).concat(tj.map(j => ['j:' + j.id, jobTile(j), 0, dayKey(Date.now()), 0, Date.now(), j.state])); // IMG-13: a job's tile is not a file: the day counts it apart
     for (const it of list) want.push(['f:' + it.file + '@' + it.at, card(it), 0, dayKey(it.at), 1, it.at]);
     const keep = new Set(), active_ = document.activeElement;
     for (const [k, html] of want) {
@@ -1536,8 +1519,10 @@ export function initStudio(ctx) {
     } catch (e) { say('No se pudo descargar: ' + e.message, true); }
   }
   async function uploadFiles(files, role) {
-    let ok = 0, placed = 0; const done = [];
-    for (const file0 of files) {
+    let ok = 0, placed = 0; const done = [], cola = [...files].map(f => ({ f, u: { id: ++subN, name: f.name, role: cur()?.roles[role] ? role : null, pct: null } }));
+    subiendo.push(...cola.map(c => c.u)); renderGrid(); if (role) renderModel();
+    const fuera = u => { const i = subiendo.indexOf(u); if (i >= 0) subiendo.splice(i, 1); };
+    for (const { f: file0, u: sub } of cola) { try {
       let file = file0; if (necesitaJpeg(file0)) { try { file = await aJpegArchivo(file0); } catch (e) { say(e.message, true); continue; } } // el original no se toca: se sube su JPEG
       const vid = /^video\//.test(file.type), aud = /^audio\//.test(file.type) || /\.(mp3|wav|m4a)$/i.test(file.name); // V5.0: an audio too (to clone a voice, to transcribe), up to 20 MB
       if (!aud && !/^(image\/(png|jpeg|webp)|video\/(mp4|webm))$/.test(file.type)) { say(`«${file.name}»: solo PNG, JPG, WEBP, MP4, WEBM, MP3, WAV o M4A.`, true); continue; }
@@ -1549,14 +1534,14 @@ export function initStudio(ctx) {
         const data = await new Promise((res, rej) => { const fr = new FileReader(); fr.onload = () => res(fr.result); fr.onerror = () => rej(new Error('no pude leerlo')); fr.readAsDataURL(file); });
         const r = await new Promise((res, rej) => { // V4.2 (audit A16): with a percentage — a 25 MB video used to sit on «Subiendo…»
           const x = new XMLHttpRequest(); x.open('POST', '/api/media/upload'); x.setRequestHeader('content-type', 'application/json');
-          x.upload.onprogress = ev => { if (ev.lengthComputable) say(`Subiendo «${file.name}»… ${Math.round(ev.loaded / ev.total * 100)} %`); };
+          x.upload.onprogress = ev => { if (ev.lengthComputable) { const n = Math.round(ev.loaded / ev.total * 100); subPct(sub, n); say(`Subiendo «${file.name}»… ${n} %`); } };
           x.onload = () => { let j = {}; try { j = JSON.parse(x.responseText); } catch {} x.status < 300 ? res(j) : rej(new Error(j.error || x.statusText)); };
           x.onerror = () => rej(new Error('sin conexión con la oficina')); x.send(JSON.stringify({ name: file.name, data, ...(folders.some(f => f.id === folderF) ? { folder: folderF } : {}) }));
         });
-        items.unshift(r.item); remember([r.item]); ok++; done.push(r.item);
+        fuera(sub); items.unshift(r.item); remember([r.item]); ok++; done.push(r.item);
         if (slot) { addMedia(slot, r.item.file); placed++; }
       } catch (e) { say(`«${file.name}»: ${e.message}`, true); }
-    }
+    } finally { fuera(sub); renderGrid(); if (role) renderModel(); } }
     if (ok) { say(`${ok === 1 ? 'Subida' : ok + ' subidas'}${placed ? ` y ${placed === ok ? (ok === 1 ? 'puesta' : 'puestas') : placed === 1 ? '1 puesta' : placed + ' puestas'} en «${roleName(role)}»` : ''}. Están en la pestaña Subidas.`); renderGrid(); refreshCounts(); }
     return done;
   }
@@ -1637,7 +1622,7 @@ export function initStudio(ctx) {
     const pos = `${GF.miles((jumped.has(it.file) ? jumped.get(it.file) : i) + 1)} de ${GF.miles(nextCur ? total : list.length)}`;
     L.innerHTML = `<div class="st-lbox${aud ? ' st-lsolo' : ''}" style="--r:${aud ? 1 : (1 / aspect(it)).toFixed(4)}">
       <div class="st-lmedia">${aud ? `<div class="st-laud"><span class="st-laic" aria-hidden="true">${svg(cap.badge === 'MÚSICA' ? 'note' : 'mic')}</span>${cap.voice ? `<span class="st-lvoz">Voz: <b>${esc(cap.voice)}</b></span>` : cap.instrumental ? '<span class="st-lvoz">Instrumental</span>' : ''}<audio src="${src(it)}" controls preload="metadata" aria-label="Escuchar: ${esc(short(it.prompt))}"></audio></div>`
-        : `${vid ? `<video src="${src(it)}" controls autoplay playsinline></video>` : `<img src="${src(it)}" alt="${esc(String(it.prompt).slice(0, 120))}" draggable="false">`}<button type="button" class="st-lfull" data-z="full" aria-pressed="false" aria-label="Pantalla completa (F)" title="Pantalla completa (F)">${svg('full')}</button>`}</div>
+        : `${vid ? `<video src="${src(it)}" controls autoplay playsinline></video>` : `<img src="${src(it)}" alt="${esc(String(it.prompt).slice(0, 120))}" draggable="false">`}${vid ? '' : `<button type="button" class="st-lfull" data-z="full" aria-pressed="false" aria-label="Pantalla completa (F)" title="Pantalla completa (F)">${svg('full')}</button>`}`}</div>
       <div class="st-linfo"><div class="st-lpos"><button type="button" class="st-lnav prev" aria-label="Anterior" title="Anterior (←)"${i > 0 ? '' : ' disabled'}>${svg('izq')}</button><span aria-live="polite">${pos}</span><button type="button" class="st-lnav next" aria-label="Siguiente" title="Siguiente (→)"${i < list.length - 1 || nextCur ? '' : ' disabled'}>${svg('der')}</button><button type="button" class="st-lx" aria-label="Cerrar" title="Cerrar (Esc)">${svg('x')}</button></div>
       <div class="st-ltxt">
       ${it.versionOf ? `<p class="st-lver">Versión de ${orig ? `<button type="button" class="st-lk" data-vf="${esc(orig.file)}" title="Abrir la original">«${esc(short(orig.prompt))}»</button>` : 'una imagen que ya no está en la galería'}</p>` : ''}
@@ -1717,7 +1702,8 @@ export function initStudio(ctx) {
     { const x = e.target.closest('[data-rolde]'); if (x) { const a = x.dataset.rolde, r = x.dataset.arol, m = cur(); if (!media[r].includes(a)) { for (const q of Object.keys(media)) media[q] = media[q].filter(y => y !== a); if (m && m.roles[r] === 1) media[r] = []; media[r].push(a); } renderModel(); return; } }
     { const x = e.target.closest('[data-pl]'); if (x) { const p = plantillasL.find(y => y.id === x.dataset.pl); if (p) aplicarPlantilla(p); return; } }
     { const x = e.target.closest('[data-plx]'); if (x) { cerrarMas(false); borrarPlantilla(x.dataset.plx); return; } }
-    if (e.target.closest('.st-dic')) { $('.st-prompt').focus(); document.getElementById('aoDictado')?.click(); return; }
+    if (e.target.closest('.st-dic')) { // el mismo botón empieza y para
+      $('.st-prompt').focus(); document.getElementById('aoDictado')?.click(); return; }
     if (e.target.closest('.st-calb')) { const C = $('.st-calc'); C.hidden = !C.hidden; $('.st-calb').setAttribute('aria-expanded', String(!C.hidden)); return; }
     const arb = e.target.closest('[data-ar]'); if (arb) { setSetting('aspectRatio', arb.dataset.ar); renderModel(); return; }
     const qcb = e.target.closest('[data-qset]'); if (qcb) { setSetting(qcb.dataset.qset, qcb.dataset.v); renderModel(); el.querySelector(`[data-qset="${qcb.dataset.qset}"][data-v="${CSS.escape(qcb.dataset.v)}"]`)?.focus(); return; }
@@ -1742,12 +1728,12 @@ export function initStudio(ctx) {
     if (e.target.closest('.st-plsave')) { const f = $('.st-plform'); f.hidden = !f.hidden; if (!f.hidden) { const sel_ = plantillasL.find(x => x.id === plSel); $('.st-plname').value = sel_ ? sel_.nombre : ''; $('.st-plname').focus(); } return; } // IMG-46
     if (e.target.closest('.st-plok')) { guardarPlantilla($('.st-plname').value); return; }
     if (e.target.closest('.st-plno')) { $('.st-plform').hidden = true; $('[data-pop="crearmas"]').focus(); return; }
-    const gp = e.target.closest('[data-gpick]'); if (gp) { picking = gp.dataset.gpick; renderSel(); return; }
+    const gp = e.target.closest('[data-gpick]'); if (gp) { picking = gp.dataset.gpick; cerrarMas(false); renderSel(); showPane('gal'); return; } // en el teléfono lleva a la Galería; al elegir, vuelve
     const us = e.target.closest('[data-unslot]'); if (us) { for (const r of Object.keys(media)) media[r] = media[r].filter(x => x !== us.dataset.unslot); renderModel(); return; }
     const bb = e.target.closest('[data-b]');
     if (bb) {
       const b = bb.dataset.b, files = [...sel];
-      if (b === 'unpick') { picking = null; renderSel(); }
+      if (b === 'unpick') { picking = null; renderSel(); showPane('gen'); }
       if (b === 'none') { sel.clear(); selecting = false; renderGrid(); }
       if (b === 'all') { for (const it of shown()) sel.add(it.file); renderGrid(); }
       if (b === 'clear') { sel.clear(); renderGrid(); }
@@ -1807,7 +1793,7 @@ export function initStudio(ctx) {
     if (picking) { // choosing a file for a slot
       e.preventDefault();
       if (typeof picking === 'object') { if (/\.(mp4|webm|mp3|wav|flac|m4a|ogg)$/i.test(it.file)) return say('Ahí va una imagen.', true); const p = picking; picking = null; renderSel(); learn(it.file, 'ref'); say(''); p.take(it.file); showPane('gen'); return; } // the bank's own slots (tu foto, una referencia)
-      if (addMedia(picking, it.file)) { const r = picking; picking = null; renderSel(); learn(it.file, 'ref'); say(`Puesta en «${roleName(r)}».`); }
+      if (addMedia(picking, it.file)) { const r = picking; picking = null; renderSel(); learn(it.file, 'ref'); say(`Puesta en «${roleName(r)}».`); showPane('gen'); }
       return;
     }
     const ck = e.target.closest('.st-ck');
@@ -1913,7 +1899,7 @@ export function initStudio(ctx) {
     if (inList && e.target.tagName !== 'SELECT' && ['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(e.key)) { // V4.2 (audit A7): the model list moves with the arrows, like a real list
       const opts = [...inList.querySelectorAll('.st-mo:not([disabled])')], i = opts.indexOf(document.activeElement); e.preventDefault();
       const n = e.key === 'Home' ? 0 : e.key === 'End' ? opts.length - 1 : i < 0 ? (e.key === 'ArrowDown' ? 0 : opts.length - 1) : Math.max(0, Math.min(opts.length - 1, i + (e.key === 'ArrowDown' ? 1 : -1)));
-      if (e.key === 'ArrowUp' && i === 0) inList.querySelector('input').focus(); else opts[n]?.focus();
+      if (e.key === 'ArrowUp' && i === 0) $('.st-mpick').focus(); else opts[n]?.focus();
       return;
     }
     if (!$('.st-light').hidden && (typing || !el.querySelector('.st-light .st-menu:not([hidden])'))) { lightKey(e, typing); return; } // V4.9: + − 0 F, and the panel

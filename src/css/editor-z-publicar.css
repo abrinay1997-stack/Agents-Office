@@ -29,7 +29,7 @@
 .ct-panel .pz-net .ic { width: 16px; height: 16px; color: var(--z-gris); }
 .pz-nlogo { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 10px; background: #fff; } .ct-panel .pz-nlogo .pz-nb { width: 22px; height: 22px; } .pz-nlogo svg { width: 22px; height: 22px; }
 .pz-ntx { display: grid; gap: 1px; min-width: 0; } .pz-ntx b { font-weight: 600; } .pz-ntx small { font-size: 12.5px; color: var(--z-gris); }
-:root .ct-panel .pz-net.more { width: 50px; padding: 0; justify-content: center; border-style: dashed; border-color: var(--z-riel); } .ct-panel .pz-net.more .ic { width: 20px; height: 20px; }
+:root .ct-panel .pz-net.more { width: auto; min-width: 72px; padding: 0 14px 0 10px; gap: 5px; justify-content: center; border-style: dashed; border-color: var(--z-riel); } .ct-panel .pz-net.more .ic { width: 20px; height: 20px; }
 
 /* foto o video */
 .ct-panel .pz-scroll .pz-medios { gap: 10px; margin: 0; }
@@ -159,3 +159,22 @@ body.mv-publicar #mvRoot .mv-main { top: 0; bottom: 0; }
 :root .ct-panel.pz-telefono .pz-go.sm { min-height: 44px; height: auto; }
 /* con Dimitri al lado de una ventana pequeña no cabe una ventana centrada: llena la vista, como en contenido.css */
 @container cvview (max-width: 819.98px) { :root .ct-panel { width: 100%; height: 100%; margin: 0; border: 0; border-radius: 0; } }
+
+/* correcciones del 29 dic 2026: «Cargando…» al importar, las redes en «Más», todos los emojis, el encuadre de la portada y «Etiquetar o colaborar» */
+.pz-msube { display: grid; place-content: center; justify-items: center; gap: 8px; background: var(--z-campo); color: var(--z-gris); font-size: 12.5px; cursor: default; }
+.pz-msube .bl { width: 26px; height: 40px; animation: pz-late 1.8s ease-in-out infinite; } @keyframes pz-late { 50% { opacity: .35; } }
+@media (prefers-reduced-motion: reduce) { .pz-msube .bl { animation: none; } }
+.pz-net.more span { font-size: 13.5px; }
+.pz-emos { display: grid; gap: 6px; } .pz-emonav { display: flex; justify-content: space-between; gap: 2px; }
+.pz-emonav button { flex: 1; min-width: 28px; min-height: 40px; padding: 0; border: 0; border-radius: 10px; background: none; font-size: 18px; line-height: 1; cursor: pointer; }
+.pz-emobox { max-height: 264px; overflow-y: auto; overscroll-behavior: contain; border-radius: 12px; } .pz-emobox section { content-visibility: auto; contain-intrinsic-size: auto 900px; }
+.pz-emobox h3 { margin: 8px 4px 4px; font: 600 12px/1.3 var(--ui); color: var(--z-gris); } .pz-emobox .pz-emo { grid-template-columns: repeat(auto-fill, minmax(40px, 1fr)); gap: 0; } .pz-emobox .pz-emo button { min-height: 40px; font-size: 23px; }
+.pz-emonav button:focus-visible, .pz-emobox:focus-visible { outline: 2px solid var(--z-foco); outline-offset: -2px; }
+.pz-fport.pz-fenc { width: 180px; aspect-ratio: 3 / 4; max-height: none; cursor: grab; touch-action: none; user-select: none; } .pz-fport.pz-fenc:active { cursor: grabbing; } .pz-fenc :is(img, video) { width: 100%; height: 100%; max-height: none; object-fit: cover; pointer-events: none; }
+.pz-fok[hidden] { display: none; } .pz-fenc ~ .pz-fok { display: block; margin: 0 auto 8px; } .pz-fenc ~ .pz-fok[hidden] { display: none; }
+.pz-ftabs { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin: 4px 4px 10px; padding: 4px; border-radius: 14px; background: var(--z-campo); }
+.pz-ftabs button { min-height: 44px; padding: 4px 8px; border: 0; border-radius: 11px; background: none; color: var(--z-tinta); font: 600 14px/1.25 var(--ui); cursor: pointer; } .pz-ftabs small { display: block; font-weight: 400; font-size: 12px; color: var(--z-gris); }
+.pz-ftabs [aria-selected="true"] { background: var(--z-suave); }
+.pz-ftabs [aria-selected="true"] small { color: var(--z-tinta); }
+:root .ct-panel.pz-telefono .pz-net.more { min-width: 60px; padding: 0 9px 0 6px; gap: 3px; }
+:root .ct-panel .pz-m.pz-msube { min-width: 84px; border-radius: 12px; }

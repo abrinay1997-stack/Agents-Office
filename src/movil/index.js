@@ -34,6 +34,7 @@ for (const r of [inicio, tareas, calendario, dimitri, aprobaciones, cerebro, est
 function sync() {
   document.documentElement.classList.remove('mv-pre');
   if (quiere()) { montarPlacas(); shell.iniciar(); } else shell.apagar();
+  requestAnimationFrame(() => requestAnimationFrame(() => document.documentElement.classList.remove('mv-pronto'))); // el telón se va cuando ya hay algo pintado
 }
 window.AO_MOVIL = { sync, shell, quiere };
 const mq = matchMedia(CONSULTA);

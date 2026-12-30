@@ -108,12 +108,14 @@ export function ariaMaqueta(p = {}, tab, { corte, medio } = {}) {
 const esVideo = id => /\.(mp4|webm|mov|m4v)$/i.test(id || '');
 const mediaUrl = id => (typeof id === 'string' && !id.startsWith('demo/') ? '/media/' + id.split('/').map(encodeURIComponent).join('/') : null);
 const hue = s => [...String(s)].reduce((a, c) => a + c.charCodeAt(0), 0) % 360;
-function medio(src, esc, fit = 'cover') {
+function medio(src, esc, fit = 'cover', t = 0.1) {
   const u = mediaUrl(src);
   if (!u) return `<span class="pv-m ph" style="--h:${hue(src)}" aria-hidden="true">${esVideo(src) ? '<i class="pv-play">▶</i>' : ''}</span>`;
-  return esVideo(src) ? `<span class="pv-m vid" aria-hidden="true"><video src="${esc(u)}#t=0.1" preload="metadata" muted playsinline style="object-fit:${fit}"></video><i class="pv-play">▶</i></span>`
+  return esVideo(src) ? `<span class="pv-m vid" aria-hidden="true"><video src="${esc(u)}#t=${t}" preload="metadata" muted playsinline style="object-fit:${fit}"></video><i class="pv-play">▶</i></span>`
     : `<span class="pv-m" aria-hidden="true"><img src="${esc(u)}" alt="" decoding="async" style="object-fit:${fit}"></span>`;
 }
+/** Lo que se ve de una pieza en el perfil: la portada de un reel (otra imagen o un cuadro del video), o su primer archivo. */
+const tapa = (x, esc) => { const po = formatoDe(x, 'instagram') === 'reel' ? x.instagram?.portada : null; return medio(po?.medio || x.medios[0], esc, 'cover', po?.ms ? po.ms / 1000 : 0.1); };
 const realzar = html => html.replace(/(^|[\s(])([#@][\p{L}\p{N}_.]+)/gu, '$1<span class="pv-tag">$2</span>');
 const iniciales = s => String(s || '').replace(/[^\p{L}\p{N} ]/gu, ' ').trim().split(/\s+/).slice(0, 2).map(w => w[0] || '').join('').toUpperCase() || '·';
 const SVG = {
@@ -260,7 +262,7 @@ export function initPreview(box, { esc, cuenta = () => ({}), otras = () => [] })
     else ui = `<div class="pv-ui" aria-hidden="true"><div class="pv-prog">${(n ? ms : [0]).map((_, i) => `<i class="${i < slide ? 'done' : i === slide ? 'on' : ''}"></i>`).join('')}</div>
         <div class="pv-top st"><span class="pv-av sm">${avatar(d.ac, esc)}</span><b>${esc(d.ac.nombre)}</b><span class="pv-ago">${p.hora ? esc(p.hora) : ''}</span><span class="pv-sp"></span>${ic('dots')}</div></div>
         <div class="pv-low st" aria-hidden="true"><span class="pv-msg">${fb ? 'Responder…' : 'Enviar mensaje'}</span>${ic(fb ? 'like' : 'heart')}${ic('send')}</div>`;
-    const extra = reel && d.v.red === 'instagram' && n ? `<div class="pv-mini"><figure><span class="pv-mini-b" style="aspect-ratio:3/4">${medio(ms[0].src, esc)}</span><figcaption>En tu perfil (3:4)</figcaption></figure><figure><span class="pv-mini-b" style="aspect-ratio:4/5">${medio(ms[0].src, esc)}</span><figcaption>En el feed (4:5)</figcaption></figure></div>` : '';
+    const extra = reel && d.v.red === 'instagram' && n ? `<div class="pv-mini"><figure><span class="pv-mini-b" style="aspect-ratio:3/4">${tapa(p, esc)}</span><figcaption>En tu perfil (3:4)</figcaption></figure><figure><span class="pv-mini-b" style="aspect-ratio:4/5">${medio(ms[0].src, esc)}</span><figcaption>En el feed (4:5)</figcaption></figure></div>` : '';
     return `<div class="pv-phone${no916 ? ' bands' : ''}"><div class="pv-screen">${capa}${zon}${ui}${nav(n, true)}</div></div>${extra}`;
   }
 
@@ -281,7 +283,7 @@ export function initPreview(box, { esc, cuenta = () => ({}), otras = () => [] })
     const resto = (otras() || []).filter(x => x.id !== p.id && x.fecha && (x.redes || []).includes('instagram') && formatoDe(x, 'instagram') !== 'historia' && (x.medios || []).length && x.estado !== 'idea');
     const yo = { ...p, _yo: true };
     const lista = [yo, ...resto].filter(x => x._yo || x.fecha).sort((a, b) => `${b.fecha || '9999'} ${b.hora || '99'}`.localeCompare(`${a.fecha || '9999'} ${a.hora || '99'}`)).slice(0, 12);
-    const tile = x => `<span class="pv-gt${x._yo ? ' yo' : ''}">${(x.medios || [])[0] ? medio(x.medios[0], esc) : '<span class="pv-m none"></span>'}${formatoDe(x, 'instagram') === 'carrusel' ? '<i class="pv-gi" aria-hidden="true">❐</i>' : formatoDe(x, 'instagram') === 'reel' ? '<i class="pv-gi" aria-hidden="true">▶</i>' : ''}<small>${x._yo ? 'ESTA' : esc(fechaCorta(x))}</small></span>`;
+    const tile = x => `<span class="pv-gt${x._yo ? ' yo' : ''}">${(x.medios || [])[0] ? tapa(x, esc) : '<span class="pv-m none"></span>'}${formatoDe(x, 'instagram') === 'carrusel' ? '<i class="pv-gi" aria-hidden="true">❐</i>' : formatoDe(x, 'instagram') === 'reel' ? '<i class="pv-gi" aria-hidden="true">▶</i>' : ''}<small>${x._yo ? 'ESTA' : esc(fechaCorta(x))}</small></span>`;
     return `<div class="pv-card pv-prof"><div class="pv-ph"><span class="pv-av lg">${avatar(d.ac, esc)}</span><div><b>${esc(d.ac.nombre)}</b><small>Así queda tu perfil con lo programado (de lo más nuevo a lo más viejo).</small></div></div>
       <div class="pv-grid">${lista.map(tile).join('')}</div></div><p class="pv-hint">Desde 2025 Instagram muestra el perfil a 3:4: los bordes de un 4:5 o de un cuadrado se recortan.</p>`;
   }
