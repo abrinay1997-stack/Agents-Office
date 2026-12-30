@@ -37,7 +37,7 @@ body.dark #ctOv { --cream: #202225; --cv-card: #2A2C30; --cv-line: rgba(240,241,
 
 /* ---------- La página de inicio en 3D: lo que tiene que valer desde el primer dibujo (28 dic 2026) ----------
    El resto de su estilo viaja con ella (inicio.css); si esto viajara también, la oficina clásica se vería un segundo al entrar. */
-body.ini-pronto::before { content: ""; position: fixed; inset: 0; z-index: 9999; background: #050607; }
+html.mv-pronto { background: #050607; } html.mv-pronto body::before, body.ini-pronto::before { content: ""; position: fixed; inset: 0; z-index: 9999; background: #050607; }
 #inicio .ini-linea { animation: iniLinea .5s 1.1s both; } @keyframes iniLinea { from { opacity: 0; } } /* la línea solo sale si la carga pasa de un segundo */
 /* la oficina clásica, debajo */
 body.inicio :is(#scene, #hud, #vignette, #zoomCtl, #overviewBtn, #tpTab, .brainTag) { display: none !important; } body.inicio:not(.ini-ficha) #rail { display: none !important; }

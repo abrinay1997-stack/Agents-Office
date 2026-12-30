@@ -26,6 +26,7 @@
 //     ctx.esc · ctx.svg · ctx.vacio · ctx.esqueleto · ctx.falla         (ui.js)
 // Reglas: objetivos ≥ 44 px, campos ≥ 16 px, nada de :hover, solo clases `mv-*`, colores de las variables `--mv-*` (claro y oscuro).
 // ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+import { LOGO_SEDA } from '../logo-seda.js';
 import { pintarTema } from '../tema-estudio.js';
 import { TABS, SUELTAS, RAIZ, leerHash, aHash, pestanaDe, crearPila, esGestoVolver, tiraRefrescar } from './nav.js';
 import { crearHojas } from './hoja.js';
@@ -148,6 +149,14 @@ export function crearShell() {
     hondo = ahora; el.classList.remove('mv-entra', 'mv-vuelve', 'mv-funde'); if (!clase || raiz.classList.contains('mv-dim3d')) return; // el acercamiento a Dimitri ya es el paso de una a otra
     el.classList.add(clase); el.addEventListener('animationend', e => { if (e.target === el) el.classList.remove(clase); }, { once: true });
   }
+  /** La franja de la hora y lo que rodea a la página llevan el color de la pantalla que se ve (29 dic 2026). */
+  let mirando = false;
+  function marco() {
+    const m = raiz && document.querySelector('meta[name="theme-color"]'); if (!m) return;
+    if (!mirando) { mirando = true; new MutationObserver(marco).observe(document.body, { attributes: true, attributeFilter: ['class'] }); if (navigator.standalone) document.documentElement.classList.add('mv-ios'); } // instalada en un iPhone, la hora va siempre en blanco
+    const c = document.body.classList.contains('movil') ? getComputedStyle(raiz.querySelector('.mv-main')).getPropertyValue('--mv-bg').trim() : '';
+    m.content = c || '#F7F7F6'; document.documentElement.style.background = document.body.style.background = c;
+  }
   let ultima = null;
   function pintar() {
     if (!raiz) return;
@@ -170,7 +179,7 @@ export function crearShell() {
       ultima = null;
     }
     raiz.dataset.zona = enEsc ? fondo.item.id : id; // el tono de cada zona (src/css/movil-marca.css)
-    pintarCabecera();
+    pintarCabecera(); marco();
     for (const b of raiz.querySelectorAll('.mv-tab')) { const on = b.dataset.tab === (enEsc ? RAIZ : pestanaDe(id)); b.setAttribute('aria-current', on ? 'page' : 'false'); b.classList.toggle('on', on); }
   }
   let params = {};
@@ -256,9 +265,10 @@ export function crearShell() {
   }
 
   // ---- tirar para refrescar ----
+  // (29 dic 2026) sin círculo de carga: los hilos del logo asoman y laten mientras se vuelve a leer. En Inicio no hay nada que tirar: ahí se arrastra a Dimitri.
   function tirarParaRefrescar(sc, fn) {
     let y0 = null, dy = 0, pidiendo = false;
-    const ind = document.createElement('div'); ind.className = 'mv-tirar'; ind.setAttribute('aria-hidden', 'true'); ind.innerHTML = svg('refrescar'); sc.prepend(ind);
+    const ind = document.createElement('div'); ind.className = 'mv-tirar'; ind.setAttribute('aria-hidden', 'true'); ind.innerHTML = LOGO_SEDA; sc.prepend(ind);
     sc.addEventListener('touchstart', e => { y0 = sc.scrollTop <= 0 && !pidiendo ? e.touches[0].clientY : null; dy = 0; }, { passive: true });
     sc.addEventListener('touchmove', e => { if (y0 == null) return; dy = e.touches[0].clientY - y0; if (dy > 0) { ind.style.height = Math.min(64, dy / 2) + 'px'; ind.classList.toggle('lista', tiraRefrescar({ dy, scrollTop: sc.scrollTop })); } }, { passive: true });
     sc.addEventListener('touchend', async () => {

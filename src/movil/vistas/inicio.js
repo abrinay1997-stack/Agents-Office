@@ -14,15 +14,19 @@ export function registrar(shell) {
   shell.registrarVista({
     id: 'inicio', titulo: 'Inicio', icono: 'inicio', grupo: 'tab',
     montar(el, ctx) {
-      el.innerHTML = `<div class="mv-scroll ini-scroll"><button type="button" class="ini-dim" aria-label="Hablar con Dimitri"><img src="${DIMITRI_QUIETO}" alt="" width="320" height="320" draggable="false"></button><div class="ini-cosas" aria-live="polite"></div></div>`;
-      const sc = el.querySelector('.mv-scroll'), cosas = el.querySelector('.ini-cosas'), hueco = el.querySelector('.ini-dim'), st = ctx.store.st;
-      const dim = el._dim = crearPortada({ raiz: shell.raiz, hueco, ctx }); let ultimo = '', nombres = new Map();
+      el.innerHTML = `<div class="mv-scroll ini-scroll"><button type="button" class="ini-dim" aria-label="Hablar con Dimitri"><img src="${DIMITRI_QUIETO}" alt="" width="320" height="320" draggable="false"></button><div class="ini-cosas" aria-live="polite"><div class="ini-den"></div></div></div>`;
+      const sc = el.querySelector('.mv-scroll'), cosas = el.querySelector('.ini-den'), hueco = el.querySelector('.ini-dim'), st = ctx.store.st;
+      const dim = el._dim = crearPortada({ raiz: shell.raiz, hueco, ctx: { ...ctx, lleno: () => !sc.classList.contains('ini-listo'), alSaludar: () => { saludo = true; subir(); } } }); let ultimo = '', nombres = new Map(), saludo = false;
+      // La bienvenida (29 dic 2026): primero todo el espacio es de Dimitri; «Esperan tu OK» y «Lo tuyo hoy» suben desde el menú cuando ya cargaron y él ya
+      // abrió los brazos. Si el 3D no llega en 3 s, suben igual. Mientras tanto, nada de huecos en gris.
+      function subir() { if (saludo && (st.cargado || st.error)) sc.classList.add('ini-listo'); }
+      setTimeout(() => { saludo = true; subir(); }, 3000);
       ctx.store.agentes().then(l => { nombres = new Map(l.map(a => [a.id, a.name])); pintar(); }).catch(() => {});
       hueco.addEventListener('click', () => dim.tocar());
       sc.addEventListener('scroll', () => dim.mide(), { passive: true });
 
       function html() {
-        if (!st.cargado) return st.error ? falla(st.error) : '<div class="ini-sec ini-esq" aria-hidden="true"><i></i><i></i></div><div class="ini-sec ini-esq" aria-hidden="true"><i></i><i></i></div><span class="mv-sr" role="status">Cargando…</span>';
+        if (!st.cargado) return st.error ? falla(st.error) : '<span class="mv-sr" role="status">Cargando…</span>';
         const ok = ctx.store.aprobaciones, hoy = deLista(st.tareas, 'hoy'), una = ok[0], t = hoy.pendientes[0], vence = t && t.limite ? limiteTexto(t.limite) : '';
         return seccion('Esperan tu OK', ok.length ? `Ver todas (${ok.length})` : '', 'data-aprob', una
             ? `<button type="button" class="ini-ok" data-aprob><span>${esc(una.title)}</span>${nombres.get(una.agent) ? `<small>${esc(nombres.get(una.agent))}</small>` : ''}</button>` : nada('Nada espera tu OK.'))
@@ -30,7 +34,7 @@ export function registrar(shell) {
             ? `<div class="ini-tarea" data-id="${esc(t.id)}"><button type="button" class="ini-hecha" data-hecha aria-label="Marcar como hecha: ${esc(t.title)}"><i></i></button><button type="button" class="ini-t" data-abrir><span>${esc(t.title)}</span>${vence ? `<small${vence.startsWith('vencida') ? ' class="tarde"' : ''}>${esc(vence)}</small>` : ''}</button></div>`
             : nada(hoy.hechas.length ? `Todo hecho: ${hoy.hechas.length} ${hoy.hechas.length === 1 ? 'hecha' : 'hechas'} hoy.` : 'Nada pendiente.'));
       }
-      function pintar() { const h = html(); if (h !== ultimo) { ultimo = h; cosas.innerHTML = h; } }
+      function pintar() { const h = html(); if (h !== ultimo) { ultimo = h; cosas.innerHTML = h; } subir(); }
 
       cosas.addEventListener('click', async e => {
         const b = e.target.closest('button'); if (!b) return;
@@ -49,7 +53,6 @@ export function registrar(shell) {
         } catch (er) { t.state = antes; fila.classList.remove('ya'); ctx.toast('No se pudo: ' + er.message); }
         ctx.store.refrescar();
       });
-      ctx.tirar(sc, () => ctx.store.refrescar());
       ctx.store.alCambiar(() => { if (!el.hidden) pintar(); });
       el._pintar = pintar; pintar();
     },

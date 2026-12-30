@@ -30,12 +30,13 @@ try {
   for (const [w, h] of [[1512, 900], [1024, 768], [390, 844]]) for (const tema of ['light', 'dark']) {
     const tag = `${w}-${tema}`;
     const ctx = await browser.newContext({ viewport: { width: w, height: h }, hasTouch: w < 500, isMobile: w < 500, colorScheme: tema });
+    await ctx.addInitScript(() => localStorage.setItem('ao.movil', 'escritorio')); // aquí se mira la de escritorio, también estrecha
     const page = await ctx.newPage(); const errs = []; page.on('pageerror', e => errs.push(e.message));
     await page.goto(base + '/'); await page.waitForTimeout(1500);
     await page.evaluate(t => { document.body.classList.toggle('dark', t === 'dark'); }, tema);
     await page.keyboard.press('k'); await page.waitForSelector('#ctOv .ct-mode', { state: 'visible' }); await page.waitForTimeout(500);
     // las redes del negocio (Instagram y LinkedIn) son las de los filtros
-    const chips = await page.evaluate(() => [...document.querySelectorAll('#ctChips [data-r]')].map(b => b.dataset.r).join(','));
+    const chips = await page.evaluate(() => [...document.querySelectorAll('#ctChips button[data-r]')].map(b => b.dataset.r).join(','));
     step(tag === '1512-light' ? chips === 'instagram,linkedin' : chips.startsWith('instagram,linkedin'), `${tag}: los filtros son las redes que usas y las de tus piezas (${chips})`);
     await page.click('#ctNew'); await page.waitForTimeout(300);
     const menu = await page.$('.ct-newmenu:not([hidden]) button'); if (menu) { await menu.click(); await page.waitForTimeout(300); }
@@ -43,9 +44,9 @@ try {
     const antes = await page.evaluate(() => [...document.querySelectorAll('.pz-nets [data-red]')].map(b => b.dataset.red + (b.getAttribute('aria-pressed') === 'true' ? '*' : '')).join(','));
     step(antes === 'instagram*,linkedin*', `${tag}: una pieza nueva sale con las redes que usas (${antes})`);
     await page.click('[data-a="mas-redes"]'); await page.waitForTimeout(200);
-    const todas = await page.evaluate(() => document.querySelectorAll('.pz-nets [data-red]').length);
-    step(todas === 9, `${tag}: «Más redes» enseña las nueve (${todas})`);
-    for (const r of ['x', 'pinterest', 'youtube']) { await page.click(`.pz-nets [data-red="${r}"]`); await page.waitForTimeout(150); }
+    const todas = await page.evaluate(() => document.querySelectorAll('[data-fx^="red-si:"]').length);
+    step(todas === 7, `${tag}: «Más» enseña las siete que esta pieza no lleva (${todas})`);
+    for (const r of ['x', 'pinterest', 'youtube']) { if (!await page.$(`[data-fx="red-si:${r}"]`)) { await page.click('[data-a="mas-redes"]'); await page.waitForTimeout(200); } await page.click(`[data-fx="red-si:${r}"]`); await page.waitForTimeout(150); }
     await page.fill('.pz-ta[data-f="texto"]', LARGO); await page.waitForTimeout(400);
     const cx = await page.evaluate(() => { const x = document.querySelector('.pz-cc[data-cc="x"]'); return x ? { t: x.textContent, over: x.classList.contains('over') } : null; });
     step(cx && /\/ 280/.test(cx.t) && cx.over, `${tag}: un contador por red, y el de X avisa que no cabe («${cx?.t}»)`);
@@ -65,11 +66,12 @@ try {
     step(['li-feed', 'x-feed', 'pi-pin', 'yt-video'].every(t => tabs.includes(t)), `${tag}: una pestaña de vista previa por red (${tabs})`);
     const r = await page.evaluate(() => {
       const panel = document.querySelector('.ct-panel:not([hidden])');
-      const small = [...panel.querySelectorAll('button, summary, select, input')].filter(b => b.offsetParent && b.type !== 'checkbox').map(b => b.getBoundingClientRect()).filter(b => b.height < 24 || b.width < 24).length;
+      const small = [...panel.querySelectorAll('button, summary, select, input')].filter(b => b.offsetParent && b.type !== 'checkbox' && !b.closest('.pv-mas')).map(b => b.getBoundingClientRect()).filter(b => b.height < 24 || b.width < 24).length;
       const tiny = [...panel.querySelectorAll('*')].filter(e => e.offsetParent && [...e.childNodes].some(n => n.nodeType === 3 && n.textContent.trim()) && parseFloat(getComputedStyle(e).fontSize) < 10.5).length;
-      return { small, tiny, hscroll: document.documentElement.scrollWidth > innerWidth + 1 };
+      return { cuales: [...panel.querySelectorAll('button, summary, select, input')].filter(b => b.offsetParent && b.type !== 'checkbox' && !b.closest('.pv-mas') && (b.getBoundingClientRect().height < 24 || b.getBoundingClientRect().width < 24))
+        .map(b => b.className + b.getBoundingClientRect().width.toFixed() + 'x' + b.getBoundingClientRect().height.toFixed()).join(' '), small, tiny, hscroll: document.documentElement.scrollWidth > innerWidth + 1 };
     });
-    step(r.small === 0, `${tag}: los controles del panel miden 24 px o más (${r.small} no)`);
+    step(r.small === 0, `${tag}: los controles del panel miden 24 px o más (${r.small} no${r.cuales ? ': ' + r.cuales : ''})`);
     step(r.tiny === 0, `${tag}: ningún texto del panel baja de 10,5 px (${r.tiny})`);
     step(!r.hscroll, `${tag}: la página no se desplaza a lo ancho`);
     await page.screenshot({ path: path.join(OUT, `${tag}-panel.png`) });

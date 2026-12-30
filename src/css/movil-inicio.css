@@ -35,10 +35,15 @@
 
 /* él, y debajo dos cosas */
 .ini-scroll.mv-scroll { display: flex; flex-direction: column; padding: 0 24px 10px; background: none; }
-.ini-dim { --l: 300px; position: relative; flex: 1 0 210px; min-height: 210px; width: 100%; padding: 0; border: 0; background: none; display: grid; place-items: center; -webkit-tap-highlight-color: transparent; }
+.ini-dim { --l: 300px; position: relative; flex: 1 0 210px; min-height: 210px; width: 100%; padding: 0; border: 0; background: none; display: grid; place-items: center;
+  -webkit-tap-highlight-color: transparent; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 .ini-dim img { width: var(--l); height: var(--l); object-fit: contain; pointer-events: none; transition: opacity .35s; } .ini-dim.en3d img { opacity: 0; }
 .ini-dim:focus-visible { outline: 2px solid #FAFAF9; outline-offset: -6px; border-radius: 24px; }
-.ini-cosas { flex: none; }
+/* suben desde el menú: el alto pasa de 0 a su tamaño y le quita el sitio a Dimitri (.ini-listo, vistas/inicio.js) */
+.ini-cosas { flex: none; display: grid; grid-template-rows: 0fr; opacity: 0; transform: translateY(48px); transition: grid-template-rows 1s cubic-bezier(.22,.8,.2,1), transform 1s cubic-bezier(.22,.8,.2,1), opacity .8s .1s; }
+.ini-den { min-height: 0; overflow: hidden; margin: 0 -12px; padding: 0 12px; visibility: hidden; } .ini-listo .ini-den { visibility: visible; }
+.ini-listo .ini-cosas { grid-template-rows: 1fr; opacity: 1; transform: none; }
+@media (prefers-reduced-motion: reduce) { .ini-cosas { transition: none !important; } }
 .ini-sec { padding: 14px 0 12px; border-top: 1px solid var(--mv-line); }
 .ini-ti { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 30px; }
 .ini-ti h2 { margin: 0; font: 400 21px/1.2 "Instrument Serif", Georgia, serif; letter-spacing: 0; }
@@ -52,7 +57,6 @@
 .ini-hecha i { width: 23px; height: 23px; border-radius: 50%; border: 1.6px solid var(--mv-grey); transition: background .2s, box-shadow .2s; }
 .ini-tarea.ya .ini-hecha i { background: #FAFAF9; border-color: #FAFAF9; box-shadow: inset 0 0 0 5px #050607; } .ini-tarea.ya .ini-t { color: var(--mv-grey); text-decoration: line-through; }
 .ini-nada { margin: 0; min-height: 40px; display: flex; align-items: center; font-size: 15px; color: var(--mv-grey); }
-.ini-esq i { display: block; height: 14px; width: 46%; margin: 8px 0 16px; border-radius: 7px; background: var(--mv-surf2); } .ini-esq i + i { width: 78%; }
 @media (max-height: 620px) { .ini-sec { padding: 6px 0 0; } .ini-dim { flex-basis: 180px; min-height: 180px; } }
 @media (max-width: 345px) { #mvRoot.en-inicio .mv-bar { padding-left: 14px; padding-right: 14px; } .en-inicio .mv-marca { font-size: 18px; gap: 7px; } .en-inicio .mv-bar-der { --g: 15px; } .ini-scroll.mv-scroll { padding: 0 18px 8px; } }
 
@@ -61,8 +65,12 @@
 .md-capa.md-cerca { z-index: 19; } .md-capa.md-suelta { opacity: 0; transition: opacity .3s; } .md-capa.md-perdido { display: none; }
 .md-lienzo { position: absolute; left: 0; top: 0; opacity: 0; transition: opacity .35s; } .md-lienzo.on { opacity: 1; }
 .md-halo { position: absolute; left: -120px; top: -20px; width: 240px; height: 40px; background: radial-gradient(closest-side, rgba(222,224,226,.20), rgba(222,224,226,.05) 60%, transparent); }
+/* su aura: una luz de platino que respira detrás de él, y un anillo que se abre en el suelo al recibirte */
+.md-aura { position: absolute; left: -230px; top: -230px; width: 460px; height: 460px; opacity: 0; will-change: transform, opacity; background: radial-gradient(closest-side, rgba(240,241,242,.30), rgba(222,224,226,.13) 38%, rgba(167,172,178,.05) 66%, transparent); }
+.md-halo::after { content: ""; position: absolute; inset: 0; border: 1.5px solid rgba(240,241,242,.75); border-radius: 50%; opacity: 0; }
+.md-hola .md-halo::after { animation: md-onda 2.2s .25s cubic-bezier(.15,.7,.25,1) both; } @keyframes md-onda { 0% { opacity: 0; transform: scale(.25); } 18% { opacity: .9; } 100% { opacity: 0; transform: scale(2); } }
 .md-cubre { position: absolute; inset: 0; opacity: 0; background: var(--mv-dim-fondo); }
-#mvRoot .ini-cosas { transition: opacity .3s; } #mvRoot.en-inicio :is(.mv-bar, .mv-tabs) { transition: opacity .3s; }
+#mvRoot.mv-dim3d .ini-cosas { transition: opacity .3s; } #mvRoot.en-inicio :is(.mv-bar, .mv-tabs) { transition: opacity .3s; }
 #mvRoot.mv-dim3d .ini-cosas, #mvRoot.en-inicio.mv-dim3d :is(.mv-bar, .mv-tabs) { opacity: 0; }
 
 /* su chat: el mismo color con el que él cubrió la pantalla */

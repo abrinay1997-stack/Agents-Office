@@ -4,14 +4,14 @@
 #mvRoot {
   --mv-bg: #F7F7F6; --mv-surf: #FFFFFF; --mv-surf2: #EDEEEF; --mv-ink: #1E2023; --mv-grey: #52575D; --mv-line: rgba(30,32,35,.14);
   --mv-acc: #1E7B4F; --mv-acc-bg: #E3F3EA; --mv-rojo: #B3261E; --mv-rojo-bg: #FBE9E7; --mv-ambar: #7A4F00; --mv-ambar-bg: #FFF1CF; --mv-foco: #1E2023; --mv-azul: #1F5FD1;
-  --mv-bar: 52px; --mv-tab: 80px; --mv-radio: 16px;
+  --mv-bar: 52px; --mv-tab: 56px; --mv-pie: max(0px, calc(env(safe-area-inset-bottom) - 16px)); --mv-radio: 16px;
 }
 body.dark #mvRoot {
   color-scheme: dark;
   --mv-bg: #131416; --mv-surf: #1E2023; --mv-surf2: #272A2D; --mv-ink: #F0F1F2; --mv-grey: #A2A5A9; --mv-line: rgba(240,241,242,.17);
   --mv-acc: #5FD39A; --mv-acc-bg: #16301F; --mv-rojo: #FF9A92; --mv-rojo-bg: #3A1D1B; --mv-ambar: #F2C25B; --mv-ambar-bg: #33270C; --mv-foco: #DEE0E2; --mv-azul: #8FB0FF;
 }
-body.movil { --mv-top: calc(52px + env(safe-area-inset-top)); --mv-bot: calc(80px + env(safe-area-inset-bottom)); overscroll-behavior: none; }
+body.movil { --mv-top: calc(52px + env(safe-area-inset-top)); --mv-pie: max(0px, calc(env(safe-area-inset-bottom) - 16px)); --mv-bot: calc(56px + var(--mv-pie)); overscroll-behavior: none; }
 html.mv-pre body > *:not(#mvRoot) { visibility: hidden; }
 /* lo que sobra de la oficina de escritorio: sigue en la página (sus botones se usan por detrás) pero no se ve */
 body.movil :is(#office, #scene, #hud, #topbar, #vignette, #cornerBL, #licence, #rail, #overviewBtn, #tpanel, #tpBig, #zoomCtl, #tpTab, #board, #boardDim, #topMoreMenu, #subOv:not(.on)) { display: none !important; }
@@ -41,7 +41,7 @@ body.movil.subOpen #subOv, body.movil.subOpen #subOv * { visibility: visible; }
 .mv-conex { font-size: 12px; font-weight: 700; padding: 4px 8px; border-radius: 99px; background: var(--mv-rojo-bg); color: var(--mv-rojo); margin-right: 4px; }
 
 /* ---- el cuerpo y las vistas ---- */
-.mv-main { position: absolute; z-index: 1; left: 0; right: 0; top: calc(var(--mv-bar) + env(safe-area-inset-top)); bottom: calc(var(--mv-tab) + env(safe-area-inset-bottom)); background: var(--mv-bg); overflow: hidden; pointer-events: auto; outline: 0; }
+.mv-main { position: absolute; z-index: 1; left: 0; right: 0; top: calc(var(--mv-bar) + env(safe-area-inset-top)); bottom: calc(var(--mv-tab) + var(--mv-pie)); background: var(--mv-bg); overflow: hidden; pointer-events: auto; outline: 0; }
 body.mv-teclado .mv-main { bottom: 0; } body.mv-teclado .mv-tabs { display: none; }
 body.mv-esc .mv-main { display: none; }
 .mv-vista { position: absolute; inset: 0; display: flex; flex-direction: column; }
@@ -53,11 +53,11 @@ body.mv-esc .mv-main { display: none; }
 .mv-cuerpo { padding: 4px 16px 24px; padding-left: max(16px, env(safe-area-inset-left)); padding-right: max(16px, env(safe-area-inset-right)); }
 .mv-vista.con-barra .mv-scroll, #mvRoot [data-vista="tareas"]:not(.sin-anadir) .mv-scroll { padding-bottom: 84px; }
 .mv-tirar { height: 0; overflow: hidden; display: grid; place-items: center; color: var(--mv-grey); transition: height .12s; }
-.mv-tirar.lista { color: var(--mv-acc); } .mv-tirar.girando .mv-i { animation: mv-gira .8s linear infinite; }
+.mv-tirar .bl { width: 20px; height: 30px; opacity: .55; } .mv-tirar.lista .bl { opacity: 1; } .mv-tirar.girando .bl { animation: mv-late 1.4s ease-in-out infinite; } @keyframes mv-late { 50% { opacity: .3; } }
 @keyframes mv-gira { to { transform: rotate(360deg); } }
 
 /* ---- la barra de pestañas ---- */
-.mv-tabs { position: absolute; z-index: 5; left: 0; right: 0; bottom: 0; height: calc(var(--mv-tab) + env(safe-area-inset-bottom)); padding: 6px max(6px, env(safe-area-inset-right)) calc(16px + env(safe-area-inset-bottom)) max(6px, env(safe-area-inset-left)); display: grid; grid-template-columns: repeat(5, 1fr); background: var(--mv-bg); border-top: 1px solid var(--mv-line); pointer-events: auto; }
+.mv-tabs { position: absolute; z-index: 5; left: 0; right: 0; bottom: 0; height: calc(var(--mv-tab) + var(--mv-pie)); padding: 4px max(6px, env(safe-area-inset-right)) calc(2px + var(--mv-pie)) max(6px, env(safe-area-inset-left)); display: grid; grid-template-columns: repeat(5, 1fr); background: var(--mv-bg); border-top: 1px solid var(--mv-line); pointer-events: auto; }
 .mv-tab { position: relative; min-height: 44px; border: 0; background: none; padding: 4px 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font-size: 11px; font-weight: 500; color: var(--mv-grey); }
 .mv-tab.on { color: var(--mv-ink); font-weight: 600; }
 .mv-tab .mv-i { width: 23px; height: 23px; }
@@ -197,7 +197,7 @@ body.dark #mvRoot .mv-seg button[aria-pressed="true"] { background: #3C3E47; }
 .mv-hoja-acc { flex: none; display: flex; gap: 10px; padding: 10px 18px 14px; border-top: 1px solid var(--mv-line); } .mv-hoja-acc .mv-btn { flex: 1; padding: 0 10px; }
 
 /* ---- avisos ---- */
-.mv-toasts { position: absolute; z-index: 30; left: 12px; right: 12px; bottom: calc(var(--mv-tab) + env(safe-area-inset-bottom) + 10px + var(--mv-sobre, 0px)); display: flex; flex-direction: column; gap: 8px; pointer-events: none; }
+.mv-toasts { position: absolute; z-index: 30; left: 12px; right: 12px; bottom: calc(var(--mv-tab) + var(--mv-pie) + 10px + var(--mv-sobre, 0px)); display: flex; flex-direction: column; gap: 8px; pointer-events: none; }
 body.mv-teclado .mv-toasts { bottom: 76px; }
 #mvRoot.con-hoja .mv-toasts { bottom: auto; top: calc(var(--mv-bar) + env(safe-area-inset-top) + 8px); } /* con una hoja abierta, el aviso va arriba: no tapa sus botones */
 .mv-toast { pointer-events: auto; display: flex; align-items: center; gap: 10px; min-height: 50px; padding: 6px 8px 6px 16px; border-radius: 14px; background: var(--mv-ink); color: var(--mv-bg); font-size: 15px; font-weight: 600; box-shadow: 0 8px 24px rgba(0,0,0,.32); animation: mv-sube .2s; } .mv-toast span { flex: 1; overflow-wrap: anywhere; } .mv-toast.saliendo { opacity: 0; transition: opacity .18s; }
@@ -218,3 +218,6 @@ body.movil #tdDrawer { top: var(--mv-top); left: 0; right: 0; bottom: 0; width: 
 
 @media (max-width: 340px) { .mv-chip { padding: 0 12px; } .mv-titulo { font-size: 17px; } }
 @media (prefers-reduced-motion: reduce) { #mvRoot *, #mvRoot *::before { animation: none !important; transition: none !important; } }
+
+/* instalada en un iPhone la hora se pinta en blanco: sobre una pantalla clara lleva su franja oscura */
+html.mv-ios body.movil:not(.dark) #mvRoot:not(.en-inicio)::before { content: ""; position: absolute; z-index: 60; top: 0; left: 0; right: 0; height: env(safe-area-inset-top); background: #050607; }

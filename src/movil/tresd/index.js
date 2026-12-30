@@ -39,8 +39,8 @@ void main(){ vec3 s=vec3(0.); float a=0.; for(int i=0;i<4;i++){ vec2 q=v+px*vec2
  */
 async function crear({ capa, sitio, listo }) {
   const quieto = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  capa.innerHTML = '<i class="md-halo"></i><canvas class="md-lienzo"></canvas><i class="md-cubre"></i>';
-  const lz = capa.children[0], lienzo = capa.children[1], bl = capa.children[2];
+  capa.innerHTML = '<i class="md-aura"></i><i class="md-halo"></i><canvas class="md-lienzo"></canvas><i class="md-cubre"></i>';
+  const [aura, lz, lienzo, bl] = capa.children;
   const zip = Uint8Array.from(atob(B64), c => c.charCodeAt(0)), b = new Uint8Array(await new Response(new Blob([zip]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
   const n = new DataView(b.buffer).getUint32(0, true), J = JSON.parse(new TextDecoder().decode(b.subarray(4, 4 + n))), u = J.u, g = arma(b.subarray(4 + n), u);
   const R = new THREE.WebGLRenderer({ canvas: lienzo, antialias: false, alpha: true, premultipliedAlpha: true });
@@ -76,8 +76,34 @@ async function crear({ capa, sitio, listo }) {
   const cy = 1.16, D = 5.75, caja = { x: 0, y: 0, l: 300 }, cab = () => [d.p[0], d.p[1], d.p[2] + 1.4128 * 1.22];
   let t = 0, meta = 0, espera = 2.5, flota = 0, zk = 0, va = false, alCubrir = null, vivo = true, visible = true;
 
+  // --- (29 dic 2026) se deja llevar con el dedo y da la bienvenida ---
+  // `lleva`: cuánto se aparta su cuadro del sitio, en px; un resorte lo trae de vuelta. `saluda`: segundos desde que empezó la bienvenida (−1 = no).
+  const lleva = { x: 0, y: 0, vx: 0, vy: 0, mx: 0, my: 0, on: false }; let saluda = -1;
+  const lejos = () => lleva.on || Math.hypot(lleva.x, lleva.y) > 3;
+  function llevar(dt) {
+    const o = lleva, K = o.on ? 150 : 34, C = o.on ? 21 : 8.6; if (!o.on) o.mx = o.my = 0; // con el dedo lo sigue pegado; al soltarlo vuelve planeando
+    for (let n = 0; n < 3; n++) { const h = dt / 3; o.vx += ((o.mx - o.x) * K - o.vx * C) * h; o.vy += ((o.my - o.y) * K - o.vy * C) * h; o.x += o.vx * h; o.y += o.vy * h; }
+  }
+  function volar(dt) {
+    const o = lleva, l = caja.l || 1, alto = cl(-o.y / (l * .30)), vx = o.vx / l, vy = o.vy / l;
+    d.dir = ang(d.dir + ang(cl(vx * .5, -.75, .75) - d.dir) * (1 - Math.exp(-dt * 6))); d.vel = sua(d.vel, 0, dt, 8);
+    d.vu = sua(d.vu, Math.max(alto, cl(Math.hypot(vx, vy) * .7)), dt, 7); d.ala = sua(d.ala, cl(-vx * .30, -.5, .5), dt, 6); d.inc = sua(d.inc, cl(Math.max(0, -vy) * .22 + Math.abs(vx) * .10, 0, .55), dt, 5);
+    d.atrasV = sua(d.atrasV, 0, dt, 6); d.abre = sua(d.abre || 0, .35 + .5 * alto, dt, 5); d.mir = sua(d.mir, cl(vx * .35, -.5, .5), dt, 6); espera = 2.6; flota = 0; saluda = -1;
+  }
+  /** Se eleva un poco, abre los brazos con calma, los deja abiertos y baja. */
+  function bienvenida(dt) {
+    saluda += dt; const s = saluda, sube = ss(cl(s / 1.1)) * (1 - ss(cl((s - 2.7) / 1.2))), ab = ss(cl((s - .15) / 1.0)) * (1 - ss(cl((s - 2.9) / 1.0)));
+    d.dir = sua(d.dir, 0, dt, 5); d.vel = sua(d.vel, 0, dt, 6); d.p[0] = sua(d.p[0], 0, dt, 3); d.p[2] = sube * .24 + Math.sin(t * 1.4) * .012 * sube; d.vu = sua(d.vu, sube * .55, dt, 4);
+    d.abre = ab; d.atrasV = sua(d.atrasV, s > 3.1 ? 1 : 0, dt, s > 3.1 ? 2 : 7); d.mir = sua(d.mir, 0, dt, 4); d.ala = sua(d.ala, 0, dt, 4); d.inc = sua(d.inc, 0, dt, 4); espera = 3.2; flota = 0;
+    if (s > 4.2) { saluda = -1; d.abre = 0; }
+  }
+
   function paso(dt) {
-    t += dt; d.t += dt; zk = quieto ? +va : cl(zk + (va ? dt / ABRE : -dt / CIERRA));
+    t += dt; d.t += dt; if (lejos() || lleva.vx || lleva.vy) llevar(dt);
+    if (!va && zk <= 0) { if (lejos()) { volar(dt); d.p[0] = sua(d.p[0], 0, dt, 5); d.p[2] = sua(d.p[2], 0, dt, 4); d.postura(dt); return; } if (saluda >= 0) { bienvenida(dt); d.postura(dt); return; } }
+    else { saluda = -1; lleva.on = false; }
+    d.abre = sua(d.abre || 0, 0, dt, 4); d.ala = sua(d.ala, 0, dt, 5); d.inc = sua(d.inc, 0, dt, 5);
+     zk = quieto ? +va : cl(zk + (va ? dt / ABRE : -dt / CIERRA));
     let vq = 0, mira = Math.sin(t * .42) * .2; const q = va || zk > 0; // lo tocaron: se detiene y te mira
     if (q) { mira = 0; espera = 2.2; }
     else if (espera > 0) { espera -= dt; if (espera <= 0) { meta = d.p[0] > .15 ? rnd(-.8, -.4) : d.p[0] < -.15 ? rnd(.4, .8) : Math.random() < .5 ? -.7 : .7; flota = Math.random() < .4 ? 1 : 0; } }
@@ -91,11 +117,11 @@ async function crear({ capa, sitio, listo }) {
   function dibuja() {
     const w = capa.clientWidth, h = capa.clientHeight, z = zk > 0, l = caja.l, p = Math.min(devicePixelRatio || 1, z ? 1.25 : fino ? 2 : 1.5), e = ss(zk), c = cab(), S = lienzo.style;
     if (!w || !l) return; capa.classList.toggle('md-cerca', z);
-    const cx = lerp(caja.x + l / 2, w / 2, e), cyp = lerp(caja.y + l / 2, h / 2, e), a = .05 * Math.sin(t * .2) * (1 - e), e0 = [Math.sin(a) * D, -Math.cos(a) * D, cy + .42];
+    const x0 = caja.x + lleva.x, y0 = caja.y + lleva.y, cx = lerp(x0 + l / 2, w / 2, e), cyp = lerp(y0 + l / 2, h / 2, e), a = .05 * Math.sin(t * .2) * (1 - e), e0 = [Math.sin(a) * D, -Math.cos(a) * D, cy + .42];
     const v = [0, 1, 2].map(i => e0[i] - c[i]), L = Math.hypot(...v), dd = L * Math.pow(.30 / L, e), nn = v.map((x, i) => lerp(x / L, i === 1 ? -1 : 0, e)), nl = Math.hypot(...nn);
     eye.set(...c.map((x, i) => x + nn[i] / nl * dd)); cam.position.copy(eye); const ob = ss(cl(zk * 1.5)); cam.lookAt(lerp(0, c[0], ob), lerp(0, c[1], ob), lerp(cy, c[2], ob));
     if (z) { mide(Math.round(w * p), Math.round(h * p), 1); S.width = w + 'px'; S.height = h + 'px'; S.transform = 'none'; cam.setViewOffset(l, l, l / 2 - cx, l / 2 - cyp, w, h); }
-    else { mide(Math.round(l * p), Math.round(l * p), 0); S.width = S.height = l + 'px'; S.transform = `translate3d(${caja.x}px,${caja.y}px,0)`; cam.clearViewOffset(); }
+    else { const lr = Math.ceil(l / 80) * 80; mide(Math.round(lr * p), Math.round(lr * p), 0); S.width = S.height = l + 'px'; S.transform = `translate3d(${x0.toFixed(1)}px,${y0.toFixed(1)}px,0)`; cam.clearViewOffset(); }
     cam.updateProjectionMatrix(); cam.updateMatrixWorld();
     // el color del chat nace dentro de su cabeza y crece con ella
     const q = new THREE.Vector3(...c).project(cam), r = dd > RO * 1.02 ? l / 2 / F * RO / Math.sqrt(dd * dd - RO * RO) : 1e4, rr = Math.max(r, zk > .9 ? (zk - .9) * 10 * Math.hypot(w, h) : 0);
@@ -107,7 +133,10 @@ async function crear({ capa, sitio, listo }) {
     R.setRenderTarget(rP); R.setClearColor(0, 0); R.clear(); R.render(escena, cam); mBr.uniforms.px.value.set(1 / rP.width, 1 / rP.height); tira(mBr, b0);
     for (let i = 0; i < 2; i++) { mBl.uniforms.t.value = b0.texture; mBl.uniforms.d.value.set(1 / b0.width, 0); tira(mBl, b1); mBl.uniforms.t.value = b1.texture; mBl.uniforms.d.value.set(0, 1 / b0.height); tira(mBl, b0); }
     mC.uniforms.px.value.set(1 / rP.width, 1 / rP.height); R.setRenderTarget(null); R.clear(); qm.material = mC; R.render(qs, qc);
-    lz.style.transform = `translate3d(${(caja.x + l * (.5 + X[0] / 2.72)).toFixed(1)}px,${(caja.y + l * .915).toFixed(1)}px,0) scale(${(l / 360 * (1 - X[2] * .6)).toFixed(3)})`; lz.style.opacity = 1 - cl(zk * 4);
+    lz.style.transform = `translate3d(${(x0 + l * (.5 + X[0] / 2.72)).toFixed(1)}px,${(caja.y + l * .915).toFixed(1)}px,0) scale(${(l / 360 * (1 - X[2] * .6) * (1 - cl(-lleva.y / l) * .45)).toFixed(3)})`; lz.style.opacity = (1 - cl(zk * 4)) * (1 - cl(-lleva.y / l) * .7);
+    // su aura: crece con los brazos abiertos y cuando vuela
+    const au = ss(cl((d.abre || 0) * 1.15)) * (1 - cl(zk * 4)); aura.style.opacity = au.toFixed(3);
+    if (au > .004) aura.style.transform = `translate3d(${(x0 + l * (.5 + X[0] / 2.72)).toFixed(1)}px,${(y0 + l * (.42 - X[2] / 2.72)).toFixed(1)}px,0) scale(${(l / 360 * (.72 + .28 * au + .015 * Math.sin(t * 1.6))).toFixed(3)})`; mC.uniforms.toneMappingExposure.value = 1 + au * .16;
   }
   const cubrio = () => { if (va && zk >= 1 && alCubrir) { const f = alCubrir; alCubrir = null; f(); } };
   const uno = dt => { paso(dt); dibuja(); cubrio(); };
@@ -129,6 +158,10 @@ async function crear({ capa, sitio, listo }) {
     ver(si) { visible = si; if (si) { if (!va) { api.mide(); if (quieto) uno(1 / 60); } pide(); } },
     reposo() { va = false; zk = 0; if (vivo) dibuja(); },
     mide() { Object.assign(caja, sitio()); if (vivo) dibuja(); },
+    /** El dedo lo lleva: (dx, dy) desde donde lo agarró, sin salirse de la pantalla. */
+    arrastra(dx, dy) { if (va || zk > 0 || quieto) return; const w = capa.clientWidth, l = caja.l; lleva.on = true; lleva.mx = cl(dx, -w / 2, w / 2); lleva.my = cl(dy, -(caja.y + l * .12), l * .16); pide(); },
+    suelta() { lleva.on = false; pide(); },
+    saluda() { if (quieto || va || zk > 0 || lejos()) return; saluda = 0; capa.classList.remove('md-hola'); void capa.offsetWidth; capa.classList.add('md-hola'); pide(); },
     quitar() { vivo = false; cancelAnimationFrame(pedido); document.removeEventListener('visibilitychange', pide); ge.dispose(); mt.dispose(); rP.dispose(); b0.dispose(); b1.dispose(); tB.dispose(); tM.dispose(); R.dispose(); R.forceContextLoss?.(); capa.innerHTML = ''; },
     get vivo() { return vivo; }, get zk() { return zk; },
   };

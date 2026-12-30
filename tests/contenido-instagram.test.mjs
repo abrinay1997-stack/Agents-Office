@@ -91,3 +91,16 @@ test('buscar: canciones y lugares con dirección; sin Meta lo dice', async () =>
   assert.deepEqual((await b.lugares({ q: 'casco' })).items, [{ id: '7001', nombre: 'Casco Antiguo', donde: 'Panamá, Panama' }]);
   assert.match((await crearBuscaInstagram({ meta: { configurado: () => false } }).musica()).motivo, /Conecta Meta/);
 });
+test('lugares: sin permiso de Meta (o sin escribir) quedan los de tus páginas, y lo dice', async () => {
+  const meta = { configurado: () => true, estado: () => ({ cuentas: [] }), tokenDe: async () => 't', graph: async (_t, ruta) => {
+    if (ruta === '/me/accounts') return { data: [{ id: '55', name: 'D’CASA Panamá', location: { city: 'Panamá' } }, { id: '56', name: 'Sin dirección' }] };
+    throw Object.assign(new Error('(#10) This endpoint requires the Page Public Metadata Access feature'), { codigo: 10 });
+  } };
+  const b = crearBuscaInstagram({ meta }), propio = [{ id: '55', nombre: 'D’CASA Panamá', donde: 'Panamá' }];
+  assert.deepEqual(await b.lugares({ q: '' }), { items: propio, motivo: '' });
+  const r = await b.lugares({ q: 'panama' }); assert.deepEqual(r.items, propio); assert.match(r.motivo, /permiso para buscar lugares/);
+});
+test('la portada recuerda la imagen de la que salió y su encuadre', () => {
+  const p = normalizar({ fecha: '2026-12-30', hora: '10:00', texto: 'Hola', redes: ['instagram'], formato: 'reel', medios: ['r.mp4'], instagram: { portada: { medio: 'compuesta.jpg', base: 'tapa.jpg', y: 0.3 } } }).pieza;
+  assert.deepEqual(p.instagram.portada, { medio: 'compuesta.jpg', base: 'tapa.jpg', y: 0.3 });
+});

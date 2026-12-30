@@ -15,6 +15,8 @@
 //     → { open, close, isOpen, current, addMedios, flush, refresh, repaintPreview }
 // `datos` es lo de contenido-datos.js; `pickMedia()` abre el selector de la galería del Estudio y devuelve los ids elegidos; `otras()` las
 // demás piezas (choques, huecos, la cuadrícula del perfil); `cuenta()` con qué cuenta sale; `medidaDe(id)` las medidas de un archivo.
+import { EMOJIS } from './emojis.js';
+import { LOGO_SEDA } from './logo-seda.js';
 import { ESTADO, FORMATO, RED, FICON, nbRed, HORAS_RAPIDAS, mediaUrl, thumbHTML } from './pieza-base.js';
 import { dateOpts, timeOpts, fmtLong, fmtDay } from './calendar-core.js';
 import { etiquetaDia } from '../tareas/etiqueta-dia.mjs';
@@ -35,14 +37,11 @@ export { ESTADO, FORMATO, RED, FICON, HORAS_RAPIDAS, mediaUrl, thumbHTML };
 // M2 (6 oct 2026): las redes que llevan su propio texto si hace falta (Instagram usa el principal; Facebook, «Texto de Facebook»)
 const CON_TEXTO_PROPIO = ['linkedin', 'x', 'threads', 'bluesky', 'tiktok', 'pinterest', 'youtube'];
 const PRIV = { youtube: [['public', 'Público'], ['unlisted', 'Oculto (con el enlace)'], ['private', 'Privado']], tiktok: [['PUBLIC_TO_EVERYONE', 'Todos'], ['MUTUAL_FOLLOW_FRIENDS', 'Amigos'], ['FOLLOWER_OF_CREATOR', 'Seguidores'], ['SELF_ONLY', 'Solo yo']] };
-// C1: los emojis de la barra — los que más se usan en una publicación de negocio (no el teclado entero: para eso está el del sistema)
-const EMOJIS = ['😊', '😍', '🤩', '😎', '🥳', '😂', '🙌', '👏', '🙏', '💪', '👉', '👇', '👀', '✅', '✨', '🔥', '💯', '🎉', '❤️', '💙', '⭐', '🌟', '☀️', '💡', '📌', '📍', '📅', '⏰', '📞', '💬', '📲', '📸', '🎥', '🛍️', '🎁', '💸', '🚀', '👓', '🕶️', '🤓'];
 const MEJORAR_PIDE = ['Más corto', 'Más cercano', 'Con más gancho', 'Con una llamada a la acción'];
 const SVG = {
   emoji: '<svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7.5"/><path d="M6.8 11.6c.8 1.4 1.9 2.1 3.2 2.1s2.4-.7 3.2-2.1"/><circle cx="7.5" cy="8" r=".9" class="fill"/><circle cx="12.5" cy="8" r=".9" class="fill"/></svg>',
   hash: '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M8 3 6.5 17M13.5 3 12 17M3.5 7.5h14M2.5 12.5h14"/></svg>',
   com: '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M17 9.5a6.5 6.5 0 0 1-9.6 5.7L3.5 16.5l1.3-3.6A6.5 6.5 0 1 1 17 9.5Z"/></svg>',
-  enlace: '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M8.5 11.5a3.5 3.5 0 0 0 5 0l2.5-2.5a3.5 3.5 0 0 0-5-5l-1 1M11.5 8.5a3.5 3.5 0 0 0-5 0L4 11a3.5 3.5 0 0 0 5 5l1-1"/></svg>',
   guardados: '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 2.5h10v15l-5-3.6-5 3.6Z"/></svg>',
   cal: '<svg viewBox="0 0 20 20" aria-hidden="true"><rect x="3" y="4" width="14" height="13" rx="2"/><path d="M3 8h14M7 2.5v3M13 2.5v3"/></svg>',
   tel: '<svg viewBox="0 0 20 20" aria-hidden="true"><rect x="6" y="2.5" width="8" height="15" rx="1.8"/><path d="M9 15h2"/></svg>',
@@ -113,8 +112,12 @@ export function initPieza({ host, datos, esc, pickMedia, openSettings = () => {}
     const r = revisarPublicacion(postDePieza(cur), cur.redes), m = revisarMomento(cur.fecha, cur.hora);
     return { errores: [...m.errores, ...r.errores], avisos: [...m.avisos, ...r.avisos], arreglos: r.arreglos, momento: m };
   };
-  /** Las redes que se ven en el panel: las que el negocio usa (Ajustes → Contenido) y las de esta pieza; las demás, en «+». */
-  const redesVisibles = () => { const u = new Set([...redesUsadas(), ...(cur?.redes || [])]); return Object.keys(RED).filter(r => u.has(r)); };
+  /** Las redes que se ven en el panel: solo donde sale esta pieza; las demás esperan en «Más» (29 dic 2026, pedido del dueño). */
+  const redesVisibles = () => Object.keys(RED).filter(r => (cur?.redes || []).includes(r));
+  /** Con Meta directo solo hay cuentas de Instagram y Facebook: las otras redes no tienen por dónde salir. */
+  const sinCuenta = r => !['instagram', 'facebook'].includes(r) && aj?.conductor === 'meta';
+  /** Una publicación recién abierta no nace en una red sin cuenta (si le queda otra). */
+  function soloConCuenta() { if (!cur || cur.id) return false; const l = cur.redes.filter(r => !sinCuenta(r)); if (!l.length || l.length === cur.redes.length) return false; Object.assign(cur, { redes: l }, formatosConRedes(cur, l)); return true; }
   const isOpen = () => !host.hidden;
   const soloHistoria = () => cur.redes.every(r => formatoDe(cur, r) === 'historia');
 
@@ -202,7 +205,8 @@ export function initPieza({ host, datos, esc, pickMedia, openSettings = () => {}
       return `<button type="button" class="pz-net${bien ? '' : ' bad'}" data-red="${k}" aria-pressed="${on}"${on ? ' aria-haspopup="dialog" aria-expanded="false"' : ''} title="${on ? `${RED[k].name}: formato y cuenta` : `Agregar ${RED[k].name}`}"><span class="pz-nlogo">${nbRed(k)}</span><span class="pz-ntx"><b>${RED[k].name}</b><small>${esc(sub)}</small></span>${on ? IC.ab : ''}</button>`;
     };
     const resto = Object.keys(RED).length > redesVisibles().length;
-    return `<div class="pz-nets" role="group" aria-labelledby="${I('rd')}">${redesVisibles().map(ficha).join('')}${resto ? `<button type="button" class="pz-net more" data-a="mas-redes" aria-haspopup="dialog" aria-expanded="false" aria-label="Conectar otra red" title="Conectar otra red">${IC.mas}</button>` : ''}</div>`;
+    return `<div class="pz-nets" role="group" aria-labelledby="${I('rd')}">${redesVisibles().map(ficha).join('')}${
+      resto ? `<button type="button" class="pz-net more" data-a="mas-redes" aria-haspopup="dialog" aria-expanded="false" aria-label="Más redes" title="Más redes">${IC.mas}<span>Más</span></button>` : ''}</div>`;
   }
   function paintRedes() { const b = scroll.querySelector('.pz-nets'); if (b && cur && !b.contains(document.activeElement)) b.outerHTML = redesHTML(); }
 
@@ -255,8 +259,8 @@ export function initPieza({ host, datos, esc, pickMedia, openSettings = () => {}
   /** Lo que se despliega bajo la barra: emojis, hashtags, enlace, textos guardados o la propuesta de Marketing. */
   function popHTML() {
     if (!pop || !cur) return '';
-    if (pop === 'emoji') return `<div class="pz-emo" role="group" aria-label="Emojis">${EMOJIS.map(e => `<button type="button" data-emo="${e}">${e}</button>`).join('')}</div>`;
-    if (pop === 'enlace') return `<div class="pz-row"><label class="pz-lab" for="${I('en')}">Enlace</label><input id="${I('en')}" class="pz-in pz-grow" data-enlace type="url" inputmode="url" placeholder="https://"><button type="button" class="pz-btn" data-a="poner-enlace">Ponerlo en el texto</button></div>${cur.redes.includes('instagram') ? '<p class="pz-help">En Instagram un enlace en el texto no se puede tocar: ponlo también en la bio o en una historia.</p>' : ''}`;
+    if (pop === 'emoji') return `<div class="pz-emos"><div class="pz-emonav" role="group" aria-label="Clases de emojis">${EMOJIS.map(([t, ic], i) => `<button type="button" data-emog="${i}" aria-label="${t}" title="${t}">${ic}</button>`).join('')}</div>
+      <div class="pz-emobox" tabindex="0" role="group" aria-label="Emojis">${EMOJIS.map(([t, , l], i) => `<section data-emos="${i}"><h3>${t}</h3><div class="pz-emo">${l.map(e => `<button type="button" data-emo="${e}">${e}</button>`).join('')}</div></section>`).join('')}</div></div>`;
     if (pop === 'hash' || pop === 'guardados') {
       if (!guard) { cargarGuardados(); return '<p class="pz-help" role="status">Cargando…</p>'; }
       if (guard.error) return `<p class="pz-inline err" role="status">${esc(guard.error)}</p>`;
@@ -291,7 +295,8 @@ export function initPieza({ host, datos, esc, pickMedia, openSettings = () => {}
     }
     return '';
   }
-  function paintPop() { const b = scroll.querySelector('.pz-pop'); if (!b) return; b.hidden = !pop; b.innerHTML = popHTML(); scroll.querySelectorAll('[data-pop]').forEach(x => { x.setAttribute('aria-expanded', x.dataset.pop === pop); x.classList.toggle('on', x.dataset.pop === pop); }); }
+  function paintPop() { const b = scroll.querySelector('.pz-pop'); if (!b) return; b.hidden = !pop; b.innerHTML = popHTML(); if (pop) b.scrollIntoView({ block: 'nearest' });
+    scroll.querySelectorAll('[data-pop]').forEach(x => { x.setAttribute('aria-expanded', x.dataset.pop === pop); x.classList.toggle('on', x.dataset.pop === pop); }); }
   async function cargarGuardados(fresco) {
     if (guard && !fresco) return;
     try { const g = await datos.guardados(); guard = { textos: g.textos || [], usados: g.usados || [] }; } catch (e) { guard = { textos: [], usados: [], error: e.message }; }
@@ -328,7 +333,7 @@ export function initPieza({ host, datos, esc, pickMedia, openSettings = () => {}
       <section class="pz-sec pz-qd-sec"><h2>¿Qué dice?</h2>${compHTML()}</section>
       ${detallesHTML()}
       ${cfg ? `<div class="pz-cfgs">${cfg}</div>` : ''}
-      ${hist ? '' : `<button type="button" class="pz-det pz-mops" data-a="opciones" aria-haspopup="dialog" aria-expanded="false">${IC.puntos}<span>Más opciones</span><small>Comentario, enlace, notas</small>${IC.fl}</button>`}`;
+      ${hist ? '' : `<button type="button" class="pz-det pz-mops" data-a="opciones" aria-haspopup="dialog" aria-expanded="false">${IC.puntos}<span>Más opciones</span><small>Comentario, notas</small>${IC.fl}</button>`}`;
     paintMedios(); paintPreview(); paintReview();
   }
   function paintMedios() {
@@ -337,6 +342,7 @@ export function initPieza({ host, datos, esc, pickMedia, openSettings = () => {}
     const n = cur.medios.length;
     box.innerHTML = cur.medios.map((m, i) => `<div class="pz-m" role="listitem" draggable="true" data-i="${i}" title="${esc(`${i + 1}. ${m.split('/').pop()}${md(m) ? ' · ' + md(m) : ''} — arrástrala para cambiar el orden`)}">${thumbHTML(m, esc, 'pz-mt')}<span class="pz-mi" aria-hidden="true">${i + 1}</span>
         <span class="pz-ma"><button type="button" data-mv="${i}:-1" aria-label="Mover el archivo ${i + 1} antes"${i === 0 ? ' disabled' : ''}>‹</button><button type="button" data-mv="${i}:1" aria-label="Mover el archivo ${i + 1} después"${i === n - 1 ? ' disabled' : ''}>›</button><button type="button" data-rm="${i}" aria-label="Quitar el archivo ${i + 1}">✕</button></span></div>`).join('')
+      + `<div class="pz-m pz-msube" role="status">${LOGO_SEDA}<span>Cargando…</span></div>`.repeat(subiendo)
       + `<div class="pz-madds" role="listitem"><button type="button" class="pz-madd" data-a="importar" aria-haspopup="dialog" aria-expanded="false">${IC.subir}<span>Importar</span></button></div>`;
   }
   function paintPreview() { if (cur) preview.paint(cur); }
@@ -357,7 +363,7 @@ export function initPieza({ host, datos, esc, pickMedia, openSettings = () => {}
   function paintCuandoBtn() { const b = foot.querySelector('[data-a="cuando"] .pz-cbt'); if (b && cur) b.textContent = cuandoTexto(cur); }
   /* ---------- «Publicar ahora» (CON-04): solo con contenido.publicarYa encendido; sin deshacer; el segundo clic lo confirma ---------- */
   const yaHttp = async (ruta, body) => { const r = await fetch(ruta, { method: body ? 'POST' : 'GET', headers: body ? { 'content-type': 'application/json' } : undefined, body: body ? JSON.stringify(body) : undefined }); const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || `la oficina respondió ${r.status}`); return j; };
-  function cargarAjustes() { if (!datos.live || aj) return; datos.list({ desde: '2099-01-01', hasta: '2099-01-02' }).then(r => { aj = r.ajustes || {}; if (cur) paintFoot(); }).catch(() => {}); }
+  function cargarAjustes() { if (!datos.live || aj) return; datos.list({ desde: '2099-01-01', hasta: '2099-01-02' }).then(r => { aj = r.ajustes || {}; if (cur) { if (soloConCuenta()) paintBody(); paintFoot(); } }).catch(() => {}); }
   function ahoraHTML(p, reglas, sal) {
     if (!datos.live || aj?.publicarYa !== true || !p.id || ['publicada', 'parcial'].includes(p.salida?.estado)) return '';
     const motivo = motivoNoYa(aj) || (reglas.errores.length ? 'Todavía no puede salir: ' + reglas.errores[0] : ''), conf = ahoraConf > Date.now();
@@ -517,7 +523,9 @@ export function initPieza({ host, datos, esc, pickMedia, openSettings = () => {}
     const v = cur.medios.filter(m => tipoDeMedio(m) === 'video').length, a = cur.medios.length > 1 && !v ? 'carrusel' : cur.medios.length === 1 && v ? 'reel' : '';
     if (a) { set(ponFormato(cur, 'instagram', a)); paintBody(); paintFoot(); }
   }
-  const flot = crearFlotante({ host, esc, datos, telefono, cur: () => cur, set, setState, cuentasMeta, pickMedia, apuntar, openSettings, agregar: agregarMedios, pinta: () => { paintBody(); paintFoot(); }, redes: () => { const u = new Set(redesVisibles()); return Object.keys(RED).filter(x => !u.has(x)); } });
+  let subiendo = 0; // archivos que están entrando ahora: cada uno se ve como «Cargando…» en la tira
+  const flot = crearFlotante({ host, esc, datos, telefono, cur: () => cur, set, setState, cuentasMeta, pickMedia, apuntar, openSettings,
+    agregar: agregarMedios, otras, sinCuenta, cargando: n => { subiendo = n; paintMedios(); }, pinta: () => { paintBody(); paintFoot(); }, redes: () => { const u = new Set(redesVisibles()); return Object.keys(RED).filter(x => !u.has(x)); } });
   host.addEventListener('click', async e => {
     if (menu && !e.target.closest('.pz-menu, [data-a="menu"]')) cerrarMenu(false); // un clic fuera cierra el menú de Aprobar
     if (cuando && !e.target.closest('.pz-cuando, [data-a="cuando"]')) cerrarCuando();
@@ -531,6 +539,7 @@ export function initPieza({ host, datos, esc, pickMedia, openSettings = () => {}
     if (b.matches('.pz-net[data-red]')) { const red = b.dataset.red; if (cur.redes.includes(red)) { flot.abrir('red', b, red); return; } const next = [...cur.redes, red]; set({ redes: next, ...formatosConRedes(cur, next) }); keep(() => paintBody(), `[data-red="${red}"]`); return; }
     if (b.dataset.ttab !== undefined) { tab = b.dataset.ttab; mej = { ...mej, propuesta: null, error: '', anterior: null }; keep(() => paintBody(), `[data-ttab="${tab}"]`); return; }
     if (b.dataset.pop) { abrirPop(b.dataset.pop); return; }
+    if (b.dataset.emog) { const c = scroll.querySelector('.pz-emobox'), s = c?.querySelector(`[data-emos="${b.dataset.emog}"]`); if (s) c.scrollTop += s.getBoundingClientRect().top - c.getBoundingClientRect().top; return; }
     if (b.dataset.emo) { insertar(b.dataset.emo); return; }
     if (b.dataset.tag) { const on = b.getAttribute('aria-pressed') === 'true'; verHash = true; set({ hashtags: conHashtag(cur.hashtags, b.dataset.tag, !on) }); keep(() => { paintBody(); }, `[data-tag="${CSS.escape(b.dataset.tag)}"]`); return; }
     if (b.dataset.juego) { const j = guard.textos.filter(x => x.hashtags)[+b.dataset.juego]; if (j) { let h = cur.hashtags; for (const t of j.texto.split(/\s+/)) h = conHashtag(h, t, true); verHash = true; set({ hashtags: h }); pop = ''; keep(() => paintBody(), '[data-f="hashtags"]'); setState(`Puse «${j.nombre}» en los hashtags.`); } return; }
@@ -566,7 +575,6 @@ export function initPieza({ host, datos, esc, pickMedia, openSettings = () => {}
     if (a === 'texto-hist') { verTextoHist = true; keep(() => paintBody(), '.pz-ta.pz-main'); return; }
     if (a === 'comentario') { verCom = true; keep(() => paintBody(), '[data-f="comentario"]'); return; }
     if (a === 'escribir-hash') { verHash = true; pop = ''; keep(() => paintBody(), '[data-f="hashtags"]'); return; }
-    if (a === 'poner-enlace') { const u = String(scroll.querySelector('[data-enlace]')?.value || '').trim(); if (!/^https?:\/\/\S+\.\S+/.test(u)) { setState('Escribe una dirección completa, que empiece por https://', true); scroll.querySelector('[data-enlace]')?.focus(); return; } pop = ''; paintPop(); insertar(u, { espacio: true }); return; }
     if (a === 'guardar-texto') {
       const nombre = String(scroll.querySelector('[data-gnombre]')?.value || '').trim(), ta = activeTA();
       const k = ta ? taKey(ta) : '', selTxt = ta && lastSel?.k === k && lastSel.b > lastSel.a ? ta.value.slice(lastSel.a, lastSel.b) : '';
@@ -640,7 +648,7 @@ export function initPieza({ host, datos, esc, pickMedia, openSettings = () => {}
       if (pop) { const k = pop; pop = ''; paintPop(); scroll.querySelector(`[data-pop="${k}"]`)?.focus({ preventScroll: true }); return; }
       close(); return;
     }
-    if (e.key === 'Enter' && e.target.matches?.('[data-enlace], [data-gnombre], [data-mpide]')) { e.preventDefault(); e.stopPropagation(); (e.target.closest('.pz-row')?.querySelector('[data-a]'))?.click(); return; }
+    if (e.key === 'Enter' && e.target.matches?.('[data-gnombre], [data-mpide]')) { e.preventDefault(); e.stopPropagation(); (e.target.closest('.pz-row')?.querySelector('[data-a]'))?.click(); return; }
     const mi = e.target.closest?.('[role="menuitem"]');
     if (mi && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) { e.preventDefault(); e.stopPropagation(); const all = [...foot.querySelectorAll('[role="menuitem"]')], i = all.indexOf(mi); all[(i + (e.key === 'ArrowDown' ? 1 : -1) + all.length) % all.length].focus(); return; }
     if (mi && e.key === 'Tab') cerrarMenu(false);
@@ -663,6 +671,7 @@ export function initPieza({ host, datos, esc, pickMedia, openSettings = () => {}
     porRed = false; tab = ''; pop = ''; verCom = false; verHash = false; verTextoHist = false; avisos = false; cuando = false; menu = false; confirmaYa = 0; ahoraConf = 0; armadoEn = 0; publicando = false; abiertos = new Set(); lastSel = null; guard = null; gConfirma = ''; mej = { cargando: false, pide: '', propuesta: null, error: '', anterior: null, red: '', mirar: true, paso: '', lectura: null }; cacheVision.clear();
     dirty = {}; stateText = ''; stateBad = false; if (!cur.id && (cur.medios.length || cur.fecha)) dirty = { medios: cur.medios, ...(cur.fecha ? { fecha: cur.fecha, hora: cur.hora, formato: cur.formato, formatos: cur.formatos } : {}) };
     if (!cur.id && p.extra) dirty = { ...dirty, ...p.extra, formato: cur.formato, formatos: cur.formatos, redes: cur.redes }; // C3: lo que trae una plantilla se guarda solo
+    soloConCuenta(); subiendo = 0;
     host.hidden = false; host.classList.add('on'); isModal = true; host.setAttribute('role', 'dialog'); host.setAttribute('aria-modal', 'true'); // ventana centrada (25 oct 2026)
     host.setAttribute('aria-label', cur.id ? 'Publicación' : 'Nueva publicación'); if (isModal) modal.open(host);
     preview.reset(); swap('edit');

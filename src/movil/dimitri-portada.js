@@ -28,15 +28,15 @@ export function crearPortada({ raiz, hueco, ctx }) {
   /** Su cuadro en px de la capa. Sin getBoundingClientRect: la pantalla puede estar entrando con una animación. */
   function sitio() {
     let x = 0, y = 0; for (let n = hueco; n && n !== raiz; n = n.offsetParent) { x += n.offsetLeft; y += n.offsetTop; }
-    const l = Math.round(Math.min(320, hueco.offsetHeight * .98, raiz.clientWidth - 30)), sc = hueco.closest('.mv-scroll');
+    const l = Math.round(Math.min(ctx.lleno?.() ? 380 : 320, hueco.offsetHeight * .98, raiz.clientWidth - 30)), sc = hueco.closest('.mv-scroll');
     hueco.style.setProperty('--l', l + 'px');
     return { x: Math.round(x + (hueco.offsetWidth - l) / 2), y: Math.round(y - (sc ? sc.scrollTop : 0) + (hueco.offsetHeight - l) / 2), l };
   }
   async function encender() {
     if (d3 || falla || capa || !quiere3d()) return;
     capa = document.createElement('div'); capa.className = 'md-capa'; capa.setAttribute('aria-hidden', 'true'); raiz.append(capa);
-    try { const p = await traer(); if (!capa) return; d3 = await p.crear({ capa, sitio, listo: () => hueco.classList.add('en3d') }); if (!a) dormir(); }
-    catch (e) { console.warn('Dimitri en 3D no se pudo mostrar:', e?.message); falla = true; soltar(); }
+    try { const p = await traer(); if (!capa) return; d3 = await p.crear({ capa, sitio, listo: () => hueco.classList.add('en3d') }); if (!a) dormir(); else { d3.saluda(); setTimeout(() => ctx.alSaludar?.(), 1150); } }
+    catch (e) { console.warn('Dimitri en 3D no se pudo mostrar:', e?.message); falla = true; soltar(); ctx.alSaludar?.(); }
   }
   function soltar() { d3?.quitar?.(); d3 = null; capa?.remove(); capa = null; hueco.classList.remove('en3d'); clase(false); }
   const hay = () => { if (d3 && !d3.vivo) { falla = true; soltar(); } return !!d3; };
@@ -60,13 +60,27 @@ export function crearPortada({ raiz, hueco, ctx }) {
         capa.hidden = false;
         if (vuelve) { ocupado = true; d3.mide(); d3.cerrar(); clearInterval(espera); espera = setInterval(() => { if (!d3 || !d3.vivo || d3.zk <= 0) { clearInterval(espera); espera = 0; ocupado = false; clase(false); if (!a) dormir(); hay(); } }, 60); }
         else d3.ver(true);
-      } else if (!d3 && !falla) (window.requestIdleCallback || (f => setTimeout(f, 200)))(() => { if (a) encender(); }, { timeout: 1200 });
+      } else if (!d3 && !falla) requestAnimationFrame(() => requestAnimationFrame(() => { if (!a) return; if (quiere3d()) encender(); else ctx.alSaludar?.(); }));
       sitio();
     },
     ocultar() { a = false; dormir(); },
     mide() { if (d3 && !ocupado && a) d3.mide(); else sitio(); },
-    quitar() { clearInterval(espera); ro.disconnect(); if (viva === yo) viva = null; soltar(); },
+    quitar() { document.removeEventListener('visibilitychange', deVuelta); clearInterval(espera); ro.disconnect(); if (viva === yo) viva = null; soltar(); },
   };
   const ro = new ResizeObserver(() => { if (a) yo.mide(); }); ro.observe(hueco); ro.observe(main);
+  // (29 dic 2026) se le agarra y se mueve con el dedo; hacia arriba, vuela. Un toque sin moverlo (menos de 10 px) abre su chat, como siempre.
+  let dedo = null, movio = false;
+  hueco.addEventListener('pointerdown', e => { movio = false; if (!e.isPrimary || ocupado || !hay()) return; dedo = { id: e.pointerId, x: e.clientX, y: e.clientY }; });
+  hueco.addEventListener('pointermove', e => {
+    if (!dedo || e.pointerId !== dedo.id) return; const x = e.clientX - dedo.x, y = e.clientY - dedo.y;
+    if (!movio) { if (Math.hypot(x, y) < 10) return; movio = true; try { hueco.setPointerCapture(e.pointerId); } catch {} }
+    d3?.arrastra(x, y);
+  });
+  const soltarDedo = () => { if (dedo && movio) d3?.suelta(); dedo = null; };
+  hueco.addEventListener('pointerup', soltarDedo); hueco.addEventListener('pointercancel', soltarDedo);
+  hueco.addEventListener('click', e => { if (movio && e.detail) { movio = false; e.stopImmediatePropagation(); } }, true);
+  // volver a la aplicación tras un buen rato también es llegar: te recibe otra vez
+  let fuera = 0; const deVuelta = () => { if (document.hidden) fuera = Date.now(); else if (fuera && Date.now() - fuera > 300000 && a && !ocupado && hay()) d3.saluda(); };
+  document.addEventListener('visibilitychange', deVuelta);
   viva = yo; return yo;
 }

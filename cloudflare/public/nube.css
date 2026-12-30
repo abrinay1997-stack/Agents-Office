@@ -131,7 +131,7 @@ body.movil .cx-b { flex: 1 1 100%; font-size: 16px; min-height: 48px; }
 @media (prefers-reduced-motion: reduce) { .cx-gira { animation: none; border-top-color: var(--cx-linea); } }
 /* N1 — campanita y hoja «Mientras no estabas» (se añade al final de nube.css). Colores de las notas con texto oscuro (AA); nada se atenúa con opacity; sin animación con «reducir movimiento». */
 .nt-campana { position: fixed; right: 16px; bottom: 16px; z-index: 125; width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--hairline); background: var(--cream); color: var(--ink); display: grid; place-items: center; cursor: pointer; box-shadow: 0 2px 8px rgba(0,0,0,.18); }
-body.movil .nt-campana { bottom: calc(76px + env(safe-area-inset-bottom)); }
+body.movil .nt-campana { bottom: calc(var(--mv-bot) + 8px); }
 /* En la cabecera de la versión móvil (1 nov 2026): no flota, no tapa nada. La medida es suya (44 px) por si `.mv-ic` no estuviera. */
 .nt-campana.nt-en-cab, body.movil .nt-campana.nt-en-cab { position: relative; right: auto; bottom: auto; z-index: auto; width: 44px; height: 44px; min-width: 44px; flex: none; border: 0; border-radius: 12px; background: none; box-shadow: none; color: inherit; }
 /* En escritorio, uno más del dock (24 dic 2026): flotando abajo a la derecha tapaba los botones de las vistas. La hoja baja desde ahí. */
@@ -143,7 +143,7 @@ body:not(.movil):has(.nt-en-dock) .nt-hoja { top: 60px; bottom: auto; max-height
 .nt-campana:focus-visible, .nt-hoja button:focus-visible, .nt-hoja select:focus-visible, .nt-hoja textarea:focus-visible, .nt-sw input:focus-visible + span { outline: 2px solid var(--focus); outline-offset: 2px; }
 .nt-n { position: absolute; top: -4px; right: -4px; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 10px; background: #B3261E; color: #fff; font: 700 12px/20px system-ui, sans-serif; text-align: center; }
 .nt-hoja { position: fixed; right: 16px; bottom: 72px; z-index: 126; width: min(400px, calc(100vw - 32px)); max-height: min(78vh, 640px); max-height: min(78dvh, 640px); overflow: auto; background: var(--cream); color: var(--ink); border: 1px solid var(--hairline); border-radius: 14px; padding: 12px 14px; box-shadow: 0 8px 28px rgba(0,0,0,.28); }
-body.movil .nt-hoja { left: 0; right: 0; bottom: calc(80px + env(safe-area-inset-bottom)); width: auto; max-height: calc(86dvh - 80px); border-radius: 16px 16px 0 0; padding-bottom: 16px; } /* deja libre la barra de pestañas */
+body.movil .nt-hoja { left: 0; right: 0; bottom: var(--mv-bot); width: auto; max-height: calc(86dvh - 80px); border-radius: 16px 16px 0 0; padding-bottom: 16px; } /* deja libre la barra de pestañas */
 .nt-cab { display: flex; justify-content: space-between; align-items: center; } .nt-cab h2 { margin: 0; font-size: 17px; }
 .nt-hoja h3 { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin: 14px 0 6px; font-size: 13px; text-transform: uppercase; letter-spacing: .04em; color: var(--grey); }
 .nt-hoja .sg-btn { min-height: 36px; } body.movil .nt-hoja .sg-btn, body.movil .nt-hoja select, body.movil .nt-hoja textarea { min-height: 44px; font-size: 16px; } body.movil .nt-hoja .sg-btn { min-width: 44px; }
@@ -167,7 +167,7 @@ body.movil .nt-hoja { left: 0; right: 0; bottom: calc(80px + env(safe-area-inset
 
 /* N2b — «Ana se conectó» y las preferencias de conexión */
 .nt-conexion { position: fixed; left: 16px; bottom: 16px; z-index: 127; display: flex; align-items: center; gap: 10px; max-width: calc(100vw - 32px); padding: 10px 14px; background: var(--cream); color: var(--ink); border: 1px solid var(--hairline); border-radius: 12px; box-shadow: 0 4px 18px rgba(0,0,0,.25); }
-body.movil .nt-conexion { bottom: calc(76px + env(safe-area-inset-bottom)); } .nt-conexion .sg-btn { min-height: 36px; } body.movil .nt-conexion .sg-btn { min-height: 44px; }
+body.movil .nt-conexion { bottom: calc(var(--mv-bot) + 8px); } .nt-conexion .sg-btn { min-height: 36px; } body.movil .nt-conexion .sg-btn { min-height: 44px; }
 .nt-pref { display: grid; gap: 8px; } .nt-pref label { display: flex; gap: 8px; align-items: flex-start; font-size: 14px; } .nt-pref input { width: 20px; height: 20px; flex: none; margin: 1px 0 0; }
 .nt-transp { margin: 0; font-size: 12px; color: var(--grey); }
 /* N2 — Tu Telegram */
@@ -182,7 +182,7 @@ body.movil .nt-conexion { bottom: calc(76px + env(safe-area-inset-bottom)); } .n
 .ch-btn { position: relative; min-width: 36px; min-height: 36px; display: inline-grid; place-items: center; border: 0; background: none; padding: 0; cursor: pointer; color: inherit; }
 body.movil .ch-btn { min-width: 44px; min-height: 44px; flex: none; border-radius: 12px; }
 .ch-btn.ch-suelto { position: fixed; right: 68px; bottom: 16px; z-index: 125; width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--hairline); background: var(--cream); color: var(--ink); display: grid; place-items: center; cursor: pointer; box-shadow: 0 2px 8px rgba(0,0,0,.18); } /* respaldo: una página sin dock ni cabecera */
-body.movil .ch-btn.ch-suelto { bottom: calc(76px + env(safe-area-inset-bottom)); }
+body.movil .ch-btn.ch-suelto { bottom: calc(var(--mv-bot) + 8px); }
 .ch-btn svg { width: 19px; height: 19px; }
 body.movil .ch-btn svg { width: 22px; height: 22px; }
 .ch-n { position: absolute; top: -5px; right: -5px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: #B3261E; color: #fff; font: 700 11px/18px system-ui, sans-serif; text-align: center; pointer-events: none; }
@@ -210,10 +210,10 @@ body.movil .ch-n { min-width: 20px; height: 20px; border-radius: 10px; font-size
 .ch-nuevo { display: grid; gap: 6px; } .ch-nuevo input[type=text], .ch-nuevo #ch-nom { font: inherit; font-size: 16px; padding: 8px; border: 1px solid var(--hairline); border-radius: 8px; background: #fff; color: #1b1b1b; }
 .ch-chk { display: flex; gap: 8px; align-items: center; min-height: 36px; font-size: 14px; } .ch-chk input { width: 20px; height: 20px; } .ch-nuevo fieldset { border: 1px solid var(--hairline); border-radius: 8px; max-height: 180px; overflow: auto; }
 @media (max-width: 820px), (pointer: coarse) and (max-height: 500px) { .ch-chk { min-height: 44px; } .ch-chk input { width: 24px; height: 24px; } .ch-acc button { min-height: 44px; padding: 0 8px; }
-  #nbChat { inset: 0; width: auto; height: auto; border-radius: 0; grid-template-columns: 1fr; padding-top: env(safe-area-inset-top); padding-bottom: calc(80px + env(safe-area-inset-bottom)); }
+  #nbChat { inset: 0; width: auto; height: auto; border-radius: 0; grid-template-columns: 1fr; padding-top: env(safe-area-inset-top); padding-bottom: var(--mv-bot); }
   .ch-izq { border-right: 0; } #nbChat .sg-btn { min-height: 44px; min-width: 44px; } .ch-m { max-width: 94%; } }
 body.movil #nbChat { inset: var(--vv-arriba, 0) 0 auto; width: auto; height: var(--vv-alto, 100dvh); max-height: none; box-sizing: border-box; border: 0; border-radius: 0; grid-template-columns: 1fr; }
-body.movil #nbChat { padding-bottom: calc(80px + env(safe-area-inset-bottom)); } body.movil.mv-teclado #nbChat { padding-bottom: 0; } /* con el teclado abierto el campo de escribir queda justo encima */
+body.movil #nbChat { padding-bottom: var(--mv-bot); } body.movil.mv-teclado #nbChat { padding-bottom: 0; } /* con el teclado abierto el campo de escribir queda justo encima */
  body.movil #nbChat .sg-btn { min-height: 44px; min-width: 44px; }
 @media (prefers-reduced-motion: no-preference) { .ch-btn { transition: none; } }
 .ch-izq:empty, .ch-der:empty { display: none; }
