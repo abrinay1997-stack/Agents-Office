@@ -95,3 +95,5 @@ Cada una se publica apagada, con pruebas y capturas. Nada se despliega sin el s�
 4. **Todas las entradas:** chat, Dimitri con la jerarquía, rutinas, calendario y MCP.
 5. **ChatGPT y Grok** en su ronda, con una prueba a mano de cada uno.
 6. **Los 30 agentes y Dimitri:** guía para que un Claude ayude a crear las tareas; los tokens los saca el dueño.
+
+**Estado (30 dic 2026):** construidas la 1, la 2, la 4, la 5 (la entrada de ChatGPT) y lo necesario para la 3. Falta la prueba real con Canva, la de ChatGPT y Grok a mano, y crear las tareas programadas de los demás agentes.

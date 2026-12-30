@@ -2,8 +2,9 @@
 // La pantalla de permiso (el único paso con una persona) vive en permiso.js. Todo lo de aquí se llama SIN cookie: por eso lleva CORS y no mira el Origin.
 import { sha256, testigo, igualSeguro } from '../ids.js';
 import { tasa, ipDe } from '../equipo.js';
+import { VUELTA_CHATGPT, VUELTA_CHATGPT_ID } from './constantes.js';
 import { origenMcp, urlMcp, ALCANCES_GUARDADOS, VUELTAS_GROK, VIDA_CODIGO_MS, TOPE_CUERPO_OAUTH, MAX_REGISTROS_HORA, MAX_REGISTROS_MINUTO_IP, MAX_REGISTROS_HORA_IP, ahoraMs as reloj } from './config.js';
-import { emitir, renovar, marcarTotal, personaActual, revocarFamilia, nuevaFamilia } from './tokens.js';
+import { emitir, renovar, marcarTotal, marcarTrabajar, personaActual, revocarFamilia, nuevaFamilia } from './tokens.js';
 import { auditar } from './auditoria.js';
 
 const JSON_NOCACHE = { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', pragma: 'no-cache', 'x-content-type-options': 'nosniff' };
@@ -33,11 +34,11 @@ export const metadatosRecurso = (env) => ({
 });
 
 /* ---------- redirect_uri: lista CERRADA ---------- */
-const FIJAS = new Set(['https://claude.ai/api/mcp/auth_callback', 'https://claude.com/api/mcp/auth_callback', ...VUELTAS_GROK]);
+const FIJAS = new Set(['https://claude.ai/api/mcp/auth_callback', 'https://claude.com/api/mcp/auth_callback', ...VUELTAS_GROK, VUELTA_CHATGPT]);
 const LOOPBACK = /^http:\/\/(localhost|127\.0\.0\.1)(:(\d{1,5}))?(\/[^\s#?]*)?(\?[^\s#]*)?$/; // Claude Code y Claude Desktop escuchan en un puerto local cualquiera
 export function redirectUriPermitida(uri) {
   if (typeof uri !== 'string' || uri.length > 300) return false;
-  if (FIJAS.has(uri)) return true;
+  if (FIJAS.has(uri) || VUELTA_CHATGPT_ID.test(uri)) return true;
   const m = LOOPBACK.exec(uri);
   if (!m) return false;
   if (m[3] !== undefined && (Number(m[3]) < 1 || Number(m[3]) > 65535)) return false;
@@ -71,7 +72,7 @@ export async function registrar(db, env, req) {
   if (!uris.length || uris.length > 10) return errOAuth('invalid_redirect_uri', 'Manda entre 1 y 10 redirect_uris.');
   // Grok Bot manda varias a la vez y alguna no sirve aquí (p. ej. cursor://…): se registran SOLO las de la lista cerrada y la respuesta dice cuáles (RFC 7591 §3.2.1). Sin ninguna buena, se rechaza.
   const buenas = [...new Set(uris.filter(redirectUriPermitida))];
-  if (!buenas.length) return errOAuth('invalid_redirect_uri', 'Esa dirección de vuelta no está permitida: solo claude.ai, claude.com, Grok o localhost.');
+  if (!buenas.length) return errOAuth('invalid_redirect_uri', 'Esa dirección de vuelta no está permitida: solo claude.ai, claude.com, ChatGPT, Grok o localhost.');
   const id = 'mcp_' + testigo(16), nombre = nombreDeCliente(b.client_name);
   await db.prepare('insert into mcp_clientes (client_id, nombre, redirect_uris, creado_at, ip_huella) values (?,?,?,?,?)').bind(id, nombre, JSON.stringify(buenas), ms, ip).run();
   return jsonOAuth({ client_id: id, client_name: nombre, redirect_uris: buenas, grant_types: ['authorization_code', 'refresh_token'], response_types: ['code'], token_endpoint_auth_method: 'none', client_id_issued_at: Math.floor(ms / 1000) }, 201);
@@ -97,8 +98,9 @@ export async function pkceValido(verificador, reto) {
 export async function crearCodigo(db, { cliente, userId, redirectUri, reto, alcance, nombre, ms }) {
   const codigo = testigo(32), familia = nuevaFamilia(), total = alcance === 'total';
   if (total) await marcarTotal(db, familia, { userId, ahoraMs: ms }); // si no se puede apuntar, no hay código: nunca se conecta con menos de lo que la persona cree
+  if (alcance === 'trabajar') await marcarTrabajar(db, familia, { userId, ahoraMs: ms });
   await db.prepare('insert into mcp_codigos (codigo_hash, client_id, user_id, redirect_uri, code_challenge, alcance, nombre, familia, caduca_at) values (?,?,?,?,?,?,?,?,?)')
-    .bind(await sha256(codigo), cliente.id, userId, redirectUri, reto, total ? 'gasto' : alcance, String(nombre).slice(0, 60), familia, ms + VIDA_CODIGO_MS).run();
+    .bind(await sha256(codigo), cliente.id, userId, redirectUri, reto, total ? 'gasto' : alcance === 'trabajar' ? 'lectura' : alcance, String(nombre).slice(0, 60), familia, ms + VIDA_CODIGO_MS).run();
   return codigo;
 }
 

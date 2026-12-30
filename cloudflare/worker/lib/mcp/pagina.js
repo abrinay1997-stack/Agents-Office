@@ -34,22 +34,25 @@ export const paginaMensaje = (nonce, titulo, texto, { enlace = null } = {}) =>
 
 /** ¿Esta dirección de vuelta (ya comprobada) es de Grok? */
 export const esDeGrok = (destino) => ORIGENES_GROK.some((o) => String(destino).startsWith(o + '/'));
+/** Qué aplicación es, por su destino comprobado (nunca por el nombre que declara). ChatGPT vuelve como Grok, con una página. */
+export const aplicacionDe = (destino) => (esDeGrok(destino) ? 'Grok' : String(destino).startsWith('https://chatgpt.com/') ? 'ChatGPT' : 'Claude');
 
 /** La vuelta a Grok tras aprobar o cancelar: navega sola y deja un enlace por si el navegador no lo hace. `destino` ya pasó por la lista cerrada. */
 export const paginaVuelta = (nonce, destino) =>
-  marco(nonce, 'Volviendo a Grok', `<h1>Volviendo a Grok…</h1><p>Si no pasa nada en unos segundos, <a href="${esc(destino)}">pulsa aquí para volver a Grok</a>.</p>`)
+  marco(nonce, `Volviendo a ${aplicacionDe(destino)}`, `<h1>Volviendo a ${aplicacionDe(destino)}…</h1><p>Si no pasa nada en unos segundos, <a href="${esc(destino)}">pulsa aquí para volver a ${aplicacionDe(destino)}</a>.</p>`)
     .replace('</head>', () => `<meta http-equiv="refresh" content="0;url=${esc(destino)}"></head>`);
 
 const DESCRIPCION = {
   lectura: ['Solo leer', 'Mira tareas, notas, contenido, cifras… pero no cambia nada. Lo más prudente: es lo que viene elegido.'],
   oficina: ['Leer y escribir, sin gastar', 'Además crea y edita tareas, notas y borradores. Nunca aprueba, envía, publica ni gasta.'],
   gasto: ['Todo lo anterior y preparar un gasto', 'Puede dejar listo un gasto (con su cifra y sus topes). La confirmación es SIEMPRE tuya, en la oficina o en Telegram: este conector nunca la da.'],
+  trabajar: ['Trabajar por sus agentes', 'Además de leer, toma los trabajos de los agentes que pongas en esta conexión, los hace y los entrega. No aprueba, no publica y no gasta en la oficina. Ponle de nombre la cuenta que escribiste en la ficha del agente.'],
   total: ['Acceso total', 'Usa la oficina entera en tu nombre: crea, cambia, borra, publica, responde a clientes, genera y maneja anuncios. Tú decides en Ajustes → IA conectada qué hace solo y qué te pregunta antes. Quedan fuera las contraseñas, las cuentas del equipo y restablecer la oficina.'],
 };
 
 /** El formulario de permiso. `campos` son los parámetros OAuth ya validados (se reenvían tal cual en campos ocultos). */
 export function paginaPermiso({ nonce, cliente, destino, persona, campos, csrf, nombreSugerido }) {
-  const app = esDeGrok(destino) ? 'Grok' : 'Claude'; // sale del destino comprobado, nunca del nombre que declara la aplicación
+  const app = aplicacionDe(destino); // sale del destino comprobado, nunca del nombre que declara la aplicación
   const aviso = `<p class="av" role="alert"><b>Aprueba solo si acabas de pulsar «Conectar» en ${app}.</b> Si alguien te mandó este enlace, cancela: así se roba el acceso a una oficina.</p>`;
   const ocultos = Object.entries(campos).map(([k, v]) => `<input type="hidden" name="${esc(k)}" value="${esc(v)}">`).join('');
   const opciones = ALCANCES.map((a) => `<label class="o"><input type="radio" name="alcance" value="${a}"${a === 'lectura' ? ' checked' : ''} required><span><b>${esc(DESCRIPCION[a][0])}</b><small>${esc(DESCRIPCION[a][1])}</small></span></label>`).join('');

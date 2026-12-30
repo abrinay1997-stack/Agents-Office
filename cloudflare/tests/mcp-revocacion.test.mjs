@@ -72,7 +72,7 @@ test('PANEL (Ajustes → Conectar Claude): solo administradores; lista sin testi
   assert.equal((await m.crudo('/api/conectar-claude')).status, 401);
   const a = await m.conectar({ alcance: 'oficina', nombre: 'Portátil' }), b = await m.conectar({ alcance: 'lectura', nombre: 'Teléfono' });
   const g = await m.admin('GET', '/api/conectar-claude'); assert.equal(g.status, 200);
-  assert.equal(g.j.activo, true); assert.equal(g.j.url, 'https://oficina.test/mcp'); assert.deepEqual(g.j.alcances, ['lectura', 'oficina', 'gasto', 'total']);
+  assert.equal(g.j.activo, true); assert.equal(g.j.url, 'https://oficina.test/mcp'); assert.deepEqual(g.j.alcances, ['lectura', 'trabajar', 'oficina', 'gasto', 'total']);
   assert.deepEqual(g.j.conexiones.map((c) => [c.nombre, c.alcance]).sort(), [['Portátil', 'oficina'], ['Teléfono', 'lectura']]);
   const texto = JSON.stringify(g.j); assert.ok(!texto.includes(a.tokens.access_token) && !texto.includes(a.tokens.refresh_token) && !/_hash|mcpa_|mcpr_/.test(texto), 'la lista no lleva testigos ni huellas');
   assert.equal(g.j.conexiones[0].persona.email, 'dueno@panaclaw.test'); assert.equal(g.j.conexiones.find((c) => c.nombre === 'Teléfono').ultimoUso, null);

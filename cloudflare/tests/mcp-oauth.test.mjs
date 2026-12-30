@@ -55,10 +55,11 @@ test('/mcp sin token: 401 con WWW-Authenticate y resource_metadata; con un token
 test('registro dinámico: lista CERRADA de redirect_uri', opts, async () => {
   const m = await mundo();
   const reg = async (uris, extra = {}) => { m.avanzar(7000); /* el tope por IP es de 10 por minuto */ const r = await m.crudo('/oauth/register', { metodo: 'POST', cuerpo: { client_name: 'X', redirect_uris: uris, ...extra } }); return { status: r.status, j: await r.json() }; };
-  for (const ok of [REDIRECT, 'https://claude.com/api/mcp/auth_callback', 'http://localhost:54321/callback', 'http://127.0.0.1:8080/cb', 'http://localhost/cb', ...VUELTAS_GROK]) assert.equal((await reg([ok])).status, 201, ok);
+  for (const ok of [REDIRECT, 'https://claude.com/api/mcp/auth_callback', 'http://localhost:54321/callback', 'http://127.0.0.1:8080/cb', 'http://localhost/cb', ...VUELTAS_GROK, 'https://chatgpt.com/connector_platform_oauth_redirect', 'https://chatgpt.com/connector/oauth/abc_DEF-123']) assert.equal((await reg([ok])).status, 201, ok);
   const malas = ['https://evil.example/cb', 'http://claude.ai/api/mcp/auth_callback', 'https://claude.ai/api/mcp/otra', 'http://localhost.evil.com/cb', 'http://localhost@evil.com/cb', 'http://localhost:99999/cb',
     'http://127.0.0.1.evil.com/', 'javascript:alert(1)', 'https://claude.ai.evil.com/api/mcp/auth_callback', 'http://localhost:80/cb#frag', 'http://user:pw@localhost/cb', 'https://localhost/cb', '',
-    'https://grok.com/otra', 'https://grok.com/connectors-oauth-exchange-code', 'https://grok.com.evil.com/connectors-oauth-exchange-code/', 'https://www.cursor.com/otra', 'cursor://anysphere.cursor-mcp/oauth/callback'];
+    'https://grok.com/otra', 'https://grok.com/connectors-oauth-exchange-code', 'https://grok.com.evil.com/connectors-oauth-exchange-code/', 'https://www.cursor.com/otra', 'cursor://anysphere.cursor-mcp/oauth/callback',
+    'https://chatgpt.com/connector/oauth/', 'https://chatgpt.com/connector/oauth/abcd/../../x', 'https://chatgpt.com/connector/oauth/abcd?x=1', 'https://chatgpt.com.evil.com/connector_platform_oauth_redirect'];
   for (const mal of malas) {
     const r = await reg([mal]); assert.equal(r.status, 400, mal); assert.equal(r.j.error, 'invalid_redirect_uri');
   }

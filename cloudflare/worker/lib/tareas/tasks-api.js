@@ -16,7 +16,7 @@ import { registrarLeccion } from '../agentes/lecciones.js';
 import { sha256 } from '../ids.js';
 
 // `creadaPorAdmin` es una marca interna (quién creó la tarea): nunca sale en una respuesta, para que las formas sean las de la oficina local.
-export const sinMarca = o => (Array.isArray(o) ? o.map(sinMarca) : o && typeof o === 'object' ? Object.fromEntries(Object.entries(o).filter(([k]) => k !== 'textoAdmin').map(([k, v]) => [k, sinMarca(v)])) : o);
+export const sinMarca = o => (Array.isArray(o) ? o.map(sinMarca) : o && typeof o === 'object' ? Object.fromEntries(Object.entries(o).filter(([k]) => k !== 'textoAdmin' && k !== 'okDeducido').map(([k, v]) => [k, sinMarca(v)])) : o);
 const dePaso = (st, obj, extra = {}) => json(sinMarca(obj), st, extra);
 // «Sin pedir mi OK» (needsOk:false) deja que el agente envíe, pague o cambie cosas sin que el dueño lo vea: solo un administrador lo decide.
 const SOLO_ADMIN_OK = 'Solo un administrador puede dejar una tarea sin pedir su visto bueno (needsOk:false).';
@@ -36,9 +36,9 @@ export async function manejarTasks({ req, url, ruta, usuario, db, s, serv, b }) 
 
   if (ruta === '/api/tasks' && metodo === 'GET') {
     const l = alm.load();
-    const q = planear(l, { enVuelo: 0, max: Math.max(1, Math.min(8, +C.ajustes.concurrency || 3)), ahora: ahora() }).puestos; // V4.4 (B5): dónde está cada una en la cola
+    const q = planear(l, { enVuelo: 0, max: Math.max(1, Math.min(8, +C.ajustes.concurrency || 3)), ahora: ahora(), externos: C.externas }).puestos; // V4.4 (B5): dónde está cada una en la cola
     for (const t of l) { if (q[t.id]) t.queue = q[t.id]; if (t.state === 'waiting' && !t.preview) draftFacts(t, C.aprobaciones); }
-    const texto = JSON.stringify((url.searchParams.get('light') === '1' ? lightTasks(l) : l).map(({ textoAdmin: _a, ...t }) => t)); // INF-04: el sondeo de 6 s no trae el trabajo de lo archivado
+    const texto = JSON.stringify((url.searchParams.get('light') === '1' ? lightTasks(l) : l).map(({ textoAdmin: _a, okDeducido: _o, ...t }) => t)); // INF-04: el sondeo de 6 s no trae el trabajo de lo archivado
     const tag = '"' + (await sha256(texto)).slice(0, 20) + '"';
     if (String(req.headers.get('if-none-match') || '').split(/\s*,\s*/).includes(tag)) return new Response(null, { status: 304, headers: { etag: tag, 'cache-control': 'no-cache' } });
     return new Response(texto, { status: 200, headers: { 'content-type': 'application/json; charset=utf-8', 'x-content-type-options': 'nosniff', etag: tag, 'cache-control': 'no-cache' } });
@@ -55,7 +55,7 @@ export async function manejarTasks({ req, url, ruta, usuario, db, s, serv, b }) 
     const extra = serv.camposT1(b); if (extra.error) return dePaso(400, extra);
     const task = await nuevaTarea(serv, { dept, text, model, effort, team, at: dueAt, agent: b.agent, title: b.title, needsOk: b.needsOk, extra: b.idea ? { ...extra, state: 'idea' } : extra, por: 'dueno' });
     if (esAdmin(usuario)) { const h = await sha256(String(task.text || '')); alm.cambiar(task.id, t => { t.textoAdmin = h; }, { por: 'dueno' }); } // la huella del texto que escribió el administrador: si alguien lo cambia, deja de ampliar destinatarios // solo el texto de una tarea de un administrador amplía a quién puede enviar el agente tras el OK
-    const { textoAdmin: _a, ...salida } = task; // la marca es interna: la respuesta tiene la misma forma que la local
+    const { textoAdmin: _a, okDeducido: _o, ...salida } = task; // la marca es interna: la respuesta tiene la misma forma que la local
     return dePaso(200, salida);
   }
 
@@ -132,7 +132,7 @@ export async function manejarTasks({ req, url, ruta, usuario, db, s, serv, b }) 
     const t = alm.load().find(x => x.id === id); if (!t) return dePaso(404, { error: 'esa tarea ya no existe' });
     if (t.state !== 'doing') return dePaso(409, { error: 'no está en curso' });
     await db.prepare('delete from corridas where tarea = ?').bind(id).run();
-    alm.cambiar(id, x => { Object.assign(x, { state: 'done', doneAt: ahora(), result: 'Detenida por ti antes de terminar.', error: true, stopped: true }); delete x.tomadaPor; delete x.corrida; delete x.approving; }, { por: 'dueno' });
+    alm.cambiar(id, x => { Object.assign(x, { state: 'done', doneAt: ahora(), result: x.externo ? 'Detenida por ti. Su hilo de Claude puede seguir abierto: ciérralo allá si no lo quieres. Lo que entregue ya no cuenta.' : 'Detenida por ti antes de terminar.', error: true, stopped: true }); delete x.tomadaPor; delete x.corrida; delete x.approving; }, { por: 'dueno' });
     return dePaso(200, { ok: true, killed: 1 });
   }
   if ((accion === 'approve' || accion === 'reject') && metodo === 'POST') { // D1: el visto bueno del dueño sobre el borrador
@@ -198,6 +198,7 @@ export async function nuevaTarea(serv, { dept, text, team = false, at = null, by
     model: normModel(model) || undefined, effort: normEffort(effort) || undefined, team: comoEquipo ? { lead: lead.id, asked: team === true ? (by === 'you' ? 'you' : by) : 'text' } : undefined,
     // En la nube la herramienta de envío NO se ofrece fuera de una ejecución aprobada (agentes/herramientas.js), así que un agente no puede «intentar» enviar y que el guardián lo
     // detenga, como en local: sin esto, «Responde a Ana…» terminaría como «hecha» con solo un texto y nada pediría el OK. Si el enrutador (o el propio dueño) dice que lleva OK, nace pidiéndolo.
+    ...(typeof okFijo !== 'boolean' && r.needsOk === true ? { okDeducido: true } : {}), // lo adivinó el enrutador: un agente con su Claude decide otra vez (claudes-core.mjs → necesitaSi)
     ...(at ? { dueAt: at, needsOk: typeof okFijo === 'boolean' ? okFijo : r.needsOk } : typeof okFijo === 'boolean' ? { needsOk: okFijo } : r.needsOk === true ? { needsOk: true } : {}), ...extra }, { por, id });
 }
 

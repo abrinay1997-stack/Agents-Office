@@ -46,7 +46,7 @@ export function crearRegistro() {
     if (mapa.has(d.nombre)) falla('ya hay una herramienta con ese nombre.');
     if (typeof d.descripcion !== 'string' || d.descripcion.length < 10 || d.descripcion.length > 4000) falla('la descripción debe tener entre 10 y 4.000 letras.');
     if (!d.esquema || d.esquema.type !== 'object' || typeof d.esquema.properties !== 'object' || d.esquema.properties === null) falla('el esquema debe ser un objeto con `properties`.');
-    if (!ALCANCES.includes(d.alcance)) falla('el alcance debe ser lectura, oficina, gasto o total.');
+    if (!ALCANCES.includes(d.alcance)) falla('el alcance debe ser lectura, trabajar, oficina, gasto o total.');
     if (typeof d.soloLectura !== 'boolean') falla('falta `soloLectura` (verdadero o falso).');
     if (d.soloLectura !== (d.alcance === 'lectura')) falla('`soloLectura` y el alcance «lectura» van juntos: la única herramienta que un token de lectura puede llamar es la de solo lectura.');
     if (d.destructiva !== undefined && typeof d.destructiva !== 'boolean') falla('`destructiva` es verdadero o falso.');

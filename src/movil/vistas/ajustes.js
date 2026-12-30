@@ -18,6 +18,7 @@ export const META = {
   seguridad: ['Seguridad', 'Quién puede enviar, publicar o pagar', 'estado'], costos: ['Presupuesto', 'Tope del mes y precio de una hora', 'costos'], equipo: ['Personas del equipo', 'Quién recibe avisos y aprueba', 'persona'],
   conectores: ['Reglas de los conectores', 'Qué pueden usar los agentes', 'conectores'], avisos: ['Avisos y Telegram', 'Qué te avisa y a qué hora', 'nube'], modelos: ['Modelos', 'Qué modelo hace cada trabajo', 'cerebro'],
   limites: ['Límites', 'Cuántas veces se puede hacer cada cosa', 'costos'], ia: ['IA conectada', 'Qué puede hacer Claude u otra IA', 'conectores'],
+  claudes: ['APIs y tokens', 'Con qué trabaja cada agente', 'conectores'],
   funciones: ['Funciones nuevas', 'Encender lo que se publicó apagado', 'check'],
   agentes: ['Agentes', 'Su ficha: brief, skills, lecciones', 'persona'], apariencia: ['Apariencia y versión', 'Tema y cómo se ve en este teléfono', 'tema'],
 };
@@ -33,13 +34,13 @@ const LISTA = [
   { h: 'Negocio', items: ['@negocio', '@analiticas', '@anuncios-vista', '@costos-retorno', '@series'] },
   { h: 'La oficina', items: ['general', 'estudio', 'contenido', 'anuncios', 'calidad', 'cifras', 'voz', 'empresa'] },
   { h: 'Dinero y control', items: ['aprobaciones', 'seguridad', 'costos', 'limites'] },
-  { h: 'Equipo', items: ['equipo', 'agentes'] },
+  { h: 'Equipo', items: ['equipo', 'agentes', 'claudes'] },
   { h: 'Integraciones', items: ['@conectores-vista', 'conectores', 'ia', 'avisos', 'modelos', 'funciones'] },
   { h: 'Apariencia', items: ['apariencia'] },
   { h: 'Sesión', nube: true, items: ['@salir'] },
 ];
 
-const ESPECIALES = new Set(['apariencia', 'agentes', 'cifras', 'voz', 'empresa', 'modelos', 'funciones']);
+const ESPECIALES = new Set(['apariencia', 'agentes', 'cifras', 'voz', 'empresa', 'modelos', 'funciones', 'claudes']);
 const E = { data: null, rol: null, modelos: undefined, funciones: undefined, pend: new Map(), cifras: null, voz: null, menos: null };
 const nube = () => !!window.AO_NUBE;
 async function datos(ctx, fresco) {
@@ -67,6 +68,7 @@ export function registrar(shell) {
       const fila = (id, st) => {
         const v = id[0] === '@' ? VISTAS[id.slice(1)] : META[id]; if (!v) return '';
         if (id === 'modelos' && !E.modelos) return '';
+        if (id === 'claudes' && !(E.funciones && window.AO_NUBE?.claudes)) return '';
         if (id === 'funciones' && !E.funciones) return ''; // solo la nube y solo administradores
         if (id[0] !== '@' && E.data && !ESPECIALES.has(id) && !E.data.groups.some(g => g[0] === id)) return ''; // un grupo que esta oficina no tiene
         if ((id === '@chat' && !elChat().activo) || (id === '@series' && !shell.vistas().some(x => x.id === 'series'))) return '';
@@ -251,7 +253,7 @@ export function registrar(shell) {
         cuerpo.innerHTML = esqueleto(5); pie.hidden = true; pie.querySelectorAll('.ac-err').forEach(x => x.remove()); gst.textContent = ''; pie.classList.remove('sucio');
         try {
           if (id === 'cifras') await pintarCifras(); else if (id === 'voz') await pintarVoz(); else if (id === 'empresa') pintarEmpresa();
-          else if (id === 'apariencia') pintarApariencia(); else if (id === 'agentes') await pintarAgentes(); else if (id === 'modelos') await pintarModelos(); else if (id === 'funciones') await pintarFunciones(); else await pintarGrupo(id);
+          else if (id === 'apariencia') pintarApariencia(); else if (id === 'agentes') await pintarAgentes(); else if (id === 'modelos') await pintarModelos(); else if (id === 'funciones') await pintarFunciones(); else if (id === 'claudes') { const c = document.createElement('div'); await window.AO_NUBE.claudes(c, { piel: 'movil' }); cuerpo.replaceChildren(c); } else await pintarGrupo(id);
         } catch (e) { if (n === cargando) cuerpo.innerHTML = `<div class="mv-vacio" role="alert">${svg('alerta', 'mv-vacio-i')}<h3>No se pudo abrir</h3><p>${esc(e.message)}</p><button type="button" class="mv-btn" data-reintentar>Reintentar</button></div>`; pie.hidden = true; return; }
         if (n !== cargando) return;
         marcar(); if (fresco) sc.scrollTop = 0;

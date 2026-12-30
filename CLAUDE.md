@@ -1107,6 +1107,18 @@ Pedido del dueño: que Dimitri sea la puerta de entrada y diga a qué agente le 
   **Sale de los registros, sin modelo.** El aviso y Telegram llevan solo lo urgente. Sin clave, sin saldo o con el tope puesto el reporte sale igual y dice por qué falta el resumen; un fallo pasajero se reintenta.
 - Pruebas: `tests/reunion-core.test.mjs`, `tests/reporte-core.test.mjs` y las de arriba.
 
+## Cada agente con su Claude (30 dic 2026, solo la nube)
+
+Pedido del dueño: que la oficina sea el control remoto de varios Claudes. Decisiones: `docs/plan-claudes-por-agente-2026-12-30.md`. Interruptor **apagado**: Funciones nuevas → «Cada agente con su Claude» (`agentes.claudes`, `soloAMano`); apagado, todo corre por API como siempre.
+- **Tres formas por agente** (tabla `agente_claude`, migración 0404): `api` (el ejecutor de siempre) · `ronda` (la tarea espera en la cola a que su Claude, ChatGPT o Grok entre por el conector) · `momento` (el reloj dispara su tarea programada de claude.ai, que abre un hilo). Conversar va siempre por API.
+- **Dónde:** lo puro en `claudes-core.mjs`; el reloj, el disparo, tomar y pasar en `worker/lib/agentes/claudes.js`; las rutas `/api/claudes` (solo administrador) en `modulos/claudes.js`; la herramienta `mi_trabajo` en `lib/mcp/dominios/trabajo.js`; la pantalla, una sola con tres pieles, en `public/nube-claudes.js` (inicio 3D, hoja del agente, teléfono y Ajustes → APIs y tokens).
+- **Nunca se repite un disparo solo:** Claude no reconoce uno repetido y haría el trabajo dos veces. Un «no» claro (400, 401, 403, 404, 429) devuelve la tarea a la cola; el silencio o un 5xx se da por arrancado y el vigía avisa (`limites.esperaClaude`). **Lo de un agente con su Claude nunca cae a la API de pago.** Un hilo a la vez por agente y `limites.hilosDia` al día.
+- **El sí va ANTES del disparo** (`necesitaSi`): el hilo usa los conectores de esa cuenta y los candados de la oficina no lo frenan. Sin el sí, lo que entrega con `pide_ok` espera el OK y vuelve con permiso. Lo que llegó por un disparador y pide OK lo pide aunque el interruptor de ese agente esté apagado.
+- **El token** se cifra (`AO_CLAVE_CIFRADO`), no sale en ninguna respuesta ni registro, y solo se llama a la dirección armada con su `trig_…`. En el disparo viaja el id de la tarea, nunca el pedido.
+- **Permiso «trabajar» del conector** (fila en `mcp_trabajar` sobre un testigo de «lectura»): solo `mi_trabajo`, y solo los agentes cuya `cuenta` es el nombre de esa conexión.
+- **Sin teléfono roto:** el pedido viaja con las palabras de quien lo hizo (`pedido`) y con su recorrido (`camino`). Un líder pasa trabajo a su isla; un agente, solo a su líder (`puedePasarA`). En el chat, `crear_trabajo` crea una tarea por mensaje.
+- **Sin probar contra lo real:** el disparo a claude.ai, ChatGPT y Grok. Tests: `tests/claudes-core.test.mjs`, `cloudflare/tests/claudes-agentes.test.mjs`.
+
 ## Internet para los agentes y nombres que se cambian (22 dic 2026, rama `mejora/agentes-buscan-y-nombres`, solo la nube)
 
 Pedido del dueño: los agentes que investigan tienen que buscar ellos («nosotros no vamos a estar pegando enlaces») y los nombres de agentes y departamentos se deben poder cambiar desde Claude.

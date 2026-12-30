@@ -29,6 +29,7 @@ const VETOS = [
   ['*', /^\/api\/(yo|salir|acceso|invitacion)(\/|$)/, V.yo],
   ['*', /^\/api\/equipo(\/|$)/, V.equipo],
   ['*', /^\/api\/conectar-claude(\/|$)/, V.conector],
+  ['*', /^\/api\/claudes(\/|$)/, V.secreto],
   ['*', /^\/api\/restablecer(\/|$)/, V.restablecer],
   ['*', /^\/api\/migrar(\/|$)/, V.migrar],
   ['*', /^\/api\/conectores\/[^/]+\/token$/, V.secreto],
@@ -45,7 +46,7 @@ const VETOS = [
 
 /** Las tarjetas de gasto que abrió ESTA conexión: la excepción de `conectar-claude`. El puente comprueba que sean suyas. */
 export const TARJETA_PROPIA = /^\/api\/conectar-claude\/solicitudes\/(g[0-9a-f]{9,40})\/(aprobar|rechazar)$/;
-export const FUNCIONES_VETADAS = Object.freeze(['sesion-deslizante', 'acceso-retroceso', 'mcp', 'dominios-conector']);
+export const FUNCIONES_VETADAS = Object.freeze(['sesion-deslizante', 'acceso-retroceso', 'mcp', 'dominios-conector', 'claudes-agentes']);
 /** Las acciones de anuncios que no gastan (pausar y bajar solo pueden reducir el gasto; archivar, además, borra). */
 export const ANUNCIOS_LIBRES = Object.freeze(['pausar', 'bajar_presupuesto', 'archivar']);
 

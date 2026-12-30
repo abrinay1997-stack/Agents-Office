@@ -375,6 +375,7 @@ const TABLAS = {
   estudio_lotes: 'mantenimiento',
   series: 'mantenimiento', series_libro: 'mantenimiento', series_tokens: 'mantenimiento',
   mcp_codigos: 'mantenimiento', mcp_tokens: 'mantenimiento', mcp_solicitudes: 'mantenimiento', mcp_clientes: 'mantenimiento', // el conector MCP (P2; las tarjetas de gasto, P4): los códigos caducan al minuto; los testigos y los clientes sin uso se podan (lib/mantenimiento.js)
+  agente_claude: 'acotada (una fila por agente)', mcp_trabajar: 'acotada (como mcp_total: se va en la poda cuando la conexión ya no tiene testigos)',
   mcp_total: 'acotada (una fila por conexión con «Acceso total»: se va al quitarlo, o en la poda cuando la conexión ya no tiene testigos)',
   tarea_bitacora: 'poda a los 400 días (modulos/tareas.js)',
   // las que poda lib/mantenimiento.js (retención en RETENCION_DIAS)

@@ -12,36 +12,39 @@ export const MAX_ENTREGA = 60_000;
 const ENTREGABLES = ['idea', 'scheduled', 'next', 'waiting'];
 const MOTIVO = { doing: 'el agente la está haciendo ahora mismo: detenla antes (POST /api/tasks/<id>/stop) o espera', done: 'ya está hecha: para rehacerla, repítela' };
 
-async function buscar(db, id) {
+async function buscar(db, id, vale = null) { // `vale`: quien la tiene apartada (lib/agentes/claudes.js → esSuya) dice si puede entregarla
   const C = await leerContexto(db), lista = await cargarTareas(db), tarea = lista.find((t) => t.id === id);
   if (!tarea) return { error: 'No encuentro esa tarea.' };
   const agente = C.agents.find((a) => a.id === tarea.agent);
   if (!agente) return { error: 'Esa tarea no es de un agente (es de una persona o no tiene quién la haga).' };
+  if (vale) return vale(tarea) ? { C, lista, tarea, agente } : { error: 'Ese trabajo no lo tiene este hilo: tómalo antes, o ya se cerró.' };
   if (tarea.approving) return { error: 'Esa tarea ya tiene el OK y está saliendo.' };
   if (!ENTREGABLES.includes(tarea.state)) return { error: `Esa tarea no se puede hacer ahora: ${MOTIVO[tarea.state] || `está «${tarea.state}»`}.` };
   return { C, lista, tarea, agente };
 }
 
 /** Lo que leería el agente antes de trabajar. → { tarea, agente, sistema, usuario, leidas } | { error } */
-export async function prepararTrabajo({ env, db, id, ahora = Date.now() }) {
-  const b = await buscar(db, id); if (b.error) return b;
-  const e = await armarEjecucion({ db, env, C: b.C, agente: b.agente, tarea: b.tarea, modo: 'work', tareas: b.lista, tieneHabilidades: true, ahora });
+export async function prepararTrabajo({ env, db, id, vale = null, modo = 'work', feedback = null, ahora = Date.now() }) {
+  const b = await buscar(db, id, vale); if (b.error) return b;
+  const e = await armarEjecucion({ db, env, C: b.C, agente: b.agente, tarea: b.tarea, modo, feedback, tareas: b.lista, tieneHabilidades: true, ahora });
   return { tarea: b.tarea, agente: b.agente, ...e };
 }
 
-/** Guarda el resultado como la entrega de ese agente. → { tarea, agente, estado: 'waiting' | 'done' } | { error } */
-export async function entregarTrabajo({ db, id, texto, quien, ahora = Date.now() }) {
+/** Guarda el resultado como la entrega de ese agente. Con `vale` (su propio Claude), si espera el OK lo dice `pideOk(t)` (claudes.js → esperaAlEntregar). → { tarea, agente, estado: 'waiting' | 'done' } | { error } */
+export async function entregarTrabajo({ db, id, texto, quien, vale = null, pideOk = () => false, ahora = Date.now() }) {
   const limpio = String(texto || '').trim(); if (!limpio) return { error: 'La entrega está vacía.' };
   if (limpio.length > MAX_ENTREGA) return { error: `La entrega pasa de ${MAX_ENTREGA} letras: guárdala como nota del Cerebro y entrega el resumen.` };
-  const b = await buscar(db, id); if (b.error) return b;
+  const b = await buscar(db, id, vale); if (b.error) return b;
   let hecha = null;
   await conSesion(db, {}, async (s) => {
     hecha = null; // si otro guardó a la vez, conSesion repite esto desde cero
     s.alm.cambiar(id, (t) => {
-      if (!ENTREGABLES.includes(t.state) || t.approving) return false; // cambió mientras tanto
+      if (vale ? !vale(t) : !ENTREGABLES.includes(t.state) || t.approving) return false; // cambió mientras tanto
+      const espera = vale ? pideOk(t) : t.needsOk ?? guessNeedsOk(t.text || t.title);
       Object.assign(t, { result: limpio, startedAt: t.startedAt || ahora, error: false, hechaPor: String(quien || 'IA conectada').slice(0, 80) });
-      for (const k of ['partial', 'lastError', 'retryAt', 'tomadaPor', 'corrida', 'editedDraft', 'remindedAt']) delete t[k];
-      if (t.needsOk ?? guessNeedsOk(t.text || t.title)) { Object.assign(t, { needsOk: true, state: 'waiting', draft: limpio, waitingAt: ahora, ask: askLine(t) }); draftFacts(t, b.C.aprobaciones); }
+      for (const k of ['partial', 'lastError', 'retryAt', 'tomadaPor', 'corrida', 'editedDraft', 'remindedAt', ...(vale ? ['okClaude', 'correccion', 'previa', 'draft', 'preview', 'risk'] : [])]) delete t[k];
+      if (vale && t.externo) t.externo = { ...t.externo, estado: 'entregado', visto: ahora };
+      if (espera) { Object.assign(t, { needsOk: true, state: 'waiting', draft: limpio, waitingAt: ahora, ask: askLine(t) }); draftFacts(t, b.C.aprobaciones); }
       else Object.assign(t, { state: 'done', doneAt: ahora });
       hecha = structuredClone(t);
     }, { por: 'agente:' + b.agente.id });

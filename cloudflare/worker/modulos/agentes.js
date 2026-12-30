@@ -26,6 +26,7 @@ import { explicarCola } from '../../../tareas/cola.mjs';
 import { secretoPermitido } from '../lib/conectores.js';
 import { conectoresListados } from '../lib/conectores-acceso.js';
 import { resumenMcp } from '../lib/mcp-estado.js';
+import * as claudes from '../lib/agentes/claudes.js';
 import { adjuntarTerminados } from '../lib/agentes/estudio-adjuntos.js';
 import * as contenido from './contenido.js';
 import * as estudio from './estudio.js';
@@ -116,7 +117,7 @@ export async function estado(env, db) {
   const rs = (await RT.rutinasConEstado(db, C.agents)).list, falladas = rs.filter(r => { const t = lista.find(x => x.id === r.lastTaskId); return t && t.error; });
   add('rutinas', 'Rutinas', falladas.length ? 'warn' : 'ok', rs.length ? (falladas.length ? `La última ejecución falló en: ${falladas.map(r => '«' + r.title + '»').join(', ')}.` : `${rs.length} en el horario; ninguna falló la última vez.`) : 'No hay rutinas.');
   const vivas = (await corridasVivas(db)).length, ajC = C.ajustes;
-  const ex = explicarCola(lista, { enVuelo: 0, max: Math.max(1, Math.min(8, +ajC.concurrency || 3)), ahora: now, sinPresupuesto: await costos.sinPresupuesto(db, ajC.costs, now), sinLlave: !hayLlave(env) });
+  const ex = explicarCola(lista, { enVuelo: 0, max: Math.max(1, Math.min(8, +ajC.concurrency || 3)), ahora: now, sinPresupuesto: await costos.sinPresupuesto(db, ajC.costs, now), sinLlave: !hayLlave(env), externos: C.externas });
   // «esperando» = lo que la cola sí arrancaría; lo tuyo, lo de personas y lo bloqueado se cuenta aparte y se explica (punto 17)
   add('cola', 'Cola de trabajo', ex.esperando && ex.masViejaMs > 3600e3 ? 'warn' : 'ok', ex.total ? `${ex.esperando} esperando a la oficina; ${vivas} en marcha. ${ex.texto}` : `Nada esperando; ${vivas} en marcha.${ex.okPendiente ? ' ' + ex.texto : ''}`);
   const ap = lista.filter(t => t.state === 'waiting' && !t.archived), viejas = ap.filter(t => now - (t.waitingAt || now) > day);
@@ -146,6 +147,8 @@ export async function cadaMinuto(env, opciones = {}) {
   const venc = approvals.due(esperan, apr, ahoraFn()); // la sesión entera solo se abre si hay algo que mover
   if (!esperan.some(t => t.approving && t.approving.sendAt <= ahoraFn()) && !venc.remind.length && !venc.expire.length) resumen.aprobaciones = { salieron: 0, recordados: 0, caducados: 0 };
   else resumen.aprobaciones = await conSesion(db, {}, async s => tickAprobaciones({ s, db, apr, ahora: ahoraFn() }));
+  // 1b) los agentes que trabajan con su propio Claude (lib/agentes/claudes.js): desvía lo aprobado o devuelto, pide el sí, dispara y vigila los hilos. No gasta la API: el presupuesto del mes no lo frena
+  resumen.claudes = await claudes.reloj({ env, db, C, fichas: C.externas, fetchFn, ahora: ahoraFn() });
   // 2) las órdenes de correr (aprobada, devuelta) y las que se quedaron sin corrida → corridas
   resumen.antes = pres.consultas;
   const sinPresupuesto = await costos.sinPresupuesto(db, aj.costs, ahoraFn()); // B8: con el tope del mes cruzado y «detener al llegar», NADA nuevo arranca (ni la cola, ni lo aprobado, ni una corrida que aún no empezó)
@@ -161,7 +164,7 @@ export async function cadaMinuto(env, opciones = {}) {
     const frenados = await costos.frenos(db, aj.costs, () => cargarTareas(db), ahoraFn());
     const parados = tareasParadas({ freno, tareas: freno.hay() ? await cargarTareas(db) : [], agentes: C.agents, env, cfgModelo: aj.model, modelos, ahora: ahoraFn() }); // sin saldo: lo suyo espera, lo demás sigue
     resumen.frenados = frenados ? { agentes: Object.keys(frenados.agentes).length, rutinas: Object.keys(frenados.rutinas).length } : null;
-    const tomadas = await tomarSiguiente(db, { max: max + enPausa, ahora: ahoraFn(), sinPresupuesto, frenados: Object.keys(parados).length ? { agentes: {}, rutinas: {}, ...frenados, tareas: parados } : frenados });
+    const tomadas = await tomarSiguiente(db, { max: max + enPausa, ahora: ahoraFn(), sinPresupuesto, frenados: Object.keys(parados).length ? { agentes: {}, rutinas: {}, ...frenados, tareas: parados } : frenados, externos: C.externas });
     for (const t of tomadas) if (!t.corrida) await crearCorrida(db, t, { modo: modoInicial(t) }, ahoraFn());
     if (tomadas.some(t => t.corrida)) await crearCorridasPendientes(db, ahoraFn()); // un reintento de lo aprobado o devuelto conserva su orden
     resumen.tomadas.push(...tomadas.map(t => t.id));

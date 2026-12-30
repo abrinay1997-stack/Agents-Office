@@ -19,6 +19,7 @@ export function ocupacion(tareas) {
   for (const t of tareas) {
     if (t.state !== 'doing') continue;
     agentes.add(t.agent);
+    if (['llamado', 'trabajando'].includes(t.externo?.estado)) continue; // la hace su Claude en otro sitio: el agente está ocupado, pero no gasta un puesto de la oficina
     const piezas = (t.team?.pieces || []).filter(p => p.state === 'doing');
     for (const p of piezas) agentes.add(p.agent);
     procesos += Math.max(1, piezas.length);
@@ -27,7 +28,7 @@ export function ocupacion(tareas) {
 }
 
 // → { arrancar: [id], puestos: { id: { pos, why, retryAt? } } }
-export function planear(tareas, { enVuelo = 0, max = 3, ahora = Date.now(), sinPresupuesto = false, frenados = null } = {}) {
+export function planear(tareas, { enVuelo = 0, max = 3, ahora = Date.now(), sinPresupuesto = false, frenados = null, externos = null } = {}) { // `externos`: agentes que trabajan con su propio Claude (30 dic 2026): la oficina no arranca lo suyo por API
   const porId = new Map(tareas.map(t => [t.id, t]));
   const { agentes, procesos } = ocupacion(tareas);
   let libres = Math.max(0, max - Math.max(enVuelo, procesos));
@@ -40,6 +41,7 @@ export function planear(tareas, { enVuelo = 0, max = 3, ahora = Date.now(), sinP
     if (bloqueos(t, porId).length) { puestos[t.id] = { pos, why: 'bloqueada' }; continue; }
     if (t.retryAt && t.retryAt > ahora) { puestos[t.id] = { pos, why: 'reintento', retryAt: t.retryAt }; continue; }
     if (agentes.has(t.agent)) { puestos[t.id] = { pos, why: 'agente' }; continue; }
+    if (externos?.has(t.agent)) { puestos[t.id] = { pos, why: 'claude' }; continue; }
     if (sinPresupuesto) { puestos[t.id] = { pos, why: 'presupuesto' }; continue; }
     // VAN-06: el tope de ESE agente o de ESA rutina (costs-core → frenosDePresupuesto). No frena a los demás.
     const tope = frenados && (frenados.tareas?.[t.id] || frenados.agentes?.[t.agent] || (t.routine && frenados.rutinas?.[t.routine]));
@@ -53,7 +55,7 @@ export function planear(tareas, { enVuelo = 0, max = 3, ahora = Date.now(), sinP
 // ---------------------------------------------------------------- por qué espera cada una (punto 17 de la auditoría de Anuncios)
 // «12 esperando; 0 en marcha» asustaba cuando casi todas eran del dueño, de personas o bloqueadas: la cola nunca las arranca, así que
 // no «esperan a la oficina». Esta función solo MIRA (usa planear tal cual, sin cambiar qué arranca) y dice en palabras por qué espera cada una.
-const RAZONES = ['persona', 'bloqueada', 'reintento', 'agente', 'oficina', 'presupuesto', 'tope', 'llave', 'turno'];
+const RAZONES = ['persona', 'bloqueada', 'reintento', 'agente', 'oficina', 'presupuesto', 'tope', 'llave', 'turno', 'claude'];
 const REAL = ['reintento', 'agente', 'oficina', 'presupuesto', 'tope', 'llave', 'turno']; // lo que SÍ espera a la oficina (persona y bloqueada, no)
 const FRASE = {
   persona: n => `${n} ${n === 1 ? 'es tuya o de una persona' : 'son tuyas o de personas'} (la oficina no las arranca sola)`,
@@ -64,6 +66,7 @@ const FRASE = {
   presupuesto: n => `${n} ${n === 1 ? 'parada' : 'paradas'} porque se acabó el presupuesto del mes`,
   tope: n => `${n} ${n === 1 ? 'parada' : 'paradas'} por el presupuesto de su agente o de su rutina`,
   llave: n => `${n} sin poder arrancar: falta la llave de IA`,
+  claude: n => `${n} ${n === 1 ? 'espera' : 'esperan'} a que se conecte el Claude de su agente`,
   turno: n => `${n} ${n === 1 ? 'arranca' : 'arrancan'} en el próximo minuto`,
 };
 /**
@@ -71,8 +74,8 @@ const FRASE = {
  * oficina: todas menos persona y bloqueada), okPendiente (esperan tu OK), masViejaMs (de las que esperan a la oficina), texto }.
  * `texto` es null si no hay nada en la lista.
  */
-export function explicarCola(tareas, { enVuelo = 0, max = 3, ahora = Date.now(), sinPresupuesto = false, sinLlave = false, frenados = null } = {}) {
-  const { puestos } = planear(tareas, { enVuelo, max, ahora, sinPresupuesto, frenados });
+export function explicarCola(tareas, { enVuelo = 0, max = 3, ahora = Date.now(), sinPresupuesto = false, sinLlave = false, frenados = null, externos = null } = {}) {
+  const { puestos } = planear(tareas, { enVuelo, max, ahora, sinPresupuesto, frenados, externos });
   const razones = Object.fromEntries(RAZONES.map(r => [r, 0])); let masViejaMs = 0, total = 0;
   for (const t of tareas) {
     if (t.state !== 'next' || t.archived) continue;

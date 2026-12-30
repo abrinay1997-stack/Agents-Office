@@ -358,11 +358,11 @@ export async function archivarViejas(db, ahora = Date.now()) {
  *  todo lo demás, así dos relojes a la vez no arrancan la misma. Devuelve las tareas reservadas (la fase 4 las ejecuta y devuelve el resultado con guardarEjecucion).
  *  `max`: cuántos procesos a la vez (la local: cfg.concurrency, 3); `sinPresupuesto`: no arranca nada (el tope del mes);
  *  `frenados`: quién se pasó de SU tope (VAN-06, agentes/costos.js → frenos): esas tareas esperan y las demás siguen. */
-export async function tomarSiguiente(db, { max = 3, ahora = Date.now(), sinPresupuesto = false, frenados = null } = {}) {
+export async function tomarSiguiente(db, { max = 3, ahora = Date.now(), sinPresupuesto = false, frenados = null, externos = null } = {}) {
   if (!(await db.prepare("select 1 x from filas where coleccion = 'tareas' and json_extract(json,'$.state') = 'next' limit 1").first())) return []; // nada en cola: ni se carga la lista
   return conSesion(db, async s => {
-    const { arrancar } = planear(s.alm.load(), { enVuelo: 0, max, ahora, sinPresupuesto, frenados });
-    for (const id of arrancar) s.alm.cambiar(id, t => { t.state = 'doing'; t.startedAt = ahora; t.tomadaPor = 'agente:' + t.agent; delete t.ask; }, { por: 'oficina' });
+    const { arrancar } = planear(s.alm.load(), { enVuelo: 0, max, ahora, sinPresupuesto, frenados, externos });
+    for (const id of arrancar) s.alm.cambiar(id, t => { t.state = 'doing'; t.startedAt = ahora; t.tomadaPor = 'agente:' + t.agent; delete t.ask; delete t.externo; }, { por: 'oficina' });
     const l = s.alm.load();
     return arrancar.map(id => l.find(t => t.id === id));
   });
@@ -380,9 +380,9 @@ export async function altaTareaDb(env, campos, opciones = {}) {
 }
 
 /** Lo mismo que escribir en la barra, desde otro módulo (Estudio → «Mandar a un departamento»): el enrutador elige el agente. → la tarea */
-export async function pedirTareaDb(env, { dept, text, extra = {} }, { usuario = null } = {}) {
+export async function pedirTareaDb(env, { dept, text, agent = null, extra = {} }, { usuario = null } = {}) {
   const C = await leerContexto(env.DB);
-  return conSesion(env.DB, async s => nuevaTarea(armarServicios(s, { env, contexto: C, fetchFn: env.__pruebas?.fetchIA, usuario }, {}), { dept, text, extra, por: 'dueno' }));
+  return conSesion(env.DB, async s => nuevaTarea(armarServicios(s, { env, contexto: C, fetchFn: env.__pruebas?.fetchIA, usuario }, {}), { dept, text, agent, porque: agent ? 'se lo pediste en su chat' : null, extra, por: 'dueno' }));
 }
 
 export { cargarTareas as leerTareas } from '../lib/tareas/sesion.js';

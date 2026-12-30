@@ -30,6 +30,12 @@ export async function emitir(db, { familia, familiaCreada, clienteId, userId, ro
 export async function esTotal(db, familia) {
   try { return !!(await db.prepare('select 1 as x from mcp_total where familia = ?').bind(String(familia)).first()); } catch { return false; }
 }
+/** Los dos permisos que van aparte, en UNA consulta. → 'total' | 'trabajar' | null */
+async function permisoExtra(db, familia) {
+  try { return (await db.prepare("select case when exists (select 1 from mcp_total where familia = ?1) then 'total' when exists (select 1 from mcp_trabajar where familia = ?1) then 'trabajar' end as p").bind(String(familia)).first())?.p || null; }
+  catch { return await esTotal(db, familia) ? 'total' : null; } // sin la migración 0404
+}
+export const marcarTrabajar = (db, familia, { userId, ahoraMs }) => db.prepare('insert into mcp_trabajar (familia, user_id, at) values (?,?,?) on conflict (familia) do nothing').bind(String(familia), String(userId), ahoraMs).run();
 /** Da o quita el acceso total a una conexión VIVA. Quitarlo la devuelve al alcance con que se aprobó. → ¿había una conexión viva? */
 export async function ponerTotal(db, familia, activo, { userId, ahoraMs }) {
   const viva = await db.prepare('select 1 as x from mcp_tokens where familia = ? and rotado_at is null and revocado_at is null and refresh_caduca_at > ? limit 1').bind(String(familia), ahoraMs).first();
@@ -62,7 +68,7 @@ export async function autenticar(db, bruto, ahoraMs) {
   const usuario = await personaActual(db, t.user_id);
   if (!usuario || usuario.rol !== 'admin') { await revocarFamilia(db, t.familia, ahoraMs); return { ok: false, motivo: 'rol' }; }
   if (!t.ultimo_uso_at || ahoraMs - t.ultimo_uso_at > 60_000) await db.prepare('update mcp_tokens set ultimo_uso_at = ? where id = ?').bind(ahoraMs, t.id).run();
-  const alcance = await esTotal(db, t.familia) ? 'total' : t.alcance;
+  const mas = t.alcance === 'lectura' ? await permisoExtra(db, t.familia) : await esTotal(db, t.familia) ? 'total' : null, alcance = mas || t.alcance;
   return { ok: true, conexion: { id: t.familia, fila: t.id, nombre: t.nombre, alcance, clienteId: t.client_id }, usuario };
 }
 
@@ -107,8 +113,9 @@ export async function listar(db, ahoraMs) {
       from mcp_tokens t join users u on u.id = t.user_id left join perfiles p on p.user_id = u.id left join mcp_clientes c on c.client_id = t.client_id
      where t.rotado_at is null and t.revocado_at is null and t.refresh_caduca_at > ? order by t.familia_creada_at desc limit 100`).bind(ahoraMs).all();
   const totales = new Set(); try { for (const x of (await db.prepare('select familia from mcp_total').all()).results) totales.add(x.familia); } catch { /* migración 0403 sin aplicar: ninguna */ }
+  const trabajan = new Set(); try { for (const x of (await db.prepare('select familia from mcp_trabajar').all()).results) trabajan.add(x.familia); } catch { /* migración 0404 sin aplicar: ninguna */ }
   return results.map((f) => ({
-    id: f.familia, nombre: f.nombre, cliente: f.cliente || '', alcance: totales.has(f.familia) ? 'total' : f.alcance, alcanceBase: f.alcance,
+    id: f.familia, nombre: f.nombre, cliente: f.cliente || '', alcance: totales.has(f.familia) ? 'total' : f.alcance === 'lectura' && trabajan.has(f.familia) ? 'trabajar' : f.alcance, alcanceBase: f.alcance,
     persona: { id: f.uid, nombre: (f.persona || '').trim() || String(f.email).split('@')[0], email: f.email },
     creada: f.familia_creada_at, ultimoUso: f.ultimo_uso_at || null, caduca: f.refresh_caduca_at,
   }));

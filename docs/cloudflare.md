@@ -375,6 +375,19 @@ Falta 8b y 9 (ver `docs/plan-cloudflare-completo.md`). El límite de intentos de
 
 `GET|POST /api/funciones` (solo administradores) es el panel de Ajustes para encender y apagar lo que se publicó apagado. No tiene almacén propio: usa el catálogo y `plan()` de `funciones-core.mjs` (los mismos del script «Cloudflare · encender funciones») y escribe cada interruptor en su documento de D1 (`chat.config`, `estudio.config`, y `ajustes` + `config-local`) con compare-and-set. Detalle y reglas en CLAUDE.md; guía de pruebas en `docs/guia-de-pruebas.md`.
 
+## Cada agente con su Claude (30 dic 2026)
+
+Cómo se enciende y se prueba con un agente (los datos y las reglas están en CLAUDE.md y en `docs/plan-claudes-por-agente-2026-12-30.md`):
+
+1. Secreto del repositorio `AO_CLAVE_CIFRADO` (32 letras o más): sin él no se guarda ningún token.
+2. Ajustes → Funciones nuevas: «Cada agente con su Claude» y «Conectar Claude (MCP)».
+3. En claude.ai, conector personalizado `https://oficina.panaclaw.com/mcp`. En la pantalla de permiso: nombre «Claude 1» y «Trabajar por sus agentes».
+4. En la ficha del agente → Modelo y conexiones: «Claude al momento», cuenta «Claude 1» y «Copiar instrucciones».
+5. En claude.ai/code/routines: tarea programada nueva con esas instrucciones, el conector Agents Office y los de su trabajo (Canva…). En Activador, + → API → «Generar token».
+6. Pegar la dirección y el token en la ficha, Guardar y «Probar ahora». Tiene que decir «✓ Conectado».
+
+ChatGPT y Grok usan «En su ronda»: mismo conector, con el nombre de esa cuenta. No tienen cómo despertarse desde fuera.
+
 ## Muse o Claude, a elegir cada vez, y Muse con internet (24 dic 2026)
 
 Al pedir una tarea o escribirle a un agente se puede escoger Muse Spark, Sonnet, Opus o Fable solo para esa vez (salen los que tienen su clave guardada); sin escoger, va el modelo que ese agente tiene en Ajustes → Modelos. Con «Internet para los agentes» encendido, Muse también busca: `cloudflare/worker/lib/agentes/internet-meta.js` hace cada búsqueda en una petición aparte a Meta (US$2.50 por 1.000, más los tokens), con el mismo tope que Claude (6 por tarea, 3 por mensaje). Muse no abre páginas enteras: para una ley o un trámite que haya que leer completo, conviene Claude.

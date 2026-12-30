@@ -37,6 +37,7 @@ const ACCESO = {
     'El conector no se administra a sí mismo: cortar una conexión es de una persona en Ajustes → Conectar Claude, y aprobar o rechazar una tarjeta de gasto es SOLO humano (un token de MCP da 401).'),
   ...por(['/api/yo/sesiones/cerrar', '/api/yo/sesiones/cerrar-todas', '/api/vinculo-telegram/codigo', '/api/vinculo-telegram/confirmar', '/api/vinculo-telegram/desvincular', '/api/equipo/invitaciones'],
     'Sesiones, invitaciones y vínculos de Telegram son la identidad de cada persona: se manejan en su perfil, nunca por un asistente.'),
+  ...por(['/api/claudes/:id', '/api/claudes/:id/probar'], 'Con qué Claude trabaja cada agente lleva un token y decide quién gasta la membresía: lo pone una persona en su ficha o en Ajustes → APIs y tokens.'),
   ...por(['/api/funciones', '/api/settings/telegram'], 'Los interruptores de las funciones abren gasto o acceso y Telegram lleva ids personales: se encienden en su pantalla, a mano.'),
   ...por(['/api/conectores/:id/oauth'], 'Iniciar sesión en un servicio da a la oficina el permiso de una persona: lo hace esa persona, con su navegador, en Ajustes → Conectores.'),
   ...por(['/api/conectores', '/api/conectores/:id/token'], 'Añadir un conector nuevo o guardar su token mete un secreto y abre una vía de envío: solo un administrador en Ajustes → Conectores (`conectores_cambiar` apaga o habilita los que ya existen).'),
