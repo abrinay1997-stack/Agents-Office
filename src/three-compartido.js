@@ -2,7 +2,7 @@
 // aparte del Estudio (dist/estudio-extra.js: el escenario 3D) no lo vuelve a llevar: build.mjs le cambia `three` por
 // window.AO_THREE, que se llena con esto justo antes de cargarlo.
 // Solo lo que usa el paquete aparte, nombrado una por una: pasar el espacio de nombres entero como valor metería TODO three.js
-// en la página (src/hero.js). build.mjs y tests/estudio-extra.test.mjs comprueban que cada THREE.X del paquete aparte esté aquí.
+// en la página (src/brain3d.js). build.mjs y tests/estudio-extra.test.mjs comprueban que cada THREE.X del paquete aparte esté aquí.
 import {
   BoxGeometry, BufferGeometry, Color, ConeGeometry, CylinderGeometry, DirectionalLight, DoubleSide, EdgesGeometry,
   Float32BufferAttribute, GridHelper, Group, HemisphereLight, Line, LineBasicMaterial, LineDashedMaterial, LineLoop, LineSegments,

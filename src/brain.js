@@ -58,16 +58,11 @@ export function initBrain({ esc }) {
      graph that hovered over the pod, its glints and the dashed lines to the desks are gone (the
      owner: «the icon already says memory; the little lines were not pretty»). A read or a write now
      fires the icon's synapses; the full graph lives behind G. */
-  function fire() {
-    const ic = document.querySelector('.brainTag .brainIc'); if (!ic) return;
-    ic.classList.remove('fire'); void ic.getBoundingClientRect(); ic.classList.add('fire');
-  }
   let quiet = false; // V3.5: a live office shows only REAL reads and writes, never the demo's theatre
   function setQuiet(on) { quiet = !!on; }
   function read(agentId) {
     const a = agentOf(agentId); if (!a || quiet) return;
     const n = pickFor(a.dept);
-    fire();
     state.lastRead = { note: n.id, agent: a.name, ts: Date.now() };
     state.reads.set(n.id, { agent: a.name, ts: Date.now() });
     updateStrip(); if (g3 && openNow) g3.pulseFrom(n.i);
@@ -78,14 +73,12 @@ export function initBrain({ esc }) {
     const folder = (DEPT_FOLDERS[a.dept] || ['00-Meta'])[0];
     const hubPool = folderNodes(folder).slice(0, 5); const hub = hubPool.length ? hubPool[Math.floor(Math.random() * hubPool.length)] : hubs[0];
     const id = slug(title) || 'note';
-    fire();
     if (byId.has(id)) return;
     const ang = Math.random() * Math.PI * 2, dist = 0.10 + Math.random() * 0.06;
     const n = { id, g: folder, d: 1, x: Math.max(-0.95, Math.min(0.95, hub.x + Math.cos(ang) * dist)), y: Math.max(-0.95, Math.min(0.95, hub.y + Math.sin(ang) * dist)), i: nodes.length, fresh: true };
     nodes.push(n); byId.set(id, n.i); adj.push(new Set([hub.i])); adj[hub.i].add(n.i); links.push([hub.i, n.i]); hub.d++;
     state.notes++; state.newToday++;
     state.written.set(id, { agent: a.name, task: title, ts: Date.now() });
-    const tag = document.querySelector('.brainTag .bt-brain b'); if (tag) tag.textContent = state.notes.toLocaleString('es-PA');
     updateStrip(); graphChanged(); if (g3) g3.pulseFrom(n.i, 1);
   }
   // LIVE: replace the graph with the server's (the user's real vault), keeping today's state
@@ -104,13 +97,11 @@ export function initBrain({ esc }) {
     if (search.value.trim()) { const q = fold(search.value.trim()); match = new Set(nodes.filter(n => fold(n.id).includes(q) || hits.some(h => h.name === n.id)).map(n => n.i)); } // the indices changed: the search points at the right notes again
     if (keepSel && byId.has(keepSel)) sel = nodes[byId.get(keepSel)]; else if (keepSel && !pane.querySelector('.bv-undo')) closePane(); // the note being read stays as it is (it used to reload and jump to the top)
     if (openNow) { meta.textContent = metaText(); chips(); }
-    const tag = document.querySelector('.brainTag .bt-brain b'); if (tag) tag.textContent = state.notes.toLocaleString('es-PA');
     updateStrip(); graphChanged();
   }
   // LIVE: an agent read a named note (the server tells us which) — the icon's synapses fire together
   function readNote(agentId, name) {
     const a = agentOf(agentId); if (!a) return;
-    fire();
     state.lastRead = { note: name, agent: a.name, ts: Date.now() }; state.reads.set(name, { agent: a.name, ts: Date.now() });
     updateStrip();
     const i = byId.get(name); if (g3 && openNow && i != null) g3.pulseFrom(i); // V4.6: the signal runs out along its synapses

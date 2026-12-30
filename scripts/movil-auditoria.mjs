@@ -66,7 +66,7 @@ try {
       await ir(); await abrir('topTareas'); await page.waitForTimeout(900);
       for (const [k, nom] of [['mias', '03g-tareas-mias'], ['inicio', '03b-tareas-inicio'], ['lista', '03c-tareas-lista'], ['tablero', '03d-tareas-tablero'], ['proyectos', '03e-tareas-proyectos'], ['medidas', '03f-tareas-medidas']]) { await tocar(`[data-tab="${k}"]`); await foto(nom, { espera: 700 }); }
       await tocar('[data-tab="lista"]'); await page.waitForTimeout(500); await page.evaluate(() => document.querySelector('.tv-row [data-open], .tv-row .tv-t, .tv-fila button')?.click()); await foto('03h-tarea-detalle', { espera: 700 });
-      await ir(); await page.evaluate(() => { const l = [...document.querySelectorAll('.brainTag, [data-dept], .dlabel, #labels *')].find(e => /MARKETING/i.test(e.textContent)); l?.click(); }); await foto('18-departamento-chat', { espera: 900 });
+      await ir(); await page.evaluate(() => { const l = [...document.querySelectorAll('[data-dept], .dlabel, #labels *')].find(e => /MARKETING/i.test(e.textContent)); l?.click(); }); await foto('18-departamento-chat', { espera: 900 });
       await ir(); await page.evaluate(() => document.getElementById('topconn').style.cssText = 'display:flex !important;position:fixed;top:60px;left:8px;z-index:90;background:#fff'); await foto('17b-conectores-forzado-visible', { espera: 400 });
       await ir(); await abrir('topSettings'); await page.waitForTimeout(600); await page.evaluate(() => [...document.querySelectorAll('.sg-tabs button')].find(b => /Conectores/.test(b.textContent))?.click()); await foto('11-ajustes-conectores', { espera: 700 });
       await ir(); await abrir('topTareas'); await page.waitForTimeout(700); await tocar('[data-tab="mias"]'); await page.waitForTimeout(400); await page.evaluate(() => document.querySelector('.tv-quick input, input[type=text], textarea')?.focus()); await foto('03i-anadir-tarea-foco', { espera: 400 });
@@ -92,7 +92,6 @@ try {
     for (let i = 0; i < Math.min(tabs.length, 14); i++) { await page.evaluate(i => document.querySelectorAll('.sg-tabs button')[i]?.click(), i); await foto(`11-ajustes-${String(i).padStart(2, '0')}`, { espera: 300 }); }
     await ir(); await page.keyboard.press('Control+k'); await foto('14-buscar', { espera: 500 });
     await ir(); await page.evaluate(() => document.getElementById('costsOv') && document.dispatchEvent(new KeyboardEvent('keydown', { key: 'u' }))); await foto('15-costos', { espera: 700 });
-    await ir(); await tocar('#scene'); await foto('16-escena-toque', { espera: 500 });
     await ir(); await abrir('topDimitri'); await page.waitForTimeout(900); await page.evaluate(() => [...document.querySelectorAll('button')].find(b => /🕘|istorial/.test((b.getAttribute('aria-label') || '') + b.title + b.textContent))?.click()); await foto('12b-dimitri-historial', { espera: 600 });
     await ir(); await page.evaluate(() => document.getElementById('topconn')?.scrollIntoView()); await foto('17-conectores-barra', { espera: 300 });
     await ctx.close();

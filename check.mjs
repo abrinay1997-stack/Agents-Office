@@ -453,11 +453,7 @@ else {
     page.on('console', m => { if (m.type() === 'error' && !sinServidor(m)) errors.push(m.text().slice(0, 120)); });
     await page.goto('file://' + path.join(ROOT, 'dist', 'command-centre-v2.html') + '?s=check'); await page.waitForTimeout(3000);
     await step('smoke: loads without page errors', async () => { if (errors.length) throw new Error(errors[0]); });
-    await step('smoke: 30 agents at their desks', async () => { const n = await page.evaluate(() => Object.keys(window.CC.R).length); if (n !== 30) throw new Error('agents: ' + n); return n + ' agents'; });
-    await step('smoke: six department cards + the Brain and Dimitri at the centre', async () => {
-      const t = await page.evaluate(() => [...document.querySelectorAll('.badge .b-name, .brainTag .bt-t')].map(e => e.textContent.trim()));
-      for (const k of ['CORREOS', 'VENTAS', 'MARKETING', 'OPERACIONES', 'FINANZAS', 'ENTREGAS', 'EL CEREBRO', 'DIMITRI']) if (!t.some(x => x.startsWith(k))) throw new Error('missing card ' + k);
-    });
+    await step('smoke: 30 agents', async () => { const n = await page.evaluate(() => Object.keys(window.CC.R).length); if (n !== 30) throw new Error('agents: ' + n); return n + ' agents'; });
     await step('smoke: task panel has rows and counts', async () => {
       const n = await page.evaluate(() => document.querySelectorAll('.tp-row').length); if (n < 10) throw new Error('rows: ' + n);
       const chips = await page.evaluate(() => document.querySelectorAll('.tp-chip').length); if (chips !== 6) throw new Error('chips: ' + chips);
@@ -568,15 +564,13 @@ else {
     });
     await step('smoke: department focus opens the chat rail', async () => {
       await page.evaluate(() => document.activeElement && document.activeElement.blur());
-      await page.keyboard.press('1'); await page.waitForFunction(() => /agentOpen/.test(document.getElementById('rail').className) && /open/.test(document.getElementById('rail').className) && document.querySelector('#topconn').classList.contains('focus'), null, { timeout: 8000 }).catch(() => {});
+      await page.keyboard.press('1'); await page.waitForFunction(() => /agentOpen/.test(document.getElementById('rail').className) && /open/.test(document.getElementById('rail').className), null, { timeout: 8000 }).catch(() => {});
       const cls = await page.evaluate(() => document.getElementById('rail').className); if (!/agentOpen/.test(cls) || !/open/.test(cls)) throw new Error('rail: ' + cls);
-      const strip = await page.evaluate(() => document.querySelector('#topconn').className); if (!/focus/.test(strip)) throw new Error('top strip not centred');
       await page.keyboard.press('Escape'); await page.waitForTimeout(1200);
     });
-    await step('smoke: V4 — the wheel scrolls panels and zooms only the office; the dock never moves; ✕ closes a department', async () => {
+    await step('smoke: V4 — the wheel scrolls panels; the dock never moves; ✕ closes a department', async () => {
       const cancelled = sel => page.evaluate(q => { const el = document.querySelector(q); return el ? !el.dispatchEvent(new WheelEvent('wheel', { deltaY: 120, bubbles: true, cancelable: true })) : null; }, sel);
       if (await cancelled('.tp-rows') !== false) throw new Error('the wheel over the task list was taken by the 3D view');
-      if (await cancelled('#scene') !== true) throw new Error('the wheel over the office did not zoom');
       const x0 = await page.evaluate(() => { document.body.classList.add('connFold'); dispatchEvent(new Event('resize')); return Math.round(document.getElementById('topdock').getBoundingClientRect().left); });
       const x1 = await page.evaluate(() => { document.body.classList.remove('connFold'); dispatchEvent(new Event('resize')); return Math.round(document.getElementById('topdock').getBoundingClientRect().left); });
       if (Math.abs(x0 - x1) > 1) throw new Error(`the dock moved when the connectors opened: ${x0} → ${x1}`);
@@ -681,39 +675,13 @@ else {
       await page.click('#topBrain'); await until(() => document.body.classList.contains('brainOpen') && !document.body.classList.contains('calOpen'), 'the Brain button did not switch from the calendar');
       if (await page.evaluate(() => document.getElementById('topBrain').getAttribute('aria-pressed')) !== 'true') throw new Error('the button of the open view is not pressed');
       await page.keyboard.press('p'); await until(() => document.body.classList.contains('calOpen') && !document.body.classList.contains('brainOpen'), 'P did not switch from the Brain to the calendar');
-      await page.evaluate(() => window.CC.view.zoom = 2.6); // zoomed in behind the calendar: the brand must also bring back the whole office
       await page.click('#topbar .brand'); await until(() => !document.body.classList.contains('calOpen') && !document.body.classList.contains('brainOpen') && !document.body.classList.contains('studioOpen'), 'the brand did not go back to the office');
-      await page.waitForFunction(() => window.CC.view.zoom < 1.2, null, { timeout: 8000 }).catch(() => { throw new Error('the brand closed the view but did not fly back to the overview'); });
       await page.keyboard.press(','); await until(() => !document.getElementById('setOv').hidden, ', did not open Ajustes');
       await page.click('#sgt-apariencia'); await page.click('.sg-th:has(input[value="dark"])'); await until(() => document.body.classList.contains('dark'), 'Oscuro did not darken the office');
       await page.click('.sg-th:has(input[value="light"])'); await until(() => !document.body.classList.contains('dark'), 'Claro did not bring the light back');
       const saved = await page.evaluate(() => localStorage.getItem('ao.theme'));
       await page.keyboard.press('Escape'); await until(() => document.getElementById('setOv').hidden, 'Esc did not close Ajustes');
       return `Estudio → calendario → Cerebro → calendario → oficina · bar always there · theme Oscuro/Claro applied, saved «${saved}»`;
-    });
-    await step('smoke: V4.5 — Dimitri brings the centre closer and the Brain and Dimitri grow with it', async () => {
-      await page.evaluate(() => { document.activeElement && document.activeElement.blur(); window.CC.zoomOut(); }); await page.waitForTimeout(900);
-      const w0 = await page.evaluate(() => document.querySelector('.brainTag').getBoundingClientRect().width);
-      await page.click('.brainTag .bt-dim'); await page.waitForFunction(() => !document.getElementById('subOv').hidden, null, { timeout: 4000 });
-      await page.waitForFunction(() => window.CC.view.zoom > 2.9, null, { timeout: 10000 }).catch(() => {}); await page.waitForTimeout(400); // software WebGL: the first frames after a theme change are slow
-      const r = await page.evaluate(() => { const t = document.querySelector('.brainTag').getBoundingClientRect(), s = document.getElementById('subOv').getBoundingClientRect(); return { w: t.width, left: t.left, chat: s.right, zoom: window.CC.view.zoom }; });
-      if (r.zoom < 2) throw new Error('the centre did not come closer: zoom ' + r.zoom.toFixed(2));
-      if (!(r.w > w0 * 1.05)) throw new Error(`the Brain and Dimitri did not grow: ${Math.round(w0)} → ${Math.round(r.w)} px`);
-      if (r.left < r.chat - 1) throw new Error(`the centre sits under Dimitri's chat: tag at ${Math.round(r.left)}, chat ends at ${Math.round(r.chat)}`);
-      await page.keyboard.press('Escape'); await page.waitForTimeout(300); await page.evaluate(() => window.CC.zoomOut()); await page.waitForTimeout(700);
-      return `${Math.round(w0)} → ${Math.round(r.w)} px at zoom ${r.zoom.toFixed(1)} · clear of Dimitri's chat`;
-    });
-    await step('smoke: V4.1 — on a phone the whole office fits above the task sheet, with one-line department cards', async () => {
-      const ph = await browser.newPage({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
-      try {
-        await ph.goto('file://' + path.join(ROOT, 'dist', 'command-centre-v2.html') + '?s=check', { timeout: 90000 }); await ph.waitForTimeout(3000); // a second 3D page beside the first takes ~30 s on a slow machine (software WebGL)
-        const measure = () => ph.evaluate(() => { const b = [...document.querySelectorAll('.badge:not(.brainTag)')].map(e => e.getBoundingClientRect()); return { at: b.map(x => Math.round(x.left) + ',' + Math.round(x.right) + ',' + Math.round(x.bottom)).join(' '), compact: document.body.classList.contains('cardsCompact'), inside: b.every(x => x.left >= 0 && x.right <= innerWidth + 1 && x.bottom <= innerHeight * 0.56), n: b.length, overflow: document.documentElement.scrollWidth > innerWidth }; });
-        let r = await measure(); for (let t = 0; t < 6 && !r.inside; t++) { await ph.waitForTimeout(500); r = await measure(); } // the overview's fit animates: a slow machine gets up to 3 s more
-        if (!r.compact) throw new Error('cards not compact on a phone');
-        if (!r.inside) throw new Error('a department card sits off screen or under the task sheet (' + r.at + ')');
-        if (r.overflow) throw new Error('the page scrolls sideways on a phone');
-        return `${r.n} one-line cards, all above the sheet · no sideways scroll`;
-      } finally { await ph.close(); }
     });
     await step('smoke: V4.7 — K opens Contenido: a piece opens, saves and is approved; Programación says the demo sends nothing; the calendar shows the pieces as a layer; Esc closes the piece first', async () => {
       const until = (fn, what) => page.waitForFunction(fn, null, { timeout: 6000 }).catch(() => { throw new Error(what); });

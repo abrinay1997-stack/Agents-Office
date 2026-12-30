@@ -64,19 +64,6 @@ export const AGENTS = [
   { id: 'recon', name: 'CONCILIACIÓN',        dept: 'fin',       grid: [0.5, 2], hair: '#33221a', skin: '#E8B98E' },
 ];
 
-// Plinth placement in world XZ. Brain central; departments well separated (AJ: not too close at zoom-out).
-// 27 Dec 2026: the pods read on screen in the departments' order, left to right and top to bottom: 1 2 / 3 4 / 5 6.
-// `hueco` names the place; what depends on the PLACE (card anchor, dock, wiring corner) hangs from it, not from the department.
-export const LAYOUT = {
-  brain:     { pos: [0, 0],     w: 16, d: 16 },
-  emails:    { pos: [-30, -23], w: 20, d: 30, hueco: 'arriba' },
-  ops:       { pos: [0, -48],   w: 20, d: 26, hueco: 'arribaDer' },
-  sales:     { pos: [-30, 23],  w: 20, d: 30, hueco: 'izq' },
-  marketing: { pos: [30, -23],  w: 20, d: 30, hueco: 'der' },
-  delivery:  { pos: [0, 48],    w: 20, d: 30, hueco: 'abajoIzq' },
-  fin:       { pos: [30, 23],   w: 20, d: 26, hueco: 'abajo' },
-};
-
 // Department billboard metrics (v1 rule #5: live metrics float above each dept,
 // values tick green on change, "Waiting Approval" pulses amber when > 0).
 export const BILLBOARDS = {
@@ -117,52 +104,5 @@ export const APPROVAL_BY_AGENT = {
   enzo:  'Comprar 500 créditos de FullEnrich — el lote actual se agota mañana',
 };
 
-// Fake terminal lines for the desk screens (per-dept flavour), matching v1's chat voice.
-export const WORKLINES = {
-  emails: [
-    '▸ redactando respuesta — pregunta de alcance del cliente',
-    '▸ hilo de proveedor: revisión del SLA resumida',
-    '▸ 14 correos internos clasificados · 3 para AJ',
-    '▸ consulta de factura del contratista respondida',
-  ],
-  delivery: [
-    '▸ informe de cliente: paquete de septiembre 9/14',
-    '▸ revisión de calidad: entrega del sitio web · 2 notas',
-    '▸ librería de recursos sincronizada → portal del cliente',
-    '▸ plan de proyecto: 3 hitos movidos',
-  ],
-  sales: [
-    '▸ enriqueciendo prospecto — Summit HVAC',
-    '▸ 6 prospectos derivados → ARWIN (4.2h en cola)',
-    '▸ 32 prospectos verificados · 91% válidos',
-    '▸ mensaje de incorporación enviado — Bay Plumbing',
-  ],
-  marketing: [
-    '▸ redactando gancho del reel v3 — "cold call maths"',
-    '▸ anuncios de Meta: 4 variantes → revisión',
-    '▸ bloque 2/5 del boletín escrito',
-    '▸ exportación del kit de marca: historia + cuadrado',
-    '▸ renderizando reel v2 — subtítulos + b-roll',
-  ],
-  ops: [
-    '▸ propuesta en PDF lista — Ridgeline Group',
-    '▸ escaneo de competencia: página de precios de DialAxis',
-    '▸ cláusula 7.2 del MSA marcada — tope de responsabilidad',
-    '▸ página de WorkSafe AU cambió · comparando',
-    '▸ paquete semanal para la junta: 4/6 secciones listas',
-  ],
-  fin: [
-    '▸ conciliando 14 pagos · 2 marcados',
-    '▸ factura #218 vs contrato — diferencia de tarifa marcada',
-    '▸ factura emitida — Summit HVAC $840',
-    '▸ recordatorio 2/3 enviado — Alpine Freight',
-  ],
-  brain: [
-    '▸ indexando bóveda — 1,204 notas',
-    '▸ respondiendo consulta de inteligencia — cohorte de abandono',
-    '▸ reunión agendada: enzo × tess',
-  ],
-};
-
 // INDUSTRY PROFILE (12 Sep 2026): a per-industry demo file rewrites pods, seats, rows, asks and screen lines in place. No-op without window.PROFILE.
-applyData({ DEPTS, AGENTS, BILLBOARDS, APPROVAL_ASKS, APPROVAL_BY_AGENT, WORKLINES });
+applyData({ DEPTS, AGENTS, BILLBOARDS, APPROVAL_ASKS, APPROVAL_BY_AGENT });

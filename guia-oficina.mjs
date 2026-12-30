@@ -40,11 +40,11 @@ export const GUIA = [
     texto: 'Todo lo que sale de la oficina (enviar, publicar, pagar, borrar o cambiar algo afuera) espera tu OK. Cada aprobación enseña «Lo que saldrá» (canal, destinatarios, asunto, importes, adjuntos) y el riesgo; '
       + 'puedes editar el borrador, devolverlo con un comentario o aprobarlo, y tienes unos 30 segundos para deshacer. Un envío solo puede ir a los destinatarios que aparecen en el borrador aprobado; un importe grande espera siempre. '
       + 'Si el borrador dice que no hay nada que enviar, aprobarlo solo lo cierra (no gasta IA). Se aprueba en la oficina o en Telegram (✅ / ↩). Ni Dimitri ni los agentes aprueban.' },
-  { id: 'pagina-inicio', tema: 'agentes', titulo: 'Página de inicio', donde: 'Al abrir la oficina en la computadora · Ajustes → Apariencia → Página de inicio', vistas: [],
-    palabras: ['pagina de inicio', 'pantalla principal', 'isla', 'islas', 'personaje', 'personajes', 'girar la oficina', 'oficina clasica', 'volver a la oficina de antes'],
+  { id: 'pagina-inicio', tema: 'agentes', titulo: 'Página de inicio', donde: 'Al abrir la oficina en la computadora', vistas: [],
+    palabras: ['pagina de inicio', 'pantalla principal', 'isla', 'islas', 'personaje', 'personajes', 'girar la oficina', 'oficina antigua'],
     texto: 'Seis islas, una por departamento, con Dirección al centro. Arrastrar gira, la rueda acerca y un toque en una isla entra a ese departamento. '
       + 'El primer toque en un agente saca su elemento; el segundo abre su chat a su lado, y «Ficha» enseña sus instrucciones, habilidades e historial en el mismo sitio. Un toque en Dimitri, o escribir en su barra de abajo, abre su chat. '
-      + 'Se cierra con Esc, tocando afuera o con «Cerrar». Arriba a la derecha sale lo tuyo de hoy. La oficina de antes sigue en Ajustes → Apariencia → Página de inicio → Clásica. En el teléfono no cambia nada.' },
+      + 'Se cierra con Esc, tocando afuera o con «Cerrar». Arriba a la derecha sale lo tuyo de hoy. Si la computadora no puede con el 3D, sale la misma oficina en fotos. El teléfono tiene su propio inicio.' },
   { id: 'agentes', tema: 'agentes', titulo: 'Departamentos, jefes y agentes', donde: 'La vista general de la oficina · ficha del agente (✎)', vistas: [],
     palabras: ['agente', 'agentes', 'departamento', 'departamentos', 'jefe', 'jefes', 'escritorio', 'escritorios', 'quienes son', 'equipo de agentes', 'lider'],
     texto: 'Hay seis departamentos y 30 escritorios (agentes): Emails, Operaciones, Ventas, Marketing, Entregas y Finanzas. Cada uno tiene un jefe. Una tarea va a un departamento y su jefe elige el escritorio según lo que hace cada uno (su «does» y sus skills). Los puestos no se agregan ni se quitan: se renombran y se afinan con un brief o una skill. Un agente nunca tiene Bash ni archivos: solo los conectores que le tocan, y lee libre pero envía solo tras tu OK.' },
