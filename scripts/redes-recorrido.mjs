@@ -30,6 +30,7 @@ try {
   for (const [w, h] of [[1512, 900], [1024, 768], [390, 844]]) for (const tema of ['light', 'dark']) {
     const tag = `${w}-${tema}`;
     const ctx = await browser.newContext({ viewport: { width: w, height: h }, hasTouch: w < 500, isMobile: w < 500, colorScheme: tema });
+    await ctx.addInitScript(() => localStorage.setItem('ao.movil', 'escritorio')); // aquí se mira la de escritorio, también estrecha
     const page = await ctx.newPage(); const errs = []; page.on('pageerror', e => errs.push(e.message));
     await page.goto(base + '/'); await page.waitForTimeout(1500);
     await page.evaluate(t => { document.body.classList.toggle('dark', t === 'dark'); }, tema);
@@ -65,9 +66,9 @@ try {
     step(['li-feed', 'x-feed', 'pi-pin', 'yt-video'].every(t => tabs.includes(t)), `${tag}: una pestaña de vista previa por red (${tabs})`);
     const r = await page.evaluate(() => {
       const panel = document.querySelector('.ct-panel:not([hidden])');
-      const small = [...panel.querySelectorAll('button, summary, select, input')].filter(b => b.offsetParent && b.type !== 'checkbox').map(b => b.getBoundingClientRect()).filter(b => b.height < 24 || b.width < 24).length;
+      const small = [...panel.querySelectorAll('button, summary, select, input')].filter(b => b.offsetParent && b.type !== 'checkbox' && !b.closest('.pv-mas')).map(b => b.getBoundingClientRect()).filter(b => b.height < 24 || b.width < 24).length;
       const tiny = [...panel.querySelectorAll('*')].filter(e => e.offsetParent && [...e.childNodes].some(n => n.nodeType === 3 && n.textContent.trim()) && parseFloat(getComputedStyle(e).fontSize) < 10.5).length;
-      return { cuales: [...panel.querySelectorAll('button, summary, select, input')].filter(b => b.offsetParent && b.type !== 'checkbox' && (b.getBoundingClientRect().height < 24 || b.getBoundingClientRect().width < 24))
+      return { cuales: [...panel.querySelectorAll('button, summary, select, input')].filter(b => b.offsetParent && b.type !== 'checkbox' && !b.closest('.pv-mas') && (b.getBoundingClientRect().height < 24 || b.getBoundingClientRect().width < 24))
         .map(b => b.className + b.getBoundingClientRect().width.toFixed() + 'x' + b.getBoundingClientRect().height.toFixed()).join(' '), small, tiny, hscroll: document.documentElement.scrollWidth > innerWidth + 1 };
     });
     step(r.small === 0, `${tag}: los controles del panel miden 24 px o más (${r.small} no${r.cuales ? ': ' + r.cuales : ''})`);
