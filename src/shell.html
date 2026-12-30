@@ -15,7 +15,7 @@
 <!-- 30 dic 2026: en un teléfono, el telón negro y la franja oscura se deciden AQUÍ, lo primero de todo: más abajo ya daba tiempo a un destello blanco. Lo quita src/movil/telon.js;
      si algo falla, 6 s después de que la página terminó de cargar (nunca por una red lenta: se asomaba la oficina de computadora). Sus dos paquetes se piden ya. -->
 <style>html.mv-pronto { background: #050607; }</style>
-<script>(function(){var h=document.documentElement,p=null,q=function(m){return matchMedia(m).matches};window.AO_CHICO=Math.min(screen.width,screen.height)<=500&&q('(pointer:coarse)');try{p=localStorage.getItem('ao.movil')}catch(e){}
+<script>(function(){var h=document.documentElement,p=null,q=function(m){return matchMedia(m).matches};Object.defineProperty(window,'AO_CHICO',{get:function(){return Math.min(screen.width,screen.height)<=500&&q('(pointer:coarse)')}});try{p=localStorage.getItem('ao.movil')}catch(e){}
 if(location.protocol==='file:'||!(p==='movil'||(p!=='escritorio'&&(q('(max-width:820px),(pointer:coarse) and (max-height:500px)')||window.AO_CHICO))))return;
 h.classList.add('mv-pronto');document.querySelector('meta[name="theme-color"]').content='#050607';addEventListener('load',function(){setTimeout(function(){h.classList.remove('mv-pronto')},6000)});
 ['movil.js?v=__AO_MOVIL_V__','movil-dimitri.js?v=__AO_MOVIL_3D_V__'].forEach(function(u){var l=document.createElement('link');l.rel='preload';l.as='script';l.href=u;document.head.appendChild(l)})})()</script>
