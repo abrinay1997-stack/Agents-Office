@@ -12,6 +12,9 @@ const sua = (x, y, dt, v) => x + (y - x) * (1 - Math.exp(-dt * v)), rnd = (a, b)
 const ang = a => { while (a > Math.PI) a -= 6.2832; while (a < -Math.PI) a += 6.2832; return a; };
 const FOV = 26.3, F = Math.tan(FOV * Math.PI / 360), RO = .229; // la lente y el radio de su cabeza
 const ABRE = 1.45, CIERRA = 1.15; // segundos
+const LISTO = .30, SALUDA = 1.1, SUBE = .95; // la bienvenida (30 dic 2026): brazos con los que ya te espera, cuándo empiezan a subir las barras y cuánto tardan
+/** Un resorte sin rebote: x va hacia `m` sin saltos aunque `m` cambie a mitad de camino (así el saludo es un solo movimiento). */
+const muelle = (o, m, w, dt) => { const d = o.x - m, j = o.v + w * d, e = Math.exp(-w * dt); o.x = m + (d + j * dt) * e; o.v = (o.v - w * j * dt) * e; return o.x; };
 
 /** La malla: columnas con diferencias (la forma de assets/inicio/oficina.bin) → atributos de three.js. */
 function arma(D, u) {
@@ -72,13 +75,16 @@ async function crear({ capa, sitio, listo }) {
     const q = lleno ? 1.4 : fino ? 2 : 1.4, W2 = Math.round(w * q), H2 = Math.round(h * q), k2 = lleno ? Math.max(W2, H2) / 110 : 8;
     rP.setSize(W2, H2); b0.setSize(W2 / k2 | 0, H2 / k2 | 0); b1.setSize(W2 / k2 | 0, H2 / k2 | 0);
   };
-  const d = new Dimitri(u, buf, W, 0); d.p = [0, 0, 0]; d.atrasV = 1;
+  const d = new Dimitri(u, buf, W, 0); d.p = [0, 0, 0]; d.atrasV = 0; d.abre = LISTO;
   const cy = 1.16, D = 5.75, caja = { x: 0, y: 0, l: 300 }, cab = () => [d.p[0], d.p[1], d.p[2] + 1.4128 * 1.22];
   let t = 0, meta = 0, espera = 2.5, flota = 0, zk = 0, va = false, alCubrir = null, vivo = true, visible = true;
 
   // --- (29 dic 2026) se deja llevar con el dedo y da la bienvenida ---
   // `lleva`: cuánto se aparta su cuadro del sitio, en px; un resorte lo trae de vuelta. `saluda`: segundos desde que empezó la bienvenida (−1 = no).
   const lleva = { x: 0, y: 0, vx: 0, vy: 0, mx: 0, my: 0, on: false }; let saluda = -1;
+  // `espera0`: ya está en su sitio, con los brazos a medio abrir, y aún no se ve. `calma`: segundos con los brazos a los lados después de saludar.
+  // `sube`: el viaje de su cuadro mientras las barras lo levantan. `luz`: su aura, que no depende de los brazos.
+  let espera0 = true, calma = 0, sube = null, alAbrir = null, espera1 = false, baja = false; const brazos = { x: LISTO, v: 0 }, piso = { x: 0, v: 0 }, luz = { x: .25, v: 0 };
   const lejos = () => lleva.on || Math.hypot(lleva.x, lleva.y) > 3;
   function llevar(dt) {
     const o = lleva, K = o.on ? 150 : 34, C = o.on ? 21 : 8.6; if (!o.on) o.mx = o.my = 0; // con el dedo lo sigue pegado; al soltarlo vuelve planeando
@@ -86,30 +92,41 @@ async function crear({ capa, sitio, listo }) {
   }
   function volar(dt) {
     const o = lleva, l = caja.l || 1, alto = cl(-o.y / (l * .30)), vx = o.vx / l, vy = o.vy / l;
-    d.dir = ang(d.dir + ang(cl(vx * .5, -.75, .75) - d.dir) * (1 - Math.exp(-dt * 6))); d.vel = sua(d.vel, 0, dt, 8);
-    d.vu = sua(d.vu, Math.max(alto, cl(Math.hypot(vx, vy) * .7)), dt, 7); d.ala = sua(d.ala, cl(-vx * .30, -.5, .5), dt, 6); d.inc = sua(d.inc, cl(Math.max(0, -vy) * .22 + Math.abs(vx) * .10, 0, .55), dt, 5);
-    d.atrasV = sua(d.atrasV, 0, dt, 6); d.abre = sua(d.abre || 0, .35 + .5 * alto, dt, 5); d.mir = sua(d.mir, cl(vx * .35, -.5, .5), dt, 6); espera = 2.6; flota = 0; saluda = -1;
+    d.dir = ang(d.dir + ang(cl(vx * .22, -.32, .32) - d.dir) * (1 - Math.exp(-dt * 4))); d.vel = sua(d.vel, 0, dt, 8);
+    d.vu = sua(d.vu, Math.max(alto, cl(Math.hypot(vx, vy) * .7)), dt, 7); d.ala = sua(d.ala, cl(-vx * .10, -.16, .16), dt, 4); d.inc = sua(d.inc, cl(Math.max(0, -vy) * .10, 0, .20), dt, 4);
+    d.abre = muelle(brazos, 0, 7, dt); d.atrasV = sua(d.atrasV, 1, dt, 3); d.mir = sua(d.mir, cl(vx * .16, -.2, .2), dt, 4); espera = 2.6; flota = 0; saluda = -1; calma = 0; // lo lleves como lo lleves, no pierde la compostura
   }
-  /** Se eleva un poco, abre los brazos con calma, los deja abiertos y baja. */
+  /** Un solo movimiento: abre los brazos, te mira un segundo y, cuando las barras de abajo suben y lo levantan, los baja. */
   function bienvenida(dt) {
-    saluda += dt; const s = saluda, sube = ss(cl(s / 1.1)) * (1 - ss(cl((s - 2.7) / 1.2))), ab = ss(cl((s - .15) / 1.0)) * (1 - ss(cl((s - 2.9) / 1.0)));
-    d.dir = sua(d.dir, 0, dt, 5); d.vel = sua(d.vel, 0, dt, 6); d.p[0] = sua(d.p[0], 0, dt, 3); d.p[2] = sube * .24 + Math.sin(t * 1.4) * .012 * sube; d.vu = sua(d.vu, sube * .55, dt, 4);
-    d.abre = ab; d.atrasV = sua(d.atrasV, s > 3.1 ? 1 : 0, dt, s > 3.1 ? 2 : 7); d.mir = sua(d.mir, 0, dt, 4); d.ala = sua(d.ala, 0, dt, 4); d.inc = sua(d.inc, 0, dt, 4); espera = 3.2; flota = 0;
-    if (s > 4.2) { saluda = -1; d.abre = 0; }
+    saluda += dt; if (alAbrir && saluda >= SALUDA) { const f = alAbrir; alAbrir = null; f(); } // aquí la pantalla manda subir las barras (`levanta`)
+    if (saluda > (espera1 ? 3.4 : SALUDA + .25)) baja = true;
+    const abierto = !baja; d.abre = muelle(brazos, abierto ? 1 : 0, abierto ? 6 : 4.4, dt);
+    muelle(piso, abierto ? .07 : 0, 4.5, dt); d.p[2] = piso.x + (sube ? Math.sin(sube.k * 3.1416) * .07 : 0); d.p[0] = sua(d.p[0], 0, dt, 3);
+    d.dir = sua(d.dir, 0, dt, 5); d.vel = sua(d.vel, 0, dt, 6); d.vu = sua(d.vu, cl(d.p[2] * 4), dt, 5); d.atrasV = sua(d.atrasV, 0, dt, 7);
+    d.mir = sua(d.mir, 0, dt, 4); d.ala = sua(d.ala, 0, dt, 4); d.inc = sua(d.inc, 0, dt, 4); espera = 3.2; flota = 0;
+    if (!abierto && !sube && brazos.x < .01) { saluda = -1; calma = 2.4; }
+  }
+
+  /** Las barras suben y él con ellas: su cuadro va del sitio grande al de siempre, y `alPaso(k)` mueve las barras en el mismo dibujo. */
+  function viaja(dt) {
+    sube.t += dt / SUBE; const k = sube.k = ss(cl(Math.pow(cl(sube.t), .85))), a = sube.de, b = sube.a;
+    for (const c of ['x', 'y', 'l']) caja[c] = lerp(a[c], b[c], k);
+    sube.alPaso(k); if (sube.t >= 1) { Object.assign(caja, b); sube = null; }
   }
 
   function paso(dt) {
-    t += dt; d.t += dt; if (lejos() || lleva.vx || lleva.vy) llevar(dt);
+    t += dt; d.t += dt; if (espera0) { d.abre = brazos.x = LISTO; d.atrasV = 0; d.postura(dt); return; } if (sube) viaja(dt);
+    muelle(luz, lejos() ? .9 : saluda >= 0 && !baja ? 1 : 0, 4, dt); if (lejos() || lleva.vx || lleva.vy) llevar(dt);
     if (!va && zk <= 0) { if (lejos()) { volar(dt); d.p[0] = sua(d.p[0], 0, dt, 5); d.p[2] = sua(d.p[2], 0, dt, 4); d.postura(dt); return; } if (saluda >= 0) { bienvenida(dt); d.postura(dt); return; } }
     else { saluda = -1; lleva.on = false; }
-    d.abre = sua(d.abre || 0, 0, dt, 4); d.ala = sua(d.ala, 0, dt, 5); d.inc = sua(d.inc, 0, dt, 5);
+    d.abre = muelle(brazos, 0, 4.4, dt); calma -= dt; d.ala = sua(d.ala, 0, dt, 5); d.inc = sua(d.inc, 0, dt, 5);
      zk = quieto ? +va : cl(zk + (va ? dt / ABRE : -dt / CIERRA));
     let vq = 0, mira = Math.sin(t * .42) * .2; const q = va || zk > 0; // lo tocaron: se detiene y te mira
     if (q) { mira = 0; espera = 2.2; }
     else if (espera > 0) { espera -= dt; if (espera <= 0) { meta = d.p[0] > .15 ? rnd(-.8, -.4) : d.p[0] < -.15 ? rnd(.4, .8) : Math.random() < .5 ? -.7 : .7; flota = Math.random() < .4 ? 1 : 0; } }
     else { const f = meta - d.p[0]; if (Math.abs(f) < .03) espera = rnd(4.5, 7.5); else { mira = f > 0 ? 1.2 : -1.2; vq = .58 * cl(Math.abs(f) * 2, .25, 1) * cl(1.25 - Math.abs(ang(mira - d.dir)) * .9, .1, 1); } }
     d.dir = ang(d.dir + cl(ang(mira - d.dir) * (q ? 6 : 3), q ? -5 : -2.4, q ? 5 : 2.4) * dt); d.vel = sua(d.vel, vq, dt, q ? 8 : 3.2); d.p[0] = cl(d.p[0] + Math.sin(d.dir) * d.vel * dt, -.9, .9);
-    d.p[2] = sua(d.p[2], !q && espera > 1 && flota ? .20 + Math.sin(t * 1.3) * .03 : 0, dt, 2); d.vu = sua(d.vu, cl(d.p[2] * 5), dt, 3); d.atrasV = sua(d.atrasV, 1, dt, 1.6);
+    d.p[2] = sua(d.p[2], !q && espera > 1 && flota ? .20 + Math.sin(t * 1.3) * .03 : 0, dt, 2); d.vu = sua(d.vu, cl(d.p[2] * 5), dt, 3); d.atrasV = sua(d.atrasV, calma > 0 ? 0 : 1, dt, 1.6);
     d.mir = sua(d.mir, q ? 0 : Math.sin(t * .7) * .35, dt, q ? 6 : 2.2); d.postura(dt);
   }
 
@@ -121,7 +138,7 @@ async function crear({ capa, sitio, listo }) {
     const v = [0, 1, 2].map(i => e0[i] - c[i]), L = Math.hypot(...v), dd = L * Math.pow(.30 / L, e), nn = v.map((x, i) => lerp(x / L, i === 1 ? -1 : 0, e)), nl = Math.hypot(...nn);
     eye.set(...c.map((x, i) => x + nn[i] / nl * dd)); cam.position.copy(eye); const ob = ss(cl(zk * 1.5)); cam.lookAt(lerp(0, c[0], ob), lerp(0, c[1], ob), lerp(cy, c[2], ob));
     if (z) { mide(Math.round(w * p), Math.round(h * p), 1); S.width = w + 'px'; S.height = h + 'px'; S.transform = 'none'; cam.setViewOffset(l, l, l / 2 - cx, l / 2 - cyp, w, h); }
-    else { const lr = Math.ceil(l / 80) * 80; mide(Math.round(lr * p), Math.round(lr * p), 0); S.width = S.height = l + 'px'; S.transform = `translate3d(${x0.toFixed(1)}px,${y0.toFixed(1)}px,0)`; cam.clearViewOffset(); }
+    else { const lr = Math.ceil((sube ? Math.max(sube.de.l, sube.a.l) : l) / 80) * 80; mide(Math.round(lr * p), Math.round(lr * p), 0); S.width = S.height = l + 'px'; S.transform = `translate3d(${x0.toFixed(1)}px,${y0.toFixed(1)}px,0)`; cam.clearViewOffset(); }
     cam.updateProjectionMatrix(); cam.updateMatrixWorld();
     // el color del chat nace dentro de su cabeza y crece con ella
     const q = new THREE.Vector3(...c).project(cam), r = dd > RO * 1.02 ? l / 2 / F * RO / Math.sqrt(dd * dd - RO * RO) : 1e4, rr = Math.max(r, zk > .9 ? (zk - .9) * 10 * Math.hypot(w, h) : 0);
@@ -135,7 +152,7 @@ async function crear({ capa, sitio, listo }) {
     mC.uniforms.px.value.set(1 / rP.width, 1 / rP.height); R.setRenderTarget(null); R.clear(); qm.material = mC; R.render(qs, qc);
     lz.style.transform = `translate3d(${(x0 + l * (.5 + X[0] / 2.72)).toFixed(1)}px,${(caja.y + l * .915).toFixed(1)}px,0) scale(${(l / 360 * (1 - X[2] * .6) * (1 - cl(-lleva.y / l) * .45)).toFixed(3)})`; lz.style.opacity = (1 - cl(zk * 4)) * (1 - cl(-lleva.y / l) * .7);
     // su aura: crece con los brazos abiertos y cuando vuela
-    const au = ss(cl((d.abre || 0) * 1.15)) * (1 - cl(zk * 4)); aura.style.opacity = au.toFixed(3);
+    const au = ss(cl(luz.x)) * (1 - cl(zk * 4)); aura.style.opacity = au.toFixed(3);
     if (au > .004) aura.style.transform = `translate3d(${(x0 + l * (.5 + X[0] / 2.72)).toFixed(1)}px,${(y0 + l * (.42 - X[2] / 2.72)).toFixed(1)}px,0) scale(${(l / 360 * (.72 + .28 * au + .015 * Math.sin(t * 1.6))).toFixed(3)})`; mC.uniforms.toneMappingExposure.value = 1 + au * .16;
   }
   const cubrio = () => { if (va && zk >= 1 && alCubrir) { const f = alCubrir; alCubrir = null; f(); } };
@@ -155,17 +172,21 @@ async function crear({ capa, sitio, listo }) {
     abrir() { va = true; return new Promise(ok => { if (!vivo) return ok(); alCubrir = ok; if (quieto) uno(1 / 60); else pide(); }); },
     /** Empieza cubierto (se acaba de quitar el chat) y vuelve a su sitio. */
     cerrar() { if (!vivo) return; va = false; zk = quieto ? 0 : 1; if (quieto) uno(1 / 60); else { dibuja(); visible = true; pide(); } },
-    ver(si) { visible = si; if (si) { if (!va) { api.mide(); if (quieto) uno(1 / 60); } pide(); } },
+    ver(si) { visible = si; if (si) { if (!va) { espera0 = false; api.mide(); if (quieto) uno(1 / 60); } pide(); } },
     reposo() { va = false; zk = 0; if (vivo) dibuja(); },
-    mide() { Object.assign(caja, sitio()); if (vivo) dibuja(); },
+    mide() { const s = sitio(); if (sube) { sube.a = s; return; } if (s.l === caja.l && s.x === caja.x && s.y === caja.y) return; Object.assign(caja, s); if (vivo) dibuja(); },
     /** El dedo lo lleva: (dx, dy) desde donde lo agarró, sin salirse de la pantalla. */
     arrastra(dx, dy) { if (va || zk > 0 || quieto) return; const w = capa.clientWidth, l = caja.l; lleva.on = true; lleva.mx = cl(dx, -w / 2, w / 2); lleva.my = cl(dy, -(caja.y + l * .12), l * .16); pide(); },
     suelta() { lleva.on = false; pide(); },
-    saluda() { if (quieto || va || zk > 0 || lejos()) return; saluda = 0; capa.classList.remove('md-hola'); void capa.offsetWidth; capa.classList.add('md-hola'); pide(); },
-    quitar() { vivo = false; cancelAnimationFrame(pedido); document.removeEventListener('visibilitychange', pide); ge.dispose(); mt.dispose(); rP.dispose(); b0.dispose(); b1.dispose(); tB.dispose(); tM.dispose(); R.dispose(); R.forceContextLoss?.(); capa.innerHTML = ''; },
+    /** Te recibe. `alAbrir` se llama con los brazos ya abiertos: ahí la pantalla llama a `levanta`. */
+    saluda(alAbre) { espera0 = false; if (quieto || va || zk > 0 || lejos()) return alAbre?.(); saluda = 0; baja = false; alAbrir = alAbre || null; espera1 = !!alAbre; capa.classList.remove('md-hola'); void capa.offsetWidth; capa.classList.add('md-hola'); pide(); },
+    levanta(alPaso) { if (!vivo || quieto) { alPaso(1); return; } baja = true; sube = { t: 0, k: 0, de: { ...caja }, a: sitio(), alPaso }; alPaso(0); pide(); },
+    paso: uno, // un cuadro a mano: solo para los recorridos
+    quitar() { vivo = false; if (sube) { sube.alPaso(1); sube = null; } alAbrir?.(); alAbrir = null;
+      cancelAnimationFrame(pedido); document.removeEventListener('visibilitychange', pide); ge.dispose(); mt.dispose(); rP.dispose(); b0.dispose(); b1.dispose(); tB.dispose(); tM.dispose(); R.dispose(); R.forceContextLoss?.(); capa.innerHTML = ''; },
     get vivo() { return vivo; }, get zk() { return zk; },
   };
-  Object.assign(caja, sitio()); uno(1 / 60); lienzo.classList.add('on'); listo?.(); pide();
+  Object.assign(caja, sitio()); uno(1 / 60); lienzo.classList.add('on'); listo?.();
   return api;
 }
 window.AO_MOVIL_DIMITRI = { crear };

@@ -2,6 +2,7 @@
 // Crea el armazón, registra las pantallas y se enciende o apaga según la ventana y la preferencia (`ao.movil`: auto · movil · escritorio).
 import { crearShell } from './shell.js';
 import { montarPlacas } from './placa.js';
+import { quitaTelon } from './telon.js';
 import { registrar as inicio } from './vistas/inicio.js';
 import { registrar as tareas } from './vistas/tareas.js';
 import { registrar as calendario } from './vistas/calendario.js';
@@ -26,7 +27,8 @@ export const MAX_ANCHO = 820;
 const preferencia = () => { try { const v = localStorage.getItem('ao.movil'); return v === 'movil' || v === 'escritorio' ? v : 'auto'; } catch { return 'auto'; } };
 // un teléfono acostado pasa de 820 px de ancho, pero sigue siendo un teléfono: dedo y menos de 500 px de alto (la misma consulta que src/movil-carga.js)
 export const CONSULTA = `(max-width:${MAX_ANCHO}px),(pointer:coarse) and (max-height:500px)`;
-export const quiere = () => { const p = preferencia(); return p === 'movil' || (p === 'auto' && matchMedia(CONSULTA).matches); };
+// un iPhone que gira o vuelve de otra aplicación da por un instante medidas que no son: la pantalla física (AO_CHICO, la mide src/shell.html) manda, o se asomaría la oficina de computadora
+export const quiere = () => { const p = preferencia(); return p === 'movil' || (p === 'auto' && (window.AO_CHICO || matchMedia(CONSULTA).matches)); };
 
 const shell = crearShell();
 for (const r of [inicio, tareas, calendario, dimitri, aprobaciones, cerebro, estudio, buscar, diferidas, ajustes, conectores, costos, estado, negocio, equipo, agente, series]) r(shell);
@@ -34,7 +36,7 @@ for (const r of [inicio, tareas, calendario, dimitri, aprobaciones, cerebro, est
 function sync() {
   document.documentElement.classList.remove('mv-pre');
   if (quiere()) { montarPlacas(); shell.iniciar(); } else shell.apagar();
-  requestAnimationFrame(() => requestAnimationFrame(() => document.documentElement.classList.remove('mv-pronto'))); // el telón se va cuando ya hay algo pintado
+  if (quiere() && shell.actual() === 'inicio') setTimeout(quitaTelon, 2600); else quitaTelon(); // en Inicio lo quita Dimitri cuando ya está listo para recibir (dimitri-portada.js); esto es por si no llega
 }
 window.AO_MOVIL = { sync, shell, quiere };
 const mq = matchMedia(CONSULTA);
