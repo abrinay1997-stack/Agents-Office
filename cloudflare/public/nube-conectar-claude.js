@@ -5,7 +5,7 @@
   'use strict';
   const N = window.AO_NUBE; if (!N) return;
   const { api, esc } = N;
-  const ALCANCE = { lectura: 'Solo leer', oficina: 'Leer y escribir, sin gastar', gasto: 'Puede preparar un gasto', total: 'Acceso total' };
+  const ALCANCE = { lectura: 'Solo leer', trabajar: 'Trabajar por sus agentes', oficina: 'Leer y escribir, sin gastar', gasto: 'Puede preparar un gasto', total: 'Acceso total' };
   const SEGURO = { todas: 'Sí, cortar todas', cortar: 'Sí, cortar', dar: 'Sí, darle acceso total', quitar: 'Sí, quitárselo' };
   const cuando = (ms) => (ms ? new Date(ms).toLocaleString('es-PA', { dateStyle: 'medium', timeStyle: 'short' }) : 'nunca');
 

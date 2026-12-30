@@ -31,7 +31,7 @@ export function initSettings({ served, esc, keys = [], runKey, theme, health = n
   const GRUPOS = [
     ['', ['nube-perfil', 'nube-equipo', 'nube-chat', 'estado', 'apariencia', 'atajos']],
     ['La oficina', ['general', 'cifras', 'voz', 'empresa', 'revisar-web']],
-    ['Agentes y control', ['seguridad', 'aprobaciones', 'calidad', 'costos', 'limites', 'nube-modelos', 'nube-funciones']],
+    ['Agentes y control', ['nube-claudes', 'seguridad', 'aprobaciones', 'calidad', 'costos', 'limites', 'nube-modelos', 'nube-funciones']],
     ['Contenido', ['estudio', 'nube-series', 'contenido', 'anuncios']],
     ['Conexiones', ['conectores', 'nube-conectores', 'nube-conectar-claude', 'ia', 'avisos']],
     ['Personas y respaldo', ['equipo', 'restablecer']],

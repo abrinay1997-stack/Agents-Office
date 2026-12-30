@@ -8,6 +8,7 @@ import * as approvals from '../../../../approvals.mjs';
 import * as teams from '../../../../teams.mjs';
 import { cargarRoster, agentesSalida, lider, cargarDeptos } from './roster.js';
 import { nombrePorCorreo } from '../sesion.js';
+import { fichasExternas } from '../agentes/claudes.js';
 
 export async function leerAjustes(db) {
   const [a, b] = await Promise.all([leerDoc(db, 'tareas.config', {}), leerDoc(db, 'ajustes', {})]);
@@ -27,12 +28,12 @@ export async function cuentasDe(db) {
  *  `personas` = las de Ajustes → Equipo + las cuentas de la plataforma (26 oct 2026); si una cuenta se llama como una persona de Ajustes, es la misma (con su Telegram). */
 export async function leerContexto(db) {
   const [roster, ajustes, cuentas, depts] = await Promise.all([cargarRoster(db), leerAjustes(db), cuentasDe(db), cargarDeptos(db)]);
-  const agents = roster.agents;
+  const agents = roster.agents, externas = await fichasExternas(db, ajustes); // quién trabaja con su propio Claude (vacío con el interruptor apagado: ni una consulta más)
   const deAjustes = (ajustes.team?.people || []).filter(p => p && p.name);
   const personas = deAjustes.map(p => { const c = cuentas.find(x => x.name.toLowerCase() === p.name.toLowerCase()); return c ? { ...p, usuario: true, rol: c.rol, id: c.id } : p; });
   for (const c of cuentas) if (!personas.some(p => p.name.toLowerCase() === c.name.toLowerCase())) personas.push({ name: c.name, depts: [], usuario: true, soloCuenta: true, rol: c.rol, id: c.id });
   return {
-    roster, agents, depts, ajustes,
+    roster, agents, depts, ajustes, externas,
     lider: dept => lider(agents, dept),
     nombreAgente: id => agents.find(a => a.id === id)?.name || id,
     personas,

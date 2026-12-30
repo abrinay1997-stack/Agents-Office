@@ -1,9 +1,9 @@
 // Constantes puras del conector MCP (sin imports: las usan tokens.js —que lib/equipo.js y lib/sesion.js importan— y config.js).
 
-/** De menos a más poder. `lectura` mira; `oficina` escribe sin gastar; `gasto` además puede PREPARAR un gasto (el segundo paso es de una persona: lib/mcp/registro.js);
+/** De menos a más poder. `lectura` mira; `trabajar` además hace los trabajos de los agentes puestos en esa conexión (dominios/trabajo.js: tomar, preguntar y entregar); `oficina` escribe sin gastar; `gasto` además puede PREPARAR un gasto (el segundo paso es de una persona: lib/mcp/registro.js);
  *  `total` usa la oficina entera como el administrador que lo dio, con los permisos de Ajustes → IA conectada (lib/mcp/total/). */
-export const ALCANCES = Object.freeze(['lectura', 'oficina', 'gasto', 'total']);
-/** Los que se guardan en mcp_tokens.alcance (su CHECK no admite otro): «total» es una fila en mcp_total sobre uno de estos. */
+export const ALCANCES = Object.freeze(['lectura', 'trabajar', 'oficina', 'gasto', 'total']);
+/** Los que se guardan en mcp_tokens.alcance (su CHECK no admite otro): «total» es una fila en mcp_total sobre uno de estos, y «trabajar», una en mcp_trabajar sobre «lectura». */
 export const ALCANCES_GUARDADOS = Object.freeze(['lectura', 'oficina', 'gasto']);
 export const ALCANCE_POR_DEFECTO = 'lectura';
 export const nivelDe = (a) => ALCANCES.indexOf(a);
@@ -12,6 +12,8 @@ export const nivelDe = (a) => ALCANCES.indexOf(a);
 // publicó para el mismo registro (https://forum.cursor.com/t/171877). En localhost ya entra por la regla de siempre.
 export const VUELTAS_GROK = Object.freeze(['https://grok.com/connectors-oauth-exchange-code/', 'https://www.cursor.com/agents/mcp/oauth/callback', 'https://www.cursor.com/bot/mcp/oauth/callback']);
 export const ORIGENES_GROK = Object.freeze([...new Set(VUELTAS_GROK.map((u) => new URL(u).origin))]);
+/** ChatGPT (30 dic 2026): la dirección fija y la que lleva el id de cada conexión (developers.openai.com/plugins/build/auth). Sin probar todavía contra ChatGPT real. */
+export const VUELTA_CHATGPT = 'https://chatgpt.com/connector_platform_oauth_redirect', VUELTA_CHATGPT_ID = /^https:\/\/chatgpt\.com\/connector\/oauth\/[A-Za-z0-9_-]{4,100}$/;
 
 export const VIDA_ACCESO_MS = 60 * 60 * 1000;              // el testigo de acceso vale 1 hora
 export const VIDA_RENOVACION_MS = 30 * 24 * 3600 * 1000;   // el de renovación, 30 días desde la última vez que se rotó

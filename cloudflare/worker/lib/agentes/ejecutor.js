@@ -564,6 +564,7 @@ export async function crearCorridasPendientes(db, ahora = Date.now(), { sinPresu
   }
   const vivas = new Set((await corridasVivas(db)).map(c => c.tarea));
   for (const t of lista) {
+    if (['llamado', 'trabajando'].includes(t.externo?.estado)) continue; // la hace un hilo de su Claude: nunca a la vez por API
     if (t.state !== 'doing' || vivas.has(t.id) || !t.agent || t.person) continue;
     const orden = t.corrida;
     if (!orden && !(String(t.tomadaPor || '').startsWith('agente:') && ahora - (t.startedAt || 0) > 3 * 60_000)) continue; // una recién tomada la crea quien la tomó

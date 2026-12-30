@@ -1149,7 +1149,7 @@ function sendChat(text) {
         .then(j => {
           const h = chatHist[id]; const k = h.findIndex(m => m.who === 'work' && m.text === `${r.a.name} está pensando`); if (k >= 0) h.splice(k, 1);
           chatPush(id, { who: 'agent', text: j.reply });
-          if (j.routines && tasks.refresh) tasks.refresh(); // a routine was set, paused, run or deleted in chat
+          if ((j.routines || j.trabajo) && tasks.refresh) tasks.refresh(); // a routine was set, paused, run or deleted in chat
           if (j.read) for (const n of j.read.slice(0, 2)) brain.readNote(id, n);
           if (j.tools && j.tools.length) mcp.onToolsUsed(id, j.tools);
         })

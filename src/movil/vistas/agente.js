@@ -60,13 +60,23 @@ export function registrar(shell) {
         const st = d.stats, hist = `<div class="mv-dos-t mv-stats"><div class="mv-card"><b>${st.done}</b><small>listas</small></div><div class="mv-card"><b>${st.failed}</b><small>con error</small></div><div class="mv-card"><b>${st.waiting}</b><small>esperan tu OK</small></div><div class="mv-card"><b>${st.avgMinutes ?? '—'}</b><small>min de promedio</small></div></div>` +
           (d.recent.length ? `<ul class="mv-lista">${d.recent.map(t => `<li><button type="button" class="mv-lista-b" data-tarea="${esc(t.id)}"><span><b>${esc(t.title)}</b><small>${t.error ? 'con error' : ESTADO[t.state] || esc(t.state)}</small></span>${svg('der', 'mv-der')}</button></li>`).join('')}</ul>` : '<p class="mv-meta">Sin tareas todavía.</p>');
         cuerpo.innerHTML = `${placa(a.department || a.dept, { nivel: 2 })}<p class="mv-meta mv-quien">${esc(a.role || '')}${a.lead ? ' · jefe del departamento' : ''}</p>
-          ${sec('quien', 'Quién es', quien)}${sec('skills', 'Skills', skills, d.skills.length)}
+          ${sec('quien', 'Quién es', quien)}${window.AO_NUBE?.claudes ? '<div class="mv-cxh" hidden></div>' : ''}${sec('skills', 'Skills', skills, d.skills.length)}
           ${sec('biblio', 'Biblioteca de habilidades', biblio, bl.length || undefined)}${sec('lecc', 'Lecciones aprendidas', lec, L.rules.length + L.oneOffs.length)}${sec('hist', 'Historial', hist, st.done + st.failed)}
           ${sec('versiones', 'Versiones de su brief y sus skills', '<div id="agVers">' + versionesHTML() + '</div>', versiones.reduce((n, x) => n + x.versions.length, 0) || '')}`;
-        pie.hidden = false; snap = snapDe(a); borrador = null; marcar(); const b = cuerpo.querySelector('#agBrief'); if (b) cuerpo.querySelector('.mv-cont').textContent = `${b.value.length} / 2000`;
+        pie.hidden = false; snap = snapDe(a); borrador = null; conexiones(a.id); marcar(); const b = cuerpo.querySelector('#agBrief'); if (b) cuerpo.querySelector('.mv-cont').textContent = `${b.value.length} / 2000`;
+      }
+      // 30 dic 2026 (solo la nube): con qué trabaja este agente (nube-claudes.js); su modelo se elige allí y no en dos sitios. El nodo se conserva al repintar para no perder lo escrito
+      let cx = null;
+      function conexiones(quien) {
+        if (!cuerpo.querySelector('.mv-cxh')) return;
+        const poner = () => { const h = cuerpo.querySelector('.mv-cxh'); if (!h || id !== quien) return; h.replaceWith(cx.nodo); const m = cuerpo.querySelector('#agModelo'); m.closest('.mv-cm').hidden = true; m.closest('.mv-dos').classList.add('mv-uno'); };
+        if (cx && cx.id === quien && cx.lista && !cx.nodo.isConnected) return poner();
+        const nodo = document.createElement('details'); nodo.className = 'mv-sec'; nodo.dataset.k = 'cx'; nodo.open = !!abiertas.cx; nodo.innerHTML = '<summary><span>Modelo y conexiones</span></summary><div class="mv-sec-c"></div>';
+        const este = cx = { id: quien, nodo, lista: false };
+        window.AO_NUBE.claudes(nodo.lastElementChild, { agente: quien, piel: 'movil' }).then(si => { if (si && cx === este) { este.lista = true; poner(); } }).catch(() => {});
       }
       async function guardar() {
-        const q = s => cuerpo.querySelector(s).value, patch = { name: q('#agNom').trim(), role: q('#agRol').trim(), does: q('#agDoes').trim(), brief: q('#agBrief').trim(), model: q('#agModelo'), effort: q('#agEsf'), tools: q('#agTools').split(',').map(x => x.trim().toLowerCase()).filter(Boolean) };
+        const q = s => cuerpo.querySelector(s).value, patch = { name: q('#agNom').trim(), role: q('#agRol').trim(), does: q('#agDoes').trim(), brief: q('#agBrief').trim(), ...(cx?.lista ? {} : { model: q('#agModelo') }), effort: q('#agEsf'), tools: q('#agTools').split(',').map(x => x.trim().toLowerCase()).filter(Boolean) };
         if (!patch.name) throw new Error('El nombre no puede quedar vacío.');
         const j = await ctx.api('/api/agents/' + encodeURIComponent(id), { method: 'PATCH', body: patch });
         d.agent = j.agent; ctx.store.agentes().then(() => {}); return { hecho: 'Guardado. Vale desde la próxima tarea.' };
@@ -98,10 +108,10 @@ export function registrar(shell) {
       });
       // salir con cambios: se pregunta (la ficha pierde lo escrito si no se guarda)
       shell.raiz.querySelector('.mv-atras')?.addEventListener('click', e => {
-        if (el.hidden || !sucio()) return; e.stopImmediatePropagation(); e.preventDefault();
+        const enCx = !!cuerpo.querySelector('[data-sucio]'); if (el.hidden || !(sucio() || enCx)) return; e.stopImmediatePropagation(); e.preventDefault();
         ctx.hoja({ titulo: 'Tienes cambios sin guardar', cuerpo: `<p class="mv-texto">En la ficha de ${esc(d.agent.name)}. ¿Qué hago con ellos?</p>`, acciones: [
-          { texto: 'Guardar y salir', tipo: 'primario', alTocar: async hh => { hh.cerrar(); if (await alGuardar()) setTimeout(() => ctx.volver(), 260); } },
-          { texto: 'Descartar', tipo: 'peligro', alTocar: hh => { borrador = null; snap = ahora(); hh.cerrar(); setTimeout(() => ctx.volver(), 260); } },
+          ...(enCx ? [] : [{ texto: 'Guardar y salir', tipo: 'primario', alTocar: async hh => { hh.cerrar(); if (await alGuardar()) setTimeout(() => ctx.volver(), 260); } }]),
+          { texto: 'Descartar', tipo: 'peligro', alTocar: hh => { borrador = null; snap = ahora(); cx = null; hh.cerrar(); setTimeout(() => ctx.volver(), 260); } },
           { texto: 'Seguir editando', alTocar: hh => hh.cerrar() }] });
       }, true);
       el._cargar = cargar; el._id = () => id; el._guardarBorrador = () => { if (d && sucio()) { borrador = tomar(); return d.agent.name; } return null; };

@@ -120,6 +120,14 @@ export const FUNCIONES = [
     nota: 'Usa la clave de IA de siempre: US$0.01 por búsqueda con Claude y US$0.0025 con Muse, más lo que gaste la IA en leer. Cuenta en el presupuesto de IA del mes. Una tarea ya aprobada para enviar no usa internet.',
   },
   {
+    id: 'claudes-agentes',
+    titulo: 'Cada agente con su Claude',
+    que: 'En la ficha de cada agente eliges cómo trabaja: por API, en la ronda de su Claude, ChatGPT o Grok, o despertando a su Claude al momento en un hilo nuevo.',
+    donde: 'config', ruta: 'agentes.claudes',
+    lista: true, soloAMano: true, gasta: true,
+    nota: 'Al encenderla no cambia nada: todos siguen por API hasta que lo cambies en su ficha. Los hilos gastan de la membresía de esa cuenta de Claude, no de la API.',
+  },
+  {
     id: 'recepcion-dimitri',
     titulo: 'Dimitri te dice a qué agente le toca',
     que: 'Antes de contestar, Dimitri mira si tu pregunta es de la especialidad de un agente. Si lo es, te dice de quién y por qué, y ese agente te contesta ahí mismo. Si les toca a varios, los reúne y te trae un acuerdo.',

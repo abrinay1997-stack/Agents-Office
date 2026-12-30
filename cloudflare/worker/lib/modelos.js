@@ -30,7 +30,7 @@ export function llaves(env) {
 export function activos(env, ajustes) {
   const ll = llaves(env), a = ajustes || VACIO();
   const ids = new Set([a.oficina, ...Object.values(a.funciones), ...Object.values(a.departamentos), ...Object.values(a.agentes)].filter(Boolean));
-  if (!ids.size) ids.add(/^muse-/i.test(String(env?.AI_MODELO || '')) ? env.AI_MODELO : String(env?.AI_MODELO || '').startsWith('claude-') ? env.AI_MODELO : 'claude-sonnet-5-5');
+  if (!ids.size) ids.add(/^muse-/i.test(String(env?.AI_MODELO || '')) ? env.AI_MODELO : String(env?.AI_MODELO || '').startsWith('claude-') ? env.AI_MODELO : 'claude-sonnet-5-6');
   return [...ids].map(id => { const m = buscar(id, a) || { id, proveedor: /^muse-/i.test(id) ? 'meta' : 'anthropic', nombre: id }; return { id, proveedor: m.proveedor, nombre: m.nombre, personalizado: !!m.personalizado, llave: !!ll[m.proveedor] }; });
 }
 

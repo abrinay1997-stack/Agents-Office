@@ -295,6 +295,7 @@ export async function enviarPlan({ env, db, C, msgId, edits, fetchIA, sala }) {
     todo.push(t);
   }
   if (!todo.length) { await sala.reemplazar(m); return { ok: true, message: m, tasks: [] }; }
+  let pedido; try { const { messages } = await sala.cargar({ limite: 40 }), i = messages.findIndex((x) => x.id === m.id); pedido = messages.slice(0, Math.max(0, i)).reverse().find((x) => x.who === 'you' || x.who === 'user')?.text?.slice(0, 4000); } catch { /* sin él, va la instrucción */ } // lo que escribió el dueño viaja con cada pieza, palabra por palabra
   const nid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
   const ids = new Map(todo.map((t) => [t.i, nid()])); // cada pieza sabe su id antes de que nazca cualquiera: «espera a las fotos» existe antes de que la cola pueda arrancarla
   const enviadas = [];
@@ -322,7 +323,7 @@ export async function enviarPlan({ env, db, C, msgId, edits, fetchIA, sala }) {
         } else {
           task = await nuevaTarea(serv, { dept: t.dept, text: t.instruction, team: t.team, at: t.at, by: 'sub', id: ids.get(t.i), por: 'dimitri',
             agent: t.agente, porque: t.agente ? 'lo acordado en una reunión corta' : null,
-            extra: { title: t.title, sub: { msg: m.id, i: t.i }, prioridad: t.prioridad, limite: t.limite, proyecto: proyecto?.id, bloqueadaPor: espera } });
+            extra: { title: t.title, sub: { msg: m.id, i: t.i }, prioridad: t.prioridad, limite: t.limite, proyecto: proyecto?.id, bloqueadaPor: espera, pedido } });
         }
         t.state = 'sent'; t.taskId = task.id; t.agent = task.agent; enviadas.push(task);
       } catch (err) { t.state = 'failed'; t.error = String(err.message || err).slice(0, 300); }

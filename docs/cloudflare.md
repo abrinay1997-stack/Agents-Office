@@ -311,7 +311,7 @@ Una auditoría que cruza los módulos que las fases revisaron por separado (`clo
 Pedido del dueño: «poder intercalar modelos libremente», «añadir una conexión MCP como Zapier o n8n» y verlos con su icono, también en el teléfono.
 
 ### Ajustes → Modelos (solo administradores)
-- **Catálogo** (`modelos-core.mjs`, puro, compartido con la local): Claude Fable 5.1, Opus 5.5 y 5, Sonnet 5.5 y 5, Haiku 5.5, Meta Muse Spark 1.3 y 1.2, y Muse Ember 1.1, cada uno con herramientas / imágenes / razona, y su precio por millón de tokens **de la tabla de costos con su fecha** (`costs-core.mjs`; «aprox.» si el id no tiene fila propia). «+ Modelo personalizado»: un id nuevo (`claude-…` o `muse-…`) con los precios y capacidades que tú declares. **El endpoint de cada proveedor es fijo** (`api.anthropic.com`, `api.meta.ai` en `agentes/llm.js`): no hay campo de URL ni de cabeceras, así que ninguna llave puede ir a otro host. Otro proveedor (OpenAI, Google…) necesita un adaptador en el Worker; no se «inventa» desde el formulario.
+- **Catálogo** (`modelos-core.mjs`, puro, compartido con la local): Claude Fable 5.2, Opus 5.6 y Sonnet 5.6 (y las versiones anteriores: Fable 5.1, Opus 5.5 y 5, Sonnet 5.5 y 5), Haiku 5.5, Meta Muse Spark 1.3 y 1.2, y Muse Ember 1.1, cada uno con herramientas / imágenes / razona, y su precio por millón de tokens **de la tabla de costos con su fecha** (`costs-core.mjs`; «aprox.» si el id no tiene fila propia). «+ Modelo personalizado»: un id nuevo (`claude-…` o `muse-…`) con los precios y capacidades que tú declares. **El endpoint de cada proveedor es fijo** (`api.anthropic.com`, `api.meta.ai` en `agentes/llm.js`): no hay campo de URL ni de cabeceras, así que ninguna llave puede ir a otro host. Otro proveedor (OpenAI, Google…) necesita un adaptador en el Worker; no se «inventa» desde el formulario.
 - **Quién usa qué**: oficina por defecto · funciones (Agentes, Dimitri, Mejorar y redactar, Resumen del lunes e informes, Enrutador, Revisión del jefe) · departamento · agente. Se guarda en el doc `modelos` de D1; el servidor lo valida entero (un id fuera del catálogo, una función inventada o un campo de más se rechazan) y cada cambio queda en la auditoría (`tipo: modelos`, solo ids).
 - **Precedencia** (`llm.js → elegirModelo`): tarea > rutina > campo `model` del agente (Sonnet/Opus/Fable) > Ajustes → Modelos (agente > departamento > función > oficina) > `AI_MODELO` > Sonnet. Vale desde la próxima tarea; lo que ya corre termina con su modelo. «Entender video y audio» sigue fijo en Muse Spark (se ve, no se cambia).
 - **Muse Spark para lo profundo, Muse Ember para lo ligero** (24 dic 2026, pedido del dueño): el nivel «Contributor» de Meta se retiró el 16 dic 2026 y sus ids contestan error. Reparto: Muse Spark 1.3 (US$1.25 / US$4.25 por millón) en la oficina, los agentes, Dimitri, los informes y la revisión del jefe; Muse Ember 1.1 (US$0.07 / US$0.35) en el enrutador, «Conectar notas» y «Mejorar y redactar». Se pone en Ajustes → Modelos (el despliegue no cambia el reparto). La Messages API de Meta acepta herramientas e imágenes, así que Muse usa los conectores con los mismos candados. Muse siempre razona y eso cuenta en `max_tokens`: `llm.js` le suma `MARGEN_MUSE` y pide esfuerzo `low` a Ember y a las llamadas cortas. **No busca en internet desde la oficina**: las herramientas de búsqueda son de Anthropic y la de Meta no acepta un tope de búsquedas; el agente lo dice en su entrega. Un agente que investiga en la web necesita un modelo de Claude.
@@ -374,6 +374,19 @@ Falta 8b y 9 (ver `docs/plan-cloudflare-completo.md`). El límite de intentos de
 ## Funciones nuevas (Ajustes, 31 oct 2026)
 
 `GET|POST /api/funciones` (solo administradores) es el panel de Ajustes para encender y apagar lo que se publicó apagado. No tiene almacén propio: usa el catálogo y `plan()` de `funciones-core.mjs` (los mismos del script «Cloudflare · encender funciones») y escribe cada interruptor en su documento de D1 (`chat.config`, `estudio.config`, y `ajustes` + `config-local`) con compare-and-set. Detalle y reglas en CLAUDE.md; guía de pruebas en `docs/guia-de-pruebas.md`.
+
+## Cada agente con su Claude (30 dic 2026)
+
+Cómo se enciende y se prueba con un agente (los datos y las reglas están en CLAUDE.md y en `docs/plan-claudes-por-agente-2026-12-30.md`):
+
+1. Secreto del repositorio `AO_CLAVE_CIFRADO` (32 letras o más): sin él no se guarda ningún token.
+2. Ajustes → Funciones nuevas: «Cada agente con su Claude» y «Conectar Claude (MCP)».
+3. En claude.ai, conector personalizado `https://oficina.panaclaw.com/mcp`. En la pantalla de permiso: nombre «Claude 1» y «Trabajar por sus agentes».
+4. En la ficha del agente → Modelo y conexiones: «Claude al momento», cuenta «Claude 1» y «Copiar instrucciones».
+5. En claude.ai/code/routines: tarea programada nueva con esas instrucciones, el conector Agents Office y los de su trabajo (Canva…). En Activador, + → API → «Generar token».
+6. Pegar la dirección y el token en la ficha, Guardar y «Probar ahora». Tiene que decir «✓ Conectado».
+
+ChatGPT y Grok usan «En su ronda»: mismo conector, con el nombre de esa cuenta. No tienen cómo despertarse desde fuera.
 
 ## Muse o Claude, a elegir cada vez, y Muse con internet (24 dic 2026)
 

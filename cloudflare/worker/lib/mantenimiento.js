@@ -64,6 +64,10 @@ export async function podar(db, ahoraMs = Date.now()) {
     const r = await db.prepare('delete from mcp_total where at < ? and not exists (select 1 from mcp_tokens t where t.familia = mcp_total.familia)').bind(ahoraMs - DIA_MS).run();
     if (r.meta?.changes) borradas.mcp_total = r.meta.changes;
   } catch { /* sin la tabla */ }
+  try { // lo mismo con el permiso «Trabajar» (migración 0404)
+    const r = await db.prepare('delete from mcp_trabajar where at < ? and not exists (select 1 from mcp_tokens t where t.familia = mcp_trabajar.familia)').bind(ahoraMs - DIA_MS).run();
+    if (r.meta?.changes) borradas.mcp_trabajar = r.meta.changes;
+  } catch { /* sin la tabla */ }
   // la papelera de skills (30 días) y el historial de las que ya no existen son filas, no tabla: se cuentan solo si borró algo
   try { const r = await podarSkills(db); if (r.papelera + r.historial) borradas.skills = r.papelera + r.historial; } catch { /* la poda de skills no tumba la del resto */ }
   return borradas;

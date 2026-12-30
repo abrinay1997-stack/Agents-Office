@@ -359,6 +359,7 @@
     { key: 'nube-perfil', label: 'Mi perfil', primera: true, render: (pane) => { if (yo) pintarPerfil(pane); } },
     { key: 'nube-equipo', label: 'Equipo', primera: true, render: (pane) => { if (yo) pintarEquipo(pane); } },
     { key: 'nube-chat', get label() { return chat.total ? `Chat · ${sinLeerTxt()} sin leer` : 'Chat'; }, get oculta() { return !chat.activo; }, accion: () => window.AO_NUBE.chat?.abrir() },
+    { key: 'nube-claudes', label: 'APIs y tokens', get oculta() { return yo?.rol !== 'admin'; }, render: (pane) => { pane.dataset.nube = 'nube-claudes'; pane.textContent = 'Abriendo…'; claudes(pane).catch((e) => { pane.innerHTML = `<p class="nb-msg mal" role="alert">${esc(e.message)}</p>`; }); } },
     { key: 'nube-salir', label: 'Salir', accion: () => salir() }, // la última de todas (src/settings.js)
   ]);
 
@@ -388,5 +389,14 @@
       cont.querySelector('[data-reintentar]').addEventListener('click', () => actualizarConexiones(cont, opciones));
     });
   }
-  window.AO_NUBE = { api, esc, aviso: avisoBreve, yo: () => yo, abrirAjustes, pestana: PESTANA, presentes: () => presentes.map(persona), conexion: () => conexion, actualizarConexiones, estadoChat, avatar, estadoDelChat: () => ({ ...chat }) };
+  /** Con qué trabaja cada agente (/nube-claudes.js, se trae la primera vez): la lista de Ajustes o, con `agente`, su ficha. → true si se pintó, false si está apagado o esta cuenta no administra. */
+  let trayendoClaudes = null;
+  function claudes(cont, opciones = {}) {
+    trayendoClaudes ||= new Promise((ok, mal) => {
+      const s = document.createElement('script'); s.src = '/nube-claudes.js'; s.onload = () => (window.AO_NUBE.claudesPinta ? ok(window.AO_NUBE.claudesPinta) : mal(new Error('No cargó.')));
+      s.onerror = () => { trayendoClaudes = null; mal(new Error('No pude traer esta pantalla. ¿Sin conexión?')); }; document.head.appendChild(s);
+    });
+    return trayendoClaudes.then((m) => m.abrir(cont, opciones));
+  }
+  window.AO_NUBE = { claudes, api, esc, aviso: avisoBreve, yo: () => yo, abrirAjustes, pestana: PESTANA, presentes: () => presentes.map(persona), conexion: () => conexion, actualizarConexiones, estadoChat, avatar, estadoDelChat: () => ({ ...chat }) };
 })();

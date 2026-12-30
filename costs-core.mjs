@@ -214,7 +214,7 @@ export function suggestions(lines, tasks, agents, c, now = Date.now()) {
     const revised = mine.filter(t => t.revised || t.revisions).length, short = mine.filter(t => String(t.result || '').length < 2500).length;
     const spent = lines.filter(l => l.agent === a.id && l.t >= since).reduce((s, l) => s + l.usd, 0);
     if ((top === 'opus' || top === 'fable') && revised === 0 && short >= mine.length * 0.7) {
-      const cur = price(top === 'fable' ? 'claude-fable-5-1' : 'claude-opus-5'), cheap = price('claude-sonnet-5');
+      const cur = price(top === 'fable' ? 'claude-fable-5-2' : 'claude-opus-5-6'), cheap = price('claude-sonnet-5-6');
       const save = cur && cheap ? spent * (1 - (cheap.in + cheap.out) / (cur.in + cur.out)) : 0;
       out.push({ kind: 'model-down', agent: a.id, text: `${a.name} usa ${top === 'fable' ? 'Fable' : 'Opus'} y en 30 días ninguna de sus ${mine.length} entregas volvió con correcciones; casi todas son cortas. Con Sonnet costarían unos US$${save.toFixed(2)} menos al mes.`, action: { agent: a.id, model: 'sonnet' } });
     } else if ((top === 'sonnet' || !top) && revised >= Math.max(3, mine.length * 0.4)) {

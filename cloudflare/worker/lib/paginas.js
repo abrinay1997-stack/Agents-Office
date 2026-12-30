@@ -20,6 +20,7 @@ export function cacheDePaquete(p, url, resp) {
 }
 const NUBE = new Set(['/nube.js', '/nube.css', '/nube-modelos.js', '/nube-conectores.js', '/nube-funciones.js', '/nube-series.js', '/nube-cerebro.js', '/nube-notas.js', '/nube-chat.js']); // lo que solo existe en la nube (presencia, equipo, perfil): se inyecta en la oficina al servirla, solo con sesión (/nube-cerebro.js no se inyecta: lo trae nube.js la primera vez que alguien abre «Actualizar conexiones»)
 const INYECCION = '<link rel="stylesheet" href="/nube.css"><script src="/nube.js" defer></script><script src="/ajustes-extra.js" defer></script><script src="/nube-modelos.js" defer></script><script src="/nube-conectores.js" defer></script><script src="/nube-funciones.js" defer></script><script src="/nube-series.js" defer></script>'; // + «Restablecer oficina» y «Revisar lo que leí» (src/ajustes-extra.js)
+NUBE.add('/nube-claudes.js'); // con qué trabaja cada agente: lo trae nube.js la primera vez
 NUBE.add('/nube-conectar-claude.js'); // Ajustes → «Conectar Claude» (el conector MCP): solo con sesión, como los demás
 const INYECCION_CONECTAR = '<script src="/nube-conectar-claude.js" defer></script>';
 

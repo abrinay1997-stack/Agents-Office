@@ -1,0 +1,283 @@
+// Cada agente con su Claude (30 dic 2026; decisiones en docs/plan-claudes-por-agente-2026-12-30.md, lo puro en claudes-core.mjs).
+//   · «api»: el ejecutor de siempre (ejecutor.js). Aquí no pasa nada.
+//   · «ronda»: la tarea se queda en la cola hasta que su Claude, ChatGPT o Grok entra por el conector y la toma (lib/mcp/dominios/trabajo.js).
+//   · «momento»: el reloj aparta la tarea y dispara la tarea programada de ese agente, que abre un hilo.
+// La tarea es la verdad; el disparo solo dice «hay trabajo». En él viajan el id de la tarea y nada más.
+// NUNCA SE REPITE UN DISPARO SOLO: Claude no tiene cómo saber que es el mismo y abriría otro hilo que haría el trabajo dos veces. Si se sabe que NO arrancó (400, 401, 403, 404, 429) la tarea vuelve a la cola;
+// si no se sabe (sin respuesta, 5xx), se da por arrancado y, si nadie entrega, el dueño decide.
+// Con el interruptor `agentes.claudes` apagado, todos trabajan por API como siempre.
+import { RECHAZO, direccionDe, necesitaSi, pedidoDe, rehace, tieneSi, tokenValido } from '../../../../claudes-core.mjs';
+import { guessNeedsOk } from '../../../../routines-core.mjs';
+import { overLimit } from '../../../../approvals.mjs';
+import { planear } from '../../../../tareas/cola.mjs';
+import { cifrar, descifrar } from '../cifrado.js';
+import { limitesDe } from '../limites.js';
+import { conSesion } from '../tareas/sesion.js';
+import { draftFacts } from './aprobaciones.js';
+
+export { tieneSi };
+export const BETA = 'experimental-cc-routine-2026-04-01';
+export const PLAZO_MS = 20_000;               // lo que se espera a que Claude conteste al disparo
+export const SIN_TOMAR_MS = 30 * 60_000;      // un hilo que en media hora no tomó su tarea no va a tomarla
+const MAX_POR_VUELTA = 4;                     // disparos por minuto de reloj: el resto sale en el siguiente
+const contexto = (agente) => `claude-de:${agente}`;
+const dia = (ms) => { const d = new Date(ms); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+
+export const encendido = (ajustes) => ajustes?.agentes?.claudes === true;
+
+/** Las fichas que hay → Map(agente → fila). Sin la tabla (migración sin aplicar), ninguna: todos por API. */
+export async function leerFichas(db) {
+  try { return new Map((await db.prepare('select * from agente_claude').all()).results.map((f) => [f.agente, f])); }
+  catch (e) { if (/no such table/i.test(String(e?.message ?? e))) return new Map(); throw e; } // otro fallo NO es «todos por API»: gastaría saldo de quien trabaja con su Claude; se corta y se reintenta
+}
+/** Los agentes que NO trabajan por API → Map(agente → fila); vacío con el interruptor apagado. */
+export async function fichasExternas(db, ajustes) {
+  if (!encendido(ajustes)) return new Map();
+  return new Map([...(await leerFichas(db))].filter(([, f]) => f.forma !== 'api'));
+}
+/** Lo que ve la pantalla: nunca el token, solo si hay uno. */
+export const fichaVista = (f) => ({
+  forma: f?.forma || 'api', cuenta: f?.cuenta || '', direccion: f?.trig ? direccionDe(f.trig) : '', hayToken: !!f?.token_cifrado, modeloClaude: f?.modelo_claude || '', modeloChat: f?.modelo_chat || '',
+  pideSi: f ? f.pide_si !== 0 : true, rechazo: f?.rechazo || '', prueba: f?.prueba_at ? { at: f.prueba_at, contesto: f.probada_at >= f.prueba_at ? f.probada_at : null } : null,
+});
+
+const COLUMNAS = ['forma', 'cuenta', 'trig', 'token_cifrado', 'modelo_claude', 'modelo_chat', 'pide_si'];
+/** Guarda lo que cambió (`cambios`: lo que devolvió validarFicha). → { ok } | { error } */
+export async function guardarFicha({ env, db, agente, cambios, ahora = Date.now() }) {
+  const antes = (await leerFichas(db)).get(agente) || null, c = { ...cambios };
+  if (c.token) { c.token_cifrado = await cifrar(env, c.token, contexto(agente)); }
+  else if (c.quitarToken) c.token_cifrado = null;
+  delete c.token; delete c.quitarToken; delete c.modelo;
+  const queda = { forma: 'api', cuenta: '', trig: null, token_cifrado: null, modelo_claude: '', modelo_chat: '', pide_si: 1, ...antes, ...c };
+  if (queda.forma === 'momento' && !(queda.trig && queda.token_cifrado)) return { error: 'Para «Claude al momento» hacen falta la dirección de su tarea programada y su token.' };
+  if (queda.forma !== 'api' && !queda.cuenta) return { error: 'Di con qué cuenta entra este agente: el nombre de su conexión en Ajustes → Conectar Claude.' };
+  // guardar es volver a empezar: se borra el rechazo anterior y la espera
+  await db.prepare(`insert into agente_claude (agente, ${COLUMNAS.join(', ')}, rechazo, espera_hasta, actualizado) values (?,${COLUMNAS.map(() => '?').join(',')},null,0,?)
+    on conflict (agente) do update set ${COLUMNAS.map((k) => `${k} = excluded.${k}`).join(', ')}, rechazo = null, espera_hasta = 0, actualizado = excluded.actualizado`)
+    .bind(agente, ...COLUMNAS.map((k) => queda[k] ?? null), ahora).run();
+  return { ok: true };
+}
+
+/** necesitaSi y, además, la regla de la oficina: un importe mayor que el tope espera el OK siempre, también con «Pedirme el sí» apagado. */
+const pideAntes = (t, f, C) => necesitaSi(t, f.pide_si !== 0) || (!tieneSi(t) && !rehace(t) && overLimit(`${t.title || ''} ${t.text || ''}`, C.aprobaciones.amountLimit).length > 0);
+/** Lo que se entrega, ¿espera el OK? Si lo dice su Claude, si rehízo algo devuelto o si alguien lo marcó así a mano; no si ya llevaba el sí. */
+export const esperaAlEntregar = (t, dice) => dice === true || rehace(t) || (!tieneSi(t) && t.needsOk === true && !t.okDeducido && t.by !== 'mcp');
+
+/* ---------- el disparo ---------- */
+/** Dispara la tarea programada de un agente. → { ok, url } | { no: motivo, estado } (seguro que no arrancó) | { duda: motivo } (puede haber arrancado). No lanza nunca y no escribe el token en ningún sitio. */
+export async function disparar({ env, ficha, texto, fetchFn }) {
+  const token = ficha.token_cifrado ? await descifrar(env, ficha.token_cifrado, contexto(ficha.agente)) : null;
+  if (!ficha.trig || !token || !tokenValido(token)) return { no: 'Falta su token o ya no se puede leer: pégalo otra vez en su ficha.', estado: 401 };
+  let r;
+  try {
+    r = await fetchFn(direccionDe(ficha.trig), {
+      method: 'POST', redirect: 'manual', signal: AbortSignal.timeout(PLAZO_MS),
+      headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json', 'anthropic-version': '2023-06-01', 'anthropic-beta': BETA }, body: JSON.stringify({ text: texto }),
+    });
+  } catch { return { duda: 'Claude no contestó a tiempo.' }; }
+  if (r.status === 200) {
+    const j = await r.json().catch(() => ({})), url = String(j?.claude_code_session_url || '');
+    return { ok: true, url: /^https:\/\/claude\.ai\/[^\s"'<>]{1,300}$/.test(url) ? url : '' };
+  }
+  try { await r.body?.cancel?.(); } catch { /* el cuerpo del error no se guarda */ }
+  if (r.status === 429) { const s = Number(r.headers.get('retry-after')); return { no: 'Esa cuenta de Claude llegó a su tope por ahora. Se intenta otra vez cuando lo permita.', estado: 429, esperar: Math.min(6 * 3600, Math.max(60, Number.isFinite(s) && s > 0 ? s : 900)) * 1000 }; }
+  if (RECHAZO[r.status]) return { no: RECHAZO[r.status], estado: r.status };
+  return { duda: `Claude contestó con un error (${r.status}).` };
+}
+
+const apuntarDisparo = (db, agente, ahora) => db.prepare('update agente_claude set disparos = case when dia = ? then disparos + 1 else 1 end, dia = ? where agente = ?').bind(dia(ahora), dia(ahora), agente).run();
+const cupo = (f, tope, ahora) => (f.dia === dia(ahora) ? f.disparos : 0) < tope;
+
+/** «Probar ahora»: abre un hilo que solo contesta que está. */
+export async function probar({ env, db, agente, fetchFn, ahora = Date.now() }) {
+  const f = (await leerFichas(db)).get(agente);
+  if (!f?.trig || !f.token_cifrado) return { error: 'Guarda antes la dirección de su tarea programada y su token.' };
+  const puesta = await db.prepare('update agente_claude set prueba_at = ?, probada_at = null where agente = ? and (prueba_at is null or prueba_at < ?)').bind(ahora, agente, ahora - 60_000).run();
+  if (!puesta.meta?.changes) return { error: 'Acabas de probarlo: espera un minuto.' };
+  await apuntarDisparo(db, agente, ahora);
+  const r = await disparar({ env, ficha: f, texto: `prueba · agente ${agente}`, fetchFn });
+  if (r.no) { await db.prepare('update agente_claude set prueba_at = null, rechazo = ? where agente = ?').bind(r.estado === 429 ? null : r.no, agente).run(); return { error: r.no }; }
+  await db.prepare('update agente_claude set rechazo = null, espera_hasta = 0 where agente = ?').bind(agente).run();
+  return { ok: true, url: r.url || '', aviso: r.duda ? `${r.duda} Puede que el hilo se haya abierto: míralo en Claude.` : '' };
+}
+/** El hilo de la prueba contestó. */
+export const contestoPrueba = async (db, agente, ahora) => ((await db.prepare('update agente_claude set probada_at = ? where agente = ?').bind(ahora, agente).run()).meta?.changes ?? 0) > 0;
+
+/* ---------- el reloj ---------- */
+const enCola = (t, extra = {}) => { delete t.corrida; delete t.tomadaPor; delete t.approving; delete t.externo; delete t.startedAt; Object.assign(t, { state: 'next', ...extra }); };
+
+/** Una orden de correr (aprobada, devuelta, «revise: …», o un reintento que la conservaba) de un agente con su Claude no va al ejecutor: vuelve a la cola con el sí o con lo que hay que corregir.
+ *  Y al revés: un permiso para EMPEZAR («previa») de un agente que ya volvió a la API no es un borrador aprobado: trabaja en borrador y pide el OK como siempre. */
+export function desviarOrdenes(s, fichas, ahora) {
+  let n = 0;
+  for (const t of s.alm.load()) {
+    if (t.person || !t.corrida || !['doing', 'next'].includes(t.state) || !(fichas.has(t.agent) || t.previa)) continue;
+    s.alm.cambiar(t.id, (x) => {
+      if (!x.corrida || !['doing', 'next'].includes(x.state)) return false;
+      const o = x.corrida, si = o.modo === 'approve', previa = !!x.previa, editado = previa && x.editedDraft ? String(x.draft || '').slice(0, 4000) : '';
+      enCola(x, { addedAt: x.addedAt || ahora });
+      if (previa) for (const k of ['previa', 'draft', 'preview', 'risk', 'editedDraft', ...(editado ? ['result'] : [])]) delete x[k]; // era el permiso para empezar, no un borrador
+      if (si && previa) { if (editado) x.correccion = editado; } // lo que el dueño escribió en el permiso, o la nota de antes, viaja con el sí
+      else if (si) delete x.correccion;
+      else { if (o.feedback) x.correccion = String(o.feedback).slice(0, 4000); if (!previa) delete x.okDeducido; }
+      delete x.okClaude;
+      if (fichas.has(x.agent)) { if (si) x.okClaude = { at: ahora, de: pedidoDe(x) }; }
+      else { x.needsOk = true; if (x.correccion) Object.assign(x, { state: 'doing', startedAt: ahora, tomadaPor: 'agente:' + x.agent, corrida: { modo: 'draft', feedback: x.correccion } }); delete x.correccion; }
+    }, { por: 'oficina' });
+    n++;
+  }
+  return n;
+}
+
+const lineaAntes = (t, nombre) => `${nombre} necesita tu visto bueno antes de empezar: este trabajo puede enviar, publicar, pagar o borrar.\n\nEl pedido, tal como llegó:\n${t.text || t.title}${t.correccion ? `\n\nLo que pediste corregir:\n${t.correccion}` : ''}`;
+function pedirSi(s, id, C, ahora) {
+  s.alm.cambiar(id, (t) => {
+    if (t.state !== 'next') return false;
+    Object.assign(t, { state: 'waiting', needsOk: true, previa: true, waitingAt: ahora, draft: lineaAntes(t, C.nombreAgente(t.agent)), ask: `«${t.title}» espera tu sí para empezar.` });
+    draftFacts(t, C.aprobaciones);
+  }, { por: 'oficina' });
+  const t = s.alm.load().find((x) => x.id === id);
+  s.avisar('espera-ok', `«${t.title}» espera tu sí: ${C.nombreAgente(t.agent)} empieza cuando lo apruebes.`, { task: id });
+}
+
+/** ¿La tiene un hilo ahora? Una marca vieja (entregado, callado) no cuenta. */
+const hiloVivo = (t) => ['llamado', 'trabajando'].includes(t.externo?.estado);
+/** Hilos que se callaron: la tarea se cierra como fallida, con su botón de reintentar. Lo que entreguen tarde todavía vale. */
+function vigilar(s, C, ahora, plazoMs) {
+  let n = 0;
+  for (const t of s.alm.load()) {
+    const e = t.externo; if (t.state !== 'doing' || !hiloVivo(t)) continue;
+    if (ahora - (e.visto || e.at) < (e.estado === 'llamado' ? Math.min(plazoMs, SIN_TOMAR_MS) : plazoMs)) continue;
+    const nombre = C.nombreAgente(t.agent), motivo = e.estado === 'llamado' ? `El Claude de ${nombre} no tomó este trabajo.` : `El Claude de ${nombre} empezó este trabajo y no me ha contestado.`;
+    s.alm.cambiar(t.id, (x) => {
+      if (x.state !== 'doing' || !x.externo) return false;
+      delete x.tomadaPor; Object.assign(x, { state: 'done', doneAt: ahora, error: true, lastError: motivo, result: `${motivo}\n${x.externo.url ? `Míralo en ${x.externo.url} ` : 'Míralo en Claude '}antes de intentarlo otra vez: puede que ya lo haya hecho.`, externo: { ...x.externo, estado: 'callado' } });
+    }, { por: 'oficina' });
+    s.avisar('claude-callado', `${motivo} «${t.title}»: revísalo antes de intentarlo otra vez.`, { level: 'warn', task: t.id, key: `claude-callado-${t.id}-${e.at}` });
+    n++;
+  }
+  return n;
+}
+
+/** Cada minuto, antes de la cola: desvía órdenes, vigila hilos, pide el sí y dispara. → resumen | null si no había nada que hacer. */
+export async function reloj({ env, db, C, fichas, fetchFn, ahora = Date.now() }) {
+  const hay = await db.prepare(`select 1 x from filas where coleccion = 'tareas' and (json_extract(json,'$.externo') is not null and json_extract(json,'$.state') = 'doing' or json_extract(json,'$.previa') = 1 and json_extract(json,'$.corrida') is not null${fichas.size ? " or json_extract(json,'$.state') in ('next','doing')" : ''}) limit 1`).first();
+  if (!hay) return null;
+  const lim = limitesDe(C.ajustes), resumen = { desviadas: 0, callados: 0, pedidos: 0, disparados: [] };
+  const aparte = await conSesion(db, {}, async (s) => { // si otro guarda a la vez, se repite entera desde cero: por eso devuelve lo que ESTA vuelta apartó
+    Object.assign(resumen, { desviadas: desviarOrdenes(s, fichas, ahora), callados: vigilar(s, C, ahora, lim.esperaClaude * 60_000), pedidos: 0 });
+    const out = [];
+    if (!fichas.size) return out;
+    const mias = s.alm.load().filter((t) => t.state === 'next' && !t.archived && !t.person && fichas.has(t.agent));
+    if (!mias.length) return out;
+    const { puestos } = planear(s.alm.load(), { max: 99, ahora, externos: new Set(fichas.keys()) }), ocupados = new Set();
+    for (const t of mias.filter((x) => puestos[x.id]?.why === 'claude').sort((a, b) => puestos[a.id].pos - puestos[b.id].pos)) {
+      const f = fichas.get(t.agent);
+      if (pideAntes(t, f, C)) { pedirSi(s, t.id, C, ahora); resumen.pedidos++; continue; }
+      if (f.forma !== 'momento' || ocupados.has(t.agent) || out.length >= MAX_POR_VUELTA) continue;
+      if (f.rechazo || f.espera_hasta > ahora || !f.trig || !f.token_cifrado) continue;
+      if (!cupo(f, lim.hilosDia, ahora)) { s.avisar('claude-tope', `${C.nombreAgente(t.agent)} llegó a sus ${lim.hilosDia} hilos de hoy. Lo que falta sale mañana, o súbelo en Ajustes → Límites.`, { level: 'warn', key: `claude-tope-${t.agent}-${dia(ahora)}` }); ocupados.add(t.agent); continue; }
+      ocupados.add(t.agent);
+      s.alm.cambiar(t.id, (x) => {
+        delete x.ask; delete x.error; delete x.lastError; delete x.doneAt;
+        Object.assign(x, { state: 'doing', startedAt: ahora, tomadaPor: 'claude:' + (f.cuenta || t.agent), externo: { forma: 'momento', estado: 'llamado', at: ahora, cuenta: f.cuenta || '' } });
+      }, { por: 'oficina' });
+      out.push({ id: t.id, agente: t.agent });
+    }
+    return out;
+  });
+  for (const { id, agente } of aparte) {
+    const f = fichas.get(agente); await apuntarDisparo(db, agente, ahora);
+    const r = await disparar({ env, ficha: f, texto: `tarea ${id} · agente ${agente}`, fetchFn });
+    resumen.disparados.push({ id, ok: !!r.ok, ...(r.no ? { no: r.estado } : r.duda ? { duda: true } : {}) });
+    if (r.no) {
+      await db.prepare('update agente_claude set rechazo = ?, espera_hasta = ? where agente = ?').bind(r.esperar ? null : r.no, r.esperar ? ahora + r.esperar : 0, agente).run();
+      await conSesion(db, {}, async (s) => {
+        s.alm.cambiar(id, (x) => { if (x.state !== 'doing' || x.externo?.estado !== 'llamado') return false; enCola(x); }, { por: 'oficina' });
+        s.avisar('claude-rechazo', `No pude despertar al Claude de ${C.nombreAgente(agente)}. ${r.no} El trabajo sigue en la cola.`, { level: 'warn', task: id, key: `claude-rechazo-${agente}-${r.estado}` });
+      });
+    } else if (r.url) await conSesion(db, {}, async (s) => { s.alm.cambiar(id, (x) => { if (!x.externo) return false; x.externo.url = r.url; }, { por: 'oficina' }); });
+  }
+  return resumen;
+}
+
+/* ---------- lo que hace su Claude por el conector ---------- */
+const igual = (a, b) => String(a || '').trim().toLowerCase() === String(b || '').trim().toLowerCase();
+/** ¿Esta conexión hace los trabajos de este agente? → { ficha, agente } | { error } */
+export async function suAgente({ db, C, agente, conexion }) {
+  const a = C.agents.find((x) => x.id === agente); if (!a) return { error: 'No existe un agente con ese id. Usa el que dicen tus instrucciones.' };
+  if (!encendido(C.ajustes)) return { error: 'La oficina tiene apagado «Cada agente con su Claude» (Ajustes → Funciones nuevas).' };
+  const f = (await leerFichas(db)).get(agente);
+  if (!f || f.forma === 'api') return { error: `${a.name} trabaja por API: no hay nada que hacer desde aquí. Se cambia en su ficha.` };
+  if (f.cuenta && !igual(f.cuenta, conexion.nombre)) return { error: `Los trabajos de ${a.name} son de la conexión «${f.cuenta}» y esta se llama «${conexion.nombre}». El dueño lo corrige en la ficha de ${a.name}.` };
+  return { ficha: f, agente: a };
+}
+
+/** Los trabajos que ese agente puede tomar ahora, en el orden de la cola. */
+export function pendientesDe(lista, agente, ficha, ahora, C) {
+  const { puestos } = planear(lista.filter((t) => t.state !== 'doing' || t.agent !== agente), { max: 99, ahora, externos: new Set([agente]) });
+  const suya = (t) => t.agent === agente && !t.person && !t.archived;
+  const llamadas = lista.filter((t) => suya(t) && t.state === 'doing' && t.externo?.estado === 'llamado');
+  const cola = lista.filter((t) => suya(t) && t.state === 'next' && puestos[t.id]?.why === 'claude' && !pideAntes(t, ficha, C)).sort((a, b) => puestos[a.id].pos - puestos[b.id].pos);
+  return [...llamadas, ...cola];
+}
+
+/** Lo que puede hacer con el mundo, dicho al empezar. */
+export const permisoDe = (t, ficha) => (tieneSi(t) ? 'TIENES EL SÍ DEL DUEÑO: puedes enviar, publicar, pagar o borrar lo que este trabajo pide, y nada más.'
+  : ficha.pide_si !== 0 || rehace(t) ? 'NO tienes permiso para enviar, publicar, pagar ni borrar nada. Si el trabajo lo necesita, déjalo preparado y entrégalo con pide_ok: true: el dueño lo aprueba y vuelve a ti.'
+    : 'El dueño te deja actuar sin preguntarle: haz solo lo que este trabajo pide.');
+
+const ORIGEN = { you: 'el dueño', sub: 'el dueño, por Dimitri', routine: 'una rutina de la oficina', mcp: 'el dueño, por una IA conectada', agente: 'otro agente', trigger: 'un disparador (algo que llegó de fuera)' };
+/** El camino que hizo el pedido, para que nadie tenga que suponerlo: «El dueño → Dimitri → BRÚJULA → RADAR». */
+export const recorrido = (t, C) => [t.trigger ? 'Un disparador' : t.routine ? 'Una rutina de la oficina' : 'El dueño', ...(t.by === 'sub' || t.sub ? ['Dimitri'] : []), ...(t.camino || []).map((id) => C.nombreAgente(id)), C.nombreAgente(t.agent)].join(' → ');
+export const MAX_CAMINO = 4;
+/** ¿A quién le puede pasar trabajo un agente? Un líder, a los de su departamento; los demás, solo a su líder. → ids */
+export const puedePasarA = (a, C) => C.agents.filter((x) => x.department === a.department && x.id !== a.id && (a.lead || x.lead)).map((x) => x.id);
+/** Un agente le pasa una parte a otro. Las palabras de quien lo pidió viajan enteras (`pedido`); lo que añade el agente va aparte y con su nombre. → { tarea } | { error } */
+export async function pasar({ db, C, de, a, texto, origen, ahora }) {
+  if (!puedePasarA(de, C).includes(a)) return { error: de.lead ? 'Solo puedes pasarles trabajo a los agentes de tu departamento. Para otro departamento, díselo al dueño en tu entrega.' : `Solo puedes pedírselo a tu líder: ${C.lider(de.department)?.name || '—'}.` };
+  const camino = [...(origen.camino || []), de.id];
+  if (camino.includes(a) || camino.length > MAX_CAMINO) return { error: 'Ese trabajo ya pasó por ese agente o por demasiadas manos: entrégalo tú o pregunta al dueño.' };
+  const { crearTarea } = await import('../../../../tareas/modelo.mjs'), destino = C.agents.find((x) => x.id === a), ok = guessNeedsOk(texto);
+  let tarea = null;
+  await conSesion(db, {}, async (s) => {
+    const lista = s.alm.load(); tarea = null;
+    if (lista.filter((x) => x.agenteOrigen === de.id && x.deTarea === origen.id).length >= 5) return;
+    tarea = crearTarea({ dept: destino.department, agent: a, title: texto.split('\n')[0].slice(0, 90), text: texto, by: 'agente', why: `Se lo pasó ${de.name}`, camino, pedido: origen.pedido || origen.text || origen.title, agenteOrigen: de.id, deTarea: origen.id, ...(ok ? { needsOk: true, okDeducido: true } : {}), ...(origen.trigger ? { trigger: origen.trigger, needsOk: true } : {}), proyecto: origen.proyecto }, { id: () => ahora.toString(36) + Math.random().toString(36).slice(2, 6) });
+    if (overLimit(texto, C.aprobaciones.amountLimit).length) { tarea.needsOk = true; delete tarea.okDeducido; }
+    lista.push(tarea); s.alm.save(lista, { por: 'agente:' + de.id });
+  });
+  return tarea ? { tarea } : { error: 'Ya pasaste cinco partes de este trabajo: entrega lo que tienes.' };
+}
+export const quienLaPidio = (t) => (t.trigger ? ORIGEN.trigger : t.routine ? ORIGEN.routine : ORIGEN[t.by] || 'el dueño');
+
+/** Aparta la tarea para este hilo. → { tarea } | { error } */
+export async function tomar({ db, C, id, agente, ficha, conexion, ahora }) {
+  let r = null;
+  await conSesion(db, {}, async (s) => {
+    r = null; const lista = s.alm.load(), t = lista.find((x) => x.id === id);
+    if (!t || t.agent !== agente) { r = { error: 'Ese trabajo no es de este agente o ya no existe.' }; return; }
+    if (t.externo?.estado === 'trabajando' && t.state === 'doing') { r = { error: 'Ese trabajo ya lo tomó un hilo: no lo hagas otra vez. Si fuiste tú y no te llegó, usa la accion «leer».' }; return; }
+    if (!pendientesDe(lista, agente, ficha, ahora, C).some((x) => x.id === id)) { r = { error: pideAntes(t, ficha, C) && t.state === 'next' || t.state === 'waiting' ? 'Ese trabajo espera el sí del dueño.' : t.state === 'done' ? 'Ese trabajo ya está cerrado.' : 'Ese trabajo no se puede tomar ahora.' }; return; }
+    if (t.state === 'next' && lista.some((x) => x.agent === agente && x.state === 'doing')) { r = { error: 'Este agente ya tiene un trabajo en marcha: entrégalo antes de tomar otro.' }; return; }
+    s.alm.cambiar(id, (x) => {
+      delete x.ask; delete x.error; delete x.lastError; delete x.doneAt; delete x.corrida;
+      Object.assign(x, { state: 'doing', startedAt: x.state === 'doing' ? x.startedAt : ahora, tomadaPor: 'claude:' + conexion.nombre, externo: { forma: ficha.forma, ...(hiloVivo(x) && x.externo.url ? { url: x.externo.url } : {}), estado: 'trabajando', at: ahora, visto: ahora, cuenta: conexion.nombre, conexion: conexion.id } });
+      r = { tarea: structuredClone(x) };
+    }, { por: 'agente:' + agente });
+  });
+  return r;
+}
+
+/** Lo que se pidió por Dimitri vuelve por Dimitri: lo dice en el chat de quien se lo pidió. Es un aviso: si falla, no pasa nada. */
+export async function avisarDimitri(db, t, nombre) {
+  try {
+    const { mensajeEnCualquierSala, sala } = await import('../dimitri/chat.js'), { message } = await import('../../../../sub-core.mjs');
+    const x = await mensajeEnCualquierSala(db, t.sub.msg); if (x) await sala(db, x.uid).anexar(message('sub', `${nombre} terminó «${t.title}». Está en Tareas, con su resultado.`));
+  } catch (e) { console.warn('[claudes] aviso de Dimitri:', e?.message ?? e); }
+}
+
+/** ¿La tiene este hilo? La entrega tardía de una que se dio por callada también vale. */
+export const esSuya = (t, agente, conexion) => !!t && t.agent === agente && !t.stopped && !t.archived && t.externo?.conexion === conexion.id
+  && ((t.state === 'doing' && t.externo.estado === 'trabajando') || (t.state === 'done' && t.externo.estado === 'callado'));
+

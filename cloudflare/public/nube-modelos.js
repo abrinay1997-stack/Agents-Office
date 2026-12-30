@@ -54,7 +54,7 @@
     <h3 class="nb-h">Probar y comparar</h3>
     <p class="md-ayuda">Una pregunta corta para ver cómo contesta cada modelo, cuánto tarda y cuánto cuesta (respuesta corta; unos centavos). No crea ninguna tarea.</p>
     <div class="sg-f"><label for="md-pedido">Tu pregunta (opcional; si la dejas vacía, una de ejemplo)</label><textarea id="md-pedido" rows="3" maxlength="600"></textarea></div>
-    <div class="md-par"><div class="sg-f"><label for="md-A">Modelo A</label><select id="md-A">${opciones(pruebas.a || 'claude-sonnet-5-5', '')}</select></div><div class="sg-f"><label for="md-B">Modelo B</label><select id="md-B">${opciones(pruebas.b || 'muse-spark-1.3', '')}</select></div></div>
+    <div class="md-par"><div class="sg-f"><label for="md-A">Modelo A</label><select id="md-A">${opciones(pruebas.a || 'claude-sonnet-5-6', '')}</select></div><div class="sg-f"><label for="md-B">Modelo B</label><select id="md-B">${opciones(pruebas.b || 'muse-spark-1.3', '')}</select></div></div>
     <div class="md-barra"><button type="button" class="sg-btn" data-a="probar">Probar A</button><button type="button" class="sg-btn" data-a="comparar">Comparar A y B</button></div>
     <div class="md-res" id="md-res" aria-live="polite"></div>`;
   }

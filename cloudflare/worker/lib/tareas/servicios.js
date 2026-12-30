@@ -35,7 +35,7 @@ export function armarServicios(sesion, entorno, cuerpo = {}) {
   // plan T0: LA forma de que nazca una tarea. La regla de la oficina (un importe grande pide el OK) se aplica aquí, una vez.
   function altaTarea(campos, { por = null, arrancar = true, id = null } = {}) { // `arrancar` no hace nada en la nube: la cola la mira el reloj
     const task = crearTarea(campos, { id: id || nid });
-    if (approvals.overLimit(task.text, C.aprobaciones.amountLimit).length) task.needsOk = true;
+    if (approvals.overLimit(task.text, C.aprobaciones.amountLimit).length) { task.needsOk = true; delete task.okDeducido; }
     const list = alm.load();
     if (list.some(t => t.id === task.id)) return list.find(t => t.id === task.id); // el mismo id otra vez (un reintento): ya nació
     list.push(task); alm.save(list, { por: por || undefined });

@@ -25,12 +25,13 @@ export const DESTINOS = {
   dimitri: { tablas: ['series'], filas: ['subgerente', 'subgerente-hilo'], prefijosFilas: ['subgerente:', 'subgerente-arch:'], docs: ['subgerente.archivo', 'dimitri.semanal'], prefijosDocs: ['subgerente.archivo:'] }, // desde el 27 oct 2026 cada cuenta tiene su sala (`subgerente:<cuenta>`) y su historial (`subgerente.archivo:<cuenta>`)
   estudio: { tablas: ['estudio_archivos', 'estudio_trabajos', 'estudio_lotes'], filas: ['estudio-fichas'], docs: ['estudio.rev', 'estudio.carpetas', 'estudio.carpetas-borradas'] },
   // mcp NO es un ámbito que se elija en la pantalla: CUALQUIER restablecimiento (o restauración) corta todas las conexiones de Claude (sentenciasDeQuitar). Un respaldo no las lleva: restaurar no las resucita.
-  // mcp_total: sin testigos no vale nada; la quita la poda, para no pasar del tope de sentencias.
-  mcp: { tablas: ['mcp_clientes', 'mcp_codigos', 'mcp_tokens', 'mcp_solicitudes', 'mcp_total'] },
+  // mcp_total y mcp_trabajar: sin testigos no vale nada; la quita la poda, para no pasar del tope de sentencias.
+  mcp: { tablas: ['mcp_clientes', 'mcp_codigos', 'mcp_tokens', 'mcp_solicitudes', 'mcp_total', 'mcp_trabajar'] },
   contenido: { tablas: ['contenido_piezas', 'contenido_cola', 'contenido_candado', 'contenido_papelera'], docs: ['contenido.simulacro', 'contenido.meta.agenda', 'contenido.historias'], filas: ['contenido-piezas', 'contenido-cola', 'contenido-docs'] }, // las filas `contenido-*` son el paso de la migración (lib/contenido/migracion.js): de ahí pasan a las tablas
 };
 /** Lo que NO se restablece nunca (por tabla / clave / colección / prefijo): personas, accesos, llaves, auditoría, ajustes, Meta, respaldos. */
-export const CONSERVA_TABLAS = ['users', 'sessions', 'sesiones_uso', 'conectores', 'conectores_extra', 'conectores_oauth', 'auditoria', 'auditoria_agentes', 'costos', 'perfiles', 'invitaciones', 'acceso_intentos', 'reinicios', 'anuncios_tokens', 'anuncios_candados', 'anuncios_tasa', 'hook_eventos', 'hook_token_query', 'publica_tasa', 'telegram_updates', 'contenido_dias', 'contenido_pubs', 'docs', 'filas', 'bandeja_items',
+export const CONSERVA_TABLAS = ['agente_claude', // con qué Claude trabaja cada agente lleva un token: es acceso, como los conectores
+  'users', 'sessions', 'sesiones_uso', 'conectores', 'conectores_extra', 'conectores_oauth', 'auditoria', 'auditoria_agentes', 'costos', 'perfiles', 'invitaciones', 'acceso_intentos', 'reinicios', 'anuncios_tokens', 'anuncios_candados', 'anuncios_tasa', 'hook_eventos', 'hook_token_query', 'publica_tasa', 'telegram_updates', 'contenido_dias', 'contenido_pubs', 'docs', 'filas', 'bandeja_items',
   'notas_personales', 'notas_estado', 'presencia_cuenta', 'cuenta_telegram', // N1: lo que las personas se dejan entre sí y su última visita no son de la oficina: un restablecimiento no lo toca
   'chat_canales', 'chat_miembros', 'chat_mensajes', // C0: lo que las personas se escriben no es de la oficina: un restablecimiento no lo toca
   'notificaciones', // N0: lo leído y no leído de cada persona no es de la oficina: un restablecimiento no lo toca

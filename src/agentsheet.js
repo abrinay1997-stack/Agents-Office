@@ -44,14 +44,24 @@ export function initSheet(ctx) {
     const record = `<div class="ag-stats"><span><b>${st.done}</b> listas</span><span><b>${st.failed}</b> con error</span><span><b>${st.running}</b> en curso</span><span><b>${st.waiting}</b> esperan tu OK</span><span><b>${st.pending}</b> en cola</span>${st.avgMinutes !== null ? `<span><b>${st.avgMinutes}</b> min de promedio</span>` : ''}</div>` +
       (d.recent.length ? `<ul class="ag-recent">${d.recent.map(t => `<li><button type="button" data-sid="${esc(t.id)}"><span class="ag-st ${t.error ? 'err' : t.state}">${t.error ? 'error' : STATE[t.state] || t.state}</span>${esc(t.title)}</button></li>`).join('')}</ul>` : '<p class="ag-note">Sin tareas todavía.</p>');
     el.innerHTML = `<div class="ag-head"><div><div class="ag-title">${esc(a.name)}${a.lead ? ' <span class="star">★</span>' : ''}</div><div class="ag-sub">${esc(a.role || '')}</div></div><span class="sp"></span><button type="button" class="ag-x" aria-label="Volver al chat">✕</button></div>
-      <div class="ag-scroll">${sec('who', 'Quién es', who)}${sec('skills', 'Skills', skills, d.skills.length)}${sec('biblioteca', 'Biblioteca de habilidades', biblioteca, bib.length || undefined)}${sec('lessons', 'Lecciones aprendidas', lessons, L.rules.length + L.oneOffs.length)}${sec('record', 'Historial', record, st.done + st.failed)}${sec('versions', 'Versiones de sus skills y brief', versionsHTML(), (data.versions || []).reduce((n, x) => n + x.versions.length, 0) || undefined)}</div>`;
-    count(); snap = formNow();
+      <div class="ag-scroll">${sec('who', 'Quién es', who)}${window.AO_NUBE?.claudes ? '<div class="ag-cx"></div>' : ''}${sec('skills', 'Skills', skills, d.skills.length)}${sec('biblioteca', 'Biblioteca de habilidades', biblioteca, bib.length || undefined)}${sec('lessons', 'Lecciones aprendidas', lessons, L.rules.length + L.oneOffs.length)}${sec('record', 'Historial', record, st.done + st.failed)}${sec('versions', 'Versiones de sus skills y brief', versionsHTML(), (data.versions || []).reduce((n, x) => n + x.versions.length, 0) || undefined)}</div>`;
+    count(); snap = formNow(); conexiones(a.id);
+  }
+  // 30 dic 2026 (solo la nube): con qué trabaja este agente (nube-claudes.js). Con eso encendido, su modelo se elige allí y no en dos sitios.
+  let cx = null;
+  function conexiones(id) {
+    const hueco = el.querySelector('.ag-cx'); if (!hueco) return;
+    const poner = () => { const h = el.querySelector('.ag-cx'); if (!h || cur !== id) return; h.replaceWith(cx.nodo); const m = el.querySelector('.ag-model'); if (m) m.closest('label').hidden = true; };
+    if (cx && cx.id === id && cx.nodo.isConnected === false && cx.lista) return poner();
+    const nodo = document.createElement('details'); nodo.className = 'ag-sec'; nodo.dataset.k = 'cx'; nodo.open = !!open.cx; nodo.innerHTML = '<summary>Modelo y conexiones</summary><div class="ag-cxb"></div>';
+    const este = cx = { id, nodo, lista: false };
+    window.AO_NUBE.claudes(nodo.lastElementChild, { agente: id, piel: 'ficha' }).then(si => { if (si && cx === este) { este.lista = true; poner(); } }).catch(() => {});
   }
   // V4.1 (audit 25): closing with unsaved changes asks first — it used to throw them away without a word
   const FIELDS = ['.ag-name', '.ag-role', '.ag-does', '.ag-brief', '.ag-model', '.ag-effort', '.ag-tools'];
   let snap = '';
   const formNow = () => FIELDS.map(f => { const x = el.querySelector(f); return x ? x.value : ''; }).join('\u0001');
-  const unsaved = () => !el.hidden && !!data && !!el.querySelector('.ag-name') && formNow() !== snap;
+  const unsaved = () => !el.hidden && !!data && !!el.querySelector('.ag-name') && (formNow() !== snap || !!el.querySelector('[data-sucio]'));
   const count = () => { const b = el.querySelector('.ag-brief'), c = el.querySelector('.ag-cnt'); if (b && c) c.textContent = `${b.value.length} / 2000`; };
   const msg = (t, bad) => { const m = el.querySelector('.ag-msg'); if (m) { m.textContent = t; m.className = 'ag-msg' + (bad ? ' bad' : ''); } };
   async function load(id) {
@@ -71,7 +81,7 @@ export function initSheet(ctx) {
   async function save() {
     if (busy) return; busy = true;
     const v = s => el.querySelector(s).value;
-    const patch = { name: v('.ag-name').trim(), role: v('.ag-role').trim(), does: v('.ag-does').trim(), brief: v('.ag-brief').trim(), model: v('.ag-model'), effort: v('.ag-effort'), tools: v('.ag-tools').split(',').map(x => x.trim().toLowerCase()).filter(Boolean) };
+    const patch = { name: v('.ag-name').trim(), role: v('.ag-role').trim(), does: v('.ag-does').trim(), brief: v('.ag-brief').trim(), ...(cx?.lista ? {} : { model: v('.ag-model') }), effort: v('.ag-effort'), tools: v('.ag-tools').split(',').map(x => x.trim().toLowerCase()).filter(Boolean) };
     if (!patch.name) { busy = false; return msg('El nombre no puede quedar vacío.', true); }
     msg('');
     const c = await conEstado(el.querySelector('.ag-save'), () => enviar('/api/agents/' + encodeURIComponent(cur), patch, 'PATCH'), { ocupado: 'Guardando…', hecho: 'Guardado' });

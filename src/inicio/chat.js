@@ -53,6 +53,7 @@ export class Chat {
     this.fi.replaceChildren(...S.map((x, i) => {
       const s = el('section'), b = el('button', '', x.titulo), c = el('div'), k = el('div'); b.type = 'button';
       for (const l of x.lineas) { if (typeof l === 'string') k.append(el('p', '', l)); else { const t = el('button', 'tr', l.texto); t.type = 'button'; t.onclick = () => this.api.abreTarea(l.tarea); k.append(t); } }
+      if (x.titulo === 'Modelo y conexiones') window.AO_NUBE?.claudes?.(k, { agente: id, piel: '3d' }).catch(() => {}); // en la nube, con la función encendida, aquí se elige con qué trabaja
       c.append(k); s.append(b, c); s.pon = v => { s.classList.toggle('ab', v); b.setAttribute('aria-expanded', v); c.inert = !v; }; s.pon(i === abierta);
       b.onclick = () => { const v = !s.classList.contains('ab'); for (const o of this.fi.querySelectorAll('section')) o.pon(false); s.pon(v); }; return s;
     }));

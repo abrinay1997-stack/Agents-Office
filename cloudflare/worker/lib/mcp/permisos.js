@@ -9,7 +9,7 @@ import { nivelDe } from './constantes.js';
 /** ¿El alcance de la conexión alcanza para esta herramienta? */
 export function alcanzaElAlcance(alcanceToken, herramienta) {
   if (herramienta.soloLectura) return true; // lo de solo lectura lo puede llamar cualquier alcance
-  return nivelDe(alcanceToken) >= nivelDe(herramienta.alcance) && nivelDe(alcanceToken) >= nivelDe('oficina');
+  return nivelDe(alcanceToken) >= nivelDe(herramienta.alcance) && nivelDe(alcanceToken) >= nivelDe('trabajar');
 }
 
 /** → { ok: true } | { ok: false, capa: 'alcance'|'rol'|'interruptor'|'tope', motivo } */

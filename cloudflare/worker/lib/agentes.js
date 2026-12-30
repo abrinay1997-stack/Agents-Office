@@ -11,7 +11,7 @@ import { anotar as anotarCosto, sinPresupuesto } from './agentes/costos.js';
 export const BETA_MCP = 'mcp-client-2025-11-20';
 const API_ANTHROPIC = 'https://api.anthropic.com/v1/messages';
 const API_META = 'https://api.meta.ai/v1/messages';
-const MODELO_POR_DEFECTO = 'claude-sonnet-5-5';
+const MODELO_POR_DEFECTO = 'claude-sonnet-5-6';
 const MAX_TEXTO = 8000;
 
 export const agentes = () => roster.agents.map(({ id, department, lead, name, role, does, tools }) => ({ id, department, lead, name, role, does, tools }));
