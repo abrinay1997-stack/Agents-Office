@@ -33,10 +33,14 @@ export const quiere = () => { const p = preferencia(); return p === 'movil' || (
 const shell = crearShell();
 for (const r of [inicio, tareas, calendario, dimitri, aprobaciones, cerebro, estudio, buscar, diferidas, ajustes, conectores, costos, estado, negocio, equipo, agente, series]) r(shell);
 
+let duda = false;
 function sync() {
-  document.documentElement.classList.remove('mv-pre');
-  if (quiere()) { montarPlacas(); shell.iniciar(); } else shell.apagar();
-  if (quiere() && shell.actual() === 'inicio') setTimeout(quitaTelon, 2600); else quitaTelon(); // en Inicio lo quita Dimitri cuando ya está listo para recibir (dimitri-portada.js); esto es por si no llega
+  const de = document.documentElement.classList, si = quiere();
+  // recién abierto, un iPhone puede dar por un instante medidas de computadora: se vuelve a mirar antes de creerle (se asomaba la oficina de computadora)
+  if (!si && de.contains('mv-tel') && !shell.activo && !duda) { duda = true; return void setTimeout(sync, 500); }
+  de.remove('mv-pre'); de.toggle('mv-tel', si);
+  if (si) { montarPlacas(); shell.iniciar(); } else shell.apagar();
+  if (si && shell.actual() === 'inicio') setTimeout(quitaTelon, 2600); else quitaTelon(); // en Inicio lo quita Dimitri cuando ya está listo para recibir (dimitri-portada.js); esto es por si no llega
 }
 window.AO_MOVIL = { sync, shell, quiere };
 const mq = matchMedia(CONSULTA);

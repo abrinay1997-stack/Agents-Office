@@ -54,11 +54,17 @@ const SERVED = location.protocol.startsWith('http'); // opened as a file = the d
 
 /* ---------- renderer / scene / camera ---------- */
 const canvas = document.getElementById('scene');
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
-renderer.setPixelRatio(Math.min(devicePixelRatio, innerWidth * devicePixelRatio > 2600 ? 1.5 : 2)); // 4K: antialias on 2× pixels costs more than it shows
-renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = THREE.VSMShadowMap;
-renderer.shadowMap.autoUpdate = false; // the shadow pass (2048 VSM + blur over ~700 meshes) is redrawn every 3rd frame, not every frame (see loop)
+// 30 dic 2026: la tarjeta de video se pide la primera vez que esta oficina se dibuja; en el teléfono y con la página de inicio en 3D, nunca.
+let renderer = null;
+function encenderDibujo() {
+  renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+  renderer.setPixelRatio(Math.min(devicePixelRatio, innerWidth * devicePixelRatio > 2600 ? 1.5 : 2)); // 4K: antialias on 2× pixels costs more than it shows
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.VSMShadowMap;
+  renderer.setSize(innerWidth, innerHeight);
+  renderer.shadowMap.needsUpdate = true;
+  renderer.shadowMap.autoUpdate = false; // the shadow pass (2048 VSM + blur over ~700 meshes) is redrawn every 3rd frame, not every frame (see loop)
+}
 
 const scene = new THREE.Scene();
 
@@ -544,7 +550,7 @@ addEventListener('wheel', (e) => {
   // the wheel zooms the office only over the office itself (the canvas, the cards and name pills floating on it);
   // over any panel, list, chat or window it scrolls that, like everywhere else (24 Sep 2026: it used to zoom everywhere)
   const t = e.target;
-  if (!(t === renderer.domElement || (t.closest && t.closest('#hud')))) return;
+  if (!(t === canvas || (t.closest && t.closest('#hud')))) return;
   e.preventDefault();
   tween = null;
   view.arc = 0;
@@ -1850,7 +1856,7 @@ if (HERO && HERO.target) { view.target.set(...HERO.target); view.zoom = HERO.zoo
 
 /* ---------- boot ---------- */
 function resize() {
-  renderer.setSize(innerWidth, innerHeight);
+  if (renderer) renderer.setSize(innerWidth, innerHeight);
   applyCamera();
 }
 addEventListener('resize', resize);
@@ -1876,13 +1882,13 @@ resize();
   syncOverviewBtn();
 }
 window.CC = { hero, flyTo, zoomToDept, zoomOut, zoomToApproval, requestApproval, openAgent, view, applyCamera, R, emotes,
-  setCam, setDark, brain, chatPush, renderer, connectorReveal: () => mcp.startReveal(performance.now()),
+  setCam, setDark, brain, chatPush, get renderer() { return renderer; }, connectorReveal: () => mcp.startReveal(performance.now()),
   toggleBoard: () => tasks.toggle(), addTask: (agentId, title) => tasks.addTask(agentId, title), tasks, routines: () => tasks.routines };
 
 let last = performance.now(), lastFrame = 0, frameN = 0, lastInput = performance.now();
 for (const ev of ['pointermove', 'pointerdown', 'wheel', 'keydown']) addEventListener(ev, () => { lastInput = performance.now(); }, { passive: true });
 // a full-screen view hides the office (Tareas too, 6 Oct 2026: it drew the 3D office behind it at full rate) · con la página de inicio en 3D la escena clásica tampoco se dibuja
-const covered = (soloVistas) => (!soloVistas && ini.on()) || (brain && brain.isOpen()) || (tasks && tasks.calendar && tasks.calendar.isOpen()) || document.body.classList.contains('tvOpen')
+const covered = (soloVistas) => document.documentElement.classList.contains('mv-tel') || (!soloVistas && ini.on()) || (brain && brain.isOpen()) || (tasks && tasks.calendar && tasks.calendar.isOpen()) || document.body.classList.contains('tvOpen')
   || ['studioOpen', 'ctOpen', 'anOpen', 'anuOpen', 'movil'].some(c => document.body.classList.contains(c));
 // Frame budget: full rate while the camera flies or the owner is moving the pointer; 30 fps when the office just lives;
 // 5 fps of simulation and NO drawing while the Brain or the calendar covers it. The tab hidden → the browser stops rAF.
@@ -1902,6 +1908,7 @@ function loop(now) {
   mcp.tick(now, dt, view, camera, focused, focusDim);
   syncOverviewBtn();
   if (covered()) return;
+  if (!renderer) encenderDibujo();
   if (++frameN % 3 === 0 || tween) renderer.shadowMap.needsUpdate = true;
   renderer.render(scene, camera);
 }
