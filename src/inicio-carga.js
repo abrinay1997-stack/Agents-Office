@@ -10,7 +10,8 @@ const MOVIL = '(max-width:820px),(pointer:coarse) and (max-height:500px)';
 
 export function initInicio({ hero } = {}) {
   let viva = false, cara = null, cola = [];
-  const quiere = () => location.protocol !== 'file:' && !hero && pref() !== 'clasica' && (pref() === 'nueva' || !navigator.webdriver) && !matchMedia(MOVIL).matches && typeof WebGL2RenderingContext === 'function' && typeof DecompressionStream === 'function';
+  const quiere = () => location.protocol !== 'file:' && !hero && pref() !== 'clasica' && (pref() === 'nueva' || pref() === 'foto' || !navigator.webdriver) && !matchMedia(MOVIL).matches;
+  const con3d = () => typeof WebGL2RenderingContext === 'function' && typeof DecompressionStream === 'function' && pref() !== 'foto'; // 'foto': para probar el respaldo
   const pide = (m, a) => { if (cara) cara[m](...a); else cola.push([m, a]); };
   if (quiere()) {
     viva = true; document.body.classList.add('inicio', 'ini-ve', 'tpMin'); // oscura y despejada desde el primer instante
@@ -28,10 +29,12 @@ export function initInicio({ hero } = {}) {
       if (!viva) return;
       const falla = e => { console.warn('[inicio] vuelve la oficina clásica:', e); viva = false; cara = null; document.body.classList.remove('inicio', 'ini-ve'); document.getElementById('inicio')?.remove(); api.tema(); clasica(); const c = cola; cola = [];
         for (const [m, a] of c) api.clasica[m]?.(...a); };
+      const usa = c => { cara = c; c.refresca(); const q = cola; cola = []; for (const [m, a] of q) cara[m](...a); };
+      const enFoto = e => { console.warn('[inicio] sin 3D, sale la foto:', e); try { usa(window.AO_INICIO.foto(api)); } catch (x) { falla(x); } };
       window.AO_THREE = window.AO_THREE || threeCompartido();
       const s = document.createElement('script'); s.src = 'inicio.js?v=' + (typeof __AO_INICIO_VERSION__ === 'string' ? __AO_INICIO_VERSION__ : 'dev');
       s.onerror = () => falla(new Error('no llegó inicio.js'));
-      s.onload = () => window.AO_INICIO.arranca(api).then(c => { cara = c; c.refresca(); const q = cola; cola = []; for (const [m, a] of q) cara[m](...a); }).catch(falla);
+      s.onload = () => { if (con3d()) window.AO_INICIO.arranca(api).then(usa).catch(enFoto); else enFoto('esta computadora no tiene WebGL2'); };
       document.head.append(s);
     },
   };
