@@ -62,7 +62,7 @@ export async function manejarTasks({ req, url, ruta, usuario, db, s, serv, b }) 
   if (ruta === '/api/tasks/approve-batch' && metodo === 'POST') { // G6
     if (!esAdmin(usuario)) return dePaso(403, { error: SOLO_ADMIN_DECIDE });
     const out = [];
-    for (const id of (Array.isArray(b.ids) ? b.ids.slice(0, 50) : [])) out.push({ id: String(id), ...(await decidirBorrador({ s, db, id: String(id), verbo: 'approve', por: quienEs(usuario), firma: firmaDe(usuario), apr: C.aprobaciones })) });
+    for (const id of (Array.isArray(b.ids) ? b.ids.slice(0, 50) : [])) out.push({ id: String(id), ...(await decidirBorrador({ s, db, id: String(id), verbo: 'approve', por: quienEs(usuario), firma: firmaDe(usuario), apr: C.aprobaciones, huella: typeof b.huellas?.[id] === 'string' ? b.huellas[id] : null })) });
     return dePaso(200, { ok: true, results: out, approved: out.filter(x => x.ok).length });
   }
 

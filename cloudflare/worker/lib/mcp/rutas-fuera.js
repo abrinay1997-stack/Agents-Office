@@ -4,15 +4,9 @@
 // decisión de seguridad sino un hueco conocido (se puede servir cuando el dueño lo pida); el resto son vetos a propósito.
 const por = (rutas, motivo) => Object.fromEntries(rutas.map((r) => [r, motivo]));
 
-/** Lo que decide un humano (aprobar, enviar, publicar, ejecutar, gastar): nunca por MCP. */
+/** Lo que decide un humano y no tiene herramienta propia. Con «Acceso total» se hace con `oficina_total`, con el sí del dueño; con los otros alcances, no. Lo de tareas, agentes y Dimitri sí la tiene (dominios/mando.js). */
 const HUMANO = {
-  ...por(['/api/tasks/:id/approve', '/api/tasks/:id/reject', '/api/tasks/approve-batch', '/api/tasks/:id/revise', '/api/tasks/:id/undo', '/api/tasks/:id/draft'],
-    'Aprobar, devolver, pedir correcciones, deshacer una aprobación o editar el borrador de lo que va a salir es el clic del dueño: lo que envía correo, publica o paga nunca lo autoriza un asistente.'),
-  ...por(['/api/tasks/:id/run', '/api/routines/:id/run', '/api/agentes/:id/ejecutar'], 'Poner a un agente a trabajar YA gasta modelo y puede enviar tras el OK: lo arranca una persona (o el reloj de la oficina).'),
-  ...por(['/api/tasks/:id/stop', '/api/tasks/:id/archive', '/api/tasks/:id/repeat', '/api/tasks/:id/example', '/api/tareas/:id/estado', '/api/tareas/lote'],
-    'Detener, archivar, repetir o marcar ejemplo en una tarea de un agente, o cambiar estados en lote, es de la oficina: por MCP se cancela, se mueve o se marca hecha una tarea concreta con `tareas_cambiar`, con su DESHACER.'),
-  '/api/tasks/:id': 'Borrar una tarea para siempre no existe por MCP: cancelar (`tareas_cambiar`) es la vía reversible.',
-  '/api/agents/:id/forget': 'Olvidar lecciones cambia lo que el agente aprendió: es de la ficha del agente, con la persona delante.',
+  '/api/agentes/:id/ejecutar': 'Es la ejecución suelta de la fase 1, sin tarea ni historial: por MCP un agente trabaja con una tarea (`tareas_total`, accion crear), que sí queda registrada.',
   ...por(['/api/contenido/piezas/:id/aprobar', '/api/contenido/piezas/:id/entregar', '/api/contenido/bandeja/:id/enviar'], 'Aprobar, entregar a la cola o enviar una respuesta publica o escribe a un cliente: es el clic del dueño (y su segundo clic), nunca un asistente.'),
   '/api/contenido/cola/tick': 'Hacer andar la cola de publicación a mano publica de verdad: solo el reloj de la oficina o el dueño.',
   '/api/contenido/llenar': 'Llenar la semana crea copias y una tarea para un agente de Marketing: el dueño lo decide en la ventana «Llenar la semana».',
@@ -24,11 +18,9 @@ const HUMANO = {
     'Generar, editar, mejorar, aplicar un preset, iniciar un lote o clonar una voz GASTA dinero en un motor: por MCP solo se prepara el costo (alcance «gasto»); GENERAR es el segundo paso de una persona.'),
   // Las rutas de GENERAR SERIE (presupuesto, generar, continuar, pausar, cancelar, resolver) NO se nombran aquí a propósito: dos pruebas de dinero (la «18c» de las series y la «N6» de las líneas huérfanas) vigilan que ningún archivo
   // fuera del módulo de series escriba las rutas de las series. Su exclusión y su motivo viven en `EXCLUSIONES_SERIES` (dominios/series.js) y `mcp-cobertura.test.mjs` comprueba que cada una está ahí.
+  ...por(['/api/tareas/borrador', '/api/tareas/sugerir'], 'Es la puerta de los AGENTES para proponer trabajo o sugerirle algo al dueño: una persona crea la tarea directamente (`tareas_cambiar` o `tareas_total`).'),
+  ...por(['/api/sub/stop', '/api/sub/estado'], 'Son del chat abierto en la pantalla: detener una respuesta que se está escribiendo y la línea de estado mientras piensa; por MCP cada respuesta llega entera.'),
   '/api/media/to-dept': 'Pone a un agente a trabajar con un archivo del Estudio: es el botón de una persona en el visor (por MCP, `tareas_cambiar` crea la tarea y espera el OK).',
-  '/api/sub/ops': 'Las ops de Dimitri se hacen con la herramienta `hacer` (lista cerrada, con DESHACER); esta ruta es la de la tarjeta de la página.',
-  '/api/sub/studio': 'Es el clic GENERAR de la tarjeta de Dimitri en el Estudio: gasta.',
-  '/api/chat': 'El chat directo con un agente puede gastar modelo y leer conectores del departamento: se abre desde la oficina.',
-  '/api/costs/apply': 'Aplicar una sugerencia de costos cambia el modelo de un agente o pausa una rutina: es del botón de Costos (`agentes_cambiar` y `rutinas_cambiar` cubren lo que sí).',
 };
 
 /** Acceso, seguridad, secretos y la propia administración del conector: el conector no se administra a sí mismo. */
@@ -37,7 +29,6 @@ const ACCESO = {
     'El conector no se administra a sí mismo: cortar una conexión es de una persona en Ajustes → Conectar Claude, y aprobar o rechazar una tarjeta de gasto es SOLO humano (un token de MCP da 401).'),
   ...por(['/api/yo/sesiones/cerrar', '/api/yo/sesiones/cerrar-todas', '/api/vinculo-telegram/codigo', '/api/vinculo-telegram/confirmar', '/api/vinculo-telegram/desvincular', '/api/equipo/invitaciones'],
     'Sesiones, invitaciones y vínculos de Telegram son la identidad de cada persona: se manejan en su perfil, nunca por un asistente.'),
-  ...por(['/api/claudes/:id', '/api/claudes/:id/probar'], 'Con qué Claude trabaja cada agente lleva un token y decide quién gasta la membresía: lo pone una persona en su ficha o en Ajustes → APIs y tokens.'),
   ...por(['/api/funciones', '/api/settings/telegram'], 'Los interruptores de las funciones abren gasto o acceso y Telegram lleva ids personales: se encienden en su pantalla, a mano.'),
   ...por(['/api/conectores/:id/oauth'], 'Iniciar sesión en un servicio da a la oficina el permiso de una persona: lo hace esa persona, con su navegador, en Ajustes → Conectores.'),
   ...por(['/api/conectores', '/api/conectores/:id/token'], 'Añadir un conector nuevo o guardar su token mete un secreto y abre una vía de envío: solo un administrador en Ajustes → Conectores (`conectores_cambiar` apaga o habilita los que ya existen).'),

@@ -1240,4 +1240,9 @@ Pedido del dueño: que se vea entero, que fluya y que se sienta una aplicación 
 - **`trabajo_de_agente`** (`lib/agentes/entrega-ia.js`): el mismo texto que recibiría el agente (`armarEjecucion`) y la entrega por el camino de siempre; la tarea lleva `hechaPor`.
 - **Límites:** `limites-campos.mjs` es la única lista (campo, fábrica, rango); el Worker los lee con `lib/limites.js`. Un tope nuevo va ahí, no en una constante. Solo rigen en la nube (`SOLO_NUBE`). Lo que no es editable y por qué:
   `docs/limites.md`.
+- **El mando por el chat (30 dic 2026, `lib/mcp/dominios/mando.js`):** `aprobaciones`, `tareas_total`, `rutinas_total`, `agentes_total` y `dimitri_total`, solo con alcance `total`. Todo pasa por `llamar` (el puente), con `que`/`detalle` en palabras y `hecho`.
+  Aprobar lleva la huella del borrador en el cuerpo: si cambia entre la pregunta y el sí, vuelve a preguntar. Una acción nueva de tareas, agentes o Dimitri entra ahí con su ruta en `RUTAS`, y la ruta en `tests/rutas-escriben.mjs` (faltaban 34).
+  `/api/claudes` ya se lee y se cambia por aquí, menos `token`, `direccion` y `quitarToken`.
+- **La respuesta de una persona llega al agente** (`agente-core.mjs → respuestasLine`, nube y local): los comentarios de la tarea y los de su «Para ti: …» ya cerrada entran en su pedido, menos en la ejecución que sigue al OK. Antes seguía sin leerla.
+- Pruebas: `cloudflare/tests/mcp-mando.test.mjs`.
 - **Sin probar contra lo real:** claude.ai con este alcance, Meta de verdad por el puente y una subida desde una dirección de internet.

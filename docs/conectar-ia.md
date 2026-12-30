@@ -18,9 +18,21 @@ Tres cosas preguntan siempre: vaciar la papelera del Estudio, reemplazar una not
 
 **Lo que hay que saber:** quien le dice a la oficina «el dueño dijo que sí» es la IA. La oficina no ve la conversación, así que no puede comprobarlo. El freno de verdad son tus topes de dinero, que nunca se saltan, y poder cortar la conexión.
 
-**Fuera, aun con acceso total:** contraseñas, perfil y sesiones, cuentas del equipo, dar o quitar acceso a una IA, los permisos de «IA conectada», llaves y tokens de conectores, los Telegram, el chat privado del equipo, las notas personales, migrar y restablecer la oficina.
+**Fuera, aun con acceso total:** el token y la dirección del Claude de cada agente, y el interruptor de esa función; contraseñas, perfil y sesiones, cuentas del equipo, dar o quitar acceso a una IA, los permisos de «IA conectada», llaves y tokens de conectores, los Telegram, el chat privado del equipo, las notas personales, migrar y restablecer la oficina.
 
-Las herramientas son `oficina_total` (cualquier función), `trabajo_de_agente` (recibe lo mismo que ese agente y entrega en su nombre, sin gastar IA de la oficina) y `archivo_del_estudio` (mira y sube archivos).
+**Para mandar desde el chat (30 dic 2026).** Puedes decir «¿qué me espera?», «aprueba la de Ana», «devuélvela, más corta», «contéstale que el precio es 1.250» o «manda el plan de Dimitri»:
+
+| Herramienta | Qué hace |
+|---|---|
+| `aprobaciones` | Lo que espera tu OK y las preguntas de tus agentes: ver, aprobar una o varias, devolver, corregir, editar, deshacer y responder |
+| `tareas_total` | Crear, cambiar, correr, detener, repetir, cerrar, archivar, borrar, valorar, pasar a una persona, varias a la vez |
+| `rutinas_total` | Correr ya, cambiar o borrar una rutina; proyectos y etiquetas |
+| `agentes_total` | Hablar con un agente, ver y cambiar con qué Claude trabaja, probarlo, olvidar una lección |
+| `dimitri_total` | Los botones de sus propuestas: enviar el plan, hacer los cambios, deshacer, generar |
+
+Antes de aprobar ves qué sale y a quién, y tu sí vale solo para ese borrador: si cambia, te vuelve a preguntar.
+
+Además están `oficina_total` (cualquier función), `trabajo_de_agente` (recibe lo mismo que ese agente y entrega en su nombre, sin gastar IA de la oficina) y `archivo_del_estudio` (mira y sube archivos).
 
 ---
 

@@ -20,4 +20,5 @@ import './equipo.js'; // P5 empresa: equipo y cuentas (solo lectura)
 import './skills.js';
 import './trabajo.js'; // 30 dic 2026: «mi_trabajo», para el Claude de cada agente (alcance «trabajar»)
 import './total.js'; // «Acceso total» (28 dic 2026): toda la oficina, el trabajo de un agente y los archivos
+import './mando.js'; // 30 dic 2026: aprobar, responder y mandar en tareas, agentes y Dimitri por el chat (alcance «total»)
 export {};

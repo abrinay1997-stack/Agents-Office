@@ -29,7 +29,6 @@ const VETOS = [
   ['*', /^\/api\/(yo|salir|acceso|invitacion)(\/|$)/, V.yo],
   ['*', /^\/api\/equipo(\/|$)/, V.equipo],
   ['*', /^\/api\/conectar-claude(\/|$)/, V.conector],
-  ['*', /^\/api\/claudes(\/|$)/, V.secreto],
   ['*', /^\/api\/restablecer(\/|$)/, V.restablecer],
   ['*', /^\/api\/migrar(\/|$)/, V.migrar],
   ['*', /^\/api\/conectores\/[^/]+\/token$/, V.secreto],
@@ -60,6 +59,7 @@ const REGLAS = [
   ['*', /^\/api\/(agents|departamentos)(\/|$)/, ['ajustes']],
   ['*', /^\/api\/skills(\/|$)/, []],
   ['POST', /^\/api\/chat$/, []],
+  ['*', /^\/api\/claudes\/[^/]+(\/probar)?$/, ['ajustes']], // con qué trabaja cada agente; su token y su dirección, nunca (vetoDelCuerpo)
   // Dimitri
   ['POST', /^\/api\/sub\/ops$/, ['publicar', 'anuncios', 'generar', 'borrar']], // sus tarjetas pueden ser de cualquier cosa: rige lo más estricto
   ['POST', /^\/api\/sub\/studio$/, ['generar']],
@@ -100,7 +100,7 @@ const toca = (metodo, ruta) => ([m, re]) => (m === '*' || m === metodo) && re.te
 function clasesDelCuerpo(x, acc = new Set(), hondo = 0) {
   if (!x || typeof x !== 'object' || hondo > 8) return acc;
   for (const [k, v] of Object.entries(x)) {
-    if ((k === 'needsOk' && v === false) || (/^(aprobada|approved|autonomous)$/.test(k) && v === true)) acc.add('publicar');
+    if (((k === 'needsOk' || k === 'pideSi') && v === false) || (/^(aprobada|approved|autonomous)$/.test(k) && v === true)) acc.add('publicar');
     if (/^(estado|state|accion|action|op|que|tipo)$/.test(k) && typeof v === 'string') {
       if (/^(aprobad[ao]|aprobar|approve|approved|publicar|publicad[ao])$/i.test(v)) acc.add('publicar');
       if (/^(borrar|eliminar|delete|purgar|archivar)$/i.test(v)) acc.add('borrar');
@@ -115,6 +115,7 @@ function vetoDelCuerpo(ruta, b) {
   if (ruta === '/api/settings' && Object.keys(b?.changes || {}).some((k) => /^ia(\.|$)/i.test(k.trim()))) return V.ia;
   if (ruta.startsWith('/api/funciones') && FUNCIONES_VETADAS.some((f) => JSON.stringify(b ?? {}).includes(`"${f}"`))) return V.funcion;
   if (ruta.startsWith('/api/conectores') && ['token', 'secreto', 'cabeceras', 'authorization'].some((k) => b?.[k] !== undefined && b[k] !== null && b[k] !== '')) return V.secreto;
+  if (ruta.startsWith('/api/claudes') && ['token', 'direccion', 'quitarToken'].some((k) => b?.[k] !== undefined)) return V.secreto;
   return null;
 }
 
@@ -140,10 +141,8 @@ export function decidir({ clases, siempre = false }, permisos) {
 
 /** Lo que ve la IA cuando pregunta qué hay. No es la lista de todas las rutas: es lo que se usa, con su cuerpo. Las demás herramientas del conector ya leen y crean borradores. */
 export const CATALOGO = Object.freeze({
-  tareas: ['GET /api/tasks · todas las tareas (su `state`, `result`, `draft`)', 'POST /api/tasks {dept, text, agent?, title?, needsOk?, at?} · crear (dept: emails, ops, sales, marketing, delivery, fin)',
-    'POST /api/tasks/<id>/run {} · ponerla a trabajar ya', 'POST /api/tasks/<id>/stop {}', 'POST /api/tasks/<id>/approve {} · aprobar: si el borrador era un envío, SALE', 'POST /api/tasks/<id>/reject {feedback} · devolver con el porqué',
-    'POST /api/tasks/<id>/revise {feedback} · pedir cambios', 'POST /api/tasks/<id>/draft {draft} · cambiar el borrador', 'POST /api/tasks/approve-batch {ids}', 'DELETE /api/tasks/<id>',
-    'POST /api/agentes/<id>/ejecutar {texto} · una ejecución suelta', 'POST /api/routines/<id>/run {} · correr una rutina ahora', 'DELETE /api/routines/<id>'],
+  tareas: ['Aprobar, devolver, corregir, editar el borrador y contestar a un agente: herramienta «aprobaciones»', 'Crear, correr, detener, repetir, archivar, borrar, valorar, varias a la vez: «tareas_total»', 'Correr, cambiar o borrar una rutina; proyectos y etiquetas: «rutinas_total»',
+    'GET /api/tasks · todas las tareas (su `state`, `result`, `draft`)', 'POST /api/agentes/<id>/ejecutar {texto} · una ejecución suelta'],
   contenido: ['GET /api/contenido · piezas, cola y configuración', 'Crear y editar piezas: herramienta «contenido_cambiar»', 'POST /api/contenido/piezas/<id>/aprobar {} · queda en la cola y sale a su hora',
     'POST /api/contenido/piezas/<id>/publicar-ya {} · sale en este minuto (Ajustes → Contenido → «Publicar ahora» encendido)', 'POST /api/contenido/piezas/<id>/devolver {motivo?}', 'POST /api/contenido/piezas/<id>/reintentar {redes?}',
     'POST /api/contenido/piezas/<id>/quitar {} · sacarla de la cola', 'DELETE /api/contenido/piezas/<id>', 'PUT /api/contenido/config {…} · primero GET'],
@@ -155,7 +154,7 @@ export const CATALOGO = Object.freeze({
     'POST /api/media/edit {file, instruction, model?} · editar una imagen', 'GET /api/media/jobs/<id>', 'Ver o subir un archivo: «archivo_del_estudio»', 'DELETE /api/media/item/<id> · a la papelera', 'POST /api/media/to-dept {file, dept, text}',
     'POST /api/voces/design {name, prompt, previewText}', 'POST /api/series/<id>/generar {modo: muestra|todo}', 'POST /api/series/<id>/continuar {modo: todo}'],
   cerebro: ['Buscar y leer notas: herramienta «cerebro»', 'Crear, editar, añadir, mandar a la papelera y restaurar: herramienta «cerebro_cambiar» (una nota CLAVE pide `confirmado`)'],
-  agentes: ['GET /api/agents', 'PATCH /api/agents/<id> {…} · su ficha y sus instrucciones', 'PATCH /api/departamentos/<id> {…}', 'POST /api/chat {agent, text, history?} · hablar con un agente', 'Hacer TÚ su trabajo: herramienta «trabajo_de_agente»'],
+  agentes: ['Hablar con un agente, con qué Claude trabaja y olvidar una lección: herramienta «agentes_total»', 'Su ficha, sus instrucciones y el nombre de un departamento: «agentes_cambiar»', 'Los botones de las propuestas de Dimitri: «dimitri_total»', 'Hacer TÚ su trabajo: «trabajo_de_agente»', 'GET /api/agents', 'PATCH /api/agents/<id> {…}'],
   ajustes: ['GET /api/settings · todos los campos con su `path`, su valor y su ayuda (también los límites: `limites.*`)', 'POST /api/settings {changes: {"<path>": valor}}', 'GET /api/funciones · POST /api/funciones {id, activo}', 'GET /api/modelos · PUT /api/modelos {ajustes}',
     'GET /api/conectores · PATCH /api/conectores/<nombre> {activo} · DELETE /api/conectores/<nombre>', 'GET /api/costs · POST /api/costs/apply {…}', 'GET y POST /api/cifras {items}', 'GET y POST /api/voice {text}', 'GET y PUT /api/triggers {triggers}'],
 });

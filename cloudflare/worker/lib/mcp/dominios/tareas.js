@@ -22,7 +22,7 @@ export const ACCIONES_TAREAS_CAMBIAR = Object.freeze(['crear', 'editar', 'mover'
 export const ACCIONES_RUTINAS = Object.freeze(['listar', 'ver']);
 export const ACCIONES_RUTINAS_CAMBIAR = Object.freeze(['crear', 'horario', 'pausar', 'reanudar', 'saltar', 'no_saltar']);
 
-/** Lo que NO se sirve por MCP, con su motivo. El test falla si una ruta o acción de estos módulos no está servida ni aquí. */
+/** Lo que NO sirven estas cuatro herramientas (alcance «oficina»), con su motivo. Con «Acceso total», casi todo está en dominios/mando.js. El test falla si una ruta o acción de estos módulos no está servida ni aquí. */
 export const EXCLUIDAS = Object.freeze({
   'POST /api/tasks/:id/approve': 'aprobar el borrador de un agente es del dueño en la oficina (regla del dinero y de los envíos).',
   'POST /api/tasks/:id/reject': 'devolver el borrador de un agente es del dueño en la oficina.',
@@ -89,7 +89,7 @@ const conMarca = (texto, aviso) => (aviso ? { texto: `${texto}\n${aviso}`, esErr
 async function sinOkPendiente(office, id) {
   const t = (await office(`/api/tareas/${id}`))?.tarea;
   if (!t) falta('esa tarea no existe.');
-  if (t.state === 'waiting' || t.approving || (t.state === 'idea' && t.needsOk === true)) falta('esa tarea espera el visto bueno del dueño: un borrador de un agente no sale de Aprobaciones por este conector (se decide en la oficina).');
+  if (t.state === 'waiting' || t.approving || (t.state === 'idea' && t.needsOk === true)) falta('esa tarea espera el visto bueno del dueño: un borrador de un agente se decide en la oficina o, con «Acceso total», con la herramienta «aprobaciones».');
 }
 const limpio = (o) => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined));
 const fechaOk = (v, que) => (v === undefined || v === null || (typeof v === 'string' && FECHA.test(v)) ? v : falta(`${que} va como AAAA-MM-DD (y la hora, si quieres, THH:MM).`));

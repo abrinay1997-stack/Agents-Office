@@ -145,7 +145,7 @@ import * as rel from './reliability.mjs';
 import * as telegram from './telegram.mjs';
 import * as triggers from './triggers.mjs';
 import * as costs from './costs.mjs';
-import { HANDOFF, modeLineFor, pasosLine as pasosLineCore, reanudaLine, needsReview as needsReviewCore, reviewPrompt as reviewPromptCore, TAREAS_TEXT, CONTENIDO_TEXT } from './agente-core.mjs'; // lo puro de hablarle a un agente (también lo usa el Worker de Cloudflare)
+import { HANDOFF, modeLineFor, pasosLine as pasosLineCore, reanudaLine, respuestasLine, needsReview as needsReviewCore, reviewPrompt as reviewPromptCore, TAREAS_TEXT, CONTENIDO_TEXT } from './agente-core.mjs'; // lo puro de hablarle a un agente (también lo usa el Worker de Cloudflare)
 import * as approvals from './approvals.mjs';
 import * as quality from './quality.mjs';
 import { lineasSemana } from './semana-core.mjs';
@@ -814,7 +814,7 @@ async function run(task, feedback, mode) { // mode: undefined (a task from the b
   const routineLine = task.routine ? `\nThis is a routine (${task.when}): it runs on the office's own clock and the owner is not at the keyboard. It is now ${new Date().toLocaleString([], { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}${task.late ? `; this run is late, it was due ${new Date(task.due).toLocaleString([], { weekday: 'short', hour: '2-digit', minute: '2-digit' })}` : ''}. Do the work for now.`
     : task.dueAt ? `\nThis task was scheduled in advance for ${new Date(task.dueAt).toLocaleString([], { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })} and is running now; the owner is not at the keyboard${task.late ? ' and this run is late' : ''}. Do the work for now.` : '';
   const modeLine = modeLineFor(mode, task);
-  const user = `Task: ${task.title}\nOwner's request: ${task.text}` + pasosLine(task) + reanudaLine(task) + media.refsLine(task) + routineLine + modeLine + // V4.9: sent from the Estudio · T1/T3: its steps, and what it had if it stopped for a block
+  const user = `Task: ${task.title}\nOwner's request: ${task.text}` + pasosLine(task) + reanudaLine(task) + (mode === 'approve' ? '' : respuestasLine(task, load())) + media.refsLine(task) + routineLine + modeLine + // V4.9: sent from the Estudio · T1/T3: its steps, and what it had if it stopped for a block
     (feedback && mode !== 'approve' ? `\n\nThe owner reviewed your previous version and asked for changes: "${feedback}"\nPrevious version:\n${task.result}` : '');
   const { pick, eff } = pickFor(task, a);
   const guard = {};

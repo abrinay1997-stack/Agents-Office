@@ -58,6 +58,18 @@ export function reanudaLine(task) {
   return `\n\nYou paused this task earlier because: ${b.porque}. That is resolved now. What you had so far:\n${String(task.partial).slice(0, 6000)}\nContinue from there.`;
 }
 
+/** Lo que contestaron las personas: los comentarios de la tarea y los de cada «Para ti: …» por la que se paró (30 dic 2026: antes el agente seguía sin leer la respuesta). `tareas`: la lista entera. */
+export function respuestasLine(task, tareas = []) {
+  const HECHA = /^(Hecha por ti\.|Marcada como hecha)/, dice = (c) => `- ${String(c.by || 'Tú') === 'Tú' ? 'El dueño' : String(c.by).slice(0, 40)}: ${String(c.text || '').slice(0, 1500)}`;
+  const L = (task.comments || []).slice(-6).map(dice);
+  for (const id of task.bloqueadaPor || []) {
+    const d = tareas.find((x) => x.id === id); if (!d || !d.person || d.state !== 'done' || d.error) continue;
+    const r = [...(d.comments || []).slice(-6).map(dice), ...(d.result && !HECHA.test(d.result) ? [`- ${String(d.result).slice(0, 3000)}`] : [])];
+    if (r.length) L.push(`Sobre «${String(d.title || '').slice(0, 120)}»:`, ...r);
+  }
+  return L.length ? `\n\nWhat people answered or added to this task (use it):\n${L.join('\n')}` : '';
+}
+
 /** Las instrucciones fijas que cierran el encabezado de todo agente (el entregable, las fuentes, la revisión en silencio, pasar a una persona). */
 export const instruccionesBase = (words = 260) => 'Escribe el entregable terminado en sí, no una descripción de lo que harías. Texto plano: un encabezado corto, luego secciones cortas o viñetas. ' +
   `Como máximo ${words} palabras, salvo que una skill o las instrucciones del dueño indiquen otra forma — eso prevalece. Sin preámbulo, sin despedida. Apóyalo en las notas de la empresa de abajo; donde falte un dato, haz una suposición razonable y márcala (assumed). ` +
