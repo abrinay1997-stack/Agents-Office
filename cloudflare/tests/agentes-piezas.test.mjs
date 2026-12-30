@@ -125,7 +125,7 @@ test('LLM: el nombre de la herramienta cumple lo que pide la API, la petición l
   assert.equal(corta('muse-ember-1.1').thinking, undefined, 'Meta rechaza apagar el razonamiento'); assert.deepEqual(corta('muse-spark-1.3').output_config, { effort: 'low' });
   assert.deepEqual(corta('muse-ember-1.1', { maxTokens: 6000 }).output_config, { effort: 'low' }); assert.deepEqual(corta('muse-ember-1.1', { esfuerzo: 'high' }).output_config, { effort: 'high' });
   assert.equal(meta.cabeceras.authorization, 'Bearer mk');
-  assert.equal(elegirModelo({ task: {}, agent: { model: 'opus' }, env: { AI_MODELO: 'claude-sonnet-5-5' } }).id, 'claude-opus-5', 'el modelo del agente gana al de la oficina');
+  assert.equal(elegirModelo({ task: {}, agent: { model: 'opus' }, env: { AI_MODELO: 'claude-sonnet-5-5' } }).id, 'claude-opus-5-6', 'el modelo del agente gana al de la oficina');
   assert.equal(elegirModelo({ task: {}, agent: {}, env: { AI_MODELO: 'claude-sonnet-5-5' } }).id, 'claude-sonnet-5-5');
   assert.equal(elegirModelo({ task: {}, agent: {}, env: { AI_MODELO: 'muse-spark-1.2' } }).meta, true);
 });

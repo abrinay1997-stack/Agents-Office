@@ -31,7 +31,7 @@
 
   "r2_buckets": [{ "binding": "MEDIA", "bucket_name": "agents-office-contenido" }],
 
-  "vars": { "AI_MODELO": "claude-sonnet-5-5", "CONTENIDO_MAX_LLAMADAS": "40", "CONTENIDO_MAX_CONSULTAS": "40", "CONTENIDO_MAX_ACCIONES": "6", "AGENTES_MAX_LLAMADAS": "60", "AGENTES_MAX_CONSULTAS": "300" },
+  "vars": { "AI_MODELO": "claude-sonnet-5-6", "CONTENIDO_MAX_LLAMADAS": "40", "CONTENIDO_MAX_CONSULTAS": "40", "CONTENIDO_MAX_ACCIONES": "6", "AGENTES_MAX_LLAMADAS": "60", "AGENTES_MAX_CONSULTAS": "300" },
 
   "triggers": { "crons": ["* * * * *"] },
   // P1 del plan docs/plan-mcp-oficina-panaclaw.md: dominio propio. workers_dev DEBE seguir en true (con `routes`, wrangler lo daría por false y rompería las vueltas de OAuth/webhooks de workers.dev).

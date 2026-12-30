@@ -185,7 +185,7 @@ async function modelo(office, a, ctx) {
   if (ambito !== 'oficina' && !clave) return rechazo(`falta «clave» (la ${ambito}).`);
   const m = await office('/api/modelos'), aj = m.ajustes || {}, nuevo = JSON.parse(JSON.stringify(aj)), tabla = { funcion: 'funciones', departamento: 'departamentos', agente: 'agentes' }[ambito];
   const antes = ambito === 'oficina' ? aj.oficina : aj[tabla]?.[clave];
-  const ficha = (x) => (m.catalogo || []).find((f) => f.id === x), defecto = ficha('claude-sonnet-5-5') || (m.catalogo || [])[0];
+  const ficha = (x) => (m.catalogo || []).find((f) => f.id === x), defecto = ficha('claude-sonnet-5-6') || (m.catalogo || [])[0];
   const fv = ficha(antes || aj.oficina) || defecto, fn = id ? ficha(id) : (ficha(aj.oficina) || defecto);
   const aflojar = id ? modeloAfloja(fv, fn) : false;
   const linea = `antes ${verModelo(fv, antes)} → ahora ${verModelo(fn, id)}. Si ese proveedor entrena con tus datos no consta aquí: míralo en su política.`;

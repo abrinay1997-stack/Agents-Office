@@ -66,7 +66,7 @@ for (const ancho of [390, 1280]) {
     assert.equal(guardado.ajustes.funciones.dimitri, 'muse-spark-1.3'); assert.equal(guardado.ajustes.funciones.agentes, 'muse-spark-1.2');
     // probar
     await p.click('[data-a=probar]'); await p.waitForSelector('.md-r');
-    assert.match(await p.textContent('#md-res'), /Soy claude-sonnet-5-5/); assert.match(await p.textContent('#md-res'), /tokens · US\$/);
+    assert.match(await p.textContent('#md-res'), /Soy claude-sonnet-5-6/); assert.match(await p.textContent('#md-res'), /tokens · US\$/);
     // comparar: la primera pulsación solo dice el costo
     await p.click('[data-a=comparar]'); await p.waitForSelector('.md-costo');
     assert.match(await p.textContent('.md-costo'), /gasta como mucho US\$/); assert.equal(await p.locator('.md-lado').count(), 0);

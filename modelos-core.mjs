@@ -17,12 +17,16 @@ export const PROVEEDORES = {
 
 /** Capacidades: herramientas (conectores y herramientas internas), visión (imágenes en el pedido), razonamiento (piensa antes de contestar). */
 export const CATALOGO = [
-  { id: 'claude-fable-5-1', proveedor: 'anthropic', nombre: 'Claude Fable 5.1', herramientas: true, vision: true, razonamiento: true, nota: 'El más capaz y el más caro.' },
-  { id: 'claude-opus-5-5', proveedor: 'anthropic', nombre: 'Claude Opus 5.5', herramientas: true, vision: true, razonamiento: true, nota: 'Mucho criterio para tareas delicadas.' },
-  { id: 'claude-opus-5', proveedor: 'anthropic', nombre: 'Claude Opus 5', herramientas: true, vision: true, razonamiento: true, nota: 'Es el «Opus» de las tareas y rutinas.' },
-  { id: 'claude-sonnet-5-5', proveedor: 'anthropic', nombre: 'Claude Sonnet 5.5', herramientas: true, vision: true, razonamiento: true, nota: 'Buen equilibrio entre calidad y costo.' },
-  { id: 'claude-sonnet-5', proveedor: 'anthropic', nombre: 'Claude Sonnet 5', herramientas: true, vision: true, razonamiento: true, nota: 'Es el «Sonnet» de las tareas y rutinas.' },
+  { id: 'claude-fable-5-2', proveedor: 'anthropic', nombre: 'Claude Fable 5.2', herramientas: true, vision: true, razonamiento: true, nota: 'El más capaz y el más caro. Es el «Fable» de las tareas y rutinas.' },
+  { id: 'claude-opus-5-6', proveedor: 'anthropic', nombre: 'Claude Opus 5.6', herramientas: true, vision: true, razonamiento: true, nota: 'Mucho criterio para tareas delicadas. Es el «Opus» de las tareas y rutinas.' },
+  { id: 'claude-sonnet-5-6', proveedor: 'anthropic', nombre: 'Claude Sonnet 5.6', herramientas: true, vision: true, razonamiento: true, nota: 'Buen equilibrio entre calidad y costo. Es el «Sonnet» de las tareas y rutinas.' },
   { id: 'claude-haiku-5-5', proveedor: 'anthropic', nombre: 'Claude Haiku 5.5', herramientas: true, vision: true, razonamiento: false, nota: 'Rápido y barato: clasificar, resumir, redactar corto.' },
+  // las versiones anteriores siguen aquí: quien las tenga puestas no pierde nada
+  { id: 'claude-fable-5-1', proveedor: 'anthropic', nombre: 'Claude Fable 5.1', herramientas: true, vision: true, razonamiento: true, nota: 'Versión anterior; cuesta más que la 5.2.' },
+  { id: 'claude-opus-5-5', proveedor: 'anthropic', nombre: 'Claude Opus 5.5', herramientas: true, vision: true, razonamiento: true, nota: 'Versión anterior.' },
+  { id: 'claude-opus-5', proveedor: 'anthropic', nombre: 'Claude Opus 5', herramientas: true, vision: true, razonamiento: true, nota: 'Versión anterior; cuesta más que la 5.6.' },
+  { id: 'claude-sonnet-5-5', proveedor: 'anthropic', nombre: 'Claude Sonnet 5.5', herramientas: true, vision: true, razonamiento: true, nota: 'Versión anterior.' },
+  { id: 'claude-sonnet-5', proveedor: 'anthropic', nombre: 'Claude Sonnet 5', herramientas: true, vision: true, razonamiento: true, nota: 'Versión anterior.' },
   // Meta, 24 dic 2026 (dev.meta.ai/docs/protocols/messages): su Messages API acepta herramientas e imágenes. Las variantes «-contributor» se retiraron el 16 dic 2026 (contestan error).
   { id: 'muse-spark-1.3', proveedor: 'meta', nombre: 'Meta Muse Spark 1.3', herramientas: true, vision: true, razonamiento: true, nota: 'Razonamiento profundo.' },
   { id: 'muse-ember-1.1', proveedor: 'meta', nombre: 'Meta Muse Ember 1.1', herramientas: true, vision: true, razonamiento: true, nota: 'Razonamiento ligero y muy barato: clasificar, conectar notas, textos cortos.' },
@@ -146,7 +150,7 @@ export function advertencia(m, { herramientas = false } = {}) {
 }
 
 /** A qué modelo cae una tarea que necesita herramientas cuando el elegido no las tiene: el primero del catálogo que sirva, en este orden de preferencia. */
-export const FALLBACK_CAPAZ = ['claude-sonnet-5-5', 'claude-sonnet-5', 'claude-opus-5-5', 'claude-opus-5'];
+export const FALLBACK_CAPAZ = ['claude-sonnet-5-6', 'claude-sonnet-5-5', 'claude-sonnet-5', 'claude-opus-5-6', 'claude-opus-5-5', 'claude-opus-5'];
 export function capazDe(ajustes, { tieneAnthropic = true } = {}) {
   if (!tieneAnthropic) return null;
   for (const id of FALLBACK_CAPAZ) { const m = buscar(id, ajustes); if (m && m.herramientas) return m; }

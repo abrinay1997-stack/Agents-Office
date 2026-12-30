@@ -211,7 +211,7 @@ export function registrar(shell) {
           <details class="mv-acord"><summary>Por departamento</summary>${Object.entries(DEPTS).map(([k, n]) => filaM(n, 'd:' + k, a.departamentos[k], '— el de la función Agentes —', true)).join('')}</details>
           <details class="mv-acord"><summary>Por agente</summary>${(M.agentes || []).map(x => filaM(`${x.nombre}`, 'a:' + x.id, a.agentes[x.id], '— el de su departamento —', true)).join('')}</details>
           <h3 class="mv-gh">Probar este modelo</h3><div class="mv-cm"><label class="mv-lab" for="mvmP">Tu pregunta (opcional)</label><textarea id="mvmP" rows="3" maxlength="600" placeholder="Si la dejas vacía, una de ejemplo"></textarea></div>
-          <div class="mv-cm"><label class="mv-lab" for="mvmA">Modelo A</label><select id="mvmA">${opcionesM('claude-sonnet-5-5', '').replace('<option value="" selected></option>', '')}</select></div>
+          <div class="mv-cm"><label class="mv-lab" for="mvmA">Modelo A</label><select id="mvmA">${opcionesM('claude-sonnet-5-6', '').replace('<option value="" selected></option>', '')}</select></div>
           <div class="mv-cm"><label class="mv-lab" for="mvmB">Modelo B (para comparar)</label><select id="mvmB">${opcionesM('', 'Elige otro…')}</select></div>
           <div class="mv-botones"><button type="button" class="mv-btn ac" data-probar>Probar A</button><button type="button" class="mv-btn ac" data-comparar>Comparar A y B</button></div><div class="mv-res" id="mvmRes" aria-live="polite"></div>`;
         pie.hidden = false;

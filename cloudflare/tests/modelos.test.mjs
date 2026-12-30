@@ -11,7 +11,7 @@ const A = (extra = {}) => ({ ...VACIO(), ...extra });
 
 test('núcleo: el catálogo trae los modelos pedidos y cada uno con precio de la tabla de costos', () => {
   const ids = CATALOGO.map(m => m.id);
-  for (const id of ['claude-fable-5-1', 'claude-opus-5-5', 'claude-sonnet-5-5', 'claude-haiku-5-5', 'muse-spark-1.3', 'muse-ember-1.1']) assert.ok(ids.includes(id), id);
+  for (const id of ['claude-fable-5-2', 'claude-opus-5-6', 'claude-sonnet-5-6', 'claude-fable-5-1', 'claude-opus-5-5', 'claude-sonnet-5-5', 'claude-haiku-5-5', 'muse-spark-1.3', 'muse-ember-1.1']) assert.ok(ids.includes(id), id);
   for (const m of CATALOGO) { const f = ficha(m); assert.ok(f.precio && f.precio.in > 0 && f.precio.out > 0, `${m.id} sin precio`); assert.match(f.precio.fuente, /tabla de costos \(\d{4}-\d{2}-\d{2}\)/); }
   for (const [id, pin, pout] of [['muse-spark-1.3', 1.25, 4.25], ['muse-ember-1.1', 0.07, 0.35]]) {
     const m = CATALOGO.find(x => x.id === id), f = ficha(m); assert.equal(m.herramientas && m.vision, true, id);
@@ -56,16 +56,16 @@ test('núcleo: agente > departamento > función > oficina, y lo que no existe se
 test('elegirModelo: tarea > rutina > roster > Ajustes → Modelos > AI_MODELO; Meta se reconoce y dice de dónde salió', () => {
   const m = A({ oficina: 'claude-haiku-5-5', funciones: { dimitri: 'muse-spark-1.3' }, agentes: { elead: 'claude-opus-5-5' } });
   const agente = { id: 'elead', department: 'emails' };
-  assert.equal(elegirModelo({ task: { model: 'fable' }, agent: agente, env: {}, modelos: m }).id, 'claude-fable-5-1');
-  assert.equal(elegirModelo({ task: { routineModel: 'opus' }, agent: agente, env: {}, modelos: m }).id, 'claude-opus-5');
-  assert.equal(elegirModelo({ task: {}, agent: { ...agente, model: 'sonnet' }, env: {}, modelos: m }).id, 'claude-sonnet-5', 'el campo model del roster gana a esta pantalla');
+  assert.equal(elegirModelo({ task: { model: 'fable' }, agent: agente, env: {}, modelos: m }).id, 'claude-fable-5-2');
+  assert.equal(elegirModelo({ task: { routineModel: 'opus' }, agent: agente, env: {}, modelos: m }).id, 'claude-opus-5-6');
+  assert.equal(elegirModelo({ task: {}, agent: { ...agente, model: 'sonnet' }, env: {}, modelos: m }).id, 'claude-sonnet-5-6', 'el campo model del roster gana a esta pantalla');
   const x = elegirModelo({ task: {}, agent: agente, env: { AI_MODELO: 'claude-sonnet-5-5' }, modelos: m });
   assert.equal(x.id, 'claude-opus-5-5'); assert.match(x.de, /este agente/);
   assert.equal(elegirModelo({ task: {}, agent: { id: 'otro', department: 'sales' }, env: {}, modelos: m }).id, 'claude-haiku-5-5');
   const d = elegirModelo({ env: {}, modelos: m, funcion: 'dimitri' });
   assert.equal(d.meta, true); assert.equal(d.proveedor, 'meta'); assert.equal(d.caps.herramientas, true);
   assert.equal(elegirModelo({ env: { AI_MODELO: 'claude-sonnet-5-5' }, funcion: 'redactar' }).id, 'claude-sonnet-5-5', 'sin ajustes, todo como antes');
-  assert.equal(elegirModelo({ task: {}, agent: agente, env: {} }).id, 'claude-sonnet-5');
+  assert.equal(elegirModelo({ task: {}, agent: agente, env: {} }).id, 'claude-sonnet-5-6');
 });
 
 test('una función de texto usa SU modelo (Meta, con su endpoint fijo y su llave) y deja el costo en el libro', { skip: SALTAR }, async () => {
@@ -137,7 +137,7 @@ test('un agente con un modelo sin herramientas (Muse 1.2) y conectores NO falla 
   await minutos(env, f.fetchFn);
   const d = await tareaEnDisco(d1, t.id);
   assert.equal(d.state, 'done'); assert.equal(f.registro.anthropic.length > 0, true, 'se llamó a un modelo de Claude capaz');
-  assert.match(d.result, /no usa herramientas: la hizo claude-sonnet-5-5/);
+  assert.match(d.result, /no usa herramientas: la hizo claude-sonnet-5-6/);
   // el control: un agente CON Muse y SIN conectores no cae: redacta con Meta y lo anota
   const { d1: d3, env: e3 } = await oficina({ env: { ...GRANDE, META_API_KEY: 'meta-llave-de-prueba' }, conector: false });
   d3._db.prepare("insert into docs (clave, json, version, actualizado) values ('modelos', ?, 1, 'x')").run(JSON.stringify(A({ agentes: { elead: 'muse-spark-1.2' } })));

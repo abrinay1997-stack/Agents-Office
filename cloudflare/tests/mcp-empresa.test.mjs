@@ -323,7 +323,7 @@ test('REVISIÓN #1 (M2): una cifra o un nombre con órdenes escondidas, de forma
 
 test('REVISIÓN #1 (M3): cambiar el modelo a uno más caro o de otro proveedor afloja (pide confirmado, deja aviso y dice precio); a uno más barato del mismo proveedor, no', { skip: SALTAR }, async () => {
   const { m, t, llamar } = await conectados();
-  const cat = (await m.admin('GET', '/api/modelos')).j.catalogo, base = cat.find((f) => f.id === 'claude-sonnet-5-5');
+  const cat = (await m.admin('GET', '/api/modelos')).j.catalogo, base = cat.find((f) => f.id === 'claude-sonnet-5-6');
   assert.ok(base?.precio, 'el modelo de fábrica tiene precio');
   const suma = (f) => f.precio.in + f.precio.out;
   const barato = cat.find((f) => f.proveedor === base.proveedor && f.precio && suma(f) < suma(base)), caro = cat.find((f) => f.proveedor === base.proveedor && f.precio && suma(f) > suma(base)), otro = cat.find((f) => f.proveedor !== base.proveedor);

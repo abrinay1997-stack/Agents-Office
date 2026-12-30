@@ -7,9 +7,9 @@
 // names them; AUTO (empty) = the model's own default (Opus runs at high). Same four places, same
 // precedence as the model, then the model's own.
 export const MODELS = {
-  sonnet: { key: 'sonnet', name: 'Sonnet', flag: 'sonnet', id: 'claude-sonnet-5' },
-  opus:   { key: 'opus',   name: 'Opus',   flag: 'opus',   id: 'claude-opus-5', effort: 'high' },
-  fable:  { key: 'fable',  name: 'Fable',  flag: 'fable',  id: 'claude-fable-5-1' },
+  sonnet: { key: 'sonnet', name: 'Sonnet', flag: 'sonnet', id: 'claude-sonnet-5-6' },
+  opus:   { key: 'opus',   name: 'Opus',   flag: 'opus',   id: 'claude-opus-5-6', effort: 'high' },
+  fable:  { key: 'fable',  name: 'Fable',  flag: 'fable',  id: 'claude-fable-5-2' },
   spark:  { key: 'spark',  name: 'Muse Spark', id: 'muse-spark-1.3', nube: true }, // 24 dic 2026: solo la oficina de la nube, que habla con Meta (aquí corre la CLI de Claude)
 };
 export const MODEL_KEYS = ['sonnet', 'opus', 'fable'];
