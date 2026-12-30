@@ -24,7 +24,7 @@
 <!-- 30 dic 2026: en un teléfono, el telón negro y la franja oscura se deciden AQUÍ, lo primero de todo: más abajo ya daba tiempo a un destello blanco. Lo quita src/movil/telon.js;
      si algo falla, 6 s después de que la página terminó de cargar (nunca por una red lenta: se asomaba la oficina de computadora). Sus dos paquetes se piden ya. -->
 <!-- mv-tel = es un teléfono: la oficina de computadora no se ve NUNCA, haya telón o no (30 dic 2026) -->
-<style>html.mv-pronto, html.mv-tel { background: #050607; } html.mv-tel :is(#office, #scene, #hud, #topbar, #vignette, #cornerBL, #licence, #rail, #overviewBtn, #tpanel, #tpBig, #zoomCtl, #tpTab, #board, #boardDim) { display: none !important; }
+<style>html.mv-pronto, html.mv-tel { background: #050607; } html.mv-tel :is(#office, #topbar, #cornerBL, #licence, #rail, #tpanel, #tpBig, #tpTab, #board, #boardDim) { display: none !important; }
 #sinRed { position: fixed; inset: 0; z-index: 99; padding: 24px; border: 0; background: #050607; color: #FAFAF9; font: 17px/1.5 system-ui; }</style>
 <script>(function(){var h=document.documentElement,p=null,q=function(m){return matchMedia(m).matches};var t=0;Object.defineProperty(window,'AO_CHICO',{get:function(){t=t||q('(pointer:coarse)')||navigator.maxTouchPoints>0;return Math.min(screen.width,screen.height)<=500&&!!t}});
 try{p=localStorage.getItem('ao.movil')}catch(e){}
@@ -53,9 +53,6 @@ h.classList.add('mv-pronto','mv-tel');document.querySelector('meta[name="theme-c
   body.cam {
     background: radial-gradient(120% 90% at 50% 30%, #B0B3B7 45%, #898C90 100%);
   }
-  #scene { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
-  #hud { position: fixed; inset: 0; pointer-events: none; overflow: hidden; }
-
   /* top bar */
   #topbar {
     position: fixed; top: 0; left: 0; right: 0; height: 52px;
@@ -96,94 +93,11 @@ h.classList.add('mv-pronto','mv-tel');document.querySelector('meta[name="theme-c
   }
   #topbar .sp { flex: 1; }
   #clock { font-family: var(--serif); font-size: 20px; font-variant-numeric: tabular-nums; }
-
-  #overviewBtn {
-    position: fixed; top: 66px; left: 20px; z-index: 23; /* V3: above the dept board */
-    font-family: var(--ui); font-size: 12px; letter-spacing: .1em;
-    background: var(--ink); color: var(--cream); border: 0; border-radius: 99px;
-    padding: 9px 16px; cursor: pointer; opacity: 0; transform: translateY(-6px);
-    pointer-events: none; transition: all .4s var(--ease);
-  }
-  #overviewBtn.show { opacity: 1; transform: none; pointer-events: auto; }
-  @media (max-width: 900px) { body:has(#rail.open) #overviewBtn { display: none; } } /* V4.1: it covered the chat; the chat's ✕ goes back to the whole office */
-  #overviewBtn:hover { background: #000; }
-  #overviewBtn.right { left: auto; right: 448px; } /* rail on the left → button moves right, clear of the task panel */
-
   /* zoom controls — big, obvious, camera-friendly */
-  #zoomCtl {
-    position: fixed; right: 448px; bottom: 20px; z-index: 10; /* V3.3: left of the task panel */
-    display: flex; flex-direction: column; gap: 6px;
-  }
-  #zoomCtl button {
-    width: 42px; height: 42px; border-radius: 50%; cursor: pointer;
-    background: color-mix(in srgb, var(--cream) 94%, transparent);
-    border: 1px solid var(--hairline); color: var(--ink);
-    font-size: 19px; line-height: 1;
-    box-shadow: 0 8px 22px rgba(30,32,35,.12);
-    transition: all .4s var(--ease);
-  }
-  #zoomCtl button:hover { background: var(--ink); color: var(--cream); border-color: var(--ink); }
-
   /* dept badges — zoom-out layer */
-  .badge {
-    position: absolute; left: 0; top: 0; pointer-events: auto; cursor: pointer;
-    background: color-mix(in srgb, var(--cream) 96%, transparent);
-    border: 1px solid var(--hairline); border-radius: 16px;
-    box-shadow: 0 12px 30px rgba(30,32,35,.10);
-    padding: 12px 18px 10px; text-align: center; min-width: 138px;
-    transition: box-shadow .4s var(--ease);
-    will-change: transform, opacity;
-  }
-  .badge:hover { box-shadow: 0 16px 40px rgba(30,32,35,.16); }
   /* M4 thinking sweep: the dept the brain is "thinking about" glows in its chip colour */
-  .badge.sweepglow {
-    box-shadow: 0 0 0 1.5px var(--sw), 0 14px 44px -8px var(--sw), 0 12px 30px rgba(30,32,35,.10);
-  }
-  .badge .b-name {
-    font-size: 11px; letter-spacing: .16em; color: var(--ink);
-    display: flex; align-items: center; justify-content: center; gap: 7px;
-  }
-  .badge .dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
-  .badge .b-count { display: flex; align-items: baseline; justify-content: center; gap: 7px; margin-top: 3px; }
-  .badge .b-num { font-family: var(--serif); font-size: 38px; line-height: 1.05; }
-  .badge .b-lab { font-size: 10.5px; letter-spacing: .18em; color: var(--grey); }
-
   /* agent name pills — zoom-in layer; clickable → agent modal */
-  .pill {
-    position: absolute; left: 0; top: 0; display: none;
-    background: color-mix(in srgb, var(--cream) 94%, transparent);
-    border: 1px solid var(--hairline); border-radius: 99px;
-    box-shadow: 0 6px 16px rgba(30,32,35,.10);
-    padding: 4px 11px; font-size: 10.5px; letter-spacing: .09em; white-space: nowrap;
-    will-change: transform, opacity;
-    pointer-events: auto; cursor: pointer;
-    transform-origin: 50% 100%;
-    transition: box-shadow .4s var(--ease), border-color .4s var(--ease);
-  }
-  .pill:hover { border-color: var(--ink); box-shadow: 0 8px 22px rgba(30,32,35,.18); }
-  .pill .star { color: #C8A438; margin-right: 4px; }
-
   /* MCP logo ring labels + click tooltip */
-  .mcpl {
-    position: absolute; left: 0; top: 0; display: none;
-    background: color-mix(in srgb, var(--cream) 92%, transparent);
-    border: 1px solid var(--hairline); border-radius: 99px;
-    padding: 2px 9px; font-size: 10.5px; letter-spacing: .16em; font-weight: 600;
-    color: var(--grey); white-space: nowrap; pointer-events: none;
-    will-change: transform, opacity;
-  }
-  .connl {
-    position: absolute; left: 0; top: 0;
-    display: flex; align-items: center; gap: 6px;
-    background: color-mix(in srgb, var(--cream) 95%, transparent);
-    border: 1.5px solid var(--ink); border-radius: 99px;
-    padding: 3px 12px; font-size: 10.5px; letter-spacing: .2em; font-weight: 700;
-    white-space: nowrap; pointer-events: none;
-    box-shadow: 0 6px 16px rgba(30,32,35,.10);
-    transform-origin: 50% 100%;
-    will-change: transform, opacity;
-  }
-  .connl .dot { width: 7px; height: 7px; border-radius: 50%; display: inline-block; }
   /* top-bar connector strip — the demo hook: familiar brand logos ARE the header, with
      data beaming from them down into the departments */
   #topconn { display: flex; align-items: center; gap: 7px; margin-left: 4px; }
@@ -215,49 +129,10 @@ h.classList.add('mv-pronto','mv-tel');document.querySelector('meta[name="theme-c
   @keyframes tpulse {
     45% { transform: scale(1.38); filter: drop-shadow(0 0 9px rgba(46,139,87,.7)); }
   }
-
   /* permanent connector wiring: one conduit per dept from the top bar to a pod port */
-  #wires { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
-
-  .mcp-tip {
-    position: fixed; z-index: 30; pointer-events: none;
-    background: color-mix(in srgb, var(--cream) 98%, transparent);
-    border: 1.5px solid var(--ink); border-radius: 12px;
-    padding: 8px 12px; font-size: 11px; line-height: 1.5; letter-spacing: .03em;
-    box-shadow: 0 14px 34px rgba(30,32,35,.18);
-    opacity: 0; transform: translateY(4px);
-    transition: opacity .25s var(--ease), transform .25s var(--ease);
-  }
-  .mcp-tip.on { opacity: 1; transform: translateY(0); }
-  .mcp-tip b { font-family: var(--serif); font-size: 13.5px; letter-spacing: 0; }
-  .mcp-tip .t-live { color: #2E8B57; font-weight: 700; }
-
   /* billboard metrics + approval row */
-  .badge .b-metrics { margin-top: 7px; border-top: 1px solid var(--hairline); padding-top: 6px; }
-  .badge .m-row {
-    display: flex; justify-content: space-between; align-items: baseline; gap: 14px;
-    padding: 1.5px 0;
-  }
-  .badge .m-lab { font-size: 10.5px; letter-spacing: .14em; color: var(--grey); }
-  .badge .m-val { font-family: var(--serif); font-size: 16px; transition: color .4s var(--ease); }
-  .badge .m-val.flash { animation: flashGreen 1.2s var(--ease); }
   @keyframes flashGreen { 0%, 30% { color: #13705A; } 100% { color: var(--ink); } }
   /* V4.1: compact cards (little room for the office): one line — dot, name, agents, ⚠ n */
-  body.cardsCompact .badge:not(.brainTag) { display: flex; align-items: center; gap: 8px; padding: 6px 12px 6px 11px; border-radius: 99px; min-width: 0; text-align: left; }
-  body.cardsCompact .badge:not(.brainTag) .b-name { font-size: 10.5px; letter-spacing: .14em; gap: 6px; white-space: nowrap; }
-  body.cardsCompact .badge:not(.brainTag) .live, body.cardsCompact .badge:not(.brainTag) .b-lab,
-  body.cardsCompact .badge:not(.brainTag) .b-metrics, body.cardsCompact .badge:not(.brainTag) .b-tasks, body.cardsCompact .badge .ap-l { display: none; }
-  body.cardsCompact .badge:not(.brainTag) .b-count { margin: 0; }
-  body.cardsCompact .badge:not(.brainTag) .b-num { font-size: 17px; line-height: 1; }
-  body.cardsCompact .badge:not(.brainTag) .b-appr { margin: 0; padding: 2px 7px; border-radius: 99px; letter-spacing: .04em; }
-  @media (max-width: 600px) { body.cardsCompact .brainTag .bt-s { display: none; } body.cardsCompact .brainTag button { padding-top: 4px; padding-bottom: 4px; } }
-  .badge .b-appr {
-    display: flex; align-items: center; justify-content: center; gap: 5px;
-    margin-top: 7px; padding: 5px 8px; border-radius: 9px;
-    background: rgba(242,184,75,.18); border: 1px solid rgba(242,184,75,.55);
-    font-size: 10.5px; letter-spacing: .12em; font-weight: 600;
-    animation: amberPulse 1.6s var(--ease) infinite;
-  }
   @keyframes amberPulse {
     0%, 100% { box-shadow: 0 0 0 0 rgba(242,184,75,0); }
     50% { box-shadow: 0 0 0 6px rgba(242,184,75,.25); }
@@ -277,19 +152,9 @@ h.classList.add('mv-pronto','mv-tel');document.querySelector('meta[name="theme-c
     border-radius: 99px; padding: 4px 12px;
     animation: amberPulse 1.6s var(--ease) infinite;
   }
-
   /* billboard header LIVE dot */
-  .badge .live { width: 6px; height: 6px; border-radius: 50%; background: #C94F3D;
-    margin-left: auto; animation: liveBlink 1.2s steps(1) infinite; }
   @keyframes liveBlink { 50% { opacity: 0; } }
-
   /* ---------- focus mode: vignette + docked side rail (frosted cream glass) ---------- */
-  #vignette {
-    position: fixed; inset: 0; pointer-events: none; z-index: 8;
-    background: radial-gradient(ellipse at 50% 45%, transparent 32%, rgba(30,32,35,.44) 100%);
-    opacity: 0; transition: opacity .7s var(--ease);
-  }
-  #vignette.on { opacity: 1; }
   #rail {
     position: fixed; top: 52px; bottom: 0; width: min(400px, 92vw); z-index: 20;
     background: color-mix(in srgb, var(--cream) 74%, transparent);
@@ -450,7 +315,6 @@ h.classList.add('mv-pronto','mv-tel');document.querySelector('meta[name="theme-c
   .m-appr .a-note.need { border-color: #C94F3D; }
   .m-appr .a-send { background: var(--ink); color: var(--cream); border: 1px solid var(--ink); }
   .m-appr .a-cancel { background: transparent; border: 1px solid var(--hairline); color: var(--ink); }
-
   /* approval mockups — a visual of exactly what AJ is approving */
   .a-mock { margin: 2px 0 10px; }
   .mk { border: 1px solid var(--hairline); border-radius: 10px; background: #fff;
@@ -526,8 +390,6 @@ h.classList.add('mv-pronto','mv-tel');document.querySelector('meta[name="theme-c
   #mFeed .fe { display: flex; gap: 9px; font-size: 12px; line-height: 1.4; align-items: baseline; }
   #mFeed .fe .fi { flex: none; }
   #mFeed .fe .ft { color: var(--grey); font-size: 10px; margin-left: auto; flex: none; }
-
-
   /* ---------- V3: task boards (5 Sep 2026) ---------- */
   /* DOING · NEXT · DONE row on every dept badge (and its docked rail copy) */
   .b-tasks {
@@ -540,7 +402,6 @@ h.classList.add('mv-pronto','mv-tel');document.querySelector('meta[name="theme-c
   .b-tasks b.flash { animation: flashGreen 1.2s var(--ease); }
   #railHeader .b-tasks { font-size: 10.5px; padding-top: 7px; margin-top: 8px; }
   #railHeader .b-tasks b { font-size: 18px; }
-
   /* tickets riding the walkways: Brain → desk, desk → desk */
   .ticket {
     position: absolute; left: 0; top: 0; width: 172px; pointer-events: none;
@@ -556,7 +417,6 @@ h.classList.add('mv-pronto','mv-tel');document.querySelector('meta[name="theme-c
   .ticket.land .tk-w { animation: tkland .4s var(--ease) forwards; }
   @keyframes tkpop { from { opacity: 0; transform: scale(.6) translateY(6px); } }
   @keyframes tkland { to { opacity: 0; transform: scale(.55) translateY(10px); } }
-
   /* the board panel (B) */
   #board {
     position: fixed; top: 68px; bottom: 18px; z-index: 22; width: min(46vw, 760px);
@@ -643,8 +503,6 @@ h.classList.add('mv-pronto','mv-tel');document.querySelector('meta[name="theme-c
   .bd-lanes .ld { padding-top: 5px; font-size: 10.5px; }
   .bd-lanes .ld b { font-size: 13px; }
   .bd-lanes .more { padding: 0 0 0 2px; font-size: 9.5px; }
-
-
   /* ---------- V3.3: the Task Status panel (always on, right) ---------- */
   #tpanel {
     position: fixed; top: 68px; right: 18px; bottom: 18px; width: 400px; z-index: 15;
@@ -853,7 +711,6 @@ h.classList.add('mv-pronto','mv-tel');document.querySelector('meta[name="theme-c
   .tp-act button.run { background: var(--ink); color: var(--cream); border-color: var(--ink); }
   .tp-act button.run:hover { background: #000; }
   .tp-late { color: #8A6414; font-weight: 600; }
-  .pill .rt { margin-left: 6px; font-size: 10.5px; letter-spacing: .06em; color: var(--grey); }
   .mrt { margin: 6px 18px 0; border: 1px dashed var(--hairline); border-radius: 10px; padding: 7px 10px; font-size: 10.5px; letter-spacing: .1em; text-transform: uppercase; color: var(--grey); }
   .mrt-h { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; cursor: pointer; }
   .mrt-h b { color: var(--ink); font-weight: 600; white-space: nowrap; }
@@ -864,13 +721,7 @@ h.classList.add('mv-pronto','mv-tel');document.querySelector('meta[name="theme-c
   .mrt-r { display: flex; flex-direction: column; gap: 3px; font-size: 11.5px; color: var(--ink); line-height: 1.3; }
   .mrt-r small { font-size: 10.5px; letter-spacing: .1em; text-transform: uppercase; color: var(--grey); }
   .mrt-r .tp-act { margin-top: 3px; }
-
-
   /* ---------- V3.6: the Brain tag over the pod ---------- */
-  .badge.brainTag { min-width: 0; padding: 6px 12px 6px 10px; border-radius: 99px; }
-  .badge.brainTag .b-name { font-size: 10.5px; letter-spacing: .16em; gap: 6px; white-space: nowrap; }
-  .badge.brainTag .b-name b { font-family: var(--serif); font-weight: 400; font-size: 15px; letter-spacing: 0; margin: 0 -1px 0 4px; }
-  .badge.brainTag .b-metrics, .badge.brainTag .b-count, .badge.brainTag .b-appr, .badge.brainTag .b-tasks { display: none !important; }
   /* ---------- V3.6: the Brain strip + the full-screen graph ---------- */
   .tp-brain {
     display: grid; grid-template-columns: auto 1fr; gap: 10px; align-items: center; cursor: pointer;
@@ -1130,8 +981,6 @@ h.classList.add('mv-pronto','mv-tel');document.querySelector('meta[name="theme-c
   .md-foot { display: flex; flex-wrap: wrap; gap: 6px; margin-top: .9em; padding-top: .6em; border-top: 1px dashed rgba(127,127,127,.3); }
   .md-foot span { font-size: 11.5px; line-height: 1.4; padding: 3px 9px; border-radius: 99px; background: rgba(127,127,127,.12); opacity: .85; }
   .bv-md { color: #D5D8DC; } .bv-md a, .bv-md .md-wiki { color: #9DB4FF; } .bv-md .md-assumed { color: #E8C06A; }
-
-
   /* ---------- DARK MODE (6 Sep 2026) — tokens first, then the surfaces that were hard-coded white ---------- */
   body.dark {
     --cream: #131416; --ink: #F0F1F2; --grey: #9EA3A9; --hairline: rgba(240,241,242,.14);
@@ -1140,16 +989,16 @@ h.classList.add('mv-pronto','mv-tel');document.querySelector('meta[name="theme-c
   }
   body.dark.cam { background: radial-gradient(120% 90% at 50% 30%, #2A2C30 45%, #141517 100%); }
   body.dark #topbar { background: color-mix(in srgb, var(--cream) 90%, transparent); }
-  body.dark .badge, body.dark .pill, body.dark .connl, body.dark .mcp-tip, body.dark #railHeader, body.dark #board, body.dark #tpanel,
+  body.dark #railHeader, body.dark #board, body.dark #tpanel,
   body.dark .tp-cmd, body.dark .tp-menu, body.dark .tk, body.dark .tp-row, body.dark .m-agent, body.dark .m-file, body.dark #mStats .st,
   body.dark #rail .mInput input, body.dark #rail .mInput textarea, body.dark .mk, body.dark #railAgent, body.dark .tp-brain { background: #1E2023; color: var(--ink); }
-  body.dark .badge, body.dark .pill, body.dark .connl, body.dark .tk, body.dark .tp-row, body.dark .m-agent, body.dark .m-file, body.dark #mStats .st, body.dark .mk, body.dark .tp-cmd { border-color: var(--hairline); }
+  body.dark .tk, body.dark .tp-row, body.dark .m-agent, body.dark .m-file, body.dark #mStats .st, body.dark .mk, body.dark .tp-cmd { border-color: var(--hairline); }
   body.dark #rail { background: color-mix(in srgb, #131416 82%, transparent); }
   body.dark #rail.left { box-shadow: 30px 0 80px rgba(0,0,0,.45); }
   body.dark #boardDim { background: rgba(14,15,17,.72); }
   body.dark .tp-in, body.dark .tp-menu button { color: var(--ink); }
   body.dark .tp-menu button:hover { background: rgba(240,241,242,.08); }
-  body.dark .tp-add, body.dark #rail .mInput button, body.dark #overviewBtn, body.dark .m-user, body.dark .mk-ad .ad-cta, body.dark .m-appr .a-yes { background: var(--ink); color: #131416; border-color: var(--ink); }
+  body.dark .tp-add, body.dark #rail .mInput button, body.dark .m-user, body.dark .mk-ad .ad-cta, body.dark .m-appr .a-yes { background: var(--ink); color: #131416; border-color: var(--ink); }
   body.dark .tp-chip.on { background: var(--ink); color: #131416; border-color: var(--ink); }
   body.dark .tp-chip.on b { color: #131416; }
   body.dark .tp-bar, body.dark .tk-bar { background: rgba(240,241,242,.12); }
@@ -1158,17 +1007,11 @@ h.classList.add('mv-pronto','mv-tel');document.querySelector('meta[name="theme-c
   body.dark .tp-rep-row select, body.dark .tp-rep-row input[type=time] { background: #1A1C1F; color: var(--ink); border-color: var(--hairline); }
   body.dark .tp-rep.on, body.dark .tp-act button.run { background: var(--ink); color: #131416; border-color: var(--ink); }
   body.dark .tp-rep, body.dark .tp-act button, body.dark .mrt { border-color: var(--hairline); }
-  body.dark .badge.sweepglow { box-shadow: 0 0 0 1.5px var(--sw), 0 14px 44px -8px var(--sw), 0 12px 30px rgba(0,0,0,.4); }
   body.dark .m-file pre { background: #0E0F11; }
-  body.dark #zoomCtl button { background: #1E2023; color: var(--ink); border-color: var(--hairline); }
-  body.dark #zoomCtl button:hover { background: var(--ink); color: #131416; }
   body.dark .mk-doc .d-line { border-bottom-color: rgba(240,241,242,.12); }
   body.dark .mk-mail .ml-body { color: rgba(240,241,242,.75); }
   body.dark .mk-ad .ad-media { color: var(--ink); }
   body.dark .mk-table .t-total { background: rgba(240,241,242,.06); }
-  body.dark #wires path, body.dark #wires circle { filter: brightness(1.15); }
-  body.dark #vignette { background: radial-gradient(ellipse at 50% 45%, transparent 32%, rgba(0,0,0,.6) 100%); }
-
   /* dept floor titles — screen-space, always horizontal (camera-readability rule) */
   .floorlabel {
     position: absolute; left: 0; top: 0;
@@ -1176,7 +1019,6 @@ h.classList.add('mv-pronto','mv-tel');document.querySelector('meta[name="theme-c
     text-shadow: 0 0 6px var(--cream), 0 0 12px var(--cream), 0 0 2px var(--cream);
     will-change: transform, opacity;
   }
-
   /* keyboard users see where they are (there was no focus style at all) */
   :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
   button:focus-visible, [role="button"]:focus-visible, a:focus-visible, select:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; } /* no border-radius here: it turned round pills into rectangles on focus (the outline already follows the curve) */
@@ -1186,9 +1028,7 @@ h.classList.add('mv-pronto','mv-tel');document.querySelector('meta[name="theme-c
   @media (max-width: 900px) { /* a narrow window: the panel becomes a sheet at the bottom instead of covering the office */
     #tpanel { width: auto; left: 12px; right: 12px; top: auto; height: 46vh; }
     #rail { width: 100vw !important; }
-    #zoomCtl, #overviewBtn.right { right: 12px; }
   }
-
   /* ---------- the task detail drawer (src/detail.js) ---------- */
   #tdDrawer { position: fixed; top: 64px; right: 14px; bottom: 14px; width: min(480px, calc(100vw - 28px)); z-index: 60; overflow-y: auto;
     background: var(--cream); border: 1px solid var(--hairline); border-radius: 18px; box-shadow: 0 30px 80px rgba(30,32,35,.22); padding: 16px 18px 20px;
@@ -1267,7 +1107,6 @@ h.classList.add('mv-pronto','mv-tel');document.querySelector('meta[name="theme-c
   .cv-hour.now { background: color-mix(in srgb, var(--focus) 6%, transparent); } .cv-hour.past { opacity: .6; }
   .cv-dayname { grid-column: 1 / -1; font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: var(--grey); padding: 0 6px 6px; }
   .cv-day.flash { box-shadow: inset 0 0 0 2px var(--focus); transition: box-shadow .3s; }
-
   /* the board as a real kanban */
   #board .tk[draggable="true"] { cursor: grab; } #board .tk[role="button"] { cursor: pointer; }
   #board .tk.dragging { opacity: .4; } #board .tk.err { border-color: rgba(179,38,30,.45); }
@@ -1275,7 +1114,6 @@ h.classList.add('mv-pronto','mv-tel');document.querySelector('meta[name="theme-c
   #board.dragging .lc.nodrop { opacity: .55; }
   #board .more { min-height: 24px; background: none; border: 0; cursor: pointer; font-family: var(--ui); text-decoration: underline; text-underline-offset: 2px; }
   #board .lc { max-height: 46vh; overflow-y: auto; }
-
   /* ---------- the Subgerente's chat (src/sub.js) ---------- */
   #subOv { position: fixed; top: 64px; left: 14px; bottom: 14px; width: min(640px, calc(100vw - 28px)); z-index: 58; display: flex; flex-direction: column;
     background: var(--cream); border: 1px solid var(--hairline); border-radius: 18px; box-shadow: 0 30px 80px rgba(30,32,35,.22); font-family: var(--ui); color: var(--ink);
@@ -1320,9 +1158,7 @@ h.classList.add('mv-pronto','mv-tel');document.querySelector('meta[name="theme-c
   .sb-in textarea { flex: 1; font-family: var(--ui); font-size: 13.5px; line-height: 1.45; padding: 10px 12px; border: 1px solid var(--hairline); border-radius: 14px; background: #fff; color: var(--ink); resize: none; max-height: 180px; }
   .sb-send { font-family: var(--ui); font-size: 11px; letter-spacing: .12em; font-weight: 700; padding: 0 16px; border-radius: 14px; border: 1px solid var(--ink); background: var(--ink); color: var(--cream); cursor: pointer; }
   body.dark .sb-a, body.dark .sb-in textarea, body.dark .sb-ins, body.dark .sb-dept { background: #1E2023; }
-
   .tc-prov { font-family: var(--ui); font-size: 10.5px; letter-spacing: .12em; font-weight: 700; color: #1877F2; border: 1px solid rgba(24,119,242,.45); border-radius: 99px; padding: 3px 8px; margin-left: 6px; cursor: help; white-space: nowrap; }
-
   /* ---------- the Estudio (src/studio.js) V2.1: a guided composer on the left, the masonry gallery on the right ---------- */
   #studioOv { position: fixed; inset: 52px 0 0 0; z-index: 57; background: var(--cream); color: var(--ink); font-family: var(--ui); display: flex; flex-direction: column; opacity: 0; transition: opacity .2s var(--ease); outline: none; }
   #studioOv.on { opacity: 1; } #studioOv[hidden] { display: none; }
@@ -1477,7 +1313,6 @@ h.classList.add('mv-pronto','mv-tel');document.querySelector('meta[name="theme-c
   /* the Estudio's files inside a chat reply or a deliverable */
   .md .md-media { display: inline-block; margin: 6px 6px 6px 0; } .md .md-media img { max-width: 240px; max-height: 300px; border-radius: 10px; border: 1px solid var(--hairline); display: block; }
   .md .md-video { max-width: 100%; max-height: 320px; border-radius: 10px; display: block; margin: 6px 0; }
-
   /* ---------- room for the conversation (the chat had 31% of its panel) ---------- */
   #railHeader .rh-sum { display: none; margin-left: auto; font-size: 11px; letter-spacing: .08em; color: var(--grey); }
   #railHeader .rh-tog { display: none; width: 26px; height: 26px; border-radius: 8px; border: 1px solid var(--hairline); background: none; color: var(--ink); cursor: pointer; font-size: 12px; transition: transform .2s var(--ease); }
@@ -1491,15 +1326,12 @@ h.classList.add('mv-pronto','mv-tel');document.querySelector('meta[name="theme-c
   /* the task detail: its actions stay in reach under a long deliverable */
   #tdDrawer .td-acts { position: sticky; bottom: -20px; background: var(--cream); margin: 16px -18px 0; padding: 12px 18px 14px; border-top: 1px solid var(--hairline); z-index: 1; }
   #tdDrawer .td-head { position: sticky; top: -16px; background: var(--cream); margin: -16px -18px 0; padding: 14px 18px 8px; z-index: 1; }
-
   /* the connector strip, folded */
   #topconn .tc-lab { cursor: pointer; user-select: none; }
   #topconn .tc-lab::after { content: ' ▴'; font-size: 9px; color: var(--grey); }
   body.connFold #topconn .tc-lab::after { content: ' · ' attr(data-n) ' ▾'; }
   body.connFold #topconn > :not(.tc-lab) { display: none !important; }
-  body.connFold #wires { display: none; }
   body.connFold #topconn.focus { position: static; transform: none; margin-left: 4px; }
-
   /* the task panel, minimized to a tab */
   .tp-min { width: 28px; height: 28px; border-radius: 8px; border: 1px solid var(--hairline); background: none; color: var(--ink); cursor: pointer; font-size: 14px; margin-left: 6px; flex: none; }
   .tp-min:hover { background: var(--ink); color: var(--cream); }
@@ -1512,11 +1344,8 @@ h.classList.add('mv-pronto','mv-tel');document.querySelector('meta[name="theme-c
   #tpTab .tt-l { font-size: 11px; letter-spacing: .18em; font-weight: 700; }
   #tpTab b { writing-mode: horizontal-tb; font-size: 11px; min-width: 20px; text-align: center; padding: 2px 5px; border-radius: 99px; background: rgba(30,32,35,.08); }
   #tpTab b.tt-doing { background: rgba(43,107,235,.15); color: #2B6BEB; } #tpTab b.tt-wait { background: rgba(242,184,75,.25); color: #8A6414; }
-
-  body.tpMin #zoomCtl, body.tpMin #overviewBtn.right { right: 56px; transition: right .3s var(--ease); } /* the panel is a tab: the controls follow it to the edge */
   #clock { white-space: nowrap; }
   @media (max-width: 1500px) { #clock { font-size: 16px; } #topStudio, #topSub, #topCal { padding-left: 9px; padding-right: 9px; } }
-
   /* ---------- the agent sheet (src/agentsheet.js), inside the chat panel ---------- */
   #railSheet { width: 32px; height: 32px; border-radius: 8px; border: 1px solid var(--hairline); background: none; color: var(--ink); cursor: pointer; font-size: 14px; flex: none; margin-left: auto; }
   #railSheet + #railWide { margin-left: 6px; }
@@ -1545,13 +1374,11 @@ h.classList.add('mv-pronto','mv-tel');document.querySelector('meta[name="theme-c
   .ag-recent { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 4px; } .ag-recent button { width: 100%; text-align: left; border: 1px solid var(--hairline); background: none; border-radius: 8px; padding: 7px 9px; font-family: var(--ui); font-size: 12.5px; color: var(--ink); cursor: pointer; display: flex; gap: 8px; align-items: center; }
   .ag-st { font-size: 10.5px; padding: 2px 7px; border-radius: 99px; background: rgba(30,32,35,.07); white-space: nowrap; } .ag-st.done { color: #13705A; } .ag-st.err { color: #B3261E; } .ag-st.waiting { color: #8A6414; } .ag-st.doing { color: #2B6BEB; }
   body.dark .ag-body input, body.dark .ag-body textarea, body.dark .ag-body select { background: #1E2023; }
-
   /* calendar: a skipped run, the load per agent */
   .cv-ev.skipped { opacity: .45; } .cv-ev.skipped .cv-ev-t { text-decoration: line-through; }
   .cv-load { margin-top: 14px; } .cv-load > summary { cursor: pointer; list-style: none; } .cv-load > summary::-webkit-details-marker { display: none; }
   .cv-ld { display: grid; grid-template-columns: 1fr 70px 22px; align-items: center; gap: 6px; font-size: 11.5px; padding: 3px 4px; }
   .cv-ld span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .cv-ld i { height: 6px; border-radius: 3px; display: block; min-width: 4px; } .cv-ld b { text-align: right; font-weight: 600; }
-
   /* ================= V4 (24 Sep 2026): order and room to grow ================= */
   /* the top bar: brand · the connector lane (shrinks, never pushes) · a fixed dock of icon tools. A new tool is one more .tb-ic */
   #topbar { gap: 12px; }
@@ -1597,7 +1424,6 @@ h.classList.add('mv-pronto','mv-tel');document.querySelector('meta[name="theme-c
   #topAppr { margin-right: 2px; white-space: nowrap; }
   @media (max-width: 760px) { #topbar { padding: 0 10px; gap: 8px; } #topbar .brand .bs { display: none; } #topbar .brand .bn { font-size: 17px; } #topconn { display: none; } .tb-ic, #topStudio.tb-ic, #topCal.tb-ic { width: 34px; height: 34px; } }
   @media (max-width: 440px) { #topmodels { display: none; } #topdock { gap: 3px; } #topbar { gap: 6px; } .tb-ic, #topStudio.tb-ic, #topCal.tb-ic { width: 30px; height: 30px; border-radius: 9px; } .tb-ic svg { width: 17px; height: 17px; } #topbar .brand .bn { font-size: 16px; } } /* V4.5: seven tools and the brand fit a phone (the Brain joined the dock) */
-
   /* the plan's usage and the mark: the bottom-left corner, out of the way */
   #cornerBL { position: fixed; left: 18px; bottom: 9px; z-index: 23; display: flex; align-items: center; gap: 8px; }
   body.railLeft #cornerBL { left: calc(min(400px, 92vw) + 18px); }
@@ -1612,36 +1438,14 @@ h.classList.add('mv-pronto','mv-tel');document.querySelector('meta[name="theme-c
   @media (max-width: 1100px) { #usageDock { display: none; } }
   body.tpMin #licence { right: 114px; } /* la esquina derecha, junto a los controles del zoom */
   @media (max-width: 900px) { #licence { right: 66px; bottom: calc(46vh + 30px); } body.tpMin #licence { right: 114px; bottom: 20px; } }
-
   /* the centre of the office: the Brain (an animated brain) and Dimitri beside it */
-  .badge.brainTag { background: none !important; border: 0 !important; box-shadow: none !important; padding: 0 !important; display: flex; gap: 8px; align-items: center; min-width: 0; backdrop-filter: none !important; will-change: auto; } /* V4.5: it grows past 1× as you come near — no frozen raster, so the text stays sharp */
-  .brainTag .bt-brain, .brainTag .bt-dim { display: inline-flex; align-items: center; gap: 9px; padding: 5px 15px 5px 6px; border-radius: 99px; border: 1px solid var(--hairline);
-    background: color-mix(in srgb, var(--cream) 95%, transparent); box-shadow: 0 8px 22px rgba(30,32,35,.13); cursor: pointer; font-family: var(--ui); color: var(--ink); text-align: left;
-    transition: transform .2s var(--ease), box-shadow .2s var(--ease), background .2s var(--ease); white-space: nowrap; }
-  .brainTag .bt-brain:hover, .brainTag .bt-dim:hover { transform: translateY(-2px); box-shadow: 0 12px 28px rgba(30,32,35,.2); }
-  .brainTag button:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
-  .bt-tx { display: flex; flex-direction: column; line-height: 1.15; }
-  .bt-t { font-size: 10.5px; letter-spacing: .18em; font-weight: 700; }
-  .bt-s { font-size: 11px; color: var(--grey); } .bt-s b { font-family: var(--serif); font-weight: 400; font-size: 14px; color: var(--ink); }
-  .brainIc { width: 32px; height: 32px; flex: none; }
-  .brainIc .bi-l path { fill: none; stroke: #7C5CC4; stroke-width: 1.45; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 4 1.6; animation: biflow 7s linear infinite; }
   @keyframes biflow { to { stroke-dashoffset: -56; } }
-  .brainIc .bi-s circle { fill: var(--acento); opacity: .15; transform-box: fill-box; transform-origin: center; animation: bisyn 3s ease-in-out infinite; }
-  .brainIc .bi-s circle:nth-child(2) { animation-delay: .6s; } .brainIc .bi-s circle:nth-child(3) { animation-delay: 1.2s; } .brainIc .bi-s circle:nth-child(4) { animation-delay: 1.8s; } .brainIc .bi-s circle:nth-child(5) { animation-delay: 2.4s; }
   @keyframes bisyn { 0%, 100% { opacity: .12; transform: scale(.8); } 30% { opacity: 1; transform: scale(1.35); } 55% { opacity: .2; transform: scale(1); } }
-  .brainIc.fire .bi-s circle { animation: bifire 1s ease-out; }
   @keyframes bifire { 0% { opacity: 1; transform: scale(2.2); fill: #1E9070; } 100% { opacity: .15; transform: scale(1); } }
-  .bt-av { width: 32px; height: 32px; border-radius: 50%; background: var(--ink); color: var(--cream); display: grid; place-items: center; font-family: var(--serif); font-size: 18px; position: relative; flex: none; }
-  .bt-av::after { content: ''; position: absolute; right: -1px; bottom: -1px; width: 9px; height: 9px; border-radius: 50%; background: #1E9070; border: 2px solid var(--cream); }
-  body.subOpen .brainTag .bt-dim { background: var(--ink); color: var(--cream); border-color: var(--ink); } body.subOpen .brainTag .bt-dim .bt-s { color: rgba(247,247,246,.7); }
-  body.subOpen .brainTag .bt-dim .bt-av { background: var(--cream); color: var(--ink); }
-  body.dark .brainTag .bt-brain, body.dark .brainTag .bt-dim { background: #1A1C1F; } body.dark .bt-av { background: #F0F1F2; color: #131416; } body.dark .bt-av::after { border-color: #1A1C1F; }
-
   /* the department chat can be closed from its own header */
   #railHeader .rh-x { display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 8px; border: 1px solid var(--hairline); background: none; color: var(--ink); cursor: pointer; font-size: 13px; margin-left: 6px; flex: none; padding: 0; }
   #railHeader .rh-x:hover { background: var(--ink); color: var(--cream); border-color: var(--ink); }
   #railHeader .rh-x:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
-
   /* the connectors' panel */
   #connPanel { position: fixed; top: 58px; z-index: 62; width: min(580px, calc(100vw - 24px)); max-height: min(72vh, 660px); display: flex; flex-direction: column; background: var(--cream); color: var(--ink);
     border: 1px solid var(--hairline); border-radius: 16px; box-shadow: 0 24px 60px rgba(30,32,35,.22); font-family: var(--ui); overflow: hidden; }
@@ -1664,7 +1468,6 @@ h.classList.add('mv-pronto','mv-tel');document.querySelector('meta[name="theme-c
   .cp-c:not(.off):hover { border-color: var(--ink); }
   .cp-foot { font-size: 11.5px; color: var(--grey); line-height: 1.5; margin: 14px 0 0; } .cp-foot code { font-size: 11px; background: rgba(127,127,127,.14); padding: 1px 5px; border-radius: 5px; }
   body.dark #connPanel { background: #131416; } body.dark .cp-c { background: #1E2023; }
-
   /* Dimitri's chat */
   .sb-head { align-items: center; gap: 12px; }
   .sb-av { width: 40px; height: 40px; border-radius: 50%; background: var(--ink); color: var(--cream); display: grid; place-items: center; font-family: var(--serif); font-size: 22px; flex: none; }
@@ -1679,7 +1482,6 @@ h.classList.add('mv-pronto','mv-tel');document.querySelector('meta[name="theme-c
   .sb-dots i:nth-child(2) { animation-delay: .15s; } .sb-dots i:nth-child(3) { animation-delay: .3s; }
   @keyframes sbdot { 0%, 80%, 100% { opacity: .25; transform: translateY(0); } 40% { opacity: 1; transform: translateY(-3px); } }
   .sb-chips { flex-wrap: wrap; }
-
   /* the Brain's filters (V4): folders (only these / all), when, who, department, no links, a search with results */
   .bv-top { flex-direction: column; align-items: flex-start; gap: 8px; }
   #bvSearch { width: min(420px, 60vw); }
@@ -1709,7 +1511,6 @@ h.classList.add('mv-pronto','mv-tel');document.querySelector('meta[name="theme-c
   @media (max-width: 768px) { .bv-pane { left: 12px; right: 12px; width: auto; top: auto; height: 48vh; } .bv-top { left: 12px; right: 12px; max-width: none; } #bvSearch { width: 100%; } }
   @media (max-width: 768px) { .bv-brand { left: 16px; right: 70px; top: 22px; font-size: 18px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .bv-brand small { display: none; } .bv-top { top: 64px; } .bv-pane:has(> .bv-empty) { display: none; } }
   @media (hover: none) { .bv-foot { display: none; } } /* «scroll acerca · arrastrar mueve» means nothing under a finger */
-
   /* ================= V4 audit fixes (24 Sep 2026) — see docs/auditoria-ux.md ================= */
   /* scrollbars were hidden in lists: with a mouse there was no sign of more below */
   .tp-rows, .cv-rail, .bv-pane { scrollbar-width: thin; }
@@ -1735,7 +1536,7 @@ h.classList.add('mv-pronto','mv-tel');document.querySelector('meta[name="theme-c
   /* small targets for important actions */
   .tp-act button { min-height: 28px; padding-left: 10px; padding-right: 10px; }
   /* numbers that change do not push their neighbours */
-  .badge .m-val, .b-tasks b, .bd-stats b, .tp-chip b, .cv-stats b, #tpTab b { font-variant-numeric: tabular-nums; }
+  .b-tasks b, .bd-stats b, .tp-chip b, .cv-stats b, #tpTab b { font-variant-numeric: tabular-nums; }
   /* the smallest print is 10.5px */
   .tk-chip, .ticket .tk-s, .tp-team-chip, .cv-av, .bd-lanes .more { font-size: 10.5px; }
   /* the rail wide never covers the task panel */
@@ -1744,16 +1545,13 @@ h.classList.add('mv-pronto','mv-tel');document.querySelector('meta[name="theme-c
   /* narrow screens */
   @media (max-width: 1280px) and (min-width: 901px) { #rail { width: min(360px, 40vw); } #tpanel { width: 340px; } }
   @media (max-width: 900px) {
-    #zoomCtl { z-index: 16; bottom: calc(46vh + 30px); }
-    body.tpMin #zoomCtl { bottom: 20px; }
-    #overviewBtn.right { top: auto; bottom: calc(46vh + 30px); right: auto; left: 12px; }
     .cv-rail { display: none; } .cv-tools { flex-wrap: wrap; } :is(#cvSearch, #ctSearch) { width: 100%; }
     .bd-lanes { grid-template-columns: 90px repeat(5, minmax(150px, 1fr)); overflow-x: auto; } .bd-head, .bd-stats { flex-wrap: wrap; }
     #cornerBL { display: none; }
   }
   /* dark mode: the semantic colours get lighter twins (amber, green, red, blue, violet were under 3.5:1 on the dark ground) */
   body.dark .tp-amber, body.dark .tp-late, body.dark .tk-chip, body.dark .sb-q { color: #E8B44A; }
-  body.dark .tp-res, body.dark .td-st.done, body.dark .st-eng.on b, body.dark .bt-av::after { color: #5FD3A8; }
+  body.dark .tp-res, body.dark .td-st.done, body.dark .st-eng.on b { color: #5FD3A8; }
   body.dark .td-btn.warn, body.dark .td-msg.bad, body.dark .st-msg.bad, body.dark .st-jerr, body.dark .bv-err { color: #FF8A7A; }
   body.dark .md a { color: var(--focus); } body.dark .sb-at { color: #B9A6F5; }
   body.dark .tp-mode.live { color: #5FD3A8; border-color: rgba(95,211,168,.5); } body.dark .tp-mode.live::before { background: #5FD3A8; }
@@ -1761,9 +1559,7 @@ h.classList.add('mv-pronto','mv-tel');document.querySelector('meta[name="theme-c
   body.dark .tp-st.done { color: #5FD3A8; border-color: rgba(95,211,168,.55); } body.dark .tp-st.waiting { color: #E8B44A; border-color: #E8B44A; }
   body.dark .tk-m, body.dark .tk-m .tk-pct { color: #AFB2B6; } body.dark .bv-empty { color: #AFB2B6; } body.dark .st-enh span { color: var(--ink); }
   body.dark .cv-ev.done .cv-ev-t { color: #C4C7CB; } body.dark .cv-num b { color: #F0F1F2; } body.dark .cv-ev-t { color: #F0F1F2; } body.dark .cv-ev-m, body.dark .cv-ev-m span { color: #BFC3C8; }
-  body.dark.subOpen .brainTag .bt-dim { background: var(--ink); color: #131416; } body.dark.subOpen .brainTag .bt-dim .bt-s { color: rgba(19,20,22,.72); }
   body.dark #tpTab b, body.dark .ag-sec summary b, body.dark .ag-ls li, body.dark .ag-st, body.dark .sb-at.now { background: color-mix(in srgb, var(--ink) 10%, transparent); }
-
   /* ================= V4.2 (24 Sep 2026) — the calendar, see docs/auditoria-estudio-calendario-2026-09-24.md ================= */
   /* B38: the band never loses its ✕ — the keys moved to the «?» sheet, the title gives way first */
   .cv-nav { min-width: 0; } :is(#cvTitle, #ctTitle) { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -1918,7 +1714,6 @@ h.classList.add('mv-pronto','mv-tel');document.querySelector('meta[name="theme-c
   .cv-lk:hover { text-decoration-color: currentColor; } .cv-lk.warn { color: #B4391E; } body.dark .cv-lk.warn { color: #FF8A7A; }
   .cv-lk:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: 4px; }
   .cv-r.on .cv-wait { color: inherit; }
-
   /* ================= V4.2 (24 Sep 2026) — the Estudio, see docs/auditoria-estudio-calendario-2026-09-24.md ================= */
   /* A17: columns filled in order, each card to the shortest one — the newest read left to right */
   .st-cols { columns: auto; display: flex; gap: 14px; align-items: flex-start; }
@@ -2098,7 +1893,6 @@ h.classList.add('mv-pronto','mv-tel');document.querySelector('meta[name="theme-c
   .st-menu .warn { color: #B3261E; } body.dark .st-menu .warn { color: #FF8A7A; }
   .st-menu .ic { width: 17px; height: 17px; } .st-menu .ic.fill { color: #C8A438; }
   .st-msep { height: 1px; background: var(--hairline); margin: 5px 4px; }
-
   @media (max-width: 760px) {
     .st-ptabs { display: flex; gap: 4px; padding: 6px 12px; border-bottom: 1px solid var(--hairline); flex: none; }
     .st-ptabs button { flex: 1; font-family: var(--ui); font-size: 12.5px; font-weight: 600; padding: 9px 10px; border-radius: 99px; border: 0; background: none; color: var(--grey); cursor: pointer; }
@@ -2108,10 +1902,8 @@ h.classList.add('mv-pronto','mv-tel');document.querySelector('meta[name="theme-c
     .st-gen { border-bottom: 0; }
     #studioOv[data-pane="gen"] .st-gal, #studioOv[data-pane="gal"] .st-gen { display: none; }
   }
-
   .vh { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; } /* read out, not seen */
   .sb-reload { font-family: var(--ui); font-style: normal; font-size: 12px; padding: 5px 12px; border-radius: 99px; border: 1px solid var(--ink); background: none; cursor: pointer; margin-left: 6px; }
-
   /* ── V4.3 (25 sep 2026) — auditoría profunda: accesibilidad (docs/auditoria-profunda-2026-09-25.md, puntos A1–A30) ── */
   /* A7–A12: every field shows the focus ring, not only a darker border (a border change alone fails 2.4.7 / 2.4.11) */
   :is(#cvSearch, #ctSearch):focus-visible, .cv-rq:focus-visible, .cv-text:focus-visible, .cv-title:focus-visible, .tb-in:focus-visible,
@@ -2150,7 +1942,6 @@ h.classList.add('mv-pronto','mv-tel');document.querySelector('meta[name="theme-c
   .bv-stale h4 { margin: 16px 0 4px; font-size: 12px; letter-spacing: .1em; text-transform: uppercase; } .bv-stale ul { margin: 6px 0 0; padding-left: 18px; font-size: 13px; } .bv-stale li { margin: 4px 0; }
   .bv-link { background: none; border: 0; padding: 0; min-height: 24px; color: #FFB27A; text-decoration: underline; cursor: pointer; font: inherit; } .bv-link:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
   .st-ck input { width: 20px; height: 20px; }
-  body.cardsCompact .badge:not(.brainTag) { min-height: 26px; }
   summary.cv-rail-h, .st-keys summary, details > summary { min-height: 24px; }
   /* A28: nothing on screen under 10.5px (9–9.5px labels could not be read at arm's length) */
   .ticket .tk-s, .tk-chip, .bd-lanes .more, .tp-team-chip, .cv-av, .st-ar small, #topbar .brand .bs, .cv-tg-h.lv { font-size: 10.5px; }
@@ -2411,13 +2202,11 @@ h.classList.add('mv-pronto','mv-tel');document.querySelector('meta[name="theme-c
 </style>
 </head>
 <body>
-<!-- 28 dic 2026: la página de inicio en 3D decide aquí, antes de pintar nada: sin esto se veía un segundo la oficina clásica, en blanco y con el panel abierto. Mismas condiciones que src/inicio-carga.js, que la releva. -->
-<script>(function(){var p=null,c=document.body.classList;try{p=localStorage.getItem('ao.inicio')}catch(e){}
-if(location.protocol==='file:'||window.HERO||p==='clasica'||(p!=='nueva'&&p!=='foto'&&navigator.webdriver)||matchMedia('(max-width:820px),(pointer:coarse) and (max-height:500px)').matches)return;
+<!-- 28 dic 2026: la página de inicio en 3D decide aquí, antes de pintar nada: sin esto se veía un segundo la página vacía, en blanco y con el panel abierto. Mismas condiciones que src/inicio-carga.js, que la releva. -->
+<script>(function(){var p=null,m=null,c=document.body.classList;try{p=localStorage.getItem('ao.inicio');m=localStorage.getItem('ao.movil')}catch(e){}
+if(location.protocol==='file:'||(p!=='nueva'&&p!=='foto'&&navigator.webdriver)||(m!=='escritorio'&&matchMedia('(max-width:820px),(pointer:coarse) and (max-height:500px)').matches))return;
 c.add('ini-pronto');setTimeout(function(){c.remove('ini-pronto')},12000)})()</script>
 <main id="office" aria-label="La oficina"><!-- V4.1: landmarks (display: contents keeps the layout as it was) -->
-<canvas id="scene" role="img" aria-label="La oficina en 3D: seis departamentos alrededor del Cerebro y de Dimitri, con sus agentes en sus escritorios. Para moverte con el teclado usa las tarjetas de los departamentos, las teclas 1 a 6, o ? para ver todos los atajos."></canvas>
-<div id="hud"></div>
 </main>
 <!-- V4 (24 Sep 2026): brand · the connector strip in its own shrinking lane · a fixed dock of icon tools on the right.
      New tools join the dock as one more icon button; nothing in the bar moves when the strip opens or a number changes. -->
@@ -2441,7 +2230,6 @@ c.add('ini-pronto');setTimeout(function(){c.remove('ini-pronto')},12000)})()</sc
     <button id="topSettings" class="tb-ic" type="button" aria-label="Ajustes" aria-haspopup="dialog" aria-expanded="false" title="Ajustes de la oficina: estado, apariencia, atajos de teclado, Estudio… (,)" data-tip="Ajustes (,)"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><i class="hl-badge" aria-hidden="true"></i></button>
   </div>
 </div>
-<div id="vignette"></div>
 <!-- La firma (28 dic 2026, pedido de Abrinay): el gasto en la esquina izquierda y «by agentsoffice» donde salía la línea de licencia, que ahora se lee en Ajustes → Apariencia (la licencia pide conservarla: no quitarla de ahí) -->
 <div id="cornerBL" role="region" aria-label="Uso del plan"><div id="usageDock" hidden></div></div>
 <div id="licence" role="contentinfo" aria-label="Agents Office by Abrinay"><div id="sahniMark" title="Agents Office by Abrinay"><span class="by">BY</span><span class="wm">agentsoffice<i>_</i></span></div></div>
@@ -2483,7 +2271,6 @@ c.add('ini-pronto');setTimeout(function(){c.remove('ini-pronto')},12000)})()</sc
   </div>
   </div>
 </div>
-<button id="overviewBtn">◂ VISTA GENERAL</button>
 <!-- V3.6: the full-screen Brain graph (G · click the pod · the panel strip) -->
 <div id="brainOv" role="region" data-view aria-label="El Cerebro: tus notas">
   <div id="bvStage"></div><!-- V4.6: the 3D neural network (src/brain3d.js) and its names -->
@@ -2557,11 +2344,6 @@ c.add('ini-pronto');setTimeout(function(){c.remove('ini-pronto')},12000)})()</sc
     <textarea class="tb-in" placeholder="Escribe la tarea, o un informe completo…" autocomplete="off" spellcheck="false" aria-label="Tarea (editor grande)"></textarea>
     <div class="tb-foot"><div class="tp-hint tb-hint"></div><span class="kb"><b>⌘↵</b> agrega · <b>Esc</b> cierra</span><button class="tp-add tb-add">AGREGAR</button></div>
   </div>
-</div>
-<div id="zoomCtl">
-  <button id="zIn" type="button" aria-label="Acercar" title="acercar (+)">+</button>
-  <button id="zOut" type="button" aria-label="Alejar" title="alejar (−)">−</button>
-  <button id="zHome" type="button" aria-label="Vista general" title="vista general (0)">⌂</button>
 </div>
 <!--APP-->
 </body>

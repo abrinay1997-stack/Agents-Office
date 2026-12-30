@@ -128,8 +128,8 @@ const agentOf = id => AGENTS.find(a => a.id === id);
 const STATE_LABEL = { next: 'Pendientes', doing: 'En curso', waiting: 'En espera', done: 'Listo', sched: 'Programado', scheduled: 'Programado' }; // scheduled (V3.2.1): a task with a date, not yet fired
 
 export function initTasks(ctx) {
-  const { R, deptRT, spawnEmote, chatPush, chatHist, feedPush, zoomToApproval, enterFocus, openAgent,
-          getFocused, esc, brainWrite, brain, onLive, onTools, requestApproval, setStuck, onUsage, resolveApproval: onResolveDemo, reframe, decided, settle } = ctx;
+  const { R, chatPush, chatHist, feedPush, zoomToApproval, enterFocus, openAgent,
+          getFocused, esc, brainWrite, brain, onLive, requestApproval, setStuck, onUsage, resolveApproval: onResolveDemo, decided, settle } = ctx;
   // LIVE mode (served by serve.mjs): the bar routes through Claude, agents produce real
   // deliverables saved as notes in the brain, and tasks persist. Opened as a file it stays demo.
   let live = false;
@@ -194,11 +194,10 @@ export function initTasks(ctx) {
     t.state = 'done'; t.doneAt = Date.now(); t.progress = 1;
     doneCount[t.dept]++;
     const r = R[t.agent];
-    spawnEmote(r, '✓');
     feedPush(r, '✓', 'Listo: ' + t.title);
     if (chatHist[t.agent]) chatPush(t.agent, { who: 'work', i: '✓', text: 'listo — ' + t.title });
     if (t.live) deliver(t); // the real deliverable lands in the agent's chat; the server already wrote the note
-    else if (t.piece) { if (R[t.leadId]) { spawnEmote(R[t.leadId], '📋'); feedPush(R[t.leadId], '📋', `Parte recibida de ${agentOf(t.agent).name}: ${t.title}`); } } // demo: the piece walks back to the lead
+    else if (t.piece) { if (R[t.leadId]) { feedPush(R[t.leadId], '📋', `Parte recibida de ${agentOf(t.agent).name}: ${t.title}`); } } // demo: the piece walks back to the lead
     // demo: finished work becomes a note in the Brain — always for tasks you added, a quarter of the rest
     else if (brainWrite && (t.by === 'you' || Math.random() < 0.25)) brainWrite(t.agent, t.title);
     touch(t, 'done');
@@ -207,7 +206,6 @@ export function initTasks(ctx) {
       const [nid, ntitle] = t.chain[t.chainI + 1];
       const nt = mk({ agent: nid, title: ntitle, chain: t.chain, chainI: t.chainI + 1, from: t.agent });
       touch(nt, 'handoff');
-      spawnEmote(R[nid], '📋');
     }
     prune(t.dept);
   }
@@ -218,7 +216,7 @@ export function initTasks(ctx) {
       chatPush(t.agent, { who: 'file', icon: t.error ? '⚠' : '📄', name: slug(t.title) + '.md', title: t.title, meta: `mi parte · pasada a ${L ? L.name : 'el líder'} · ${timeStr(t.doneAt)}`, content: t.result });
       if (!t.error) chatPush(t.agent, { who: 'agent', text: `Mi parte de "${parent ? parent.title : t.title}" está lista y con ${L ? L.name : 'the lead'}${t.used && t.used.length ? `. Used ${t.used.join(', ')}` : ''}.` });
       feedPush(R[t.agent], '📄', `Parte lista → ${L ? L.name : 'el jefe'}: ${t.title}`);
-      if (L && R[L.id]) { spawnEmote(R[L.id], '📋'); feedPush(R[L.id], '📋', `Parte recibida de ${a.name}: ${t.title}`); }
+      if (L && R[L.id]) { feedPush(R[L.id], '📋', `Parte recibida de ${a.name}: ${t.title}`); }
       return;
     }
     chatPush(t.agent, { who: 'file', icon: t.error ? '⚠' : '📄', name: (t.note || slug(t.title)) + '.md', title: t.title,
@@ -231,7 +229,6 @@ export function initTasks(ctx) {
   function brainSend(id) { // the Brain drops a fresh job into the agent's backlog
     const t = freshTask(id, { via: 'brain' });
     touch(t, 'added');
-    spawnEmote(R[id], '📋');
     return t;
   }
 
@@ -277,7 +274,6 @@ export function initTasks(ctx) {
   // V4.1 (audit 30): the row does ONE thing wherever it is — the card on the pod or the docked copy in the chat — it shows
   // that department in the task panel (the panel opens if it was folded). The docked copy used to open the company board.
   function showDept(k) { if (getFocused() !== k) enterFocus(k); setPanelMin(false); filter = 'all'; limit = PAGE; render(true); P_.rows.scrollTop = 0; panel.classList.remove('tp-flash'); void panel.offsetWidth; panel.classList.add('tp-flash'); }
-  for (const k of DEPT_KEYS) deptRT[k].apprRow.insertAdjacentHTML('beforebegin', rowHTML(k));
   function syncBadges() {
     for (const k of DEPT_KEYS) {
       const vals = { doing: deptTasks(k, 'doing').length, next: deptTasks(k, 'next').length, done: doneIn(k) };
@@ -310,7 +306,7 @@ export function initTasks(ctx) {
     head.appendChild(min);
     const tab = document.createElement('button'); tab.type = 'button'; tab.id = 'tpTab'; tab.title = 'Abrir el panel de tareas (T)'; document.body.appendChild(tab);
     P_.tab = tab;
-    const setMin = on => { document.body.classList.toggle('tpMin', on); panel.inert = on; /* folded: its controls leave Tab's reach (audit 23) */ try { localStorage.setItem('ao.tpMin', on ? '1' : '0'); } catch {} if (reframe) reframe(); };
+    const setMin = on => { document.body.classList.toggle('tpMin', on); panel.inert = on; /* folded: its controls leave Tab's reach (audit 23) */ try { localStorage.setItem('ao.tpMin', on ? '1' : '0'); } catch {} };
     setPanelMin = setMin;
     min.addEventListener('click', () => setMin(true)); tab.addEventListener('click', () => setMin(false));
     try { if (localStorage.getItem('ao.tpMin') === '1') { document.body.classList.add('tpMin'); panel.inert = true; } } catch {}
@@ -543,6 +539,7 @@ export function initTasks(ctx) {
   const SEE_SCHED = '<button type="button" class="tp-lnk" data-f="sched">Ver en PROGRAMADAS</button>';
   function flashChip(f) { const c = P_.chips.querySelector(`.tp-chip[data-f="${f}"]`); if (c) { c.classList.remove('flash'); void c.offsetWidth; c.classList.add('flash'); } }
   P_.hint.addEventListener('click', e => { const m = e.target.closest('.tp-lnk[data-mias]'); if (m) { ctx.mias?.lista?.(m.dataset.mias); return; } const b = e.target.closest('.tp-lnk[data-f]'); if (b) { filter = b.dataset.f; limit = PAGE; render(true); } });
+  function soltarHint(ms) { const h = P_.hint.innerHTML; setTimeout(() => { if (P_.hint.innerHTML === h) updateHint(); }, ms); } // un aviso viejo no borra el que salió después
   function say(html, cls) { P_.hint.innerHTML = html; P_.hint.className = 'tp-hint on' + (cls ? ' ' + cls : ''); grow(); if (big.classList.contains('on')) mirrorHint(); }
   const fechaMia = v => { const d = typeof v === 'number' ? new Date(v) : new Date(String(v).length > 10 ? v : v + 'T12:00'); return d.toLocaleDateString('es', { weekday: 'short', day: 'numeric', month: 'short' }) + (typeof v === 'number' || String(v).length > 10 ? ' a las ' + d.toTimeString().slice(0, 5) : ''); };
   async function submitMine(raw) { // 8 oct 2026: «Para mí» → POST /api/tareas/mias (the same as the field of Tareas → Mías)
@@ -589,7 +586,7 @@ export function initTasks(ctx) {
         const t = mk({ agent: st.agent, title: st.title, text: st.text, plan: st.plan, why: st.why, by: 'you', live: true, srv: true, sid: st.id, model: st.model, modelUsed: st.model || officeModel, modelFrom: st.model ? 'task' : 'office', effort: st.effort,
           team: st.team ? { lead: st.team.lead, members: [] } : undefined });
         resetModel(); resetTeam();
-        touch(t, 'added'); spawnEmote(R[t.agent], st.team ? '⚑' : '📋');
+        touch(t, 'added');
         say(st.team ? `Agregado — <b>${agentOf(t.agent).name}</b> lo tiene y lo está repartiendo en el equipo` : `Agregado — <b>${agentOf(t.agent).name}</b> lo tiene${st.why ? ' · ' + esc(st.why) : ''}`);
         setTimeout(() => { if (!P_.input.value) P_.hint.classList.remove('on'); }, 7000);
       } catch (e) {
@@ -603,7 +600,7 @@ export function initTasks(ctx) {
       const t = addTeamDemo(dept, title);
       const mdl = chosenModel(); t.modelUsed = mdl || officeModel; t.modelFrom = mdl ? 'task' : 'office'; const ef = effortUsedFor(t.modelUsed); t.effortUsed = ef.effort || ''; t.effortFrom = ef.from;
       resetModel(); resetTeam(); P_.input.value = ''; updateHint();
-      say(`Agregado — <b>${agentOf(t.agent).name}</b> lo tiene con ${esc(membersText(t))}.`); setTimeout(updateHint, 3200); P_.input.blur();
+      say(`Agregado — <b>${agentOf(t.agent).name}</b> lo tiene con ${esc(membersText(t))}.`); soltarHint(3200); P_.input.blur();
       return;
     }
     const { agent: a } = route(dept, title);
@@ -611,7 +608,7 @@ export function initTasks(ctx) {
     if (t) { const mdl = chosenModel(); t.modelUsed = mdl || officeModel; t.modelFrom = mdl ? 'task' : 'office'; const ef = effortUsedFor(t.modelUsed); t.effortUsed = ef.effort || ''; t.effortFrom = ef.from; }
     resetModel();
     P_.input.value = ''; updateHint();
-    if (t) { say(`Agregado — <b>${a.name}</b> lo tiene.`); setTimeout(updateHint, 2600); P_.input.blur(); }
+    if (t) { say(`Agregado — <b>${a.name}</b> lo tiene.`); soltarHint(2600); P_.input.blur(); }
     else say(`<b>${a.name}</b> ya tiene cinco en cola — deja que termine una primero.`);
   }
   /* ---------- V3.2 (16 Sep) demo teams: the same moves on a timer ---------- */
@@ -619,10 +616,10 @@ export function initTasks(ctx) {
     const L = leadOf(k), others = AGENTS.filter(x => x.dept === k && !x.lead).sort(() => Math.random() - 0.5);
     const picks = others.slice(0, Math.max(2, Math.min(3, teamsCfg.max - 1, others.length)));
     const t = mk({ agent: L.id, title, by: 'you', team: { lead: L.id, members: picks.map(p => p.id) }, teamHold: true });
-    touch(t, 'added'); spawnEmote(R[L.id], '⚑'); feedPush(R[L.id], '⚑', `Tarea en equipo: ${title} — ${picks.map(p => agentOf(p.id).name).join(', ')}`);
+    touch(t, 'added'); feedPush(R[L.id], '⚑', `Tarea en equipo: ${title} — ${picks.map(p => agentOf(p.id).name).join(', ')}`);
     for (const p of picks) {
       const c = mk({ agent: p.id, title: `${title} — ${(p.role || 'their').replace(/ Agent$/i, '').toLowerCase()} part`, by: 'team', piece: true, parent: t.id, leadId: L.id, from: L.id });
-      touch(c, 'handoff'); spawnEmote(R[p.id], '📋'); feedPush(R[p.id], '📋', `Parte del equipo de ${L.name}: ${c.title}`);
+      touch(c, 'handoff'); feedPush(R[p.id], '📋', `Parte del equipo de ${L.name}: ${c.title}`);
     }
     return t;
   }
@@ -643,7 +640,7 @@ export function initTasks(ctx) {
         setRoutines([...routines.filter(x => x.id !== j.routine.id), j.routine]);
         const a = agentOf(j.routine.agent);
         say(`Rutina programada — <b>${a.name}</b> · ${esc(j.routine.desc)} · próxima ${esc(untilText(j.routine.nextAt))}${j.routine.needsOk ? ' · en espera de tu visto bueno' : ' · solo lectura'}${j.guessed ? ` · tomé «${esc(j.guessed)}» como las ${j.routine.when.at}` : ''} ${SEE_SCHED}`);
-        P_.input.value = ''; resetModel(); spawnEmote(R[a.id], '⏱'); feedPush(R[a.id], '⏱', `Rutina nueva: ${j.routine.title} (${j.routine.desc})`);
+        P_.input.value = ''; resetModel(); feedPush(R[a.id], '⏱', `Rutina nueva: ${j.routine.title} (${j.routine.desc})`);
         render(true); flashChip('sched'); poll();
       } catch (e) { say(`No se pudo programar (${esc(e.message)}).`, 'err'); }
       P_.input.disabled = false; P_.add.disabled = false; P_.input.blur();
@@ -653,19 +650,19 @@ export function initTasks(ctx) {
     const r = addRoutine(k, a.id, text, rt.when, rt.picker ? P_.okc.checked : guessOk(text));
     r.model = chosenModel() || undefined; r.effort = effortSend(); resetModel();
     P_.input.value = ''; say(`Rutina programada — <b>${a.name}</b> · ${esc(r.desc)} · próxima ${esc(untilText(r.nextAt))}${r.needsOk ? ' · en espera de tu visto bueno' : ' · solo lectura'} ${SEE_SCHED}`);
-    spawnEmote(R[a.id], '⏱'); feedPush(R[a.id], '⏱', `Rutina nueva: ${r.title} (${r.desc})`); render(true); flashChip('sched'); P_.input.blur(); // 7 oct 2026: the hint (with «Ver en PROGRAMADAS») stays until you type again, as in the live office — wiping it after 5 s took the link away from a slow hand (and from CI)
+    feedPush(R[a.id], '⏱', `Rutina nueva: ${r.title} (${r.desc})`); render(true); flashChip('sched'); P_.input.blur(); // 7 oct 2026: the hint (with «Ver en PROGRAMADAS») stays until you type again, as in the live office — wiping it after 5 s took the link away from a slow hand (and from CI)
   }
   function guessOk(text) { const t = text.toLowerCase(); return /\b(send|reply|chase|nudge|remind|post|publish|pay|book|draft|message|email)\b/.test(t) || !/\b(list|summari[sz]e|triage|tell me|what|report|match|reconcile|qualify|review|check|read|find|flag|count)\b/.test(t); }
   function addRoutine(k, agentId, text, when, needsOk) { // demo: session-only
     const title = (text.charAt(0).toUpperCase() + text.slice(1)).replace(/[.!]+$/, '').slice(0, 90);
     const r = { id: 'r' + rseq++, dept: k, agent: agentId, title, text, when, desc: describe(when), needsOk: !!needsOk, paused: false, nextAt: nextRun(when), lastAt: null, runs: 0, live: false };
-    routines.push(r); syncPills(); dirty = true; if (railAgent === agentId) railFor(agentId);
+    routines.push(r); dirty = true; if (railAgent === agentId) railFor(agentId);
     return r;
   }
-  function setRoutines(list) { routines.length = 0; for (const r of list) routines.push({ ...r, live: true }); syncPills(); dirty = true; if (railAgent) railFor(railAgent); }
+  function setRoutines(list) { routines.length = 0; for (const r of list) routines.push({ ...r, live: true }); dirty = true; if (railAgent) railFor(railAgent); }
   function fireDemo(r, manual) {
     const t = addTask(r.agent, r.title, 'routine');
-    if (t) { t.routine = r.id; t.when = r.desc; t.needsOk = r.needsOk; t.modelUsed = r.model || officeModel; t.modelFrom = r.model ? 'routine' : 'office'; spawnEmote(R[r.agent], '⏱'); feedPush(R[r.agent], '⏱', `Routine${manual ? ' (run now)' : ''}: ${r.title}`); }
+    if (t) { t.routine = r.id; t.when = r.desc; t.needsOk = r.needsOk; t.modelUsed = r.model || officeModel; t.modelFrom = r.model ? 'routine' : 'office'; feedPush(R[r.agent], '⏱', `Routine${manual ? ' (run now)' : ''}: ${r.title}`); }
     r.lastAt = Date.now(); r.runs++; r.nextAt = nextRun(r.when);
   }
   const ensayoPide = new Map(); // VAN-05: rid → cuándo se pulsó «Ensayar» la primera vez (el segundo toque, dentro de 20 s, lo hace)
@@ -706,25 +703,17 @@ export function initTasks(ctx) {
       let err = null;
       if (act === 'delete') { try { const res = await fetch(`${API}/routines/${rid}`, { method: 'DELETE' }); if (!res.ok) err = (await res.json().catch(() => ({}))).error || res.statusText; } catch (e) { err = 'sin conexión con la oficina'; } }
       else { const j = await post(`/routines/${rid}/${act}`); if (!j || j.error) err = (j && j.error) || 'sin conexión con la oficina'; else if ((act === 'run' || act === 'ensayo') && j.task) reconcile(j.task); }
-      if (!err && act === 'run') { spawnEmote(R[r.agent], '⏱'); feedPush(R[r.agent], '⏱', `Ejecutar ahora: ${r.title}`); }
-      if (!err && act === 'ensayo') { spawnEmote(R[r.agent], '🎭'); feedPush(R[r.agent], '🎭', `Ensayo (no envía nada): ${r.title}`); }
+      if (!err && act === 'run') { feedPush(R[r.agent], '⏱', `Ejecutar ahora: ${r.title}`); }
+      if (!err && act === 'ensayo') { feedPush(R[r.agent], '🎭', `Ensayo (no envía nada): ${r.title}`); }
       await poll(); return err ? { ok: false, error: err } : { ok: true };
     }
     if (act === 'delete') routines.splice(routines.indexOf(r), 1);
     else if (act === 'pause') { r.paused = true; r.nextAt = null; }
     else if (act === 'resume') { r.paused = false; r.nextAt = nextRun(r.when); }
     else if (act === 'run') fireDemo(r, true);
-    syncPills(); dirty = true; if (railAgent) railFor(railAgent);
+    dirty = true; if (railAgent) railFor(railAgent);
   }
   const post = (p, b) => fetch(API + p, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(b || {}) }).then(async r => { const j = await r.json().catch(() => ({})); return r.ok ? j : { ...j, error: j.error || r.statusText || 'error' }; }).catch(e => { console.warn('office:', e.message); return null; }); // a 4xx/5xx comes back as { error }
-  function syncPills() { // C2: the clock chip on the desk
-    for (const id in R) {
-      const n = agentRoutines(id).length, pill = R[id].pill; let s = pill.querySelector('.rt');
-      if (!n) { if (s) s.remove(); continue; }
-      if (!s) { s = document.createElement('span'); s.className = 'rt'; pill.appendChild(s); }
-      s.textContent = '⏱ ' + n;
-    }
-  }
   function railFor(id) { // C2: the ROUTINES strip in the agent's rail — click to open, RUN NOW / PAUSE / DELETE per routine
     railAgent = id;
     const el = document.getElementById('mRt'); if (!el) return;
@@ -788,7 +777,7 @@ export function initTasks(ctx) {
         routine: st.routine, when: st.when, late: !!st.late, due: st.due, needsOk: !!st.needsOk, addedAt: st.addedAt, changedAt: st.addedAt, last: 'added',
         model: st.model, modelUsed: st.modelUsed || st.model || undefined, modelFrom: st.modelFrom || (st.model ? 'task' : undefined), effort: st.effort, effortUsed: st.effortUsed, effortFrom: st.effortFrom });
       if (st.state === 'scheduled') { t.state = 'scheduled'; t.dueAt = st.dueAt; t.needsOk = !!st.needsOk; }
-      else if (st.state !== 'done') { spawnEmote(R[t.agent], st.routine ? '⏱' : st.dueAt ? '⏱' : '📋'); if (st.routine) feedPush(R[t.agent], '⏱', `Rutina en marcha: ${t.title}${t.late ? ' (atrasada — tocaba a las ' + timeStr(t.due) + ')' : ''}`); else if (st.dueAt) feedPush(R[t.agent], '⏱', `Tarea programada en marcha: ${t.title}`); }
+      else if (st.state !== 'done') { if (st.routine) feedPush(R[t.agent], '⏱', `Rutina en marcha: ${t.title}${t.late ? ' (atrasada — tocaba a las ' + timeStr(t.due) + ')' : ''}`); else if (st.dueAt) feedPush(R[t.agent], '⏱', `Tarea programada en marcha: ${t.title}`); }
       touch(t, 'added');
     }
     apply(t, st);
@@ -806,21 +795,21 @@ export function initTasks(ctx) {
       let c = tasks.find(x => x.live && x.sid === sid);
       if (!c) {
         c = mk({ agent: p.agent, title: p.title, text: p.text, by: 'team', live: true, srv: true, sid, piece: true, parent: t.id, leadId: tm.lead, from: tm.lead, addedAt: tm.plannedAt || Date.now(), changedAt: tm.plannedAt || Date.now(), last: 'handoff', running: true });
-        if (!quiet) { spawnEmote(R[p.agent], '📋'); feedPush(R[p.agent], '📋', `Parte del equipo de ${agentOf(tm.lead).name}: ${p.title}`); }
+        if (!quiet) { feedPush(R[p.agent], '📋', `Parte del equipo de ${agentOf(tm.lead).name}: ${p.title}`); }
         touch(c, 'handoff');
       }
       if (p.state === 'doing' && c.state !== 'doing') { c.state = 'doing'; c.startedAt = performance.now() - Math.max(0, Date.now() - (p.startedAt || Date.now())); c.progress = 0; c.running = true; c.ready = false; c.changedAt = p.startedAt || Date.now(); touch(c, 'started'); }
       else if (p.state === 'done' && c.state !== 'done') {
         c.result = p.result; c.error = !!p.error; c.tools = p.tools || []; c.used = p.used || []; c.read = p.read || []; c.ready = true; c.running = true;
         if (quiet) { c.state = 'done'; c.doneAt = p.doneAt || Date.now(); c.changedAt = c.doneAt; c.progress = 1; c.last = 'done'; }
-        else { complete(c); c.doneAt = p.doneAt || c.doneAt; c.changedAt = c.doneAt; if (c.tools.length && onTools) onTools(c.agent, c.tools); }
+        else { complete(c); c.doneAt = p.doneAt || c.doneAt; c.changedAt = c.doneAt; }
       }
     }
     for (const m of tm.messages || []) { // a note one teammate left another (or the lead)
       const key = `${st.id}:${m.from}:${m.to}:${m.at}`; if (seenNotes.has(key)) continue; seenNotes.add(key);
       if (quiet) continue;
       const to = m.to === 'lead' ? tm.lead : m.to, toName = agentOf(to)?.name || m.to;
-      if (R[m.from]) { spawnEmote(R[m.from], '💬'); feedPush(R[m.from], '💬', `Nota para ${toName}: ${m.text}`); chatPush(m.from, { who: 'work', i: '💬', text: `nota para ${toName}: ${m.text}` }); }
+      if (R[m.from]) { feedPush(R[m.from], '💬', `Nota para ${toName}: ${m.text}`); chatPush(m.from, { who: 'work', i: '💬', text: `nota para ${toName}: ${m.text}` }); }
       if (R[to]) { feedPush(R[to], '📨', `Nota de ${agentOf(m.from)?.name || m.from}: ${m.text}`); chatPush(to, { who: 'work', i: '📨', text: `nota de ${agentOf(m.from)?.name || m.from}: ${m.text}` }); }
     }
   }
@@ -830,7 +819,7 @@ export function initTasks(ctx) {
     { const q = JSON.stringify([st.queue || null, st.retryAt || null, st.attempts || 0, st.lastError || '']); if (t.qsig !== q) { t.qsig = q; t.queue = st.queue; t.retryAt = st.retryAt; t.attempts = st.attempts || 0; t.lastError = st.lastError; dirty = true; } } // V4.4 (B1, B5)
     if (st.state === 'next' && t.state === 'doing') { t.state = 'next'; t.running = false; t.progress = 0; t.addedAt = st.addedAt || Date.now(); touch(t, 'added'); } // V4.4 (B1): a failed run waits for its retry
     if (st.state === 'scheduled') { if (t.state !== 'scheduled') { t.state = 'scheduled'; t.dueAt = st.dueAt; touch(t, 'scheduled'); } else if (t.dueAt !== st.dueAt || t.title !== st.title || t.text !== st.text) { Object.assign(t, { dueAt: st.dueAt, title: st.title, text: st.text }); dirty = true; } return; }
-    if (t.state === 'scheduled' && st.state !== 'scheduled') { t.state = 'next'; t.addedAt = st.addedAt || Date.now(); t.late = !!st.late; t.due = st.due; touch(t, 'added'); spawnEmote(R[t.agent], '⏱'); feedPush(R[t.agent], '⏱', `Tarea programada en marcha: ${t.title}${t.late ? ' (atrasada)' : ''}`); if (calendar) calendar.refresh(); }
+    if (t.state === 'scheduled' && st.state !== 'scheduled') { t.state = 'next'; t.addedAt = st.addedAt || Date.now(); t.late = !!st.late; t.due = st.due; touch(t, 'added'); feedPush(R[t.agent], '⏱', `Tarea programada en marcha: ${t.title}${t.late ? ' (atrasada)' : ''}`); if (calendar) calendar.refresh(); }
     if (st.state === 'doing' && st.externo?.url && t.hilo !== st.externo.url) { t.hilo = st.externo.url; if (chatHist[t.agent]) chatPush(t.agent, { who: 'agent', text: `Voy con «${t.title}». Se lo pasé a mi Claude y ya abrió un hilo: [Ver el hilo](${t.hilo}). Te aviso aquí cuando termine.` }); } // 30 dic 2026: cada agente con su Claude
     if (st.state === 'doing' && t.state !== 'doing') {
       t.state = 'doing'; t.startedAt = performance.now() - Math.max(0, Date.now() - (st.startedAt || Date.now())); t.progress = 0; t.pausedAt = null; t.running = true; t.ready = false; t.srv = true; t.changedAt = st.startedAt || Date.now(); touch(t, 'started');
@@ -840,7 +829,6 @@ export function initTasks(ctx) {
     } else if (st.state === 'done' && t.state !== 'done') {
       copyResult(t, st); t.ready = true; t.running = true; usageDue = true;
       complete(t); t.doneAt = st.doneAt || t.doneAt; t.changedAt = t.doneAt; // straight to done here (the tick skips a stuck agent): the chat card, the note, the graph
-      if (t.tools.length && onTools) onTools(t.agent, t.tools);
       if (brain && !t.error) fetch(API + '/brain').then(r => r.json()).then(g => brain.setGraph(g)).catch(() => {});
     }
   }
@@ -912,7 +900,6 @@ export function initTasks(ctx) {
     if (agentTasks(agentId, 'next').length >= 5) return null;
     const t = mk({ agent: agentId, title, by });
     touch(t, 'added');
-    spawnEmote(R[agentId], '📋');
     return t;
   }
   // chips: filters with live counts
@@ -1268,7 +1255,7 @@ export function initTasks(ctx) {
   let simPaused = false; // Auditoría 1 oct 2026 (INF-11): npm run check freezes the demo's theatre while it counts cards (the board still renders)
   function tick(now) {
     if (!live && !simPaused) { const w = Date.now(); for (const r of routines) if (!r.paused && r.nextAt && r.nextAt <= w) fireDemo(r, false); // demo: this page is the clock
-      for (const t of tasks) if (t.state === 'scheduled' && t.dueAt <= w) { t.state = 'next'; t.addedAt = w; touch(t, 'added'); spawnEmote(R[t.agent], '⏱'); feedPush(R[t.agent], '⏱', `Tarea programada en marcha: ${t.title}`); } }
+      for (const t of tasks) if (t.state === 'scheduled' && t.dueAt <= w) { t.state = 'next'; t.addedAt = w; touch(t, 'added'); feedPush(R[t.agent], '⏱', `Tarea programada en marcha: ${t.title}`); } }
     for (const id in (simPaused ? {} : R)) {
       const r = R[id];
       if (r.state === 'stuck') continue;
@@ -1312,14 +1299,14 @@ export function initTasks(ctx) {
         const r = await fetch(API + '/tasks', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ dept: k, text, at, model: normModel(model) || undefined, effort: normEffort(effort) || undefined, team: agent ? undefined : team || asTeam(text) || undefined, agent, title: fixedTitle, needsOk }) });
         const st = await r.json(); if (!r.ok) throw new Error(st.error || r.statusText);
         const t = mk({ agent: st.agent, title: st.title, text: st.text, plan: st.plan, why: st.why, by: 'you', live: true, sid: st.id, state: 'scheduled', dueAt: st.dueAt, needsOk: !!st.needsOk, model: st.model, modelUsed: st.model || officeModel, modelFrom: st.model ? 'task' : 'office', team: st.team ? { lead: st.team.lead, members: [] } : undefined });
-        touch(t, 'scheduled'); spawnEmote(R[t.agent], '⏱'); feedPush(R[t.agent], '⏱', `Programada para ${new Date(at).toLocaleString('es-PA', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}: ${t.title}`);
+        touch(t, 'scheduled'); feedPush(R[t.agent], '⏱', `Programada para ${new Date(at).toLocaleString('es-PA', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}: ${t.title}`);
         return { ok: true, task: t };
       } catch (e) { return { ok: false, error: e.message }; }
     }
     const { agent: a } = route(k, text);
     const title = (text.charAt(0).toUpperCase() + text.slice(1)).slice(0, 90);
     const t = mk({ agent: a.id, title, text, by: 'you', state: 'scheduled', dueAt: at, needsOk: guessOk(text), modelUsed: normModel(model) || officeModel, modelFrom: model ? 'task' : 'office' });
-    touch(t, 'scheduled'); spawnEmote(R[a.id], '⏱'); feedPush(R[a.id], '⏱', `Programada para ${new Date(at).toLocaleString('es-PA', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}: ${title}`);
+    touch(t, 'scheduled'); feedPush(R[a.id], '⏱', `Programada para ${new Date(at).toLocaleString('es-PA', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}: ${title}`);
     return { ok: true, task: t };
   }
   async function createRoutineAt({ dept: k, text, when, needsOk, model, effort }) { // a routine from a date (when.start)
@@ -1329,13 +1316,13 @@ export function initTasks(ctx) {
         const r = await fetch(API + '/routines', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ dept: k, text, when, needsOk, model: normModel(model) || undefined, effort: normEffort(effort) || undefined }) });
         const j = await r.json(); if (!r.ok) throw new Error(j.error || r.statusText);
         setRoutines([...routines.filter(x => x.id !== j.routine.id), j.routine]);
-        const a = agentOf(j.routine.agent); spawnEmote(R[a.id], '⏱'); feedPush(R[a.id], '⏱', `Rutina nueva: ${j.routine.title} (${j.routine.desc})`);
+        const a = agentOf(j.routine.agent); feedPush(R[a.id], '⏱', `Rutina nueva: ${j.routine.title} (${j.routine.desc})`);
         return { ok: true, routine: routines.find(x => x.id === j.routine.id) };
       } catch (e) { return { ok: false, error: e.message }; }
     }
     const { agent: a } = route(k, text);
     const r = addRoutine(k, a.id, text, when, needsOk); r.model = normModel(model) || undefined;
-    spawnEmote(R[a.id], '⏱'); feedPush(R[a.id], '⏱', `Rutina nueva: ${r.title} (${r.desc})`);
+    feedPush(R[a.id], '⏱', `Rutina nueva: ${r.title} (${r.desc})`);
     return { ok: true, routine: r };
   }
   async function cancelScheduled(t) {
@@ -1379,7 +1366,7 @@ export function initTasks(ctx) {
       } catch (e) { return { ok: false, error: e.message || 'sin conexión con la oficina' }; }
     }
     Object.assign(r, patch); if (patch.when) { r.desc = describe(r.when); r.nextAt = r.paused ? null : nextRun(r.when); }
-    syncPills(); dirty = true; if (railAgent) railFor(railAgent);
+    dirty = true; if (railAgent) railFor(railAgent);
     return { ok: true, routine: r };
   }
   /* ---------- actions on one task (the detail drawer, the board, the calendar all come here) ---------- */
@@ -1393,7 +1380,6 @@ export function initTasks(ctx) {
     if (st.state === 'scheduled') { t.state = 'scheduled'; t.dueAt = st.dueAt; }
     else if (st.state === 'next' && t.state === 'scheduled') { t.state = 'next'; delete t.dueAt; t.addedAt = Date.now(); t.srv = false; t.running = false; }
     else if (st.state === 'done') { t.state = 'done'; t.doneAt = st.doneAt || Date.now(); t.result = st.result; t.manual = !!st.manual; t.progress = 1; }
-    if (moved) spawnEmote(R[t.agent], '📋');
     touch(t, 'edited');
   }
   const removeLocal = t => { const i = tasks.indexOf(t); if (i >= 0) tasks.splice(i, 1); dirty = true; if (calendar) calendar.refresh(); if (settle && t.state === 'waiting') settle(t.agent); }; // an archived draft takes its ⚠ with it
@@ -1515,5 +1501,5 @@ export function initTasks(ctx) {
   return { pauseSim: on => { simPaused = !!on; }, tick, toggle, open, close, openFor, isOpen, boardWidth, onFocusChange, onStuck, onResolve, calendar, createScheduled, cancelScheduled, detail, openTask, act,
            findBySid: sid => tasks.find(t => t.live && t.sid === sid),
            handleChat, addTask, revise, rowHTML, showDept, setDept, tasks, setPanel: show => setPanelMin(!show), panelWidth: () => document.body.classList.contains('tpMin') ? 40 : panel.offsetWidth, isLive: () => live,
-           routines, addRoutine, rtAct, railFor, syncPills, refresh: poll, resolveLive, rejectLive, waitingFor, officeModel: () => officeModel, modelosNube: () => nubeModelos, chosenModel, chosenEffort };
+           routines, addRoutine, rtAct, railFor, refresh: poll, resolveLive, rejectLive, waitingFor, officeModel: () => officeModel, modelosNube: () => nubeModelos, chosenModel, chosenEffort };
 }

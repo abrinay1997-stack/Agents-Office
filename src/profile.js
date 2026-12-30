@@ -31,7 +31,7 @@ export function fillVars(s, P) {
 }
 
 /* ---------- data.js: pods, seats, billboards, approvals, screen lines ---------- */
-export function applyData({ DEPTS, AGENTS, BILLBOARDS, APPROVAL_ASKS, APPROVAL_BY_AGENT, WORKLINES }) {
+export function applyData({ DEPTS, AGENTS, BILLBOARDS, APPROVAL_ASKS, APPROVAL_BY_AGENT }) {
   if (!PROFILE) return;
   for (const k of DEPTS6) {
     if (PROFILE.pods[k]) { DEPTS[k].name = PROFILE.pods[k]; DEPTS[k].short = PROFILE.pods[k]; }
@@ -40,16 +40,9 @@ export function applyData({ DEPTS, AGENTS, BILLBOARDS, APPROVAL_ASKS, APPROVAL_B
       BILLBOARDS[k] = [{ id: k + '_k0', label: a.label, val: typeof a.val === 'number' ? a.val : 0 }];
     }
     if (PROFILE.approvals && PROFILE.approvals[k] && PROFILE.approvals[k].length) APPROVAL_ASKS[k] = PROFILE.approvals[k].slice();
-    if (PROFILE.worklines && PROFILE.worklines[k] && PROFILE.worklines[k].length) WORKLINES[k] = PROFILE.worklines[k].map(l => /^[▸✓•]/.test(l) ? l : '▸ ' + l);
   }
   for (const a of AGENTS) { const p = PROFILE.agents[a.id]; if (p && p.name) a.name = p.name; }
   for (const k of Object.keys(APPROVAL_BY_AGENT)) delete APPROVAL_BY_AGENT[k]; // the dept pool is the profile's voice
-  if (WORKLINES.brain) WORKLINES.brain = [
-    '▸ ' + (PROFILE.company || 'la empresa') + ' notas indexadas',
-    '▸ ' + ((PROFILE.graph && PROFILE.graph.notes) || 0) + ' notas · ' + ((PROFILE.graph && PROFILE.graph.links && PROFILE.graph.links.length) || 0) + ' enlaces',
-    '▸ lectura: ' + ((PROFILE.graph && PROFILE.graph.nodes && PROFILE.graph.nodes[0] && PROFILE.graph.nodes[0].id) || 'índice'),
-    '▸ agentes leyendo el Cerebro',
-  ];
 }
 
 /* ---------- v1data.js: the fake world, every agent's persona, sample files ---------- */

@@ -10,14 +10,8 @@
 
 /* A11-15: las 35 pastillas con el nombre de cada agente medían 14 px de alto: el área de clic crece con un ::before invisible
    (el dibujo no cambia). Va en coordenadas de la pastilla, que se escala: -7 px a escala 0,62 siguen siendo ~24 px en total. */
-.pill::before { content: ''; position: absolute; inset: -7px -4px; border-radius: 99px; }
 
 /* A11-16: a 500 px o menos el zoom (+ − ⌂) se pone en fila, más pequeño, debajo de las tarjetas: en columna caía sobre VENTAS y FINANZAS */
-@media (max-width: 500px) {
-  #zoomCtl { flex-direction: row; gap: 6px; bottom: calc(46vh + 14px); }
-  body.tpMin #zoomCtl { bottom: 14px; }
-  #zoomCtl button { width: 36px; height: 36px; font-size: 17px; }
-}
 
 /* A11-19: la lista de tareas se alcanza y se desplaza con el teclado (tabindex en tasks.js), y en el escritorio se ve que hay más */
 .tp-rows { scrollbar-width: thin; }
@@ -31,7 +25,6 @@
 label.bv-leg, label.bv-tg { min-height: 26px; }
 
 /* INF-13: con una vista encima, la oficina tapada no anima nada (16 animaciones infinitas seguían corriendo debajo) */
-body:is(.studioOpen, .calOpen, .ctOpen, .anOpen, .brainOpen) :is(#hud, #hud *) { animation-play-state: paused !important; }
 
 /* A11-20: una vista (role=region) que recibe el foco al abrirse lo enseña con el teclado, como todo lo demás */
 html body [data-view]:focus-visible { outline: 0 !important; } /* el foco al abrir solo mueve al lector de pantalla: un aro alrededor de toda la vista parecía un error */

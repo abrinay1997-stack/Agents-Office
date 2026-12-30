@@ -12,11 +12,9 @@
   "ctOv",
   "div",
   "div",
-  "div",
   "findOv",
   "licence",
   "office",
-  "overviewBtn",
   "rail",
   "setOv",
   "studioOv",
@@ -26,9 +24,7 @@
   "tpBig",
   "tpTab",
   "tpanel",
-  "tvOv",
-  "vignette",
-  "zoomCtl"
+  "tvOv"
  ],
  "dock": [
   "button#topPlegar|Guardar las herramientas",

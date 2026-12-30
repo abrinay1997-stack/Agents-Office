@@ -80,12 +80,12 @@ test('el dibujo no deja puntos sueltos: sin varyings «flat», con salida proteg
 
 test('el telón de shell.html se pone con las mismas condiciones que la página de inicio, y siempre se quita', () => {
   const guion = lee('src/shell.html').match(/<script>(\(function\(\)\{var p=null[\s\S]*?)<\/script>/)[1], carga = lee('src/inicio-carga.js');
-  const decide = new Function('location', 'hero', 'pref', 'navigator', 'matchMedia', 'WebGL2RenderingContext', 'DecompressionStream', 'MOVIL', 'return (' + carga.match(/const quiere = \(\) => ([^\n]+);/)[1] + ')');
+  const decide = new Function('location', 'pref', 'movil', 'navigator', 'matchMedia', 'WebGL2RenderingContext', 'DecompressionStream', 'MOVIL', 'return (' + carga.match(/const quiere = \(\) => ([^\n]+);/)[1] + ')');
   const MOVIL = carga.match(/MOVIL = '([^']+)'/)[1], f = () => {};
-  for (const protocol of ['https:', 'file:']) for (const hero of [false, true]) for (const pref of [null, 'nueva', 'foto', 'clasica']) for (const webdriver of [false, true]) for (const movil of [false, true]) for (const gl of [f, undefined]) {
+  for (const protocol of ['https:', 'file:']) for (const pref of [null, 'nueva', 'foto', 'clasica']) for (const webdriver of [false, true]) for (const version of [null, 'escritorio']) for (const movil of [false, true]) for (const gl of [f, undefined]) {
     const clases = new Set(); let luego = null;
-    new Function('location', 'window', 'document', 'localStorage', 'navigator', 'matchMedia', 'WebGL2RenderingContext', 'DecompressionStream', 'setTimeout', guion)({ protocol }, { HERO: hero }, { body: { classList: { add: (c) => clases.add(c), remove: (c) => clases.delete(c) } } }, { getItem: () => pref }, { webdriver }, () => ({ matches: movil }), gl, f, (g) => { luego = g; });
-    assert.equal(clases.has('ini-pronto'), !!decide({ protocol }, hero, () => pref, { webdriver }, () => ({ matches: movil }), gl, f, MOVIL), JSON.stringify({ protocol, hero, pref, webdriver, movil, gl: !!gl }));
+    new Function('location', 'window', 'document', 'localStorage', 'navigator', 'matchMedia', 'WebGL2RenderingContext', 'DecompressionStream', 'setTimeout', guion)({ protocol }, {}, { body: { classList: { add: (c) => clases.add(c), remove: (c) => clases.delete(c) } } }, { getItem: (k) => (k === 'ao.movil' ? version : pref) }, { webdriver }, () => ({ matches: movil }), gl, f, (g) => { luego = g; });
+    assert.equal(clases.has('ini-pronto'), !!decide({ protocol }, () => pref, () => version, { webdriver }, () => ({ matches: movil }), gl, f, MOVIL), JSON.stringify({ protocol, pref, version, webdriver, movil, gl: !!gl }));
     luego?.(); assert.equal(clases.size, 0);
   }
   assert.match(carga, /classList\.remove\('ini-pronto'\)/);

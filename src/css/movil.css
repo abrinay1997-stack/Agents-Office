@@ -14,7 +14,7 @@ body.dark #mvRoot {
 body.movil { --mv-top: calc(52px + env(safe-area-inset-top)); --mv-pie: max(0px, calc(env(safe-area-inset-bottom) - 16px)); --mv-bot: calc(56px + var(--mv-pie)); overscroll-behavior: none; }
 html.mv-pre body > *:not(#mvRoot) { visibility: hidden; }
 /* lo que sobra de la oficina de escritorio: sigue en la página (sus botones se usan por detrás) pero no se ve */
-body.movil :is(#office, #scene, #hud, #topbar, #vignette, #cornerBL, #licence, #rail, #overviewBtn, #tpanel, #tpBig, #zoomCtl, #tpTab, #board, #boardDim, #topMoreMenu, #subOv:not(.on)) { display: none !important; }
+body.movil :is(#office, #topbar, #cornerBL, #licence, #rail, #tpanel, #tpBig, #tpTab, #board, #boardDim, #topMoreMenu, #subOv:not(.on)) { display: none !important; }
 body.movil.subOpen #subOv, body.movil.subOpen #subOv * { visibility: visible; }
 
 #mvRoot { position: fixed; left: 0; right: 0; top: var(--mv-vt, 0px); height: var(--mv-vh, 100dvh); z-index: 90; pointer-events: none; font-family: var(--ui); color: var(--mv-ink); font-size: 16px; line-height: 1.4; -webkit-text-size-adjust: 100%; -webkit-tap-highlight-color: transparent; }

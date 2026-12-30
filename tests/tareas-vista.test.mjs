@@ -103,7 +103,7 @@ test('el paquete aparte: se construye, lleva su estilo y dice de qué construcci
 
 test('con Tareas abierta la oficina 3D no se dibuja detrás; el tablero no deja listas vacías (axe)', () => {
   const main = fs.readFileSync(new URL('../src/main.js', import.meta.url), 'utf8');
-  assert.match(main.match(/const covered = .*$/m)[0], /contains\('tvOpen'\)/, 'covered() cuenta la vista Tareas: antes la oficina se dibujaba a pleno ritmo detrás');
+  assert.match(main.match(/const covered = [^;]*;/)[0], /'tvOpen'/, 'covered() cuenta la vista Tareas: antes la oficina se dibujaba a pleno ritmo detrás');
   const t = { id: 'a', state: 'next', dept: 'sales', agent: 'piper', title: 'A' };
   const h = tableroHTML([t], ctxDe([t]), { carriles: true });
   for (const m of h.matchAll(/<div class="tv-drop[^"]*"[^>]*role="list"[^>]*>(.*?)<\/div>(?=<div class="tv-drop|<div class="tv-ld|<\/div>)/g)) assert.match(m[1], /role="listitem"/, 'una lista siempre lleva elementos');

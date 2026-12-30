@@ -1,6 +1,6 @@
 // MCP logo tiles (160px). 29 oct 2026 (Fase 5 / ICO-04): ya NO son 24 teselas WebP de 154 KB cocidas a mano; salen del registro único de íconos
 // (src/iconos-registro.mjs): vectores, con el logo real de Simple Icons o un pictograma propio, el mismo SVG que usa la nube. Misma forma que antes
-// ({ name, img }) para que mcp.js, connectors.js y hero.js no cambien: `img` es un data: URI de SVG con tamaño propio (sirve de <img src> y de textura).
+// ({ name, img }) para que mcp.js y connectors.js no cambien: `img` es un data: URI de SVG con tamaño propio (sirve de <img src> y de textura).
 import { applyLogos } from './profile.js';
 import { ICONOS, iconoTesela, uriDeSvg } from './iconos-registro.mjs';
 
