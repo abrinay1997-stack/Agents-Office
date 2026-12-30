@@ -10,14 +10,27 @@
 <link rel="preload" href="/web/inter-5.3.2.woff2" as="font" type="font/woff2" crossorigin>
 <meta name="theme-color" content="#F7F7F6">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="Agents Office">
+<link rel="apple-touch-startup-image" media="(device-width:390px) and (device-height:844px) and (-webkit-device-pixel-ratio:3)" href="/web/entrada-1170x2532.png">
+<link rel="apple-touch-startup-image" media="(device-width:393px) and (device-height:852px) and (-webkit-device-pixel-ratio:3)" href="/web/entrada-1179x2556.png">
+<link rel="apple-touch-startup-image" media="(device-width:402px) and (device-height:874px) and (-webkit-device-pixel-ratio:3)" href="/web/entrada-1206x2622.png">
+<link rel="apple-touch-startup-image" media="(device-width:430px) and (device-height:932px) and (-webkit-device-pixel-ratio:3)" href="/web/entrada-1290x2796.png">
+<link rel="apple-touch-startup-image" media="(device-width:428px) and (device-height:926px) and (-webkit-device-pixel-ratio:3)" href="/web/entrada-1284x2778.png">
+<link rel="apple-touch-startup-image" media="(device-width:440px) and (device-height:956px) and (-webkit-device-pixel-ratio:3)" href="/web/entrada-1320x2868.png">
+<link rel="apple-touch-startup-image" media="(device-width:375px) and (device-height:812px) and (-webkit-device-pixel-ratio:3)" href="/web/entrada-1125x2436.png">
+<link rel="apple-touch-startup-image" media="(device-width:414px) and (device-height:896px) and (-webkit-device-pixel-ratio:2)" href="/web/entrada-828x1792.png">
+<link rel="apple-touch-startup-image" media="(device-width:414px) and (device-height:896px) and (-webkit-device-pixel-ratio:3)" href="/web/entrada-1242x2688.png">
 <!-- 30 dic 2026: en un teléfono, el telón negro y la franja oscura se deciden AQUÍ, lo primero de todo: más abajo ya daba tiempo a un destello blanco. Lo quita src/movil/telon.js;
      si algo falla, 6 s después de que la página terminó de cargar (nunca por una red lenta: se asomaba la oficina de computadora). Sus dos paquetes se piden ya. -->
-<style>html.mv-pronto { background: #050607; }</style>
-<script>(function(){var h=document.documentElement,p=null,q=function(m){return matchMedia(m).matches};Object.defineProperty(window,'AO_CHICO',{get:function(){return Math.min(screen.width,screen.height)<=500&&q('(pointer:coarse)')}});try{p=localStorage.getItem('ao.movil')}catch(e){}
+<!-- mv-tel = es un teléfono: la oficina de computadora no se ve NUNCA, haya telón o no (30 dic 2026) -->
+<style>html.mv-pronto, html.mv-tel { background: #050607; } html.mv-tel :is(#office, #scene, #hud, #topbar, #vignette, #cornerBL, #licence, #rail, #overviewBtn, #tpanel, #tpBig, #zoomCtl, #tpTab, #board, #boardDim) { display: none !important; }
+#sinRed { position: fixed; inset: 0; z-index: 99; padding: 24px; border: 0; background: #050607; color: #FAFAF9; font: 17px/1.5 system-ui; }</style>
+<script>(function(){var h=document.documentElement,p=null,q=function(m){return matchMedia(m).matches};var t=0;Object.defineProperty(window,'AO_CHICO',{get:function(){t=t||q('(pointer:coarse)')||navigator.maxTouchPoints>0;return Math.min(screen.width,screen.height)<=500&&!!t}});
+try{p=localStorage.getItem('ao.movil')}catch(e){}
 if(location.protocol==='file:'||!(p==='movil'||(p!=='escritorio'&&(q('(max-width:820px),(pointer:coarse) and (max-height:500px)')||window.AO_CHICO))))return;
-h.classList.add('mv-pronto');document.querySelector('meta[name="theme-color"]').content='#050607';addEventListener('load',function(){setTimeout(function(){h.classList.remove('mv-pronto')},6000)});
+h.classList.add('mv-pronto','mv-tel');document.querySelector('meta[name="theme-color"]').content='#050607';addEventListener('load',function(){setTimeout(function(){h.classList.remove('mv-pronto')},6000)});
+window.AO_SIN_RED=function(){h.classList.remove('mv-pre','mv-pronto');var b=document.createElement('button');b.id='sinRed';b.textContent='No pude abrir la oficina. Toca para reintentar';b.onclick=function(){location.reload()};document.body.appendChild(b)};
 ['movil.js?v=__AO_MOVIL_V__','movil-dimitri.js?v=__AO_MOVIL_3D_V__'].forEach(function(u){var l=document.createElement('link');l.rel='preload';l.as='script';l.href=u;document.head.appendChild(l)})})()</script>
 <style>
 @font-face { font-family: Inter; src: url(/web/inter-5.3.2.woff2) format("woff2"); font-weight: 100 900; font-style: normal; font-display: swap; }

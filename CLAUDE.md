@@ -143,6 +143,10 @@ Pedido del dueño desde su celular: «no parece una aplicación móvil… deber�
     (palmas ¾: medio arriba, medio al frente) y las dos secciones suben, lo levantan y por eso los baja. El 3D y las barras se mueven en el mismo dibujo
     (`levanta` de `tresd/index.js`); `ini-listo` solo las pone en su sitio, sin transición de CSS.
     **Nunca pierde la compostura:** al arrastrarlo vuela con las manos atrás y su brillo, sin abrir los brazos.
+  - **La oficina de computadora no existe en el teléfono (30 dic 2026, pedido del dueño):** `html.mv-tel`, puesta por el script del `<head>`, la esconde desde el
+    primer dibujo, haya telón o no; su lienzo 3D (`encenderDibujo` en `src/main.js`) solo se enciende si se dibuja. Si `movil.js` no llega sale `#sinRed`
+    («Toca para reintentar»), nunca la clásica. La franja de la hora la pinta iOS (`status-bar-style` = `black`; con `black-translucent` la página medía 47 pt menos)
+    y la entrada desde el icono es `web/entrada-*.png`, una por tamaño de iPhone (en `shell.html` y `login.html`).
   - **Telón:** lo pone un script al principio del `<head>` de `src/shell.html` y lo quita `src/movil/telon.js` (Dimitri al estar listo; tope 2,6 s). «Es un
     teléfono» se decide igual en `shell.html`, `src/movil-carga.js` y `src/movil/index.js`: si cambia en uno, cambia en los tres.
     La franja de la hora es SIEMPRE `#050607` en el teléfono, también en el acceso y la invitación (`marco()` en `shell.js`). El menú va pegado al borde (`--mv-pie`).
