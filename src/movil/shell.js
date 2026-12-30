@@ -155,7 +155,7 @@ export function crearShell() {
     const m = raiz && document.querySelector('meta[name="theme-color"]'); if (!m) return;
     if (!mirando) { mirando = true; new MutationObserver(marco).observe(document.body, { attributes: true, attributeFilter: ['class'] }); if (navigator.standalone) document.documentElement.classList.add('mv-ios'); } // instalada en un iPhone, la hora va siempre en blanco
     const c = document.body.classList.contains('movil') ? getComputedStyle(raiz.querySelector('.mv-main')).getPropertyValue('--mv-bg').trim() : '';
-    m.content = c || '#F7F7F6'; document.documentElement.style.background = document.body.style.background = c;
+    m.content = c ? '#050607' : '#F7F7F6'; document.documentElement.style.background = c && '#050607'; document.body.style.background = c; // en el teléfono la franja de la hora es oscura en TODAS las pantallas (30 dic 2026)
   }
   let ultima = null;
   function pintar() {

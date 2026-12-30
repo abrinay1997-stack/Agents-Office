@@ -17,10 +17,10 @@ export function registrar(shell) {
       el.innerHTML = `<div class="mv-scroll ini-scroll"><button type="button" class="ini-dim" aria-label="Hablar con Dimitri"><img src="${DIMITRI_QUIETO}" alt="" width="320" height="320" draggable="false"></button><div class="ini-cosas" aria-live="polite"><div class="ini-den"></div></div></div>`;
       const sc = el.querySelector('.mv-scroll'), cosas = el.querySelector('.ini-den'), hueco = el.querySelector('.ini-dim'), st = ctx.store.st;
       const dim = el._dim = crearPortada({ raiz: shell.raiz, hueco, ctx: { ...ctx, lleno: () => !sc.classList.contains('ini-listo'), alSaludar: () => { saludo = true; subir(); } } }); let ultimo = '', nombres = new Map(), saludo = false;
-      // La bienvenida (29 dic 2026): primero todo el espacio es de Dimitri; «Esperan tu OK» y «Lo tuyo hoy» suben desde el menú cuando ya cargaron y él ya
-      // abrió los brazos. Si el 3D no llega en 3 s, suben igual. Mientras tanto, nada de huecos en gris.
-      function subir() { if (saludo && (st.cargado || st.error)) sc.classList.add('ini-listo'); }
-      setTimeout(() => { saludo = true; subir(); }, 3000);
+      // La bienvenida (30 dic 2026) es UN movimiento: Dimitri ya está ahí, abre los brazos, y «Esperan tu OK» y «Lo tuyo hoy» suben, lo levantan y se los
+      // hacen bajar (dim.levanta). Si el 3D no llega en 2,5 s, están puestas desde el principio, debajo del telón.
+      function subir() { if (saludo && (st.cargado || st.error) && !sc.classList.contains('ini-listo')) dim.levanta(() => sc.classList.add('ini-listo'), el.querySelector('.ini-cosas')); }
+      setTimeout(() => { saludo = true; subir(); }, 2500);
       ctx.store.agentes().then(l => { nombres = new Map(l.map(a => [a.id, a.name])); pintar(); }).catch(() => {});
       hueco.addEventListener('click', () => dim.tocar());
       sc.addEventListener('scroll', () => dim.mide(), { passive: true });

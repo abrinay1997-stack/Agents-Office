@@ -8,7 +8,9 @@ const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-un
 try {
   const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 }), p = await ctx.newPage();
   await ctx.addInitScript(() => localStorage.setItem('ao.dimitri3d', 'si')); p.on('pageerror', e => console.log('error:', e.message)); p.on('console', m => m.type() === 'warning' && /Dimitri/.test(m.text()) && console.log(m.text()));
-  await p.goto(o.base); await p.waitForSelector('.ini-dim.en3d', { timeout: 60000 });
+  // sin saludo: la pose con la que espera antes de recibirte, para que del dibujo quieto al 3D no se note el cambio
+  await p.addInitScript(() => { let v; Object.defineProperty(window, 'AO_MOVIL_DIMITRI', { get: () => v, set: x => { v = { crear: async a => { const d = await x.crear(a); d.saluda = () => {}; return d; } }; } }); });
+  await p.goto(o.base); await p.waitForSelector('.ini-dim.en3d', { timeout: 60000 }); await p.waitForFunction(() => !document.documentElement.classList.contains('mv-pronto')); await p.waitForTimeout(900);
   await p.addStyleTag({ content: '.md-halo,.ini-dim img{visibility:hidden!important} #mvRoot :is(.mv-bar,.mv-tabs,.ini-cosas){visibility:hidden!important} html,body,body *{background:transparent!important}' });
   const c = await p.evaluate(() => { const h = document.querySelector('.ini-dim').getBoundingClientRect(), l = parseFloat(getComputedStyle(document.querySelector('.ini-dim')).getPropertyValue('--l')); return { x: h.x + (h.width - l) / 2, y: h.y + (h.height - l) / 2, width: l, height: l }; });
   const png = await p.screenshot({ clip: c, omitBackground: true }), out = await sharp(png).resize(560, 560).webp({ quality: 78, alphaQuality: 85 }).toBuffer();

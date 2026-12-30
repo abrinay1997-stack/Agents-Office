@@ -39,11 +39,10 @@
   -webkit-tap-highlight-color: transparent; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 .ini-dim img { width: var(--l); height: var(--l); object-fit: contain; pointer-events: none; transition: opacity .35s; } .ini-dim.en3d img { opacity: 0; }
 .ini-dim:focus-visible { outline: 2px solid #FAFAF9; outline-offset: -6px; border-radius: 24px; }
-/* suben desde el menú: el alto pasa de 0 a su tamaño y le quita el sitio a Dimitri (.ini-listo, vistas/inicio.js) */
-.ini-cosas { flex: none; display: grid; grid-template-rows: 0fr; opacity: 0; transform: translateY(48px); transition: grid-template-rows 1s cubic-bezier(.22,.8,.2,1), transform 1s cubic-bezier(.22,.8,.2,1), opacity .8s .1s; }
+/* .ini-listo las pone en su sitio de una vez; el movimiento lo hace Dimitri en su propio dibujo (dimitri-portada.js, levanta) */
+.ini-cosas { flex: none; display: grid; grid-template-rows: 0fr; opacity: 0; }
 .ini-den { min-height: 0; overflow: hidden; margin: 0 -12px; padding: 0 12px; visibility: hidden; } .ini-listo .ini-den { visibility: visible; }
-.ini-listo .ini-cosas { grid-template-rows: 1fr; opacity: 1; transform: none; }
-@media (prefers-reduced-motion: reduce) { .ini-cosas { transition: none !important; } }
+.ini-listo .ini-cosas { grid-template-rows: 1fr; opacity: 1; }
 .ini-sec { padding: 14px 0 12px; border-top: 1px solid var(--mv-line); }
 .ini-ti { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 30px; }
 .ini-ti h2 { margin: 0; font: 400 21px/1.2 "Instrument Serif", Georgia, serif; letter-spacing: 0; }
@@ -68,7 +67,7 @@
 /* su aura: una luz de platino que respira detrás de él, y un anillo que se abre en el suelo al recibirte */
 .md-aura { position: absolute; left: -230px; top: -230px; width: 460px; height: 460px; opacity: 0; will-change: transform, opacity; background: radial-gradient(closest-side, rgba(240,241,242,.30), rgba(222,224,226,.13) 38%, rgba(167,172,178,.05) 66%, transparent); }
 .md-halo::after { content: ""; position: absolute; inset: 0; border: 1.5px solid rgba(240,241,242,.75); border-radius: 50%; opacity: 0; }
-.md-hola .md-halo::after { animation: md-onda 2.2s .25s cubic-bezier(.15,.7,.25,1) both; } @keyframes md-onda { 0% { opacity: 0; transform: scale(.25); } 18% { opacity: .9; } 100% { opacity: 0; transform: scale(2); } }
+.md-hola .md-halo::after { animation: md-onda 1.7s .1s cubic-bezier(.15,.7,.25,1) both; } @keyframes md-onda { 0% { opacity: 0; transform: scale(.25); } 18% { opacity: .9; } 100% { opacity: 0; transform: scale(2); } }
 .md-cubre { position: absolute; inset: 0; opacity: 0; background: var(--mv-dim-fondo); }
 #mvRoot.mv-dim3d .ini-cosas { transition: opacity .3s; } #mvRoot.en-inicio :is(.mv-bar, .mv-tabs) { transition: opacity .3s; }
 #mvRoot.mv-dim3d .ini-cosas, #mvRoot.en-inicio.mv-dim3d :is(.mv-bar, .mv-tabs) { opacity: 0; }

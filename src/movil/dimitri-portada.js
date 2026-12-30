@@ -3,6 +3,7 @@
 //   · El 3D viaja aparte (dist/movil-dimitri.js, src/movil/tresd/) y llega cuando el inicio ya se ve. Mientras tanto, o si no llega, o sin WebGL2,
 //     o con «reducir movimiento», queda su imagen quieta y el toque abre el chat directamente: nunca hay un hueco ni un botón muerto.
 //   · Un navegador automático ve la imagen quieta, salvo `ao.dimitri3d` = `si` (los recorridos no dependen de una tarjeta de video).
+import { quitaTelon } from './telon.js';
 const VERSION = typeof __AO_MOVIL_3D_VERSION__ === 'string' ? __AO_MOVIL_3D_VERSION__ : 'dev';
 const quieto = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const lee = k => { try { return localStorage.getItem(k); } catch { return null; } };
@@ -35,8 +36,8 @@ export function crearPortada({ raiz, hueco, ctx }) {
   async function encender() {
     if (d3 || falla || capa || !quiere3d()) return;
     capa = document.createElement('div'); capa.className = 'md-capa'; capa.setAttribute('aria-hidden', 'true'); raiz.append(capa);
-    try { const p = await traer(); if (!capa) return; d3 = await p.crear({ capa, sitio, listo: () => hueco.classList.add('en3d') }); if (!a) dormir(); else { d3.saluda(); setTimeout(() => ctx.alSaludar?.(), 1150); } }
-    catch (e) { console.warn('Dimitri en 3D no se pudo mostrar:', e?.message); falla = true; soltar(); ctx.alSaludar?.(); }
+    try { const p = await traer(); if (!capa) return; d3 = await p.crear({ capa, sitio, listo: () => hueco.classList.add('en3d') }); quitaTelon(); if (!a) { dormir(); ctx.alSaludar?.(); } else d3.saluda(() => ctx.alSaludar?.()); }
+    catch (e) { console.warn('Dimitri en 3D no se pudo mostrar:', e?.message); falla = true; soltar(); ctx.alSaludar?.(); quitaTelon(); }
   }
   function soltar() { d3?.quitar?.(); d3 = null; capa?.remove(); capa = null; hueco.classList.remove('en3d'); clase(false); }
   const hay = () => { if (d3 && !d3.vivo) { falla = true; soltar(); } return !!d3; };
@@ -60,8 +61,14 @@ export function crearPortada({ raiz, hueco, ctx }) {
         capa.hidden = false;
         if (vuelve) { ocupado = true; d3.mide(); d3.cerrar(); clearInterval(espera); espera = setInterval(() => { if (!d3 || !d3.vivo || d3.zk <= 0) { clearInterval(espera); espera = 0; ocupado = false; clase(false); if (!a) dormir(); hay(); } }, 60); }
         else d3.ver(true);
-      } else if (!d3 && !falla) requestAnimationFrame(() => requestAnimationFrame(() => { if (!a) return; if (quiere3d()) encender(); else ctx.alSaludar?.(); }));
+      } else if (!d3 && !falla) requestAnimationFrame(() => requestAnimationFrame(() => { if (!a) return; if (quiere3d()) encender(); else { ctx.alSaludar?.(); quitaTelon(); } }));
       sitio();
+    },
+    /** Las barras de abajo suben y lo levantan: `pon` las coloca (cambia su sitio) y se mueven en el mismo dibujo que él. */
+    levanta(pon, barras) {
+      if (!hay() || !a || ocupado) { pon(); return; }
+      pon(); const alto = barras.offsetHeight + 24;
+      d3.levanta(k => { barras.style.transform = k < 1 ? `translate3d(0,${((1 - k) * alto).toFixed(1)}px,0)` : ''; barras.style.opacity = k < 1 ? Math.min(1, k * 2.2).toFixed(3) : ''; });
     },
     ocultar() { a = false; dormir(); },
     mide() { if (d3 && !ocupado && a) d3.mide(); else sitio(); },

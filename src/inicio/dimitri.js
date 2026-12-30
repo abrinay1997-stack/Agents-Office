@@ -60,7 +60,7 @@ export class Dimitri{
    const Q=this.br[i],a1=len(sub(Q[1],Q[0])),a2=len(sub(Q[2],Q[1])),b=ss(this.atrasV||0),sw=Math.sin(f+(i?3.1416:0))*.13*q;
    const col=[s*(.250+.004*res),-.012+sw*1.05,.603+Math.abs(sw)*.16],vol=[s*(.268+.01*Math.sin(t*1.1+i)),.105,.622],esp=[s*.030,.172,.700+s*.012];
    let W1=mix(mix(col,vol,v),esp,b);W1[0]+=s*Math.sin(b*3.1416)*.11;
-    const ab=ss(this.abre||0);if(ab){W1=mix(W1,[s*(.60+.012*Math.sin(t*1.3)),-.16,.985+.016*Math.sin(t*1.3+i)],ab);W1[0]+=s*Math.sin(ab*3.1416)*.08}const po=nor(mix(mix([s*.45,1,-.1],[s,.55,0],b),[s*.15,.55,-1],ab)),[E,Wf]=ik(Q[0],W1,a1,a2,po),la=[s,.15,0];
-   let D=nor(sub(Wf,E)),N=[-s,-.15,0];D=nor(mix(D,nor([-s*.85,.12,-.40]),b));N=nor(mix(N,[0,1,.1],b));if(ab){D=nor(mix(D,nor([s*.86,-.34,.30]),ab));N=nor(mix(N,nor([-s*.12,-.72,.66]),ab))}const D0=sub(Q[3],Q[2]),N0=sub(Q[4],Q[2]),k='br|0|';
+    const ab=ss(this.abre||0);if(ab){W1=mix(W1,[s*(.56+.010*Math.sin(t*1.3)),-.20,1.10+.014*Math.sin(t*1.3+i)],ab);W1[0]+=s*Math.sin(ab*3.1416)*.08}const po=nor(mix(mix([s*.45,1,-.1],[s,.55,0],b),[s*.35,.25,-1],ab)),[E,Wf]=ik(Q[0],W1,a1,a2,po),la=[s,.15,0];
+   let D=nor(sub(Wf,E)),N=[-s,-.15,0];D=nor(mix(D,nor([-s*.85,.12,-.40]),b));N=nor(mix(N,[0,1,.1],b));if(ab){D=nor(mix(D,nor([s*.80,.10,.52]),ab));N=nor(mix(N,nor([-s*.22,-.58,.80]),ab))}const D0=sub(Q[3],Q[2]),N0=sub(Q[4],Q[2]),k='br|0|';
    this.set(k+i*3,mul(B,tramo(Q[0],Q[1],la,Q[0],E,la)));this.set(k+(i*3+1),mul(B,tramo(Q[1],Q[2],la,E,Wf,la)));this.set(k+(i*3+2),mul(B,tramo(Q[2],add(Q[2],nor(D0)),N0,Wf,add(Wf,D),N)))}}
 }
