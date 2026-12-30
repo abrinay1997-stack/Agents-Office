@@ -80,6 +80,9 @@ Fuentes: [disparar por API](https://platform.claude.com/docs/en/api/claude-code/
 - **Quién entra:** ChatGPT y Grok, con un token por agente que genera la oficina, o con el botón «Conectar» si no dejan pegar uno (Grok ya está admitido; ChatGPT hay que añadirlo). El conector de Claude es **uno por cuenta**: la oficina solo le deja tomar trabajos de los agentes puestos en esa cuenta.
 - **Instrucciones para copiar:** una por agente (quién es, su líder, cómo tomar y entregar) y una común para el Proyecto. Se arman con su ficha al momento.
 - **Pantallas:** «Modelo y conexiones» en la ficha (escritorio, inicio 3D y teléfono) y Ajustes → Agentes y control → **APIs y tokens**. Es el mismo dato en los dos sitios. Las claves de Anthropic y Meta siguen siendo secretos del Worker: ahí solo se ve si están puestas.
+  - En el inicio 3D: dentro de la ficha que ya existe, sin cajas, con líneas finas y el color de la isla. Las tres formas van en una fila y solo se explica la elegida.
+  - El campo «Modelo» de «Editar su ficha» se quita: queda en un solo sitio.
+  - Los nombres de agentes y departamentos salen siempre de la oficina.
 - **Modelos:** faltan en `modelos-core.mjs` Opus 5.6, Sonnet 5.6 y Fable 5.2 (sus precios ya están en `costs-core.mjs`); «Opus», «Sonnet» y «Fable» pasan a apuntar a ellos, tras probar una tarea con herramientas en cada uno.
 
 ## 7. Etapas
