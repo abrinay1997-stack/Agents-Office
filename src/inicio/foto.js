@@ -16,7 +16,8 @@ export function foto(api) {
   av.innerHTML = '<span>El 3D no pudo abrir. Todo lo demás funciona.</span><button type="button">Reintentar</button>'; av.lastChild.onclick = () => location.reload(); $('.ini-ui').append(av);
   let sel = null, con = null, pinta = 0; // con: el agente con quien se habla, o 'dimitri'
   const chat = new Chat($('.ini-ch'), { api, cerrar: () => calla() }); chat.cierra();
-  const zona = (r, nombre, f, c = '') => { const b = document.createElement('button'), s = document.createElement('span'); b.type = 'button'; b.className = 'zo ' + c; b.style.cssText = `left:${r[0]}%;top:${r[1]}%;width:${r[2]}%;height:${r[3]}%`; s.textContent = nombre; b.append(s); b.onclick = f; return b; };
+  const zona = (r, nombre, f, c = '') => { const b = document.createElement('button'), s = document.createElement('span');
+    b.type = 'button'; b.className = 'zo ' + c; b.style.cssText = `left:${r[0]}%;top:${r[1]}%;width:${r[2]}%;height:${r[3]}%`; s.textContent = nombre; b.append(s); b.onclick = f; return b; };
   const nombre = k => api.depto(DEPTO[k]).name;
   function zonas() {
     marco.querySelectorAll('.zo').forEach(e => e.remove());

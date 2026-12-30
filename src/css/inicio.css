@@ -99,6 +99,7 @@ body.ini-ficha #inicio .ini-ch { opacity: 0; }
 #inicio .zo { position: absolute; z-index: 2; border-radius: 18px; } #inicio .zo span { position: absolute; left: 50%; top: 100%; transform: translateX(-50%); padding: 3px 10px; border-radius: 99px; background: rgba(5,6,7,.78);
   font: 400 15px var(--f); letter-spacing: .09em; white-space: nowrap; opacity: 0; transition: opacity .2s; } #inicio .zo.ag span { top: auto; bottom: 100%; } #inicio .zo:is(:hover, :focus-visible) { z-index: 3; } #inicio .zo:is(:hover, :focus-visible) span { opacity: 1; }
 #inicio.habla .zo { visibility: hidden; } #inicio .ini-aviso { left: 40px; top: 176px; width: 190px; display: grid; justify-items: start; gap: 10px; font-size: 13px; color: var(--s); pointer-events: auto; }
-#inicio .ini-aviso button { min-height: 32px; padding: 0 14px; border: 1px solid var(--l); border-radius: 99px; color: var(--t); } #inicio.en-foto::after { content: ""; position: absolute; inset: 0; z-index: 0; background: linear-gradient(90deg, transparent 38%, rgba(5,6,7,.9) 56%); opacity: 0; transition: opacity .6s; pointer-events: none; }
+#inicio .ini-aviso button { min-height: 32px; padding: 0 14px; border: 1px solid var(--l); border-radius: 99px; color: var(--t); }
+#inicio.en-foto::after { content: ""; position: absolute; inset: 0; z-index: 0; background: linear-gradient(90deg, transparent 38%, rgba(5,6,7,.9) 56%); opacity: 0; transition: opacity .6s; pointer-events: none; }
 #inicio.en-foto.habla::after { opacity: 1; } #inicio.en-foto .ini-ui { z-index: 1; } #inicio:is(.habla, .cerca) .ini-aviso { opacity: 0; visibility: hidden; }
 @media (max-width: 1100px) { #inicio.en-foto .ini-pista { display: none; } } @media (prefers-reduced-motion: reduce) { .ini-foto, .ini-foto img { transition: none; } }
