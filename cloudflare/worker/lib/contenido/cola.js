@@ -5,7 +5,7 @@
 //  · `tomarCandado` / `soltarCandado` — «una vuelta a la vez». Un Worker no recuerda nada y dos invocaciones pueden coincidir (el cron y un clic en «Entregar»):
 //    quien entrega, publica o toca la agenda de Meta tiene el candado (con caducidad, por si muere), y quien no lo consigue no hace nada.
 //  · `crearProgramadorD1` — el programador de la oficina local (contenido/programador-core.mjs, el MISMO código) con esta cola y estas piezas.
-import { crearNucleoProgramador, publica, reintentarEntrada, reintentarRedesEntrada, entregarYaEntrada, estadoDeCola } from '../../../../contenido/programador-core.mjs';
+import { crearNucleoProgramador, publica, reintentarEntrada, reintentarRedesEntrada, entregarYaEntrada, estadoDeCola, cerradasDe } from '../../../../contenido/programador-core.mjs';
 
 export function crearColaD1(db) {
   let vistas = new Map(); // pieza → el JSON como se leyó
@@ -62,7 +62,12 @@ export function crearProgramadorD1({ db, almacen, conductor, porId = null, modo 
     refrescar: async id => { try { return await nucleo.refrescar(id); } finally { olvidar(); } },
     ultimo: nucleo.ultimo,
     salidaDe: async id => publica((await lectura()).entradas?.[id]) || null,
-    estado: async () => estadoDeCola({ d: await lectura(), c: conductor(), modo: modo(), horasAntes: horasAntes(), ultimo: nucleo.ultimo() }),
+    estado: async () => {
+      const d = await lectura(), terminadas = new Set(cerradasDe(d));
+      const borradas = terminadas.size ? (await db.prepare('select pieza from contenido_cola where pieza not in (select id from contenido_piezas where borrada = 0)').all()).results : [];
+      const sinPieza = borradas.map(f => f.pieza).filter(id => terminadas.has(id));
+      return estadoDeCola({ d, c: conductor(), modo: modo(), horasAntes: horasAntes(), ultimo: nucleo.ultimo(), sinPieza });
+    },
     reintentar: id => conCandado(async () => { const d = await cola.leer(), r = reintentarEntrada(d.entradas?.[id], ahora()); if (r.ok) await cola.guardar(d); olvidar(); return r; }),
     reintentarRedes: (id, { redes = null, pieza = null } = {}) => conCandado(async () => {
       const d = await cola.leer();

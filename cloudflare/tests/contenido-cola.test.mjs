@@ -83,3 +83,17 @@ test('reintentar y «entregar ya» (solo el dueño) cambian la cola y dicen por 
   assert.equal(filaCola(t, lejos.datos.pieza.id).estado, 'en_red', 'entregar ya la manda sin esperar');
   assert.equal((await t.api('/api/contenido/piezas/p-20260101-aaaa/entregar', { metodo: 'POST', cuerpo: {} })).status, 409);
 });
+
+test('pieza fantasma (la vio DIMITRI, 29 dic 2026): publicada en parte y borrada, ya no sale en la cola ni en el estado; su registro queda', { skip: SALTAR }, async () => {
+  const t = await montar({ meta: false }), p = await pieza(t), viva = await pieza(t, { titulo: 'La que sigue' });
+  const poner = (id, e) => t.d1._db.prepare('insert or replace into contenido_cola (pieza, json, actualizado) values (?,?,?)').run(id, JSON.stringify({ pieza: id, momento: t.reloj, historial: [], remoto: {}, ...e }), 'x');
+  const parcial = { estado: 'parcial', redes: { facebook: { estado: 'publicada' }, instagram: { estado: 'fallo' } } };
+  poner(p.id, parcial); poner(viva.id, parcial);
+  assert.equal((await t.api('/api/contenido/cola')).datos.cuenta.parcial, 2);
+  assert.equal((await t.api('/api/contenido/piezas/' + p.id, { metodo: 'DELETE', cuerpo: {} })).status, 200);
+  const cola = (await t.api('/api/contenido/cola')).datos;
+  assert.deepEqual(Object.keys(cola.entradas), [viva.id]); assert.equal(cola.cuenta.parcial, 1);
+  assert.ok(filaCola(t, p.id), 'el registro sigue guardado');
+  poner(p.id, { estado: 'en_red', redes: { facebook: { estado: 'en_red' } } });
+  assert.ok((await t.api('/api/contenido/cola')).datos.entradas[p.id], 'borrada pero todavía programada: se ve, porque puede salir');
+});

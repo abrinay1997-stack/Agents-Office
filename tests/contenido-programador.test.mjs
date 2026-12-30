@@ -162,3 +162,22 @@ test('las rutas: cada pieza trae su salida; la cola y la conexión se miran; un 
     usar = sin; const c2 = await api('POST', '/api/contenido/conductor/comprobar'); assert.equal(c2.ok, false); assert.match(c2.error, /METRICOOL_USER_TOKEN/);
   } finally { srv.close(); await s.cerrar(); }
 });
+
+test('pieza fantasma: lo terminado de una pieza borrada no se enseña ni se cuenta; lo que aún puede salir, sí', async () => {
+  const t = montar({ horasAntes: 999 }), ruta = path.join(t.dir, 'cola.json');
+  const [a, b, c, d, e] = Array.from({ length: 5 }, () => nuevaAprobada(t).id);
+  const base = { momento: t.ahora(), historial: [], remoto: { 'post:0': { id: 'x', redes: ['facebook'] } } };
+  fs.writeFileSync(ruta, JSON.stringify({ entradas: {
+    [a]: { ...base, estado: 'parcial', redes: { facebook: { estado: 'publicada' }, instagram: { estado: 'fallo' } } },
+    [b]: { ...base, estado: 'en_red', redes: { facebook: { estado: 'en_red' } } },
+    [c]: { ...base, estado: 'fallo', sinRetirar: 2, error: 'No se pudo quitar de meta', redes: {} },
+    [d]: { ...base, estado: 'parcial', redes: { facebook: { estado: 'publicada' }, instagram: { estado: 'fallo', dudosa: true } } },
+    [e]: { ...base, estado: 'fallo', error: 'No se entregó a tiempo', remoto: {}, redes: {} },
+  } }));
+  assert.deepEqual(Object.keys(t.prog.estado().entradas).sort(), [a, b, c, d, e].sort(), 'con sus piezas, todas se ven');
+  for (const id of [a, b, c, d, e]) assert.equal(t.almacen.borrar(id).error, undefined);
+  const s = t.prog.estado();
+  assert.deepEqual(Object.keys(s.entradas).sort(), [b, c, d].sort(), 'siguen a la vista: la programada, la que no se pudo quitar y la dudosa');
+  assert.equal(s.cuenta.parcial, 1); assert.equal(s.cuenta.fallo, 1); assert.equal(s.cuenta.en_red, 1);
+  assert.ok(JSON.parse(fs.readFileSync(ruta, 'utf8')).entradas[a], 'el registro no se borra: si la pieza vuelve de la papelera, no sale dos veces');
+});
