@@ -12,6 +12,7 @@ import { ID_CONVERSACION, corta, dia, paginar, cabecera, sanear, AVISO_TERCEROS 
 
 export const ACCIONES_LEE = Object.freeze(['listar', 'actual', 'leer']);
 export const ACCIONES_CAMBIA = Object.freeze(['renombrar', 'nueva']);
+/** Lo que no hacen estas dos (alcance «oficina»). Con «Acceso total»: `dimitri_total` (dominios/mando.js). */
 export const EXCLUSIONES = Object.freeze({
   'borrar una conversación': 'Borrar es para siempre y es de la persona dueña del chat, en su historial; por MCP solo se archiva («nueva»).',
   'abrir una archivada como la de ahora': 'Cambia lo que esa persona ve en su pantalla; se lee con «leer» sin mover nada.',

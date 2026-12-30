@@ -7,7 +7,7 @@ import { textoInternet } from './internet.js';
 import { limitesDe } from '../limites.js';
 import * as knowledge from '../../../../knowledge.mjs';
 import * as memory from '../../../../memory.mjs';
-import { agentBrief, instruccionesBase, cifrasLine, TAREAS_TEXT, CONTENIDO_TEXT, modeLineFor, pasosLine, reanudaLine } from '../../../../agente-core.mjs';
+import { agentBrief, instruccionesBase, cifrasLine, TAREAS_TEXT, CONTENIDO_TEXT, modeLineFor, pasosLine, reanudaLine, respuestasLine } from '../../../../agente-core.mjs';
 import { leerDoc, listarFilas, guardarDoc } from '../almacen.js';
 import { cargarBibliotecaNube, textoParaAgente, contextoMarketingTexto } from '../biblioteca.js';
 import { semanticaPara } from '../significado.js';
@@ -88,7 +88,7 @@ export async function armarEjecucion({ db, env = null, C, agente: a, tarea: task
   const hoy = new Date(ahora).toLocaleString('es-PA', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' });
   const lineaDeCuando = task.routine ? `\nThis is a routine (${task.when}): it runs on the office's own clock and the owner is not at the keyboard. It is now ${hoy}. Do the work for now.`
     : task.dueAt ? `\nThis task was scheduled in advance and is running now; the owner is not at the keyboard${task.late ? ' and this run is late' : ''}. It is now ${hoy}. Do the work for now.` : `\nIt is now ${hoy} (the office's local time). Date anything you write from here.`;
-  const usuario = `Task: ${task.title}\nOwner's request: ${task.text}` + pasosLine(task, proyectoDe) + reanudaLine(task) + (task.refs?.length ? `\nFiles from the Estudio to use: ${task.refs.join(', ')}${tieneVerImagen ? ' (you can look at the photos with ver_imagen)' : ''}` : '') + lineaDeCuando + modeLineFor(modo === 'approve' ? 'approve' : modo === 'draft' ? 'draft' : 'routine', task) +
+  const usuario = `Task: ${task.title}\nOwner's request: ${task.text}` + pasosLine(task, proyectoDe) + reanudaLine(task) + (modo === 'approve' ? '' : respuestasLine(task, tareas)) + (task.refs?.length ? `\nFiles from the Estudio to use: ${task.refs.join(', ')}${tieneVerImagen ? ' (you can look at the photos with ver_imagen)' : ''}` : '') + lineaDeCuando + modeLineFor(modo === 'approve' ? 'approve' : modo === 'draft' ? 'draft' : 'routine', task) +
     (feedback && modo !== 'approve' ? `\n\nThe owner reviewed your previous version and asked for changes: "${feedback}"\nPrevious version:\n${task.result}` : '');
   return { sistema, usuario, leidas: [...leidas] };
 }

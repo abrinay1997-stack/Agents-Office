@@ -1,6 +1,7 @@
 // El conector MCP remoto (P2): el baile OAuth 2.1 completo + PKCE, el registro dinámico, la pantalla de permiso (solo un administrador), la rotación de testigos y el servidor JSON-RPC.
 // Corre contra el Worker real (lib/rutas.js → manejar) con una D1 en memoria que lleva las migraciones REALES y un reloj inyectado. Ningún testigo se imprime.
 import test from 'node:test';
+import { existsSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import { SALTAR } from './d1-memoria.mjs';
 import { mundo, pkce, volcarMcp, REDIRECT } from './mcp-ayudas.mjs';
@@ -419,4 +420,13 @@ test('PERMISO: el POST del formulario real de Chrome vale (Origin «null» por l
   // sin la sesión no hay testigo: el POST de un tercero no pasa aunque acierte el Origin
   const sin = await m.crudo('/conectar-claude', { metodo: 'POST', cabeceras: { origin: 'https://oficina.test' }, form: { ...m.paramsAut(cli, reto), csrf: 'x'.repeat(64), alcance: 'lectura', decision: 'aprobar' } });
   assert.equal(sin.status, 401);
+});
+
+test('EL LOGO: el conector lo anuncia, la pantalla de permiso lo lleva y /favicon.ico existe sin sesión', { skip: SALTAR }, async () => {
+  const pedidos = [], m = await mundo({ extraEnv: { ASSETS: { fetch: async (r) => { pedidos.push(new URL(r.url).pathname); return new Response('img'); } } } }), c = await m.conectar();
+  const s = (await m.rpc(c.tokens.access_token, 'initialize', { protocolVersion: '2025-06-18' })).j.result.serverInfo;
+  for (const i of s.icons) { const f = new URL(i.src); assert.equal(f.origin, 'https://oficina.test'); assert.ok(existsSync(new URL('../public' + f.pathname, import.meta.url)), f.pathname); }
+  for (const [ruta, archivo] of [['/favicon.ico', '/web/favicon.ico'], ['/favicon.png', '/web/icono-seda-192.png'], ['/apple-touch-icon.png', '/web/icono-seda-180.png']]) {
+    assert.equal((await m.crudo(ruta)).status, 200, ruta); assert.equal(pedidos.at(-1), archivo); assert.ok(existsSync(new URL('../public' + archivo, import.meta.url)), archivo);
+  }
 });

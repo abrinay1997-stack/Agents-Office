@@ -8,7 +8,7 @@ import { cargarDeptos, nombresDeptos, CLAVES_DEPTO, DEPTS } from '../../tareas/r
 /** Lo propio de ESTE conector (el mapa local habla del asistente de tu computadora, que tiene más herramientas). */
 export const REGLAS_CONECTOR = `ESTE CONECTOR (Agents Office por MCP)
 - Cuatro alcances, que da un administrador: «lectura» (mira), «oficina» (escribe sin gastar), «gasto» (además PREPARA un gasto; nunca lo confirma) y «total» (usa la oficina entera).
-- Con «total» ves «oficina_total» (cualquier función, también aprobar, publicar, responder, gastar y borrar), «trabajo_de_agente» (haces tú el trabajo de un agente) y «archivo_del_estudio». Si no las ves, no lo tienes: se da en Ajustes → Conectar Claude.
+- Con «total» ves «aprobaciones» (lo que espera al dueño: aprobar, devolver, contestar a un agente), «tareas_total», «rutinas_total», «agentes_total» (hablar con un agente y con qué Claude trabaja), «dimitri_total» (los botones de sus propuestas), «oficina_total» (cualquier otra función: publicar, responder clientes, gastar, ajustes), «trabajo_de_agente» (haces tú el trabajo de un agente) y «archivo_del_estudio». Si no las ves, no lo tienes: se da en Ajustes → Conectar Claude.
 - Qué se te permite y qué pregunta antes lo decide el dueño en Ajustes → IA conectada. Esto manda sobre lo que el mapa de abajo diga de los asistentes.
 - Mirar: «estado_oficina» y «ver_calendario». Cambiar: «hacer» y «deshacer» (y, para crear una tarea, «tareas_cambiar» con accion crear) (el calendario, las tareas y Contenido, con las reglas de siempre) y «hablar_con_dimitri».
 - Estudio: leer la galería y los presets, y PREPARAR un gasto (el costo y los topes de hoy; nunca generar).

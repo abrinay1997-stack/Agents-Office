@@ -3,6 +3,8 @@
 const PUBLICAS = new Set(['/login.html', '/login.js', '/acceso.css', '/acceso-tema.js', '/invitacion.html', '/invitacion.js']);
 // Letras, íconos y ficha de instalación: públicos, porque la pantalla de acceso también los usa. Nada de la empresa va en esa carpeta.
 const WEB = /^\/web\/[a-z0-9.-]+\.(woff2|png|webmanifest|txt)$/i;
+// Donde los clientes del conector (Claude, ChatGPT, Grok) y los navegadores buscan el logo de un sitio sin leer su página (30 dic 2026: daban 404 y el conector salía sin logo).
+const LOGOS = { '/favicon.ico': '/web/favicon.ico', '/favicon.png': '/web/icono-seda-192.png', '/apple-touch-icon.png': '/web/icono-seda-180.png' };
 const RE_INVITACION = /^\/invitacion(\/([0-9a-f]{1,64})?)?$/; // el enlace de una invitación: sin sesión, la página nativa que la acepta
 // Los paquetes que pide la página bajo demanda. Los cuatro de la primera alternativa los pide su cargador con `?v=<versión de la construcción>`
 // (PER-04); `dictado` y `ajustes-extra` van sin versión y siguen en `no-cache`.
@@ -48,6 +50,7 @@ export async function servirPagina(req, env, usuario) {
   const archivo = (ruta) => env.ASSETS.fetch(new Request(new URL(ruta, url.origin), { method: req.method, headers: req.headers }));
 
   if (PUBLICAS.has(p) || WEB.test(p)) return archivo(p);
+  if (Object.hasOwn(LOGOS, p)) return archivo(LOGOS[p]);
   if (RE_INVITACION.test(p)) return archivo('/invitacion.html');
   if (p === '/' || p === '/index.html') return usuario ? conNube(await archivo('/oficina/index.html'), req) : archivo('/login.html');
   if (NUBE.has(p)) return usuario ? archivo(p) : texto('Entra primero.', 401);

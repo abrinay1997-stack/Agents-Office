@@ -60,12 +60,12 @@ test('el código del conector no sabe canjear un testigo de gasto: no importa an
   }
 });
 
-test('el puente que sí da el segundo paso solo lo importa dominios/total.js, y todas las herramientas de ese dominio piden el alcance «total»', async () => {
+test('el puente que sí da el segundo paso solo lo importan dominios/total.js y dominios/mando.js, y todas las herramientas de esos dominios piden el alcance «total»', async () => {
   const arch = (d, acc = []) => { for (const n of readdirSync(d)) { const p = join(d, n); if (statSync(p).isDirectory()) arch(p, acc); else if (n.endsWith('.js')) acc.push(p); } return acc; };
   const quien = arch(join(RAIZ, 'worker')).filter((f) => /total\/puente\.js'/.test(readFileSync(f, 'utf8').replace(/^\s*(\/\/|\*|\/\*).*$/gm, '')));
-  assert.deepEqual(quien.map((f) => f.split(/[\\/]/).at(-1)), ['total.js']);
+  assert.deepEqual(quien.map((f) => f.split(/[\\/]/).at(-1)).sort(), ['mando.js', 'total.js']);
   const { herramientasDe } = await import('../worker/lib/mcp/registro.js'); await import('../worker/lib/mcp/dominios/index.js');
-  const t = herramientasDe('total'); assert.ok(t.length >= 3); for (const h of t) assert.equal(h.alcance, 'total', h.nombre);
+  const t = herramientasDe('total', 'mando'); assert.ok(t.length >= 8); for (const h of t) assert.equal(h.alcance, 'total', h.nombre);
 });
 
 test('el registro del dinero está escrito: el contrato de registro.js dice que el segundo paso es de una persona', () => {

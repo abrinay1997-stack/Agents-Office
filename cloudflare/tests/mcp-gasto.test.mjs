@@ -75,7 +75,7 @@ test('NINGÚN TOKEN PUEDE APROBAR NI CANJEAR: la ruta pide la sesión, un Bearer
   }
   assert.equal(o.tarjetas()[0].estado, 'espera'); assert.equal(o.trabajos(), 0);
   // las herramientas: ninguna aprueba, y las de gasto solo preparan
-  for (const h of herramientas()) { assert.ok(!/aprob|canje|confirm/.test(h.nombre), h.nombre); if (h.alcance === 'gasto') assert.equal(h.soloPrepara, true, h.nombre); }
+  for (const h of herramientas()) { if (h.alcance !== 'total') assert.ok(!/aprob|canje|confirm/.test(h.nombre), h.nombre); if (h.alcance === 'gasto') assert.equal(h.soloPrepara, true, h.nombre); } // «total» sí decide (30 dic 2026): lo da una persona a mano y pasa por su sí (mcp-mando.test.mjs)
   // por el propio /mcp tampoco hay manera: una herramienta que no existe
   for (const n of ['aprobar_gasto', 'aprobar_solicitud', 'confirmar_gasto']) assert.match(JSON.stringify((await o.m.llamar(o.t, n, { id: f.id })).j), /desconocida|no existe|unknown/i, n);
   assert.equal(o.tarjetas()[0].estado, 'espera');

@@ -78,7 +78,7 @@ for (const t of OFICINA) {
         const office = await conOficina(ctx, PERMITIDAS[t.name]), llamar = crearLlamador({ office, crearCon: CREAR_REMOTO });
         // «[vía MCP]»: lo que un asistente le dice a Dimitri se distingue de lo que escribió la persona (el mensaje ya va firmado con su cuenta)
         const a = t.name === 'hablar_con_dimitri' ? { ...args, texto: `[vía MCP] ${args.texto}` } : args;
-        const hacerla = async () => { const texto = await llamar(t.name, a); return { texto }; };
+        const hacerla = async () => { const texto = await llamar(t.name, a); return { texto: t.name === 'hablar_con_dimitri' && ctx.conexion.alcance === 'total' ? `${texto}\n(Si propuso algo, se envía o se aplica tal cual con «dimitri_total».)` : texto }; };
         return lee ? { texto: await llamar(t.name, args) } : await idem(ctx, t.name, hacerla);
       } catch (e) { return fallo(t.name, e); }
     },

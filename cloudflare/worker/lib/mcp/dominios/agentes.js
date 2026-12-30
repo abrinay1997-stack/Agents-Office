@@ -16,7 +16,7 @@ import { DEPARTAMENTOS, BRIEF_MAX, ID_AGENTE, corta, dia, hace, leccionTexto, pa
 
 export const ACCIONES_LEE = Object.freeze(['listar', 'ver', 'actividad', 'cola', 'ejecuciones', 'aprobaciones', 'costos', 'calidad', 'versiones_brief', 'equipo']);
 export const ACCIONES_CAMBIA = Object.freeze(['brief', 'volver_brief', 'modelo', 'esfuerzo', 'ficha', 'departamento']);
-/** Lo que este dominio NO hace por MCP, con su motivo (el test exige que cada acción de las rutas esté aquí, en una herramienta o en `RUTAS`). */
+/** Lo que este dominio NO hace (alcance «oficina»; con «Acceso total», dominios/mando.js), con su motivo (el test exige que cada acción de las rutas esté aquí, en una herramienta o en `RUTAS`). */
 export const EXCLUSIONES = Object.freeze({
   'aprobar o devolver un borrador': 'Es el clic del dueño en la oficina (o en Telegram): lo que sale por correo, redes o pagos nunca lo autoriza un asistente.',
   'deshacer una aprobación': 'Va atado al mismo clic del dueño y a la ventana de «deshacer» de la oficina.',
