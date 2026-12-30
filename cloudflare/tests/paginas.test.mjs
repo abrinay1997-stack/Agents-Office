@@ -17,7 +17,9 @@ test('sin sesión solo se ve el acceso; con sesión, la oficina real y sus paque
   const p = await t('/panel'); assert.equal(p.s, 302); assert.match(p.loc, /\/$/);
   assert.equal((await t('/oficina/index.html')).s, 404); // el archivo de la oficina no se pide directo
 
+  assert.equal((await t('/web/inicio-oficina.webp')).s, 401, 'las fotos del inicio, solo con sesión');
   const ck = await entrar(env, c);
+  assert.equal((await t('/web/inicio-oficina.webp', ck)).t, 'ASSET:/web/inicio-oficina.webp');
   assert.equal((await t('/', ck)).t, 'ASSET:/oficina/index.html');
   assert.equal((await t('/estudio-extra.js', ck)).t, 'ASSET:/oficina/estudio-extra.js');
   assert.equal((await t('/movil.js', ck)).t, 'ASSET:/oficina/movil.js', 'la versión móvil sale del mismo sitio que los demás paquetes');

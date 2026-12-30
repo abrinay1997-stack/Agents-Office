@@ -2623,7 +2623,7 @@ const server = http.createServer(async (req, res) => {
     }
     if ((req.method === 'GET' || req.method === 'HEAD') && /^\/web\/[\w.-]+$/.test(url.pathname)) { // letra, iconos y ficha de instalación: los mismos de la nube
       const f = path.join(ROOT, 'cloudflare', 'public', 'web', path.basename(url.pathname));
-      const tipo = { '.woff2': 'font/woff2', '.png': 'image/png', '.webmanifest': 'application/manifest+json', '.txt': 'text/plain; charset=utf-8' }[path.extname(f)];
+      const tipo = { '.woff2': 'font/woff2', '.png': 'image/png', '.webp': 'image/webp', '.webmanifest': 'application/manifest+json', '.txt': 'text/plain; charset=utf-8' }[path.extname(f)];
       if (!tipo || !fs.existsSync(f)) { res.writeHead(404); return res.end(); }
       res.writeHead(200, { 'content-type': tipo, 'cache-control': 'public, max-age=86400' });
       return res.end(req.method === 'HEAD' ? undefined : fs.readFileSync(f));
@@ -2641,7 +2641,7 @@ const server = http.createServer(async (req, res) => {
       res.writeHead(200, { 'content-type': 'text/javascript; charset=utf-8', 'cache-control': 'no-cache', 'x-content-type-options': 'nosniff' });
       return res.end(req.method === 'HEAD' ? undefined : t);
     }
-    const web = (req.method === 'GET' || req.method === 'HEAD') && url.pathname.match(/^\/web\/([a-z0-9][a-z0-9.-]*\.(woff2|png|webmanifest|txt))$/i); // letras, íconos y ficha de instalación, los mismos de la nube
+    const web = (req.method === 'GET' || req.method === 'HEAD') && url.pathname.match(/^\/web\/([a-z0-9][a-z0-9.-]*\.(woff2|png|webp|webmanifest|txt))$/i); // letras, íconos y ficha de instalación, los mismos de la nube
     if (web) {
       const tipo = { woff2: 'font/woff2', png: 'image/png', webmanifest: 'application/manifest+json', txt: 'text/plain; charset=utf-8' }[web[2].toLowerCase()];
       let b; try { b = fs.readFileSync(path.join(ROOT, 'cloudflare', 'public', 'web', web[1])); } catch { res.writeHead(404); return res.end(); }
