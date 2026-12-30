@@ -28,9 +28,9 @@
 #sinRed { position: fixed; inset: 0; z-index: 99; padding: 24px; border: 0; background: #050607; color: #FAFAF9; font: 17px/1.5 system-ui; }</style>
 <script>(function(){var h=document.documentElement,p=null,q=function(m){return matchMedia(m).matches};var t=0;Object.defineProperty(window,'AO_CHICO',{get:function(){t=t||q('(pointer:coarse)')||navigator.maxTouchPoints>0;return Math.min(screen.width,screen.height)<=500&&!!t}});
 try{p=localStorage.getItem('ao.movil')}catch(e){}
+window.AO_SIN_RED=function(){h.classList.remove('mv-pre','mv-pronto');var b=document.createElement('button');b.id='sinRed';b.textContent='No pude abrir la oficina. Toca para reintentar';b.onclick=function(){location.reload()};document.body.appendChild(b)};
 if(location.protocol==='file:'||!(p==='movil'||(p!=='escritorio'&&(q('(max-width:820px),(pointer:coarse) and (max-height:500px)')||window.AO_CHICO))))return;
 h.classList.add('mv-pronto','mv-tel');document.querySelector('meta[name="theme-color"]').content='#050607';addEventListener('load',function(){setTimeout(function(){h.classList.remove('mv-pronto')},6000)});
-window.AO_SIN_RED=function(){h.classList.remove('mv-pre','mv-pronto');var b=document.createElement('button');b.id='sinRed';b.textContent='No pude abrir la oficina. Toca para reintentar';b.onclick=function(){location.reload()};document.body.appendChild(b)};
 ['movil.js?v=__AO_MOVIL_V__','movil-dimitri.js?v=__AO_MOVIL_3D_V__'].forEach(function(u){var l=document.createElement('link');l.rel='preload';l.as='script';l.href=u;document.head.appendChild(l)})})()</script>
 <style>
 @font-face { font-family: Inter; src: url(/web/inter-5.3.2.woff2) format("woff2"); font-weight: 100 900; font-style: normal; font-display: swap; }
