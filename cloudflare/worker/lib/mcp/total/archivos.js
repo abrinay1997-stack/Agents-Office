@@ -21,18 +21,18 @@ export function direccionPublica(cruda, propio = '') {
   return { url: u };
 }
 
-async function bajar(cruda, { propio, fetchFn }) {
+export async function bajar(cruda, { propio, fetchFn, tope = TOPE_BAJADA }) {
   let v = direccionPublica(cruda, propio);
   for (let i = 0; i < 4; i++) {
     if (v.error) return v;
     let r; try { r = await fetchFn(v.url.toString(), { redirect: 'manual', credentials: 'omit', signal: AbortSignal.timeout(20_000) }); } catch { return { error: 'No se pudo bajar el archivo (no contestó a tiempo).' }; }
     if (r.status >= 300 && r.status < 400) { let sig; try { sig = new URL(r.headers.get('location') || '', v.url).toString(); } catch { return { error: 'El archivo redirige a una dirección que no es válida.' }; } v = direccionPublica(sig, propio); continue; }
     if (!r.ok || !r.body) return { error: `El sitio contestó ${r.status}: no se pudo bajar.` };
-    if (Number(r.headers.get('content-length')) > TOPE_BAJADA) return { error: 'El archivo pasa de 12 MB.' };
+    if (Number(r.headers.get('content-length')) > tope) return { error: `El archivo pasa de ${Math.round(tope / 1048576)} MB.` };
     const lector = r.body.getReader(), partes = []; let total = 0;
     for (;;) {
       const { done, value } = await lector.read(); if (done) break;
-      total += value.length; if (total > TOPE_BAJADA) { try { await lector.cancel(); } catch { /* ya cortado */ } return { error: 'El archivo pasa de 12 MB.' }; }
+      total += value.length; if (total > tope) { try { await lector.cancel(); } catch { /* ya cortado */ } return { error: `El archivo pasa de ${Math.round(tope / 1048576)} MB.` }; }
       partes.push(value);
     }
     const bytes = new Uint8Array(total); let o = 0; for (const p of partes) { bytes.set(p, o); o += p.length; }

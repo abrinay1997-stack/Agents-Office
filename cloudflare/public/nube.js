@@ -398,5 +398,14 @@
     });
     return trayendoClaudes.then((m) => m.abrir(cont, opciones));
   }
-  window.AO_NUBE = { claudes, api, esc, aviso: avisoBreve, yo: () => yo, abrirAjustes, pestana: PESTANA, presentes: () => presentes.map(persona), conexion: () => conexion, actualizarConexiones, estadoChat, avatar, estadoDelChat: () => ({ ...chat }) };
+  /** Los entregables de los agentes (/entregas.js, se trae la primera vez): el visor, la pestaña «Entregas» y las portadas de los PDF. */
+  let trayendoEntregas = null;
+  const traeEntregas = () => (trayendoEntregas ||= new Promise((ok, mal) => {
+    const s = document.createElement('script'), falla = () => { trayendoEntregas = null; s.remove(); mal(new Error('No pude abrir las entregas. ¿Sin conexión?')); }; s.src = '/entregas.js';
+    s.onload = () => (window.AO_NUBE.entregasPinta ? ok(window.AO_NUBE.entregasPinta) : falla()); s.onerror = falla; document.head.appendChild(s);
+  }));
+  document.addEventListener('click', (e) => { const b = e.target.closest?.('[data-entrega]'); if (!b) return; e.preventDefault(); traeEntregas().then((m) => m.abrir(b.dataset.entrega), (er) => avisoBreve(er.message)); });
+  const entregas = (cont, o) => { cont.textContent = 'Abriendo…'; return traeEntregas().then((m) => (cont.isConnected ? m.lista(cont, o) : null), (e) => { cont.innerHTML = `<p class="nb-msg mal" role="alert">${esc(e.message)}</p>`; return null; }); };
+  window.AO_NUBE = { entregas, entregasMinis: () => traeEntregas().then((m) => m.minis(), () => {}), claudes,
+    api, esc, aviso: avisoBreve, yo: () => yo, abrirAjustes, pestana: PESTANA, presentes: () => presentes.map(persona), conexion: () => conexion, actualizarConexiones, estadoChat, avatar, estadoDelChat: () => ({ ...chat }) };
 })();

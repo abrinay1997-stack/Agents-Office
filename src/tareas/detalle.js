@@ -9,6 +9,7 @@ import { proximas, baseDe, NOMBRE_CADA } from '../../tareas/ritmo.mjs';
 import { total, textoDuracion } from '../../tareas/cronometro.mjs';
 import { esDelDueno, delegadaPorMi, agenteDeOrigen, puedeTomar } from '../../tareas/dueno.mjs';
 import { nombresMios } from '../../tareas/identidad.mjs';
+import { entregablesHTML } from '../entregas-filas.js';
 
 const QUIEN = (por, ctx) => { const p = String(por || ''); if (!p || p === 'dueno' || p === 'you') return 'Tú'; if (p === 'oficina') return 'La oficina'; if (p.startsWith('agente:')) return ctx.agente(p.slice(7))?.name || 'Un agente'; if (p.startsWith('jefe:')) return (ctx.agente(p.slice(5))?.name || 'El jefe') + ' (jefe)'; if (p.startsWith('telegram')) return 'Telegram'; return { dimitri: 'Dimitri', asistente: 'Tu asistente (IA conectada)', rutina: 'Una rutina', disparador: 'Un disparador', persona: 'Una persona' }[p] || p; };
 const ESTADO_G = { idea: 'Idea', scheduled: 'Programada', next: 'En cola', doing: 'En curso', waiting: 'Espera tu OK', done: 'Hecha' };
@@ -88,7 +89,7 @@ export function detalleHTML(r, ctx) {
   const dejo = t.borradorAgente ? `<section class="tv-dsec"><h3>Lo que dejó ${esc(origen?.name || 'el agente')}</h3><div class="tv-res">${esc(t.borradorAgente)}</div></section>` : '';
   const hayEntrega = (t.result || t.draft) && !(mia && t.result === 'Hecha por ti.');
   const entrega = dejo + (hayEntrega ? `<section class="tv-dsec tv-entrega"><h3>${t.state === 'waiting' ? 'El borrador' : 'El resultado'}</h3>
-      <div class="tv-res">${esc(t.state === 'waiting' ? t.draft || t.result : t.result)}</div></section>` : '');
+      <div class="tv-res">${esc(t.state === 'waiting' ? t.draft || t.result : t.result)}</div>${entregablesHTML(t, { titulo: true })}</section>` : '');
   const html = `<header class="tv-dh"><span class="tv-pt t-${V.tono}" aria-hidden="true"></span>
       <div class="tv-dtit">${antes ? `<label class="tv-sr" for="tvdTit">Título</label><input id="tvdTit" class="tv-titin" data-c="title" value="${esc(t.title)}" maxlength="90">` : `<h2>${esc(t.title)}</h2>`}
       <p class="tv-dsub"><span class="tv-c t-${V.tono}">${esc(V.etiqueta)}</span>${/^https:\/\/claude\.ai\//.test(t.externo?.url || '') ? `<a href="${esc(t.externo.url)}" target="_blank" rel="noopener noreferrer">Ver el hilo de Claude</a>` : ''}${chipDepto(t.dept, ctx)}${quien ? `<span>${quien}</span>` : ''}${t.queue && t.state === 'next' && !mia ? `<span>${esc({ turno: 'empieza ya', agente: 'espera a que su agente termine', oficina: `turno ${t.queue.pos}`, bloqueada: 'espera otra tarea', persona: 'la tiene una persona', claude: 'espera a que se conecte su Claude', reintento: 'espera su reintento', presupuesto: 'el presupuesto del mes se acabó' }[t.queue.why] || '')}</span>` : ''}</p></div>

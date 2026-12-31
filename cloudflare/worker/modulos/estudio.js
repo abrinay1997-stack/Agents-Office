@@ -13,6 +13,7 @@ import { agentes } from '../lib/agentes.js';
 import { texto as textoIA } from '../lib/ia.js';
 import * as catalogo from '../../../media/catalogo.mjs';
 import { MEDIA_MIME, sniffExt } from '../../../media/galeria-core.mjs';
+import { servirDeR2 } from '../lib/r2-servir.js';
 import * as galeria from '../lib/estudio/galeria.js';
 import { prepararSubida } from '../../../media/formatos-imagen.mjs';
 import { aJpegDeEnv } from '../lib/contenido/conductores.js';
@@ -71,18 +72,7 @@ export async function servirMedia({ req, env, db, ruta }) {
 }
 async function entregar(env, req, clave) {
   const ext = clave.split('.').pop().toLowerCase(), type = MEDIA_MIME[ext] || 'application/octet-stream';
-  const head = await env.MEDIA.head(clave); if (!head) return error('no such file', 404);
-  const size = head.size;
-  const h = { 'content-type': type, 'cache-control': 'private, max-age=86400', 'x-content-type-options': 'nosniff', 'accept-ranges': 'bytes', ...(ext === 'svg' ? { 'content-security-policy': "default-src 'none'; style-src 'unsafe-inline'; sandbox" } : {}) };
-  const rg = /^bytes=(\d*)-(\d*)$/.exec(req.headers.get('range') || '');
-  if (rg && size && (rg[1] !== '' || rg[2] !== '')) {
-    const start = rg[1] === '' ? Math.max(0, size - (+rg[2] || 0)) : +rg[1], end = rg[1] !== '' && rg[2] !== '' ? Math.min(+rg[2], size - 1) : size - 1;
-    if (start > end || start >= size) return new Response(null, { status: 416, headers: { 'content-range': `bytes */${size}` } });
-    const o = await env.MEDIA.get(clave, { range: { offset: start, length: end - start + 1 } }); if (!o) return error('no such file', 404);
-    return new Response(req.method === 'HEAD' ? null : o.body, { status: 206, headers: { ...h, 'content-range': `bytes ${start}-${end}/${size}`, 'content-length': String(end - start + 1) } });
-  }
-  const o = await env.MEDIA.get(clave); if (!o) return error('no such file', 404);
-  return new Response(req.method === 'HEAD' ? null : o.body, { status: 200, headers: { ...h, 'content-length': String(size) } });
+  return servirDeR2(env, req, clave, { 'content-type': type, 'cache-control': 'private, max-age=86400', ...(ext === 'svg' ? { 'content-security-policy': "default-src 'none'; style-src 'unsafe-inline'; sandbox" } : {}) });
 }
 
 const estadoDe = (e) => (e && Number.isInteger(e.estado) ? e.estado : e?.code === 'no-edit-engine' ? 409 : 400);

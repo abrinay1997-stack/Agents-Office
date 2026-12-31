@@ -12,6 +12,8 @@ import { campoDepto, conSimbolo } from '../placa.js';
 import { ESTADO_UNO, DEPTS, catalogo, olvidarCatalogo, personas, hacer, hacerYa, recorte, pastilla } from './tareas-comun.js';
 import { abrirDelegar } from './tareas-delegar.js';
 import { miNombre } from '../../../tareas/identidad.mjs';
+import { mdToHtml } from '../../md.js';
+import { entregablesHTML } from '../../entregas-filas.js';
 
 const ESTIMAS = [15, 30, 45, 60, 90, 120, 240, 480];
 const minTxt = m => (m < 60 ? `${m} min` : m % 60 ? `${Math.floor(m / 60)} h ${m % 60} min` : `${m / 60} h`);
@@ -115,10 +117,10 @@ export function abrirDetalle(ctx, id, { alCambiar = () => {}, alCerrar = () => {
     const comentarios = (t.comments || []);
     // lo que espera el OK o ya terminó se abre para LEERLO: el borrador va arriba y los campos quedan plegados
     const deLeer = ['waiting', 'done'].includes(t.state) && !!(t.result || t.draft || t.borradorAgente) && !(mia && t.result === 'Hecha por ti.');
-    const texto = String(t.state === 'waiting' ? t.editedDraft || t.draft || t.result : t.result || '').slice(0, 6000);
-    const seccion = (titulo, cuerpo) => `<section class="mv-det-sec${deLeer ? ' arriba' : ''}"><h3>${esc(titulo)}</h3><pre class="mv-pre">${esc(cuerpo)}</pre></section>`;
+    const texto = String(t.state === 'waiting' ? t.editedDraft || t.draft || t.result : t.result || '');
+    const seccion = (titulo, cuerpo, archivos = '') => `<section class="mv-det-sec${deLeer ? ' arriba' : ''}"><h3>${esc(titulo)}</h3><div class="mv-md mv-res">${mdToHtml(cuerpo)}</div>${archivos}</section>`;
     const entregaHTML = (t.borradorAgente ? seccion(`Lo que dejó ${origen?.name || 'el agente'}`, t.borradorAgente) : '')
-      + (texto && !(mia && t.result === 'Hecha por ti.') ? seccion(t.state === 'waiting' ? 'El borrador' : 'El resultado', texto) : '');
+      + (texto && !(mia && t.result === 'Hecha por ti.') ? seccion(t.state === 'waiting' ? 'El borrador' : 'El resultado', texto, entregablesHTML(t, { titulo: true })) : '');
     const plegado = raiz.querySelector('.mv-cmpl')?.open ? ' open' : '';
     raiz.innerHTML = `<p class="${claseG()}" role="status" aria-live="polite">${franja()}</p>
       <label class="mv-sr" for="mvDT">Título</label><textarea id="mvDT" class="mv-campo mv-titin" rows="2" maxlength="90" data-k="titulo" ${editable ? '' : 'readonly'}>${esc(t.title)}</textarea>

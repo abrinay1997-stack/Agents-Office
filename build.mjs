@@ -3,7 +3,7 @@ import { build } from 'esbuild';
 import { readFileSync, writeFileSync, mkdirSync, renameSync, readdirSync, existsSync } from 'fs';
 import { buildBrainGraph } from './graph-build.mjs';
 import { cargarFabrica } from './presets/fabrica.mjs';
-import { construirExtra, CSS_APARTE } from './build-extra.mjs';
+import { construirExtra, CSS_APARTE, CSS_ENTREGAS } from './build-extra.mjs';
 import { construirTareas, CSS_TAREAS } from './build-tareas.mjs'; // plan T2 (6 oct 2026): la vista Tareas, también aparte
 import { construirAnuncios, CSS_ANUNCIOS } from './build-anuncios.mjs'; // Fase A1 (9 oct 2026): la vista Anuncios, también aparte
 import { construirInicio, CSS_INICIO } from './build-inicio.mjs'; // 27 dic 2026: la página de inicio en 3D, también aparte
@@ -60,7 +60,7 @@ const js = res.outputFiles[0].text;
 // Banco de presets F2 (1 oct 2026): sin sus comentarios ni espacios de más (~36 KB), para que la página quepa en su presupuesto (check.mjs,
 // INF-09) con la pestaña Lotes. Solo comentarios y blancos: los espacios que separan selectores (`.lt :is(…)`) y los de los valores quedan.
 // (cssCorto, arriba). Los de CSS_APARTE no: viajan con dist/estudio-extra.js.
-const vistasCss = existsSync('src/css') ? readdirSync('src/css').filter(f => f.endsWith('.css') && !CSS_APARTE.includes(f) && !CSS_TAREAS.includes(f) && !CSS_ANUNCIOS.includes(f) && !CSS_PIEZA.includes(f) && !CSS_INICIO.includes(f) && !CSS_MOVIL.includes(f) &&
+const vistasCss = existsSync('src/css') ? readdirSync('src/css').filter(f => f.endsWith('.css') && !CSS_ENTREGAS.includes(f) && !CSS_APARTE.includes(f) && !CSS_TAREAS.includes(f) && !CSS_ANUNCIOS.includes(f) && !CSS_PIEZA.includes(f) && !CSS_INICIO.includes(f) && !CSS_MOVIL.includes(f) &&
   !CSS_MOVIL_D.includes(f)).sort().map(f => `/* ---- src/css/${f} ---- */\n${cssCorto(readFileSync('src/css/' + f, 'utf8'))}`).join('\n') : '';
 // Banco de presets F5 (1 oct 2026): el <style> de shell.html también llega sin sus comentarios (~16 KB; los blancos y lo demás,
 // tal cual) para que el compilador de video quepa en el presupuesto sin subir el tope. El marcador se queda para el reemplazo.
@@ -91,6 +91,7 @@ escribirEntero('dist/command-centre-v2.html', html);
 // dictado por voz (fase 10): un script suelto junto a la página (src/dictado-carga.js lo pide solo si el navegador sabe dictar); sin versión: no comparte nada con la página
 escribirEntero('dist/dictado.js', (await build({ entryPoints: ['src/dictado-app.js'], bundle: true, format: 'iife', minify: true, write: false, target: 'es2020' })).outputFiles[0].text);
 // Ajustes: «Restablecer oficina» y «Revisar lo que leí» (25 oct 2026): otro script suelto; el servidor lo añade al final de la página (serve.mjs en local, el Worker en la nube), así la página no crece
+escribirEntero('dist/entregas.js', (await build({ entryPoints: ['src/entregas.js'], bundle: true, format: 'iife', minify: true, write: false, target: 'es2022', loader: { '.css': 'text' } })).outputFiles[0].text); // el visor de los entregables (solo la nube; no va en la página)
 escribirEntero('dist/ajustes-extra.js', (await build({ entryPoints: ['src/ajustes-extra.js'], bundle: true, format: 'iife', minify: true, write: false, target: 'es2020' })).outputFiles[0].text);
 
 // dev variant with external script for faster iteration

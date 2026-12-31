@@ -18,7 +18,7 @@ import { montarMedidas } from './tareas-medidas.js';
 import { miNombre } from '../../../tareas/identidad.mjs';
 
 const CHIPS = [['hoy', 'Hoy'], ['proximos', 'Próximos 7 días'], ['todas', 'Todas'], ['bandeja', 'Bandeja'], ['delegadas', 'Delegadas'], ['hechas', 'Hechas'], ['agentes', 'De los agentes']];
-const VISTAS = [['lista', 'Lista'], ['tablero', 'Tablero'], ['proyectos', 'Proyectos'], ['medidas', 'Medidas']];
+const VISTAS = [['lista', 'Lista'], ['tablero', 'Tablero'], ['proyectos', 'Proyectos'], ['entregas', 'Entregas'], ['medidas', 'Medidas']];
 const VACIO = {
   hoy: ['Nada para hoy', 'Añade algo abajo, o mira los próximos días.'], proximos: ['Nada en los próximos 7 días', 'Ponle fecha a lo de tu bandeja para verlo aquí.'],
   todas: ['No tienes nada abierto', 'Escribe abajo para añadir tu primera tarea.'], bandeja: ['La bandeja está vacía', 'Lo que añadas sin fecha entra aquí.'],
@@ -34,14 +34,14 @@ export function registrar(shell) {
     id: 'tareas', titulo: 'Tareas', icono: 'tareas', grupo: 'tab',
     montar(el, ctx) {
       let lista = 'hoy', vista = 'lista', cargando = true, cat = null, filtro = FILTRO0(), guardados = guardado('ao.mv.filtros', []), tic = 0, para = 'yo'; // para: a quién va lo que escribo abajo ('yo' · 'p:Nombre' · un departamento)
-      el.innerHTML = `<div class="mv-scroll" id="mvTareasSc"><div class="mv-crono" role="status" hidden></div><div class="mv-seg mv-seg-vistas" role="group" aria-label="Cómo ver las tareas">${VISTAS.map(([k, t]) => `<button type="button" data-tv="${k}" aria-pressed="${k === 'lista'}">${t}</button>`).join('')}</div>
+      el.innerHTML = `<div class="mv-scroll" id="mvTareasSc"><div class="mv-crono" role="status" hidden></div><div class="mv-seg mv-seg-vistas" role="group" aria-label="Cómo ver las tareas">${VISTAS.filter(([k]) => k !== 'entregas').map(([k, t]) => `<button type="button" data-tv="${k}" aria-pressed="${k === 'lista'}">${t}</button>`).join('')}</div>
         <div class="mv-sec-lista"><nav class="mv-chips" aria-label="Listas de tareas"></nav><div class="mv-filtros"></div></div>
-        <div class="mv-cuerpo mv-cuerpo-l" aria-live="polite"></div><div class="mv-cuerpo mv-cuerpo-t" hidden></div><div class="mv-cuerpo mv-cuerpo-p" hidden></div><div class="mv-cuerpo mv-cuerpo-m" hidden></div></div>
+        <div class="mv-cuerpo mv-cuerpo-l" aria-live="polite"></div><div class="mv-cuerpo mv-cuerpo-t" hidden></div><div class="mv-cuerpo mv-cuerpo-p" hidden></div><div class="mv-cuerpo mv-cuerpo-en" hidden></div><div class="mv-cuerpo mv-cuerpo-m" hidden></div></div>
         <form class="mv-anadir" autocomplete="off"><div class="mv-entiende" aria-live="polite"></div><label class="mv-con" hidden>La hace con<select class="mv-campo" data-modelo></select></label><div class="mv-anadir-fila"><button type="button" class="mv-para" data-para aria-haspopup="dialog" aria-label="¿Para quién es la tarea? Ahora: para mí"><span>Para mí</span><i aria-hidden="true">▾</i></button><label class="mv-sr" for="mvNueva">Añadir una tarea</label>
         <input id="mvNueva" type="text" enterkeyhint="send" autocapitalize="sentences" placeholder="Añadir tarea… (para el viernes #ventas !alta)"><button type="submit" class="mv-enviar" aria-label="Añadir tarea" disabled>${svg('mas1')}</button></div></form>`;
       const chips = el.querySelector('.mv-chips'), cuerpo = el.querySelector('.mv-cuerpo-l'), entrada = el.querySelector('#mvNueva'), forma = el.querySelector('.mv-anadir'), pista = el.querySelector('.mv-entiende'), sc = el.querySelector('.mv-scroll');
       const secLista = el.querySelector('.mv-sec-lista'), barraFiltros = el.querySelector('.mv-filtros'), crono = el.querySelector('.mv-crono'), segV = el.querySelector('.mv-seg-vistas');
-      const cT = el.querySelector('.mv-cuerpo-t'), cP = el.querySelector('.mv-cuerpo-p'), cM = el.querySelector('.mv-cuerpo-m');
+      const cT = el.querySelector('.mv-cuerpo-t'), cP = el.querySelector('.mv-cuerpo-p'), cM = el.querySelector('.mv-cuerpo-m'), cE = el.querySelector('.mv-cuerpo-en'); let entregas = null; // Entregas: solo la nube
       const st = ctx.store.st;
       const alCambiar = () => { ctx.store.refrescar(); };
       const abrir = id => abrirDetalle(ctx, id, { alCambiar });
@@ -100,8 +100,12 @@ export function registrar(shell) {
       }
       function pintar() {
         pintarCrono();
+        // «Entregas» solo existe en la nube, y nube.js puede llegar después que esta pantalla
+        if (window.AO_NUBE?.entregas && !segV.querySelector('[data-tv="entregas"]')) segV.querySelector('[data-tv="medidas"]').insertAdjacentHTML('beforebegin', '<button type="button" data-tv="entregas">Entregas</button>');
+        if (vista === 'entregas' && !window.AO_NUBE?.entregas) vista = 'lista';
         for (const b of segV.querySelectorAll('[data-tv]')) b.setAttribute('aria-pressed', String(b.dataset.tv === vista));
-        secLista.hidden = cuerpo.hidden = vista !== 'lista'; cT.hidden = vista !== 'tablero'; cP.hidden = vista !== 'proyectos'; cM.hidden = vista !== 'medidas';
+        secLista.hidden = cuerpo.hidden = vista !== 'lista'; cT.hidden = vista !== 'tablero'; cP.hidden = vista !== 'proyectos'; cM.hidden = vista !== 'medidas'; cE.hidden = vista !== 'entregas';
+        if (vista === 'entregas' && !entregas && window.AO_NUBE?.entregas) entregas = window.AO_NUBE.entregas(cE, { piel: 'movil' }); else if (vista !== 'entregas' && entregas) { entregas.then(x => x?.soltar()); entregas = null; cE.textContent = ''; }
         const sinForma = vista !== 'lista' || ['delegadas', 'hechas', 'agentes'].includes(lista); forma.hidden = sinForma; el.classList.toggle('sin-anadir', sinForma);
         if (vista === 'lista') pintarLista(); else if (vista === 'tablero' && st.cargado) tablero.pintar();
       }
@@ -223,7 +227,7 @@ export function registrar(shell) {
         if (li && e.target.closest('[data-abrir]')) { if (li.classList.contains('ag')) { const t = buscar(li.dataset.id); if (t && visible(t) === 'espera_ok') return ctx.navegar('aprobaciones', { id: t.id }); } abrir(li.dataset.id); return; }
         if (e.target.closest('[data-reintentar]')) ver();
       });
-      ctx.tirar(sc, () => ctx.store.refrescar());
+      ctx.tirar(sc, () => { entregas?.then(x => x?.refrescar()); return ctx.store.refrescar(); });
       ctx.store.alCambiar(() => { if (el.hidden || g) return; pintarCrono(); if (vista === 'lista') pintarLista(); else if (vista === 'tablero') tablero.pintar(); });
       try { const l = sessionStorage.getItem('ao.mv.lista'); if (l && CHIPS.some(c => c[0] === l)) lista = l; const v = sessionStorage.getItem('ao.mv.tvista'); if (v && VISTAS.some(c => c[0] === v)) vista = v; } catch { /* sin memoria */ }
       el._abrirNueva = () => { if (vista !== 'lista') irVista('lista'); entrada.focus(); };

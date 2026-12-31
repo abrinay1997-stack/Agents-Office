@@ -21,7 +21,7 @@ import { activo as activoCrono } from '../../tareas/cronometro.mjs';
 
 /* global __AO_TAREAS_VERSION__ */
 const VERSION = typeof __AO_TAREAS_VERSION__ === 'string' ? __AO_TAREAS_VERSION__ : '';
-const TABS = [['mias', 'Mías'], ['inicio', 'Inicio'], ['lista', 'Lista'], ['tablero', 'Tablero'], ['proyectos', 'Proyectos'], ['medidas', 'Medidas']];
+const TABS = [['mias', 'Mías'], ['inicio', 'Inicio'], ['lista', 'Lista'], ['tablero', 'Tablero'], ['proyectos', 'Proyectos'], ['entregas', 'Entregas'], ['medidas', 'Medidas']].filter(([k]) => k !== 'entregas' || window.AO_NUBE?.entregas); // Entregas (31 dic 2026): solo la nube guarda archivos
 const guarda = { get: (k, d) => { try { const v = localStorage.getItem('ao.tv.' + k); return v === null ? d : JSON.parse(v); } catch { return d; } }, set: (k, v) => { try { localStorage.setItem('ao.tv.' + k, JSON.stringify(v)); } catch {} } };
 
 function init(ov, ctx) {
@@ -104,6 +104,7 @@ function init(ov, ctx) {
   const vigilar = () => { clearInterval(reloj); reloj = setInterval(() => { if (!document.hidden && !escribiendo() && !arr) cargar().then(() => S.detalle && refrescarDetalle(false)); }, 8000); }; // lo que hacen los agentes aparece solo
 
   /* ---------- pintar ---------- */
+  let entregas = null;
   function contar() {
     const n = { inicio: S.tareas.filter(t => t.state === 'waiting').length, mias: cuentasMias(S.tareas).hoy }; // plan D: Mías cuenta lo tuyo de hoy
     for (const [k] of TABS) { const b = ov.querySelector(`[data-tab="${k}"]`), x = b.querySelector('.tv-n'); b.setAttribute('aria-selected', String(k === S.tab)); b.tabIndex = k === S.tab ? 0 : -1; x.hidden = !n[k]; x.textContent = n[k] || ''; x.classList.toggle('mia', k === 'mias'); if (n[k]) b.setAttribute('aria-label', `${b.textContent.replace(/\d+$/, '').trim()}: ${n[k]} ${k === 'mias' ? 'para hoy' : 'esperan tu OK'}`); else b.removeAttribute('aria-label'); }
@@ -113,6 +114,9 @@ function init(ov, ctx) {
     contar(); escribirHash();
     if (!S.cargado) { main.innerHTML = S.error ? `<div class="tv-vacio"><b>No se pudieron traer las tareas</b><span>${esc(S.error)}</span><button type="button" class="tv-btn" data-reintentar>Reintentar</button></div>` : '<p class="tv-cargando">Cargando…</p>'; return; }
     const scroll = main.scrollTop, foco = clavFoco();
+    ov.classList.toggle('en-tab', S.tab === 'entregas');
+    if (S.tab === 'entregas') { if (!entregas) { main.innerHTML = '<div style="height:100%"></div>'; entregas = window.AO_NUBE.entregas(main.firstChild, { verTarea: id => abrirDetalle(id) }); } return; } // se refresca sola, sin repintarse cada 8 s
+    if (entregas) { entregas.then(x => x?.soltar()); entregas = null; }
     if (S.tab === 'mias') main.innerHTML = `<div class="tv-mias">${railHTML(S.tareas, c, { lista: S.mlista })}<div class="tv-mmain">${miasHTML(S.tareas, c, { lista: S.mlista, modo: S.mmodo, plegadas: S.plegadas })}</div></div>`; // plan D
     else if (S.tab === 'inicio') main.innerHTML = inicioHTML(S.tareas, c, S.plegadas, { crono: activoCrono(S.tareas, miNombre()) });
     else if (S.tab === 'lista') { const r = listaHTML(S.tareas, S.f, c, { orden: S.orden, grupo: S.grupo, sel: S.sel }); S.idsLista = r.ids; main.innerHTML = `${barraFiltros(S.f, c, { orden: S.orden, grupo: S.grupo })}<div class="tv-fchips">${chipsFiltro(S.f, c)}<span class="tv-total">${r.total} ${r.total === 1 ? 'tarea' : 'tareas'}</span></div>${barraSeleccion(S.sel.size, c)}<div class="tv-lista">${r.html}</div>`; }

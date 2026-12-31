@@ -17,7 +17,13 @@ export const GUIA = [
   { id: 'tareas-ajustar', tema: 'tareas', titulo: 'Ajustar una tarea', donde: 'Tareas (H) → abrir la tarea', vistas: ['tareas'],
     palabras: ['prioridad', 'fecha limite', 'cambiar tarea', 'editar tarea', 'mover tarea', 'cancelar tarea', 'etiqueta', 'pasos de una tarea', 'depende de', 'espera a', 'repetir tarea', 'estimacion', 'cronometro', 'ajustar tarea'],
     texto: 'Abre la tarea y se guarda sola: título, instrucción, prioridad (alta, media, baja), fecha límite (para cuándo), cuándo arranca, etiquetas, proyecto, pasos, «espera a» otra tarea (no arranca hasta que esa termine), repetir (cada día, semana, 2 semanas o mes), estimación en minutos y cronómetro. Una tarea de agente que no ha empezado se puede mover de día o cancelar; una en curso, no. Lo tuyo se mueve cambiando su fecha límite. Dimitri lo puede proponer (cambiar prioridad o fecha, mover, cancelar, repetir) y tú pulsas HACER; todo se puede deshacer unos segundos.' },
-  { id: 'tareas-estados', tema: 'tareas', titulo: 'Los estados de una tarea', donde: 'Tareas (H) · el panel de tareas (T)', vistas: ['tareas'],
+  { id: 'tareas-entregas', tema: 'tareas', titulo: 'Entregas (los archivos de los agentes)', donde: 'Tareas (H) → pestaña Entregas · la conversación del agente · el detalle de la tarea', vistas: ['tareas'],
+    palabras: ['entregas', 'entregables', 'archivo', 'pdf', 'imagen', 'documento', 'html', 'word', 'excel', 'descargar', 'abrir', 'ver', 'resultado', 'canva', 'copia', 'enlace', 'falta'],
+    texto: 'Lo que deja un agente que trabaja con su Claude queda guardado en la oficina y se abre sin ir a Claude: PDF por páginas, imágenes, videos, páginas web (aisladas) '
+      + 'y textos enteros; Word y Excel se descargan. '
+      + 'También guarda el enlace para editar (Canva, Notion, Drive) y el comprobante de lo que hizo afuera. '
+      + 'Se filtra por tipo y por agente. «Falta el archivo» quiere decir que no llegó: ábrelo en su hilo o pídeselo otra vez. Solo en la oficina de internet; borrar una entrega es de un administrador.' },
+  { id: 'tareas-estados', tema: 'tareas', titulo: 'Estados', donde: 'Tareas (H) · el panel de tareas (T)', vistas: ['tareas'],
     palabras: ['estado de la tarea', 'en curso', 'en cola', 'espera mi ok', 'bloqueada', 'fallida', 'programada', 'idea', 'que significa'],
     texto: 'Idea (anotada, sin arrancar) · programada (tiene hora de arranque) · en cola (le toca pronto) · en curso (un agente la ejecuta) · espera tu OK (el borrador está listo y nada sale sin tu visto bueno) · hecha · falló (con el motivo; se puede repetir) · bloqueada (espera a otra tarea) · en manos de una persona. La cola decide quién arranca por prioridad, fecha límite, orden manual y antigüedad; no arranca lo bloqueado, lo de una persona ni a un agente ocupado.' },
   { id: 'tareas-mias', tema: 'tareas', titulo: 'Las tareas de una persona (Mías)', donde: 'Tareas (H) → pestaña Mías', vistas: ['tareas'],

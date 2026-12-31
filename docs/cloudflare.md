@@ -342,7 +342,7 @@ La oficina de la nube se sirve con `img-src 'self' data: blob:` (`cloudflare/pub
 - **La copia en R2** (`contenido/imagen-meta/<hash>.<tipo>`): la clave es el hash de host + ruta + los parámetros que **no** son firma (`oh`, `oe`, `_nc_*`… caducan en días; `stp`, el tamaño, sí cuenta). Lo ya bajado se sirve aunque Meta ya no responda y aunque la firma sea otra. **Límite:** la primera vez la URL tiene que seguir viva; si ya caducó y no hay copia, 404 y el avatar vuelve a su inicial (el siguiente «Actualizar» de Analíticas trae una URL nueva). No hay poda de estas copias (son unas decenas de avatares y miniaturas).
 - **Ritmo:** 60 bajadas **nuevas** por persona y minuto (`acceso_intentos`, clave `imgmeta:<usuario>`); servir una copia no cuenta. No es un proxy abierto: sin la lista blanca no baja nada.
 - **Quién lo usa:** `cloudflare/public/nube.js` reescribe, antes de que el navegador pida la original, toda imagen de esos hosts (`<img src>`, `srcset`, `poster`, `url()` de un estilo; por `innerHTML`, `insertAdjacentHTML`, `.src`, `setAttribute`, un observador y el aviso de `error` como red de seguridad) a `/api/imagen-meta?u=…`. La página local no cambia ni crece. Lo que **no** es de Meta (`evilfbcdn.net`, `fbcdn.net.evil.com`, `http://`) no se toca y la CSP lo sigue bloqueando.
-- **`frame-src`:** el único marco permitido es la vista previa de anuncios de Meta, con su origen y ruta exactos (`https://www.facebook.com/ads/api/preview_iframe.php`); la oficina ya solo pinta ese iframe con `sandbox`. `script-src`, `connect-src` y `img-src` no cambian.
+- **`frame-src`:** los marcos permitidos son `'self'` (la página web que entrega un agente, que sale con su propia CSP `sandbox`; ver «Entregables») y la vista previa de anuncios de Meta, con su origen y ruta exactos (`https://www.facebook.com/ads/api/preview_iframe.php`); la oficina ya solo pinta ese iframe con `sandbox`. `script-src`, `connect-src` y `img-src` no cambian.
 - **Probar:** `node --test cloudflare/tests/imagen-meta.test.mjs` (el proxy), `…/imagen-meta-navegador.test.mjs` (nube.js en Chromium), `…/csp-oficina.test.mjs` (la oficina entera en Chromium con la CSP real y el Meta de mentira: cero violaciones, cero `<img>` rotas; lento, `AO_SIN_NAVEGADOR=1` lo salta) y `node cloudflare/scripts/auditoria-csp.mjs [--antes <nube.js viejo>] [--capturas <carpeta>]` para volver a medir.
 
 ## «Actualizar conexiones» del Cerebro (27 oct 2026)
@@ -387,6 +387,18 @@ Cómo se enciende y se prueba con un agente (los datos y las reglas están en CL
 6. Pegar la dirección y el token en la ficha, Guardar y «Probar ahora». Tiene que decir «✓ Conectado».
 
 ChatGPT y Grok usan «En su ronda»: mismo conector, con el nombre de esa cuenta. No tienen cómo despertarse desde fuera.
+
+## Entregables: lo que hizo el agente, guardado en la oficina (31 dic 2026)
+
+El Claude de un agente deja lo que hizo con `mi_trabajo`, igual para cualquier conector: `archivo` (con `url` pública la baja la oficina; con `contenido`, texto o HTML; solo con `nombre` recibe una orden `curl` para subirlo), `enlace` (dónde se edita) y `comprobante` (lo hecho afuera).
+
+- **Dónde vive:** el archivo en R2 (`entregas/<id>/…`), su ficha en `filas` (colección `entregas`) y una copia corta en la tarea (`entregables`). Hasta 25 MB por archivo y 20 por trabajo. Lo escrito largo sale en la lista sin duplicarse (`t-<tarea>`). Imágenes, videos y audios quedan además en el Estudio.
+- **El billete de subida** (`PUT /api/subir-entrega/<id>.<clave>`): la única puerta sin sesión. Vale 30 minutos, una vez y para ese archivo; en D1 solo está su huella. El entorno de la tarea programada tiene que dejar salir a `oficina.panaclaw.com`.
+- **Se reconoce por sus bytes** (`entregas-core.mjs → FORMATOS`): una página de acceso que llega en vez del PDF no se da por buena; queda «Falta el archivo».
+- **Una página web se sirve con `Content-Security-Policy: sandbox allow-scripts; default-src 'none'…`**: sin cookie, sin red y sin poder leer la oficina. No le pongas `allow-same-origin`.
+- **La pantalla:** `src/entregas-filas.js` (las filas, en la página) y `src/entregas.js` (visor y pestaña, en `/entregas.js`, que se baja al tocar uno). pdf.js se copia de `node_modules` a `/pdfjs/` y solo se baja al abrir un PDF.
+- **Rutas:** `GET /api/entregas`, `GET /api/entregas/<id>`, `GET …/archivo[?descargar=1]` (cualquier cuenta) y `DELETE` (administrador).
+- **Pruebas:** `entregas.test.mjs` y `navegador-entregas.test.mjs` (la oficina de `entregas-ayudas.mjs`). **Sin probar:** un hilo real de claude.ai mandando un archivo, Canva real y un teléfono real.
 
 ## Muse o Claude, a elegir cada vez, y Muse con internet (24 dic 2026)
 

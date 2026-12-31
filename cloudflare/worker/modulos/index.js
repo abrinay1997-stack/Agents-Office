@@ -27,6 +27,7 @@ import * as skills from './skills.js';
 import * as vinculoTelegram from './vinculo-telegram.js';
 import * as mcp from './mcp.js';
 import * as claudes from './claudes.js';
+import * as entregas from './entregas.js';
 export const MODULOS = [
   tareas,
   bandeja, // ANTES que contenido: solo contesta /api/contenido/bandeja*, y contenido contesta el resto de /api/contenido/* (si va antes, se come la Bandeja)
@@ -53,6 +54,7 @@ export const MODULOS = [
   notasPersonales, // N1: notas para cuando entres y «mientras no estabas» (/api/notas-personales/*)
   series, // Series en la nube (N2/N3): solo lectura y propuesta, detrás de dimitri.seriesNube (apagado); no genera ni gasta
   skills, // las skills de los agentes: leer y (solo administradores) crear, editar, borrar a la papelera y volver a una versión
+  entregas, // los archivos, enlaces y textos que dejan los agentes: /api/entregas
   claudes, // cada agente con su Claude: /api/claudes (solo administradores)
   funciones, // Ajustes → Funciones nuevas: encender y apagar lo ya construido (solo administradores)
   mcp, // P2: Ajustes → «Conectar Claude» (/api/conectar-claude/*, solo administradores); las rutas públicas del conector las llama lib/rutas.js antes de pedir sesión

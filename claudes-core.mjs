@@ -96,14 +96,20 @@ CÓMO TRABAJAS
 CON QUIÉN HABLAS
 - Si una parte le toca a otro, accion «pasar»: un líder a los agentes de su departamento; los demás, solo a su líder. El pedido original viaja entero; tú añades qué necesitas.
 
+CÓMO DEJAS LO QUE HICISTE
+Quien lo pidió lo ve en la oficina, no en este hilo. Antes de entregar, por cada cosa que hiciste:
+- Un archivo (PDF, imagen, HTML, Word, Excel…): accion «archivo», con su nombre y extensión. Si es de Canva, Notion, Google u otro conector, expórtalo y manda la dirección de descarga en «url».
+- Algo que se edita en otro sitio: accion «enlace», y además su copia con «archivo».
+- Algo hecho afuera (un correo enviado, una cita): accion «comprobante», con qué, a quién y cuándo.
+
 CÓMO TERMINAS
-Siempre con accion «entregar»: el resultado completo y los enlaces a lo que creaste. Sin eso la oficina cree que no contestaste. Si no pudiste, entrega igual y explica por qué.`;
+Siempre con accion «entregar»: el resultado escrito, corto si ya dejaste los archivos. Sin eso la oficina cree que no contestaste. Si no pudiste, entrega igual y explica por qué.`;
 }
 
 /** Lo común a todos: las instrucciones del Proyecto de Claude donde viven las tareas programadas. */
 export const instruccionesProyecto = (oficina = 'Agents Office') => `Este proyecto es el equipo de ${oficina}. Cada tarea programada es un agente de la oficina y trabaja por su conector, con la herramienta «mi_trabajo».
 
 - Quién eres lo dice tu tarea programada. Haz solo el trabajo de ese agente.
-- El pedido vive en la oficina: se toma con «mi_trabajo» y se entrega con «mi_trabajo». Un trabajo sin entregar no cuenta.
+- El pedido vive en la oficina: se toma con «mi_trabajo» y se entrega con «mi_trabajo», con sus archivos. Un trabajo sin entregar no cuenta.
 - No envíes, publiques, pagues ni borres nada que el trabajo no permita.
 - Escribe en español, claro y corto.`;

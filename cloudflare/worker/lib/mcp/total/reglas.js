@@ -60,6 +60,7 @@ const REGLAS = [
   ['*', /^\/api\/skills(\/|$)/, []],
   ['POST', /^\/api\/chat$/, []],
   ['*', /^\/api\/claudes\/[^/]+(\/probar)?$/, ['ajustes']], // con qué trabaja cada agente; su token y su dirección, nunca (vetoDelCuerpo)
+  ['*', /^\/api\/entregas(\/|$)/, []], // solo se borran (todo DELETE añade «borrar»)
   // Dimitri
   ['POST', /^\/api\/sub\/ops$/, ['publicar', 'anuncios', 'generar', 'borrar']], // sus tarjetas pueden ser de cualquier cosa: rige lo más estricto
   ['POST', /^\/api\/sub\/studio$/, ['generar']],
