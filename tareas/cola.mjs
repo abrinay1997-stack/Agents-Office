@@ -5,6 +5,7 @@
 // si el presupuesto del mes se acabó y el dueño pidió parar. Un equipo cuenta por cada pieza en marcha, y sus agentes están ocupados.
 import { PESO_PRIORIDAD, limiteMs } from './modelo.mjs';
 import { bloqueos } from './estados.mjs';
+import { hiloVivo } from './trabajo-externo.mjs';
 
 export function ordenCola(a, b) {
   const pa = PESO_PRIORIDAD[a.prioridad] ?? 1, pb = PESO_PRIORIDAD[b.prioridad] ?? 1; if (pa !== pb) return pa - pb;
@@ -19,7 +20,7 @@ export function ocupacion(tareas) {
   for (const t of tareas) {
     if (t.state !== 'doing') continue;
     agentes.add(t.agent);
-    if (['llamado', 'trabajando'].includes(t.externo?.estado)) continue; // la hace su Claude en otro sitio: el agente está ocupado, pero no gasta un puesto de la oficina
+    if (hiloVivo(t)) continue; // la hace su Claude en otro sitio: el agente está ocupado, pero no gasta un puesto de la oficina
     const piezas = (t.team?.pieces || []).filter(p => p.state === 'doing');
     for (const p of piezas) agentes.add(p.agent);
     procesos += Math.max(1, piezas.length);

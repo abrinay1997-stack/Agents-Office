@@ -6,9 +6,9 @@ import { cargarTareas, conSesion } from '../tareas/sesion.js';
 import { armarEjecucion } from './contexto.js';
 import { draftFacts, askLine } from './aprobaciones.js';
 import { guessNeedsOk } from '../../../../routines-core.mjs';
+import { EXTERNO, TRABAJO } from '../../../../tareas/trabajo-externo.mjs';
 import { escribirNota, aprender } from './ejecutor.js';
 
-export const MAX_ENTREGA = 60_000;
 const ENTREGABLES = ['idea', 'scheduled', 'next', 'waiting'];
 const MOTIVO = { doing: 'el agente la está haciendo ahora mismo: detenla antes (POST /api/tasks/<id>/stop) o espera', done: 'ya está hecha: para rehacerla, repítela' };
 
@@ -33,7 +33,7 @@ export async function prepararTrabajo({ env, db, id, vale = null, modo = 'work',
 /** Guarda el resultado como la entrega de ese agente. Con `vale` (su propio Claude), si espera el OK lo dice `pideOk(t)` (claudes.js → esperaAlEntregar). → { tarea, agente, estado: 'waiting' | 'done' } | { error } */
 export async function entregarTrabajo({ db, id, texto, quien, vale = null, pideOk = () => false, ahora = Date.now() }) {
   const limpio = String(texto || '').trim(); if (!limpio) return { error: 'La entrega está vacía.' };
-  if (limpio.length > MAX_ENTREGA) return { error: `La entrega pasa de ${MAX_ENTREGA} letras: guárdala como nota del Cerebro y entrega el resumen.` };
+  if (limpio.length > TRABAJO.LETRAS_ENTREGA) return { error: `La entrega pasa de ${TRABAJO.LETRAS_ENTREGA} letras: guárdala como nota del Cerebro y entrega el resumen.` };
   const b = await buscar(db, id, vale); if (b.error) return b;
   let hecha = null;
   await conSesion(db, {}, async (s) => {
@@ -43,7 +43,7 @@ export async function entregarTrabajo({ db, id, texto, quien, vale = null, pideO
       const espera = vale ? pideOk(t) : t.needsOk ?? guessNeedsOk(t.text || t.title);
       Object.assign(t, { result: limpio, startedAt: t.startedAt || ahora, error: false, hechaPor: String(quien || 'IA conectada').slice(0, 80) });
       for (const k of ['partial', 'lastError', 'retryAt', 'tomadaPor', 'corrida', 'editedDraft', 'remindedAt', ...(vale ? ['okClaude', 'correccion', 'previa', 'draft', 'preview', 'risk'] : [])]) delete t[k];
-      if (vale && t.externo) t.externo = { ...t.externo, estado: 'entregado', visto: ahora };
+      if (vale && t.externo) t.externo = { ...t.externo, estado: EXTERNO.ENTREGADO, visto: ahora };
       if (espera) { Object.assign(t, { needsOk: true, state: 'waiting', draft: limpio, waitingAt: ahora, ask: askLine(t) }); draftFacts(t, b.C.aprobaciones); }
       else Object.assign(t, { state: 'done', doneAt: ahora });
       hecha = structuredClone(t);

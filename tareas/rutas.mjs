@@ -13,11 +13,11 @@ import { progresoProyecto } from './progreso.mjs';
 import { COLORES, ESTADOS_PROYECTO } from './catalogo-core.mjs'; // (la parte sin fs: el Worker de Cloudflare importa estas rutas)
 import { resumenTareas } from './resumen.mjs';
 import { iniciar as iniciarCrono, parar as pararCrono, activo as activoCrono } from './cronometro.mjs';
+import { TRABAJO } from './trabajo-externo.mjs';
 import { DUENO, esDelDueno, dia } from './dueno.mjs';
 import { miNombre } from './identidad.mjs';
 
 const ID = /^[a-z0-9]{4,24}$/i;
-const MAX_NOTAS = 60;
 
 export function crearRutasTareas({ alm, cat, json, body, yo = () => null, webhooks = null, pump = () => {}, agentes = [], depts = {}, leadOf = () => null, avisar = () => {}, altaTarea, nombre = id => id, ahora = () => Date.now() }) {
   const agente = id => agentes.find(a => a.id === id);
@@ -197,19 +197,19 @@ export function crearRutasTareas({ alm, cat, json, body, yo = () => null, webhoo
           if (q.rol === 'agente' && !puedeMarcarPaso(t, q.id)) return { error: 'solo marcas los pasos de la tarea que tienes en curso', status: 403 };
           const s = (t.pasos || []).find(x => x.id === b.paso || x.texto === b.paso); if (!s) return { error: 'ese paso no está en la tarea', status: 404 };
           s.hecho = b.hecho !== false; s.por = q.por; if (s.hecho) s.at = ahora(); else delete s.at;
-          if (b.nota) (t.notas ||= []).push({ at: ahora(), por: q.por, texto: String(b.nota).slice(0, 600) }), t.notas.splice(0, Math.max(0, t.notas.length - MAX_NOTAS));
+          if (b.nota) (t.notas ||= []).push({ at: ahora(), por: q.por, texto: String(b.nota).slice(0, 600) }), t.notas.splice(0, Math.max(0, t.notas.length - TRABAJO.NOTAS));
         }, { por: q.por });
         return json(res, r.error ? r.status || 400 : 200, r.error ? r : { ok: true, pasos: r.tarea.pasos }), true;
       }
       if (accion === 'nota') { // la bitácora de trabajo: «encontré X», «esperé por Y». Solo se añade
         const texto = String(b.texto || '').trim().slice(0, 600); if (!texto) return json(res, 400, { error: 'la nota está vacía' }), true;
-        const r = alm.cambiar(id, t => { if (q.rol === 'agente' && !puedeMarcarPaso(t, q.id)) return { error: 'solo anotas en la tarea que tienes en curso', status: 403 }; (t.notas ||= []).push({ at: ahora(), por: q.por, texto }); t.notas.splice(0, Math.max(0, t.notas.length - MAX_NOTAS)); }, { por: q.por });
+        const r = alm.cambiar(id, t => { if (q.rol === 'agente' && !puedeMarcarPaso(t, q.id)) return { error: 'solo anotas en la tarea que tienes en curso', status: 403 }; (t.notas ||= []).push({ at: ahora(), por: q.por, texto }); t.notas.splice(0, Math.max(0, t.notas.length - TRABAJO.NOTAS)); }, { por: q.por });
         return json(res, r.error ? r.status || 400 : 200, r.error ? r : { ok: true }), true;
       }
       if (accion === 'bloqueo') { // pedir_bloqueo: «no puedo seguir sin X». Con una tarea que existe, se bloquea por ella; con un texto, nace una tarea PARA EL DUEÑO
         const l0 = alm.load(), t0 = l0.find(x => x.id === id); if (!t0) return json(res, 404, { error: 'esa tarea ya no existe' }), true;
         if (q.rol === 'agente' && !puedeMarcarPaso(t0, q.id)) return json(res, 403, { error: 'solo pides un bloqueo en la tarea que tienes en curso' }), true;
-        const porque = String(b.porque || b.texto || '').trim().slice(0, 400); if (!porque) return json(res, 400, { error: 'di qué te falta' }), true;
+        const porque = String(b.porque || b.texto || '').trim().slice(0, TRABAJO.LETRAS_TEXTO); if (!porque) return json(res, 400, { error: 'di qué te falta' }), true;
         let dep = b.tarea ? l0.find(x => x.id === String(b.tarea)) : null;
         if (b.tarea && !dep) return json(res, 404, { error: 'esa tarea no existe: usa ver_tareas para el id, o describe lo que falta' }), true;
         if (dep && ciclo(l0, id, [dep.id])) return json(res, 409, { error: 'esa tarea ya espera a esta: sería un círculo' }), true;
