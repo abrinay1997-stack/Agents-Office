@@ -9,4 +9,3 @@
 .m-agent .en, .m-file .en { margin-top: 12px; } :is(.m-agent, .m-file):has(.en) { width: 100%; box-sizing: border-box; } #inicio .en em { color: var(--ac); }
 .en-h { margin: 18px 0 2px; }
 @media (hover: hover) { .en :is(button, a):hover b { text-decoration: underline; text-underline-offset: 3px; } }
-#mvRoot .en, .mv-capa .en { --en-l: var(--mv-line); --en-g: var(--mv-grey); } .mv-capa .en :is(button, a), #mvRoot .en :is(button, a) { min-height: 66px; } .mv-capa .en b, #mvRoot .en b { font-size: 16px; font-weight: 600; } .mv-capa .en small, #mvRoot .en small { font-size: 14px; }

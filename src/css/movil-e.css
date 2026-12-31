@@ -196,3 +196,5 @@
 .mv-titin { field-sizing: content; min-height: 48px; }
 /* el resultado de un trabajo se lee entero y con su formato (31 dic 2026: antes se cortaba a las 6.000 letras sin decirlo) */
 .mv-md.mv-res { max-height: none; overflow: visible; font-size: 16px; }
+/* los entregables en filas: las demás reglas, en entregas-filas.css (viaja en la página) */
+#mvRoot .en, .mv-capa .en { --en-l: var(--mv-line); --en-g: var(--mv-grey); } .mv-capa .en :is(button, a), #mvRoot .en :is(button, a) { min-height: 66px; } .mv-capa .en b, #mvRoot .en b { font-size: 16px; font-weight: 600; } .mv-capa .en small, #mvRoot .en small { font-size: 14px; }
