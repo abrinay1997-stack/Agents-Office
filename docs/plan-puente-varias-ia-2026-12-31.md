@@ -1,7 +1,7 @@
 # El puente: una oficina que controla varias IA (31 dic 2026)
 
 Pedido del dueño: «tener la mejor infraestructura donde podamos controlar distintos sistemas de inteligencia artificial», y que
-contestarle a un agente no sea empezar de cero. **Diseño: nada de esto está construido.** Sigue a `plan-claudes-por-agente-2026-12-30.md`.
+contestarle a un agente no sea empezar de cero. **Diseño: nada de esto está construido.** Lo probado y el orden de trabajo están en `informe-comunicacion-agentes-2026-12-31.md`, que manda sobre este. Sigue a `plan-claudes-por-agente-2026-12-30.md`.
 
 ## Para qué es la oficina
 La oficina es la capa del negocio: quién hace qué, qué se aprueba, cuánto cuesta y dónde queda. El trabajo pesado lo hace la IA de cada agente.
@@ -11,9 +11,8 @@ No se reconstruye lo que Claude, ChatGPT o Grok ya hacen bien (el hilo, la caja 
 1. El hilo llama a `mi_trabajo` · «preguntar», suelta el trabajo y termina. Al dueño le nace una tarea «Para ti».
 2. Al contestar, la tarea vuelve a la cola y el reloj abre **otro hilo**.
 
-Ese hilo nuevo recibe el pedido original, la última pregunta con su respuesta y lo que el anterior anotó. **No recibe** (`trabajo.js → preparado`):
+Ese hilo nuevo recibe el pedido original, las respuestas y lo que el anterior anotó. **No recibe** (`trabajo.js → preparado`):
 - los archivos y enlaces que el anterior ya dejó: puede volver a hacerlos;
-- las preguntas anteriores a la última (`pidioBloqueo` guarda una sola);
 - el enlace al hilo anterior;
 - lo que hizo y no anotó: nadie le exige anotarlo antes de soltar.
 
@@ -21,8 +20,8 @@ Ese hilo nuevo recibe el pedido original, la última pregunta con su respuesta y
 Leídos en el código; el 1 además se comprobó ejecutándolo. Lo de los datos de la oficina en vivo no se pudo mirar.
 
 **Se pierde trabajo**
-1. **Un agente no recibe lo que hizo el anterior.** Con «B espera a A», B arranca cuando A termina, pero sin su resultado: `respuestasLine`
-   (`agente-core.mjs`) solo pasa lo que contestó una *persona*. Afecta a los planes de Dimitri con piezas en cadena.
+1. **Un agente recibe lo que hizo el anterior solo por casualidad.** Con «B espera a A», B arranca cuando A termina, sin su resultado: `respuestasLine`
+   (`agente-core.mjs`) solo pasa lo que contestó una *persona*. Si los títulos se parecen, le llega como nota del Cerebro. Afecta a los planes de Dimitri con piezas en cadena.
 2. **Lo que un líder reparte no vuelve al líder.** `pasar` crea el trabajo y el líder entrega sin esperarlo: nadie junta las partes.
 3. **Al contestar una pregunta, el hilo nuevo no sabe qué se entregó ya** (arriba, «Qué pasa hoy»).
 
