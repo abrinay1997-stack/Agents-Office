@@ -42,7 +42,7 @@ test('la CSP: el acceso y el panel son estrictos; solo la oficina real admite sc
   assert.ok(!/default-src[^;]*\*|script-src[^;]*https?:/.test(h), 'ningún origen de fuera');
   // las imágenes de Meta van por /api/imagen-meta: img-src nunca suma un host de terceros; y el único marco permitido es la vista previa de anuncios de Meta, con su ruta exacta
   const ofi = bloques['/oficina/*'], dir = (n) => (new RegExp(`${n} ([^;]*)`).exec(ofi) || [])[1];
-  assert.equal(dir('img-src'), "'self' data: blob:"); assert.equal(dir('frame-src'), 'https://www.facebook.com/ads/api/preview_iframe.php');
+  assert.equal(dir('img-src'), "'self' data: blob:"); assert.equal(dir('frame-src'), "'self' https://www.facebook.com/ads/api/preview_iframe.php");
   for (const d of ['connect-src', 'script-src', 'style-src', 'font-src', 'media-src']) assert.ok(!/https?:/.test(dir(d) || ''), `${d} sin hosts de fuera`);
   for (const f of ['login.html', 'panel.html']) assert.ok(!/<script>[^<]/.test(leer('public/' + f)), `${f} sin scripts en línea`);
 });

@@ -1,0 +1,12 @@
+/* Los entregables en filas (src/entregas-filas.js): sin cajas, una línea fina entre cada uno. Toman el color de donde están. */
+.en { list-style: none; margin: 0; padding: 0; --en-l: color-mix(in srgb, currentColor 16%, transparent); --en-g: color-mix(in srgb, currentColor 72%, transparent); }
+.en li { margin: 0; border-top: 1px solid var(--en-l); } .en li:first-child { border-top: 0; }
+.en :is(button, a) { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 60px; padding: 8px 0; background: none; border: 0; border-radius: 0; box-shadow: none; color: inherit; font: inherit; text-align: left; text-decoration: none; letter-spacing: 0; text-transform: none; cursor: pointer; }
+.en-m { flex: none; display: grid; place-items: center; width: 40px; min-height: 40px; max-height: 56px; overflow: hidden; border-radius: 3px; color: var(--en-g); font-style: normal; }
+.en-m svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; } .en-m img { display: block; width: 100%; max-height: 56px; object-fit: cover; object-position: top; }
+.en span { flex: 1; min-width: 0; } .en b { display: block; font-size: 15px; font-weight: 500; line-height: 1.35; overflow-wrap: anywhere; } .en small { display: block; margin-top: 1px; font-size: 13px; line-height: 1.4; color: var(--en-g); }
+.en em { flex: none; font-style: normal; font-size: 13px; color: var(--en-g); } .en .mal { color: #B3261E; } :is(body.dark, body.ini-ve) .en .mal, #inicio .en .mal { color: #FF9C8E; }
+.m-agent .en, .m-file .en { margin-top: 12px; } :is(.m-agent, .m-file):has(.en) { width: 100%; box-sizing: border-box; } #inicio .en em { color: var(--ac); }
+.en-h { margin: 18px 0 2px; }
+@media (hover: hover) { .en :is(button, a):hover b { text-decoration: underline; text-underline-offset: 3px; } }
+#mvRoot .en, .mv-capa .en { --en-l: var(--mv-line); --en-g: var(--mv-grey); } .mv-capa .en :is(button, a), #mvRoot .en :is(button, a) { min-height: 66px; } .mv-capa .en b, #mvRoot .en b { font-size: 16px; font-weight: 600; } .mv-capa .en small, #mvRoot .en small { font-size: 14px; }

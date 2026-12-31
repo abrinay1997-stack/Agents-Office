@@ -12,7 +12,7 @@
 .mv-err { margin: 10px 0 0; padding: 10px 12px; border-radius: 10px; background: var(--mv-rojo-bg); color: var(--mv-rojo); font-weight: 700; font-size: 14px; }
 .mv-seg.mv-seg-in { margin: 4px 0 10px; }
 .mv-seg-vistas { margin: 8px 12px 0; }
-.mv-seg-vistas button { padding: 0 2px; font-size: 14px; }
+.mv-seg-vistas button { flex: 1 1 auto; padding: 0 3px; font-size: 13.5px; letter-spacing: -.01em; }
 .mv-sec-lista:not([hidden]) { display: contents; }
 #mvRoot .mv-chips { scroll-padding: 0 16px; }
 
@@ -194,3 +194,5 @@
 .mv-det-sec.arriba { margin-top: 12px; } .mv-det-sec.arriba .mv-pre { max-height: 46vh; }
 .mv-cmpl { margin-top: 18px; border-top: 1px solid var(--mv-line); } .mv-cmpl > summary { min-height: 48px; display: flex; align-items: center; font-weight: 700; cursor: pointer; }
 .mv-titin { field-sizing: content; min-height: 48px; }
+/* el resultado de un trabajo se lee entero y con su formato (31 dic 2026: antes se cortaba a las 6.000 letras sin decirlo) */
+.mv-md.mv-res { max-height: none; overflow: visible; font-size: 16px; }

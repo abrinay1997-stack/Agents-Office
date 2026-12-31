@@ -20,6 +20,7 @@ const HUMANO = {
   // fuera del módulo de series escriba las rutas de las series. Su exclusión y su motivo viven en `EXCLUSIONES_SERIES` (dominios/series.js) y `mcp-cobertura.test.mjs` comprueba que cada una está ahí.
   ...por(['/api/tareas/borrador', '/api/tareas/sugerir'], 'Es la puerta de los AGENTES para proponer trabajo o sugerirle algo al dueño: una persona crea la tarea directamente (`tareas_cambiar` o `tareas_total`).'),
   ...por(['/api/sub/stop', '/api/sub/estado'], 'Son del chat abierto en la pantalla: detener una respuesta que se está escribiendo y la línea de estado mientras piensa; por MCP cada respuesta llega entera.'),
+  '/api/entregas/:id': 'Borrar lo que entregó un agente no tiene vuelta atrás: es el botón del visor, o `oficina_total` con el sí del dueño.',
   '/api/media/to-dept': 'Pone a un agente a trabajar con un archivo del Estudio: es el botón de una persona en el visor (por MCP, `tareas_cambiar` crea la tarea y espera el OK).',
 };
 

@@ -19,6 +19,7 @@ import { initBusiness } from './business.js'; // V4.4: how the business is doing
 import { initDock } from './dock.js'; // V4.7: on a phone, Salud, Negocio and Ajustes fold into one «⋯»
 import { initSearch } from './search.js'; // V4.4: search everything (Ctrl+K)
 import { mdToHtml } from './md.js';
+import { entregablesHTML } from './entregas-filas.js'; // lo que dejó el agente (solo la nube)
 import './i18n.js'; // FASE 1 (20 Sep 2026): sistema i18n central (es por defecto); los textos visibles ya están traducidos directo al español, el wiring total a t() queda para fase 2
 import { DEPTS, DEPT_KEYS, AGENTS, APPROVAL_ASKS, APPROVAL_BY_AGENT } from './data.js';
 import { MARCA, montarMarcas, simbolo } from './marca-deptos.js';
@@ -288,13 +289,13 @@ function renderChat(id) {
   }
 }
 function msgHTML(m, i) { // one chat message → its HTML (every message carries data-i: its place in chatHist)
-    if (m.who === 'agent') return `<div class="m-agent" data-i="${i}"><div class="md">${mdToHtml(m.text)}</div>${m.text && m.text.length > 80 ? `<button type="button" class="m-copy" data-i="${i}" aria-label="Copiar la respuesta">Copiar</button>` : ''}</div>`;
+    if (m.who === 'agent') return `<div class="m-agent" data-i="${i}"><div class="md">${mdToHtml(m.text)}</div>${entregablesHTML(m.ent)}${m.text && m.text.length > 80 ? `<button type="button" class="m-copy" data-i="${i}" aria-label="Copiar la respuesta">Copiar</button>` : ''}</div>`;
     if (m.who === 'user') return `<div class="m-user" data-i="${i}">${esc(m.text)}</div>`;
     if (m.who === 'work') return `<div class="m-work" data-i="${i}"><span class="wi">${m.i || '▸'}</span>${esc(m.text)}</div>`;
     if (m.who === 'file') return `
       <div class="m-file${m.exp ? ' exp' : ''}" data-i="${i}">
         <button type="button" class="f-head" aria-expanded="${!!m.exp}"><span aria-hidden="true">${m.icon}</span><div><div class="f-name">${esc(m.title || m.name)}</div><div class="f-meta">${m.title ? `<span class="f-file">${esc(m.name)}</span> · ` : ''}${esc(m.meta)} · ${m.exp ? 'clic para cerrar' : 'clic para leer'}</div></div></button>
-        ${m.exp ? `<div class="f-body md">${mdToHtml(m.content)}</div><div class="f-acts"><button type="button" class="m-copy" data-i="${i}">Copiar</button></div>` : ''}
+        ${m.exp ? `<div class="f-body md">${mdToHtml(m.content)}</div><div class="f-acts"><button type="button" class="m-copy" data-i="${i}">Copiar</button></div>` : ''}${entregablesHTML(m.ent)}
       </div>`;
     if (m.who === 'appr') return `
       <div class="m-appr${m.pending ? '' : ' closed'}" data-i="${i}">

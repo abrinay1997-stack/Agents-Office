@@ -49,13 +49,14 @@ await step('build: the views\' own style (src/css/*.css) reaches the page once e
   if (html.includes('<css-vistas>')) throw new Error('the marker is still in the built page: build.mjs did not replace it');
   const dir = path.join(ROOT, 'src', 'css'), files = fs.existsSync(dir) ? fs.readdirSync(dir).filter(f => f.endsWith('.css')) : [];
   // 1 oct 2026 (carga bajo demanda): the stylesheets in CSS_APARTE (build-extra.mjs) travel with dist/estudio-extra.js instead of the page
-  const { CSS_APARTE } = await import('./build-extra.mjs'), extra = fs.readFileSync(path.join(ROOT, 'dist', 'estudio-extra.js'), 'utf8');
+  const { CSS_APARTE, CSS_ENTREGAS } = await import('./build-extra.mjs'), extra = fs.readFileSync(path.join(ROOT, 'dist', 'estudio-extra.js'), 'utf8');
   const { CSS_TAREAS } = await import('./build-tareas.mjs'), tv = fs.readFileSync(path.join(ROOT, 'dist', 'tareas-vista.js'), 'utf8'); // plan T2 (6 oct 2026): the Tareas view's own bundle
   const { CSS_PIEZA } = await import('./build-pieza.mjs'), pe = fs.readFileSync(path.join(ROOT, 'dist', 'pieza-editor.js'), 'utf8'); // C1 (8 oct 2026): the piece editor's own bundle
   const { CSS_ANUNCIOS } = await import('./build-anuncios.mjs'), av = fs.readFileSync(path.join(ROOT, 'dist', 'anuncios-vista.js'), 'utf8'); // A1 (8 oct 2026): the Anuncios view's own bundle
   const { CSS_INICIO } = await import('./build-inicio.mjs'), iv = fs.readFileSync(path.join(ROOT, 'dist', 'inicio.js'), 'utf8'); // 27 dic 2026: la página de inicio en 3D, también aparte
   const { CSS_MOVIL, CSS_MOVIL_D } = await import('./build-movil.mjs'), mv = fs.readFileSync(path.join(ROOT, 'dist', 'movil.js'), 'utf8'), mvd = fs.readFileSync(path.join(ROOT, 'dist', 'movil-d.js'), 'utf8'); // 25 oct 2026: la versión móvil, también aparte
-  for (const f of files) {
+  for (const f of CSS_ENTREGAS) if (html.includes(`/* ---- src/css/${f} ---- */`) || !fs.readFileSync(path.join(ROOT, 'dist', 'entregas.js'), 'utf8').includes('.en-hojas')) throw new Error(`src/css/${f} travels inside dist/entregas.js, not in the page`);
+  for (const f of files.filter(x => !CSS_ENTREGAS.includes(x))) {
     const mark = `/* ---- src/css/${f} ---- */`, n = html.split(mark).length - 1, x = extra.split(mark).length - 1, y = tv.split(mark).length - 1, z = pe.split(mark).length - 1, w = av.split(mark).length - 1, v = mv.split(mark).length - 1 + mvd.split(mark).length - 1 + iv.split(
       mark).length - 1, aparte = CSS_INICIO.includes(f) || CSS_APARTE.includes(f) || CSS_TAREAS.includes(f) || CSS_PIEZA.includes(f) || CSS_ANUNCIOS.includes(f) || CSS_MOVIL.includes(f) || CSS_MOVIL_D.includes(f);
     if (n + x + y + z + w + v !== 1) throw new Error(`src/css/${f} appears ${n} times in the built page, ${x} in dist/estudio-extra.js, ${y} in dist/tareas-vista.js, ${z} in dist/pieza-editor.js, ${w} in dist/anuncios-vista.js and ${v} in dist/movil.js (it must be exactly 1 in all)`);

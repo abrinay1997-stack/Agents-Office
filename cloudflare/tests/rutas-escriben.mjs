@@ -2,6 +2,7 @@
 // una ruta nueva que escribe entra aquí UNA vez y las dos pruebas la ven.
 export const ESCRIBEN = [
   '/api/skills/mi-skill', '/api/skills/papelera/restaurar', '/api/skills/mi-skill/volver',
+  '/api/entregas/e0123456789abcdef0123',
   '/api/claudes/olead', '/api/claudes/olead/probar',
   '/api/funciones', '/api/conectar-claude/cortar-todas', '/api/conectar-claude/abc123', '/api/conectar-claude/solicitudes/g0123456789ab/aprobar', '/api/conectar-claude/solicitudes/g0123456789ab/rechazar',
   '/api/yo/sesiones/cerrar', '/api/yo/sesiones/cerrar-todas',

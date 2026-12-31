@@ -7,6 +7,7 @@ import { esperanOk } from '../datos.js';
 import { hacer } from './tareas-comun.js';
 import { conSimbolo } from '../placa.js';
 import { puedeTomar } from '../../../tareas/dueno.mjs';
+import { entregablesHTML } from '../../entregas-filas.js';
 
 const RIESGO = { alto: ['Riesgo alto', 'alto'], medio: ['Riesgo medio', 'medio'], bajo: ['Riesgo bajo', 'bajo'] };
 const dato = (k, v) => (v ? `<div class="mv-dato"><dt>${k}</dt><dd>${v}</dd></div>` : '');
@@ -28,7 +29,7 @@ export function registrar(shell) {
           <section aria-label="Lo que saldrá"><h4>Lo que saldrá</h4><dl class="mv-datos">
             ${dato('Canal', esc(p.channel || ''))}${dato('Para', esc([...(p.to || []), ...(p.phones || [])].join(', ')))}${dato('Asunto', esc(p.subject || ''))}${dato('Importes', esc(montos))}${dato('Adjuntos', esc((p.attachments || []).join(', ')))}
             ${!p.channel && !(p.to || []).length && !p.subject ? '<div class="mv-dato"><dd>Nada sale a otras personas: es un resultado para ti.</dd></div>' : ''}</dl></section>
-          ${borrador ? `<details class="mv-borrador"><summary>Leer el borrador</summary><pre>${esc(borrador.slice(0, 6000))}</pre></details>` : ''}
+          ${borrador ? `<details class="mv-borrador"><summary>Leer el borrador</summary><pre>${esc(borrador)}</pre></details>` : ''}${entregablesHTML(t)}
           <footer><button type="button" class="mv-btn" data-devolver>Devolver</button><button type="button" class="mv-btn primario" data-aprobar>Aprobar</button></footer>
           <div class="mv-aprob-mas">${puedeTomar(t).ok ? '<button type="button" class="mv-link" data-tomar>Lo termino yo</button>' : ''}<button type="button" class="mv-link" data-completa>Ver la tarea completa</button></div></article>`;
       }

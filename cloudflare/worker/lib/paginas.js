@@ -9,8 +9,8 @@ const FOTOS = /^\/web\/inicio-[a-z]+\.webp$/;
 const LOGOS = { '/favicon.ico': '/web/favicon.ico', '/favicon.png': '/web/icono-seda-192.png', '/apple-touch-icon.png': '/web/icono-seda-180.png' };
 const RE_INVITACION = /^\/invitacion(\/([0-9a-f]{1,64})?)?$/; // el enlace de una invitación: sin sesión, la página nativa que la acepta
 // Los paquetes que pide la página bajo demanda. Los cuatro de la primera alternativa los pide su cargador con `?v=<versión de la construcción>`
-// (PER-04); `dictado` y `ajustes-extra` van sin versión y siguen en `no-cache`.
-const PAQUETES = /^\/(estudio-extra|tareas-vista|anuncios-vista|pieza-editor|dictado|inicio|movil|movil-d|movil-dimitri|ajustes-extra)\.js$|^\/inicio-datos\.bin$/;
+// (PER-04); `dictado`, `ajustes-extra`, `entregas` y pdf.js van sin versión y siguen en `no-cache`.
+const PAQUETES = /^\/(estudio-extra|tareas-vista|anuncios-vista|pieza-editor|dictado|inicio|movil|movil-d|movil-dimitri|ajustes-extra|entregas|pdfjs\/(pdf|pdf\.worker|openjpeg_nowasm_fallback|jbig2_nowasm_fallback))\.js$|^\/inicio-datos\.bin$/;
 const CON_VERSION = /^\/(estudio-extra|tareas-vista|anuncios-vista|pieza-editor|inicio|movil|movil-d|movil-dimitri)\.js$|^\/inicio-datos\.bin$/;
 const VERSION_VALIDA = /^[0-9A-Za-z._-]{4,64}$/; // «dev» (una construcción sin versión) no entra: 3 letras
 

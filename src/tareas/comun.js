@@ -34,6 +34,7 @@ export const ICONO = {
   inicio: '<path d="M3 11.5 12 4l9 7.5"/><path d="M5 10v10h14V10"/>',
   lista: '<path d="M8 6h13M8 12h13M8 18h13"/><path d="M3.5 6h.01M3.5 12h.01M3.5 18h.01"/>',
   tablero: '<rect x="3" y="4" width="5" height="16" rx="1.5"/><rect x="10" y="4" width="5" height="11" rx="1.5"/><rect x="17" y="4" width="4" height="7" rx="1.5"/>',
+  entregas: '<path d="M4 13v6h16v-6l-3-8H7zM4 13h5l1 2h4l1-2h5"/>',
   proyectos: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/>',
   medidas: '<path d="M3 20.5h18"/><path d="M6 17V11M11 17V6M16 17v-4M20 17V9"/>',
   ok: '<path d="M12 3 2.5 20h19Z"/><path d="M12 10v4M12 17h.01"/>',

@@ -30,18 +30,43 @@ async function preparado({ ctx, X, C, t, a, ficha, pagina = 1 }) {
   return { texto: n === 1 ? todo : `(Página ${k} de ${n}${k < n ? `. ANTES DE EMPEZAR lee la que sigue: accion «leer», pagina ${k + 1}` : ', la última'})\n\n${todo.slice((k - 1) * PAGINA, k * PAGINA)}` };
 }
 
+/** Deja un entregable en la oficina: una copia del archivo, el enlace para editarlo o el comprobante de lo hecho afuera. Igual para cualquier conector. */
+async function dejar({ ctx, a, t, agente, vale, apunta }) {
+  const E = await import('../../entregas.js'), { db, env, ahoraMs: ahora } = ctx, base = { db, tarea: t, agente, nombre: a.nombre, vale, ahora };
+  if (a.accion !== 'archivo') {
+    const r = await E.ponerEnlace({ ...base, url: a.url, texto: a.texto, tipo: a.accion }); if (r.error) return pide(r.error);
+    await apunta('entregable', { tarea: t.id, tipo: a.accion }); return { texto: a.accion === 'enlace' ? 'Enlace guardado. Deja también una copia con «archivo» si se puede exportar.' : 'Comprobante guardado.' };
+  }
+  const s = await E.apartar(base); if (s.error) return pide(s.error);
+  if (!a.url && a.contenido === undefined) {
+    const b = await E.darBillete({ db, x: s.x, ahora }), { origenMcp } = await import('../config.js');
+    return { texto: `Sube el archivo con esta orden (vale 30 minutos y solo para «${s.x.nombre}»; cambia la ruta del final):\ncurl -sS -X PUT -H 'content-type: application/octet-stream' --data-binary @RUTA_DEL_ARCHIVO '${origenMcp(env)}${b.ruta}'\nCuando conteste «Guardado en la oficina», sigue. Si tu entorno no deja salir a esa dirección, usa «url» o entrega y dilo.` };
+  }
+  let bytes = null;
+  if (a.url) {
+    const { bajar } = await import('../total/archivos.js'), { MAX_ARCHIVO } = await import('../../../../../entregas-core.mjs'), { hostMcp } = await import('../config.js');
+    const b = await bajar(a.url, { propio: hostMcp(env), fetchFn: env?.__pruebas?.fetchArchivo || ((...x) => fetch(...x)), tope: MAX_ARCHIVO }); if (b.error) return pide(`${b.error} Quedó apuntado como «falta el archivo»: prueba con otra dirección o súbelo tú (accion «archivo» solo con «nombre»).`);
+    bytes = b.bytes;
+  } else bytes = new TextEncoder().encode(a.contenido);
+  const r = await E.ponerBytes({ env, db, x: s.x, bytes, ahora }); if (r.error) return pide(`${r.error} Quedó apuntado como «falta el archivo».`);
+  await apunta('entregable', { tarea: t.id, tipo: r.x.tipo, bytes: r.x.bytes }); return { texto: `Guardado en la oficina: ${r.x.nombre}.` };
+}
+
 registrarHerramienta({ dominio: 'trabajo', nombre: 'mi_trabajo', titulo: 'Hacer los trabajos de un agente', alcance: 'trabajar', soloLectura: false, destructiva: false, idempotente: false,
-  descripcion: 'Los trabajos de UN agente de la oficina que se hacen desde esta conexión. Tus instrucciones dicen qué agente eres. «pendientes» los lista; «tomar» aparta uno y te da el pedido, tus notas y lo que tienes permitido; '
-    + '«leer» lo repite por páginas; «anotar» deja un avance; «preguntar» pide al dueño un dato o una decisión y suelta el trabajo hasta que conteste; «pasar» le da una parte a otro agente (un líder a los suyos; los demás, a su líder); «entregar» guarda el resultado y avisa. «probar» solo dice que estás conectado.',
+  descripcion: 'Los trabajos de UN agente: tus instrucciones dicen cuál eres. «pendientes» los lista; «tomar» aparta uno y te da el pedido, tus notas y tus permisos; '
+    + '«leer» lo repite por páginas; «anotar», un avance; «preguntar» pide al dueño un dato y suelta el trabajo hasta que conteste; «pasar» le da una parte a otro agente (el líder a los suyos; los demás, a su líder). ANTES de entregar deja TODO lo hecho: «archivo», copia de un PDF, imagen, HTML, Word… (con «url» pública la baja la oficina; con «contenido», texto o HTML; sin ninguno, te da la orden para subirlo); «enlace», dónde se edita (Canva, Notion); «comprobante», lo hecho afuera (correo, cita). «entregar» guarda el resultado y avisa. «probar»: estás conectado.',
   esquema: { type: 'object', additionalProperties: false, required: ['accion', 'agente'], properties: {
-    accion: { type: 'string', enum: ['pendientes', 'tomar', 'leer', 'anotar', 'preguntar', 'pasar', 'entregar', 'probar'] },
+    accion: { type: 'string', enum: ['pendientes', 'tomar', 'leer', 'anotar', 'preguntar', 'pasar', 'archivo', 'enlace', 'comprobante', 'entregar', 'probar'] },
     agente: { type: 'string', maxLength: 30, description: 'El id de tu agente.' },
     tarea: { type: 'string', maxLength: 40, description: 'El id del trabajo.' },
     pagina: { type: 'integer', minimum: 1, maximum: 20 },
-    texto: { type: 'string', maxLength: 600, description: 'anotar: el avance. preguntar: qué te falta. pasar: qué necesitas de él.' },
+    texto: { type: 'string', maxLength: 600, description: 'El avance, la pregunta, lo que le pides al otro, o del comprobante: qué, a quién y cuándo.' },
+    nombre: { type: 'string', maxLength: 100, description: '«Catálogo.pdf» con extensión' },
+    url: { type: 'string', maxLength: 2000 },
+    contenido: { type: 'string', maxLength: 50000 },
     a: { type: 'string', maxLength: 30, description: 'pasar: el id del otro agente.' },
-    resultado: { type: 'string', maxLength: 60000, description: 'entregar: el trabajo terminado, en Markdown, con sus enlaces.' },
-    pide_ok: { type: 'boolean', description: 'entregar: true si dejaste algo preparado que falta enviar, publicar, pagar o borrar.' },
+    resultado: { type: 'string', maxLength: 60000, description: 'entregar: el trabajo terminado, en Markdown.' },
+    pide_ok: { type: 'boolean', description: 'entregar: true si falta enviar, publicar, pagar o borrar algo.' },
   } },
   soloMira: (a) => ['pendientes', 'leer'].includes(a.accion),
   ejecutar: (ctx, a) => conIdempotencia(ctx.db, { conexionId: ctx.conexion.id, herramienta: 'mi_trabajo', clave: ctx.claveIdempotencia, ms: ctx.ahoraMs, fn: async () => {
@@ -73,8 +98,9 @@ registrarHerramienta({ dominio: 'trabajo', nombre: 'mi_trabajo', titulo: 'Hacer 
       await apunta('trabajo-entregado', { tarea: a.tarea, estado: r.estado });
       return { texto: r.estado === 'waiting' ? 'Entregado. Espera el sí del dueño; si lo da, el trabajo vuelve a ti.' : 'Entregado: la oficina ya avisó.' };
     }
-    if (!String(a.texto || '').trim()) return pide('Falta «texto».');
+    if (!['archivo', 'enlace'].includes(a.accion) && !String(a.texto || '').trim()) return pide('Falta «texto».');
     const t = (await cargarTareas(db)).find((x) => x.id === a.tarea); if (!vale(t) || t.state !== 'doing') return pide('Ese trabajo no lo tiene este hilo: tómalo antes, o ya se cerró.');
+    if (['archivo', 'enlace', 'comprobante'].includes(a.accion)) return dejar({ ctx, a, t, agente: ag.id, vale, apunta });
     if (a.accion === 'pasar') {
       const r = await X.pasar({ db, C, de: ag, a: a.a || '', texto: String(a.texto).trim(), origen: t, ahora: ms }); if (r.error) return pide(r.error + (a.a ? '' : ` Puedes usar: ${X.puedePasarA(ag, C).join(', ')}.`));
       await apunta('trabajo-pasado', { tarea: t.id, a: a.a, nueva: r.tarea.id });

@@ -1127,6 +1127,15 @@ Pedido del dueño: que la oficina sea el control remoto de varios Claudes. Decis
 - **Sin teléfono roto:** el pedido viaja con las palabras de quien lo hizo (`pedido`) y con su recorrido (`camino`). Un líder pasa trabajo a su isla; un agente, solo a su líder (`puedePasarA`). En el chat, `crear_trabajo` crea una tarea por mensaje.
 - **Sin probar contra lo real:** el disparo a claude.ai, ChatGPT y Grok. Tests: `tests/claudes-core.test.mjs`, `cloudflare/tests/claudes-agentes.test.mjs`.
 
+## Entregables: ver lo que hizo un agente sin abrir Claude (31 dic 2026, solo la nube)
+
+Pedido del dueño: el mismo sistema para todos los conectores. Detalle: `docs/cloudflare.md` → «Entregables».
+- `mi_trabajo` gana `archivo`, `enlace` y `comprobante`; el archivo va a R2, la ficha a `filas` (`entregas`) y una copia corta a `t.entregables`. Lo puro: `entregas-core.mjs`; lo demás: `worker/lib/entregas.js` y `modulos/entregas.js`.
+- Se ven en la conversación del agente, en la tarea y en **Tareas → Entregas**, con las mismas filas (`src/entregas-filas.js`: `data-entrega` abre el visor). El visor y la pestaña viajan en `dist/entregas.js` (su estilo, `src/css/entregas.css`, no va en la página).
+- **Nunca se da por entregado en silencio** lo que no llegó («Falta el archivo»), y una página web se abre siempre aislada: ni `allow-same-origin` ni red.
+- Un formato nuevo es una línea en `FORMATOS`. El presupuesto de `mi_trabajo` está casi lleno (2.000 letras).
+- El resultado de una tarea ya no se corta a las 6.000 letras en el teléfono.
+
 ## Internet para los agentes y nombres que se cambian (22 dic 2026, rama `mejora/agentes-buscan-y-nombres`, solo la nube)
 
 Pedido del dueño: los agentes que investigan tienen que buscar ellos («nosotros no vamos a estar pegando enlaces») y los nombres de agentes y departamentos se deben poder cambiar desde Claude.
