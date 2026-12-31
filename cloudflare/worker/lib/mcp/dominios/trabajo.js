@@ -40,12 +40,15 @@ async function dejar({ ctx, a, t, agente, vale, apunta }) {
   const s = await E.apartar(base); if (s.error) return pide(s.error);
   if (!a.url && a.contenido === undefined) {
     const b = await E.darBillete({ db, x: s.x, ahora }), { origenMcp } = await import('../config.js');
-    return { texto: `Sube el archivo con esta orden (vale 30 minutos y solo para «${s.x.nombre}»; cambia la ruta del final):\ncurl -sS -X PUT -H 'content-type: application/octet-stream' --data-binary @RUTA_DEL_ARCHIVO '${origenMcp(env)}${b.ruta}'\nCuando conteste «Guardado en la oficina», sigue. Si tu entorno no deja salir a esa dirección, usa «url» o entrega y dilo.` };
+    return { texto: `Sube el archivo con esta orden (vale 30 minutos y solo para «${s.x.nombre}»; cambia la ruta del final):\n`
+      + `curl -sS -X PUT -H 'content-type: application/octet-stream' --data-binary @RUTA_DEL_ARCHIVO '${origenMcp(env)}${b.ruta}'\n`
+      + `Cuando conteste «Guardado en la oficina», sigue. Si tu entorno no deja salir a esa dirección, usa «url» o entrega y dilo.` };
   }
   let bytes = null;
   if (a.url) {
     const { bajar } = await import('../total/archivos.js'), { MAX_ARCHIVO } = await import('../../../../../entregas-core.mjs'), { hostMcp } = await import('../config.js');
-    const b = await bajar(a.url, { propio: hostMcp(env), fetchFn: env?.__pruebas?.fetchArchivo || ((...x) => fetch(...x)), tope: MAX_ARCHIVO }); if (b.error) return pide(`${b.error} Quedó apuntado como «falta el archivo»: prueba con otra dirección o súbelo tú (accion «archivo» solo con «nombre»).`);
+    const b = await bajar(a.url, { propio: hostMcp(env), fetchFn: env?.__pruebas?.fetchArchivo || ((...x) => fetch(...x)), tope: MAX_ARCHIVO });
+    if (b.error) return pide(`${b.error} Quedó apuntado como «falta el archivo»: prueba con otra dirección o súbelo tú (accion «archivo» solo con «nombre»).`);
     bytes = b.bytes;
   } else bytes = new TextEncoder().encode(a.contenido);
   const r = await E.ponerBytes({ env, db, x: s.x, bytes, ahora }); if (r.error) return pide(`${r.error} Quedó apuntado como «falta el archivo».`);
@@ -54,7 +57,10 @@ async function dejar({ ctx, a, t, agente, vale, apunta }) {
 
 registrarHerramienta({ dominio: 'trabajo', nombre: 'mi_trabajo', titulo: 'Hacer los trabajos de un agente', alcance: 'trabajar', soloLectura: false, destructiva: false, idempotente: false,
   descripcion: 'Los trabajos de UN agente: tus instrucciones dicen cuál eres. «pendientes» los lista; «tomar» aparta uno y te da el pedido, tus notas y tus permisos; '
-    + '«leer» lo repite por páginas; «anotar», un avance; «preguntar» pide al dueño un dato y suelta el trabajo hasta que conteste; «pasar» le da una parte a otro agente (el líder a los suyos; los demás, a su líder). ANTES de entregar deja TODO lo hecho: «archivo», copia de un PDF, imagen, HTML, Word… (con «url» pública la baja la oficina; con «contenido», texto o HTML; sin ninguno, te da la orden para subirlo); «enlace», dónde se edita (Canva, Notion); «comprobante», lo hecho afuera (correo, cita). «entregar» guarda el resultado y avisa. «probar»: estás conectado.',
+    + '«leer» lo repite por páginas; «anotar», un avance; «preguntar» pide al dueño un dato y suelta el trabajo hasta que conteste; '
+    + '«pasar» le da una parte a otro agente (el líder a los suyos; los demás, a su líder). '
+    + 'ANTES de entregar deja TODO lo hecho: «archivo», copia de un PDF, imagen, HTML, Word… (con «url» pública la baja la oficina; con «contenido», texto o HTML; sin ninguno, te da la orden para subirlo); '
+    + '«enlace», dónde se edita (Canva, Notion); «comprobante», lo hecho afuera (correo, cita). «entregar» guarda el resultado y avisa. «probar»: estás conectado.',
   esquema: { type: 'object', additionalProperties: false, required: ['accion', 'agente'], properties: {
     accion: { type: 'string', enum: ['pendientes', 'tomar', 'leer', 'anotar', 'preguntar', 'pasar', 'archivo', 'enlace', 'comprobante', 'entregar', 'probar'] },
     agente: { type: 'string', maxLength: 30, description: 'El id de tu agente.' },

@@ -406,5 +406,6 @@
   }));
   document.addEventListener('click', (e) => { const b = e.target.closest?.('[data-entrega]'); if (!b) return; e.preventDefault(); traeEntregas().then((m) => m.abrir(b.dataset.entrega), (er) => avisoBreve(er.message)); });
   const entregas = (cont, o) => { cont.textContent = 'Abriendo…'; return traeEntregas().then((m) => (cont.isConnected ? m.lista(cont, o) : null), (e) => { cont.innerHTML = `<p class="nb-msg mal" role="alert">${esc(e.message)}</p>`; return null; }); };
-  window.AO_NUBE = { entregas, entregasMinis: () => traeEntregas().then((m) => m.minis(), () => {}), claudes, api, esc, aviso: avisoBreve, yo: () => yo, abrirAjustes, pestana: PESTANA, presentes: () => presentes.map(persona), conexion: () => conexion, actualizarConexiones, estadoChat, avatar, estadoDelChat: () => ({ ...chat }) };
+  window.AO_NUBE = { entregas, entregasMinis: () => traeEntregas().then((m) => m.minis(), () => {}), claudes,
+    api, esc, aviso: avisoBreve, yo: () => yo, abrirAjustes, pestana: PESTANA, presentes: () => presentes.map(persona), conexion: () => conexion, actualizarConexiones, estadoChat, avatar, estadoDelChat: () => ({ ...chat }) };
 })();

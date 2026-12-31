@@ -170,7 +170,12 @@ export async function correr({ capturas = false } = {}) {
     paso(await page.locator(`${V} .md-celda-g .md-mas`).count() >= 1, 'Mes + lista: un día con más de 3 piezas dice «+N»');
     paso(await page.locator(`${V} .md-celda`).evaluateAll(cs => Math.max(...cs.map(c => c.querySelectorAll('.md-th').length)) <= 3), 'Mes + lista: nunca más de 3 miniaturas por día');
     paso(await page.locator(`${V} .md-th-celda .md-th-f svg`).count() >= 4, 'Mes + lista: cada miniatura lleva el glifo de su formato (no solo color)');
-    paso(await page.locator(`${V} .md-th-celda.t-punteado`).count() >= 1 && await page.locator(`${V} .md-th-celda.t-solido`).count() >= 1, 'Mes + lista: el estado se ve también por el trazo del borde (punteado / sólido)');
+    const trazos = async () => [await page.locator(`${V} .md-th-celda.t-punteado`).count(), await page.locator(`${V} .md-th-celda.t-solido`).count()];
+    let trazo = await trazos();
+    if (dia(1).slice(0, 7) !== dia(0).slice(0, 7)) { // el último día del mes, lo de mañana cae en la hoja siguiente: se cuentan las dos y se vuelve
+      await tocar(`${V} [data-mes="1"]`); const sig = await trazos(); trazo = trazo.map((n, k) => n + sig[k]); await tocar(`${V} [data-mes="-1"]`);
+    }
+    paso(trazo[0] >= 1 && trazo[1] >= 1, 'Mes + lista: el estado se ve también por el trazo del borde (punteado / sólido)');
     paso(await page.locator(`${V} .md-ley`).count() === 1, 'Mes + lista: la leyenda dice qué significa cada marca');
     const celdaCon = `${V} .md-celda:has(.md-th)`;
     const hoyOk = await page.locator(celdaCon).first().evaluate(c => { const r = c.getBoundingClientRect(); return r.width >= 43.5 && r.height >= 43.5; });
