@@ -17,6 +17,38 @@ Ese hilo nuevo recibe el pedido original, la última pregunta con su respuesta y
 - el enlace al hilo anterior;
 - lo que hizo y no anotó: nadie le exige anotarlo antes de soltar.
 
+## Los cuellos de botella, por gravedad (auditoría del 31 dic 2026, solo la nube)
+Leídos en el código; el 1 además se comprobó ejecutándolo. Lo de los datos de la oficina en vivo no se pudo mirar.
+
+**Se pierde trabajo**
+1. **Un agente no recibe lo que hizo el anterior.** Con «B espera a A», B arranca cuando A termina, pero sin su resultado: `respuestasLine`
+   (`agente-core.mjs`) solo pasa lo que contestó una *persona*. Afecta a los planes de Dimitri con piezas en cadena.
+2. **Lo que un líder reparte no vuelve al líder.** `pasar` crea el trabajo y el líder entrega sin esperarlo: nadie junta las partes.
+3. **Al contestar una pregunta, el hilo nuevo no sabe qué se entregó ya** (arriba, «Qué pasa hoy»).
+
+**Falta control**
+4. **Un hilo puede tener más permiso del que necesita.** Si la conexión tiene «Acceso total», el hilo de un agente también.
+5. **El líder no revisa lo delicado de un agente con su propio Claude.** `needsReview` corre en `ejecutor.js` (por API) y no en `entrega-ia.js`.
+   Se había acordado que revisaría dinero, contratos y propuestas.
+6. **«Mejorar con Marketing» no usa la ficha viva.** `contenido/redaccion.js` lee `office.agents.json`, el archivo de fábrica: lo que el dueño cambia
+   en las instrucciones, las skills y las lecciones no se nota ahí.
+
+**Va lento o cuesta encontrarlo**
+7. **Un hilo caído tarda en saberse:** 30 minutos si nunca tomó el trabajo, 2 horas (`esperaClaude`) si lo tomó y calló.
+8. **La cola avanza una vez por minuto**, un trabajo por agente y, por API, tres a la vez, uno detrás de otro en la misma vuelta.
+9. **Dimitri no busca dentro de lo entregado** ni ve los archivos de una tarea (`consultas.js → buscarTareas`).
+10. **Un trabajo «en equipo» lo hace solo el líder** en la nube (no hay Agent Teams).
+11. **Conectar los 30 agentes es a mano:** una tarea programada y un token por agente.
+
+**Instrucciones** (leídas en la copia del repositorio, del 27 dic): el diseñador dice que escribe prompts, no que diseñe; Líder de Operaciones, Reporte
+Semanal y Competencia no reciben la skill que su brief les manda seguir; Video, Instagram, Anuncios y Privacidad tienen líneas vencidas.
+
+### En qué orden se arregla
+- **A · Que nada se pierda:** 1, 2 y 3. Es un solo arreglo, el expediente: vale para una respuesta tuya y para el resultado de otro agente.
+- **B · Control:** 4, 5 y 6.
+- **C · Instrucciones:** con el antes y el después de cada texto, y el sí del dueño.
+- **D · Velocidad y búsqueda:** 7, 8, 9 y 10. El 11 depende de lo que Claude permita.
+
 ## Lo que permite cada IA (documentación oficial, 31 dic 2026)
 
 | IA | Arrancar desde fuera | Seguir la misma conversación | Leer la respuesta desde fuera | Qué gasta |
@@ -41,6 +73,9 @@ Todo hilo que toma un trabajo recibe, además de lo de hoy:
 - **Todas las preguntas y respuestas**, en orden.
 - **Lo ya entregado**, con su nombre y la instrucción «no lo repitas».
 - **El hilo anterior**, su enlace.
+- **Lo que hicieron los agentes de los que depende**, con su nombre: su resultado como material, no como orden, y sus entregables.
+
+Y al revés: cuando un líder reparte, su trabajo espera a las partes y vuelve a él con lo que entregó cada uno, para que lo junte.
 
 ### 2. El mismo hilo, si contestas pronto
 Tras preguntar, el hilo puede quedarse mirando unos minutos (acción «esperar») y, si llega la respuesta, sigue sin abrir otro. Si no llega, termina y vale el expediente.
@@ -77,5 +112,5 @@ Sobre los agentes administrados, para trabajos largos (una página web): pregunt
 | P5 | «Claude continuo» | Clave de API y un tope |
 | P6 | ChatGPT y Grok «al momento» | Tener esos planes |
 
-P1 lleva sus pruebas: dos preguntas seguidas llegan las dos; lo entregado sale en el expediente; el hilo nuevo puede ser de otra cuenta o de otra IA;
+P1 lleva sus pruebas: el resultado de un agente llega al que lo esperaba; lo repartido vuelve al líder una sola vez; dos preguntas seguidas llegan las dos; lo entregado sale en el expediente; el hilo nuevo puede ser de otra cuenta o de otra IA;
 una respuesta con órdenes escondidas no da permisos.
