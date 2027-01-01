@@ -113,6 +113,6 @@ test('con Tareas abierta la oficina 3D no se dibuja detrás; el tablero no deja 
 test('el comentario: las cajas dejan escribir lo mismo que guarda el servidor, y la de escritorio no se vacía antes de que conteste', async () => {
   const { TRABAJO } = await import('../tareas/trabajo-externo.mjs'), lee = (f) => fs.readFileSync(new URL(f, import.meta.url), 'utf8');
   for (const [f, re] of [['../src/tareas/detalle.js', /data-comentar[^>]*maxlength="(\d+)"/], ['../src/movil/vistas/tareas-detalle.js', /data-k="comentario"[^>]*maxlength="(\d+)"/]]) assert.equal(+re.exec(lee(f))[1], TRABAJO.LETRAS_COMENTARIO, f);
-  const linea = lee('../src/tareas/vista.js').split('\n').find((l) => l.includes("k === 'comentar'"));
+  const v = lee('../src/tareas/vista.js'), k = v.indexOf("k === 'comentar'"), linea = v.slice(k, v.indexOf("k === 'oficina'", k));
   assert.ok(linea.indexOf("i.value = ''") > linea.indexOf('datos.accion.comentar('), 'se vacía DESPUÉS de guardar: si el servidor lo rechaza, lo escrito sigue ahí');
 });
