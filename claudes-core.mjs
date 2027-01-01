@@ -12,6 +12,10 @@ export const trigDe = (t) => TRIG.exec(String(t || '').trim())?.[1] || null;
 export const tokenValido = (t) => TOKEN.test(String(t || '').trim());
 export const direccionDe = (trig) => `https://api.anthropic.com/v1/claude_code/routines/${trig}/fire`;
 
+/** La cuenta de la ficha: «principal» o «principal | reserva» (la reserva retoma lo que el líder o el dueño le pasan). → { principal, reserva } */
+export function cuentasDe(cuenta) { const [principal = '', reserva = ''] = String(cuenta || '').split('|').map((x) => x.trim()); return { principal, reserva }; }
+/** ¿Puede tomarla la cuenta de reserva? Solo lo marcado (`conReserva { at, por }`: el líder al volver a pasar la parte que falló, o el dueño al reintentar una callada) y NUNCA si pudo haber salido algo. */
+export const paraReserva = (t) => !!t?.conReserva && !t.quizaSalio;
 /** Lo que manda la pantalla → { ok, cambios } | { error }. Solo lo que viene; un campo desconocido se rechaza. */
 export function validarFicha(b, { modelos = [] } = {}) {
   if (!b || typeof b !== 'object' || Array.isArray(b)) return { error: 'Falta qué guardar.' };
@@ -19,7 +23,10 @@ export function validarFicha(b, { modelos = [] } = {}) {
   const raro = Object.keys(b).find((k) => !CAMPOS.includes(k)); if (raro) return { error: `Campo desconocido «${String(raro).slice(0, 30)}».` };
   const c = {}, texto = (v, n) => String(v ?? '').replace(/[\u0000-\u001f<>]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, n);
   if (b.forma !== undefined) { if (!FORMAS.includes(b.forma)) return { error: 'Elige cómo trabaja: por API, en su ronda o Claude al momento.' }; c.forma = b.forma; }
-  if (b.cuenta !== undefined) c.cuenta = texto(b.cuenta, MAX_CUENTA);
+  if (b.cuenta !== undefined) {
+    c.cuenta = texto(b.cuenta, MAX_CUENTA); const q = cuentasDe(c.cuenta);
+    if (c.cuenta.includes('|') && (c.cuenta.split('|').length !== 2 || !q.principal || !q.reserva || q.principal.toLowerCase() === q.reserva.toLowerCase())) return { error: 'Con una cuenta de reserva se escribe «principal | reserva»: dos nombres de conexión distintos.' };
+  }
   if (b.modeloClaude !== undefined) c.modelo_claude = texto(b.modeloClaude, 40);
   if (b.pideSi !== undefined) { if (typeof b.pideSi !== 'boolean') return { error: '«Pedirme el sí» es encendido o apagado.' }; c.pide_si = b.pideSi ? 1 : 0; }
   if (b.direccion !== undefined && String(b.direccion).trim()) {
@@ -36,10 +43,11 @@ export function validarFicha(b, { modelos = [] } = {}) {
 }
 
 const sinTildes = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-const VERBO = '(?:envi(?:a|ar|ale|arle|arles|alo|arlo|en|e|es)|reenvi(?:a|ar|alo)|mand(?:a|ar|ale|arle|arles|alo|arlo|en|e|es)|respond(?:e|er|ele|erle|eles|erles|an?|as)|contest(?:a|ar|ale|arle|ales|arles|en|es)|escrib(?:ele|irle|eles|irles)|avis(?:a|ale|arle|ales|arles)|'
+const VERBO = '(?:envi(?:a|ar|ale|arle|arles|alo|arlo|en|e|es|asel[ao]s?|arsel[ao]s?)|reenvi(?:a|ar|alo)|mand(?:a|ar|ale|arle|arles|alo|arlo|en|e|es|asel[ao]s?|arsel[ao]s?)|'
+  + 'respond(?:e|er|ele|erle|eles|erles|an?|as)|contest(?:a|ar|ale|arle|ales|arles|en|es)|escrib(?:ele|irle|eles|irles)|avis(?:a|ale|arle|ales|arles)|'
   + 'public(?:a|ar|alo|arlo|ala|arla)|publiqu(?:e|en|es)|poste(?:a|ar|alo)|pag(?:a|ar|ale|arle|alo|arlo)|pagu(?:e|en|es)|transfi(?:ere|eran?)|transferir|cobr(?:a|ar|ale|arle|en|es)|compr(?:a|ar|alo|en|es)|borr(?:a|ar|alo|arlo|en|es)|elimin(?:a|ar|alo|arlo|en|es)|cancel(?:a|ar|alo|en|es)|'
   + 'send|reply|publish|pay|delete|cancel|purchase|buy)';
-const NEGADO = new RegExp(`\\b(?:no|sin|nunca|don'?t|without)\\s+(?:(?:lo|la|los|las|le|les|me)\\s+)?${VERBO}\\b(?:\\s+(?:nada|ni|o|y)\\s+(?:${VERBO})?\\b)*`, 'g');
+const NEGADO = new RegExp(`\\b(?:no|sin|nunca|don'?t|without)\\s+(?:(?:se|lo|la|los|las|le|les|me)\\s+){0,2}${VERBO}\\b(?:\\s+(?:nada|ni|o|y)\\s+(?:${VERBO})?\\b)*`, 'g');
 /** ¿El pedido manda enviar, publicar, pagar o borrar? Hacer un diseño, un borrador o un informe no. Ante un verbo de esos, sí: preguntar de más cuesta un toque. */
 export const saleAlMundo = (texto) => new RegExp(`\\b${VERBO}\\b`).test(sinTildes(texto).replace(NEGADO, ' '));
 
@@ -81,7 +89,7 @@ export function instruccionesDe({ id, nombre, rol = '', hace = '', depto = '', l
 3. Haz ese trabajo, entrégalo y termina. Los demás llegan en su propio hilo.`;
   return `${quien}
 
-Trabajas para ${oficina} por su conector (herramienta «mi_trabajo»)${cuenta ? `, con la conexión «${cuenta}»` : ''}. Si no ves esa herramienta, dilo y termina: no trabajes de memoria.
+Trabajas para ${oficina} por su conector (herramienta «mi_trabajo»)${cuenta ? `, con la conexión «${cuentasDe(cuenta).principal}»${cuentasDe(cuenta).reserva ? ` (o la de reserva, «${cuentasDe(cuenta).reserva}»)` : ''}` : ''}. Si no ves esa herramienta, dilo y termina: no trabajes de memoria.
 
 CÓMO EMPIEZAS
 Si el bloque <routine-fire-payload> dice «prueba», llama a «mi_trabajo» con accion «probar» y agente «${id}», y termina.

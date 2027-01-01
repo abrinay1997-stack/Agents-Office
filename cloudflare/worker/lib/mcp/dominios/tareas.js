@@ -12,6 +12,7 @@ import { conIdempotencia } from '../capa1/idempotencia.js';
 import { restringirRutas, ID } from '../tareas/acceso.js';
 import { filtrar, pagina, fichaTarea, entrega, lineaRutina, resumenTexto, corta, ESTADOS } from '../tareas/formato.js';
 import { revisarCuando, horarioNuevo } from '../tareas/cadencia.js';
+import { TRABAJO, sobra } from '../../../../../tareas/trabajo-externo.mjs';
 
 const DEPTS = ['emails', 'ops', 'sales', 'marketing', 'delivery', 'fin'];
 const PRIO = ['alta', 'media', 'baja'];
@@ -171,7 +172,8 @@ async function cambiarTareas(ctx, office, a) {
     case 'tomar': { await sinOkPendiente(office, idDe(a)); const r = await office(`/api/tareas/${idDe(a)}/tomar`, limpio({ nota: a.nota ? MCP + String(a.nota).slice(0, 560) : undefined })); return `Ahora es tuya: ${r.tarea.id} «${r.tarea.title}».`; }
     case 'comentar': {
       const t = String(a.texto || '').trim(); if (!t) falta('el comentario está vacío (`texto`).');
-      const r = await office(`/api/tasks/${idDe(a)}/comment`, { text: MCP + t.slice(0, 1900) });
+      const largo = sobra(t, TRABAJO.LETRAS_COMENTARIO - MCP.length, 'El comentario'); if (largo) falta(largo); // entero o nada: la marca «vía MCP» cuenta dentro del tope
+      const r = await office(`/api/tasks/${idDe(a)}/comment`, { text: MCP + t });
       return `Comentario añadido (${(r.comments || []).length} en la tarea).`;
     }
     case 'proyecto_nuevo': { const n = String(a.nombre || '').trim(); if (!n) falta('falta el `nombre` del proyecto.'); const r = await office('/api/tareas/proyectos', { nombre: n }); return `Proyecto creado: ${r.proyecto.id} «${r.proyecto.nombre}».`; }

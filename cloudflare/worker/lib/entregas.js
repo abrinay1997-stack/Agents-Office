@@ -42,6 +42,7 @@ export async function apartar({ db, tarea, agente, nombre, vale = null, ahora })
   if (!f) return no(`Pon el nombre con su extensión, por ejemplo «Catálogo.pdf». ${revisarBytes(ext, null)}`);
   const x = await ficha(db, { tarea, agente, nombre, tipo: f.tipo, ext, ahora }); if (x.error) return x;
   if (!x.clave) x.falta = true;
+  x.intento = tarea.intento || 1; // el billete de subida es del intento que lo pidió (publicaSubida)
   if (!(await enTarea(db, tarea.id, x, { vale }))) return no('Ese trabajo no lo tiene este hilo.');
   await guarda(db, x); return { x };
 }
@@ -91,6 +92,7 @@ export async function publicaSubida(req, env, { ahora, limite }) {
   const m = RUTA_SUBIR.exec(ruta); if (!m || !(await limite())) return di('Ese permiso de subida no vale.', m ? 429 : 404);
   const x = await leerFila(env.DB, COLECCION, m[1]);
   if (!x?.billete || !(x.vence > ahora) || !igualSeguro(x.billete, await sha256(m[2]))) return di('Ese permiso de subida no vale o ya venció. Pide otro con «archivo».', 404);
+  if (x.intento && ((await leerFila(env.DB, 'tareas', x.tarea))?.intento || 1) !== x.intento) return di('Ese permiso de subida era de un intento anterior de este trabajo: ya no vale.', 409); // un hilo viejo no deja archivos en el trabajo del nuevo
   const largo = Number(req.headers.get('content-length') || 0); if (largo > MAX_ARCHIVO) return di('El archivo pasa de 25 MB.', 413);
   const partes = []; let n = 0; const lector = req.body?.getReader(); if (!lector) return di('No llegó ningún archivo.', 400);
   for (;;) { const { done, value } = await lector.read(); if (done) break; n += value.length; if (n > MAX_ARCHIVO) { try { await lector.cancel(); } catch { /* ya */ } return di('El archivo pasa de 25 MB.', 413); } partes.push(value); }

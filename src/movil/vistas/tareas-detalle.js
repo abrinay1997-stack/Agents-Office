@@ -3,7 +3,7 @@
 // estimación, repetir, tiempo), los pasos, lo que la bloquea, el pedido y el resultado, los comentarios y la bitácora. Se guarda SOLO,
 // medio segundo después de dejar de escribir, y la franja de arriba lo dice siempre: «Guardando…», «Guardado ✓» o el motivo con «Reintentar».
 import { visible } from '../../../tareas/estados.mjs';
-import { dichoAlReintentar } from '../../../tareas/trabajo-externo.mjs';
+import { dichoAlReintentar, motivoDeFallo } from '../../../tareas/trabajo-externo.mjs';
 import { esDelDueno, delegadaPorMi, agenteDeOrigen, puedeTomar } from '../../../tareas/dueno.mjs';
 import { NOMBRE_CADA, proximas, baseDe } from '../../../tareas/ritmo.mjs';
 import { total, textoDuracion } from '../../../tareas/cronometro.mjs';
@@ -128,7 +128,7 @@ export function abrirDetalle(ctx, id, { alCambiar = () => {}, alCerrar = () => {
       <p class="mv-meta mv-estado"><b class="mv-pill">${esc(mia ? 'Tuya' : ESTADO_UNO[v] || v)}</b>${t.dept && !mia ? conSimbolo(t.dept) : ''}${a && !mia ? ` · ${esc(a.name)}` : ''}
         ${t.person && !mia ? ` · 👤 ${esc(t.person)}` : ''}${t.changedAt ? ` · ${esc(hace(t.changedAt, ahora))}` : ''}</p>
       ${aviso ? `<p class="mv-aviso">${aviso}</p>` : ''}
-      ${t.error && hecha ? `<p class="mv-aviso mal" role="alert">Falló: ${esc(String(t.error === true ? t.result || 'sin detalle' : t.error).slice(0, 300))}</p>` : ''}
+      ${t.error && hecha ? `<p class="mv-aviso mal" role="alert">Falló: ${esc(String(t.error === true ? motivoDeFallo(t) || t.result || 'sin detalle' : t.error).slice(0, 300))}</p>` : ''}
       ${deLeer ? entregaHTML : ''}
       <div class="mv-det-acc">${acc.map(([k, txt, cl]) => `<button type="button" class="mv-btn ${cl}" data-acc="${k}" data-k="acc-${k}">${esc(txt)}</button>`).join('')}</div>
       <div class="mv-devolver" ${devolviendo ? '' : 'hidden'}><label class="mv-lab" for="mvDev">¿Qué debe cambiar?</label><textarea id="mvDev" class="mv-campo" rows="3" placeholder="Más corto, con el precio de la nota de ofertas…"></textarea><div class="mv-fila-btn"><button type="button" class="mv-btn" data-acc="devolver-no">Cancelar</button><button type="button" class="mv-btn primario" data-acc="devolver-ok">Devolver</button></div></div>

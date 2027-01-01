@@ -115,6 +115,10 @@ test('AGENTES (nube): el prompt trae el índice de las habilidades del puesto, l
   assert.match(e.sistema, /BIBLIOTECA DE HABILIDADES/); assert.match(e.sistema, /Las de tu puesto:/); assert.match(e.sistema, /- campanas-pagadas — /);
   assert.match(e.sistema, /HABILIDAD QUE APLICA A ESTA TAREA/);
   assert.match(e.sistema, /CONTEXTO DE MARKETING[^]*dueñas de óptica/);
+  // E5: la IA propia del agente (entra por el conector) recibe el ÍNDICE y cuál encaja, no el método entero, y ningún nombre de herramienta de la casa
+  const c = await armarEjecucion({ db: d1, env, C, agente: a, tarea: { id: 't1', title: 'Plan de campañas pagadas en Meta', text: 'Arma la estructura de campañas de Meta Ads con presupuesto' }, modo: 'task', tieneHabilidades: true, via: 'conector' });
+  assert.match(c.sistema, /BIBLIOTECA DE HABILIDADES/); assert.match(c.sistema, /- campanas-pagadas — /); assert.match(c.sistema, /LE ENCAJA «campanas-pagadas»/); assert.match(c.sistema, /«skills» \(accion «habilidad»/);
+  assert.doesNotMatch(c.sistema + c.usuario, /HABILIDAD QUE APLICA A ESTA TAREA|leer_habilidad|ver_habilidades|mcp__|ver_mi_tarea|marcar_paso|pedir_bloqueo/); assert.ok(c.sistema.length < e.sistema.length - 3000, 'sin el método entero pesa mucho menos');
   const sin = await armarEjecucion({ db: d1, env, C, agente: a, tarea: { id: 't2', title: 'x', text: 'y' }, modo: 'task', tieneHabilidades: false });
   assert.ok(!/BIBLIOTECA DE HABILIDADES/.test(sin.sistema), 'sin las herramientas no se promete la biblioteca');
   const h = herramientasInternas({ env, db: d1, agente: a, tarea: 't1', modulos: MODULOS, habilidades: true });

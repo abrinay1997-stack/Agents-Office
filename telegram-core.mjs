@@ -13,6 +13,7 @@
 //  telegram.mjs solo pone el sondeo de getUpdates y los archivos de esta computadora.)
 // It polls Telegram (getUpdates): nothing is exposed, it works from the owner's own PC with no public address. Every action
 // goes through the office's own local API, so the same rules apply as in the page (the guard, the approvals, the logs).
+import { conMotivo } from './tareas/trabajo-externo.mjs';
 import { leerRapida } from './tareas/rapida.mjs'; // plan D: «/yo llamar al banco el viernes»
 import { NOMBRE_RED } from './contenido/piezas-core.mjs'; // C3 (8 oct 2026): las piezas de Contenido, con su foto, para aprobarlas desde el teléfono
 
@@ -135,7 +136,7 @@ export function crearAvisador({ tg, notify, who, approvers, st, saveSt, send, se
     if (!t || t.piece) return;
     const name = t.agentName || t.agent, dept = t.deptName || t.dept;
     if (t.state === 'waiting' && notify.approvals) { toOwners(approvalText(t, name, dept), { reply_markup: approvalButtons(t.id) }); for (const [id, ds] of Object.entries(approvers)) if (ds.includes(t.dept) && !who.includes(id)) enviar(id, approvalText(t, name, dept), { reply_markup: approvalButtons(t.id) }); }
-    else if (t.state === 'done' && t.error && !t.stopped && notify.failures) toOwners(`✗ <b>Falló</b> «${esc(t.title)}» (${esc(name)})\n${esc(String(t.result || '').slice(0, 600))}`, { reply_markup: { inline_keyboard: [[{ text: '↻ Reintentar', callback_data: 'rp:' + t.id }]] } }, { urgent: t.errorKind === 'login' });
+    else if (t.state === 'done' && t.error && !t.stopped && notify.failures) toOwners(`✗ <b>Falló</b> «${esc(t.title)}» (${esc(name)})\n${esc(conMotivo(t).slice(0, 600))}`, { reply_markup: { inline_keyboard: [[{ text: '↻ Reintentar', callback_data: 'rp:' + t.id }]] } }, { urgent: t.errorKind === 'login' });
     else if (t.state === 'done' && !t.error && notify.done) toOwners(`✓ <b>Lista</b> «${esc(t.title)}» (${esc(name)})\n${esc(String(t.result || '').slice(0, 700))}`);
   };
   const aviso = n => { if (n.kind === 'bandeja-comentario') { if (notify.comentarios) toOwners(esc(n.text)); return; } // B1: ya agrupados (uno cada 15 min, «y N más»); el no molestar los guarda

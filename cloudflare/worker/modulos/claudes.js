@@ -5,7 +5,7 @@
 //   POST /api/claudes/<agente>/probar
 // El token se manda una vez, se cifra y no vuelve a salir: ni en estas respuestas ni en la auditoría.
 import { json, error, prohibido } from '../lib/respuesta.js';
-import { FORMAS, FORMA_NOMBRE, validarFicha, instruccionesDe, instruccionesProyecto } from '../../../claudes-core.mjs';
+import { FORMAS, FORMA_NOMBRE, cuentasDe, validarFicha, instruccionesDe, instruccionesProyecto } from '../../../claudes-core.mjs';
 import { leerFichas, fichaVista, guardarFicha, probar, encendido } from '../lib/agentes/claudes.js';
 import { hayClave, SIN_CLAVE } from '../lib/cifrado.js';
 import { leerModelos, guardarModelos, llaves } from '../lib/modelos.js';
@@ -28,7 +28,8 @@ function estadoDe(v, vivas) {
   if (v.forma === 'api') return { listo: true, falta: '' };
   if (v.rechazo) return { listo: false, falta: v.rechazo };
   if (v.forma === 'momento' && !(v.direccion && v.hayToken)) return { listo: false, falta: 'Falta el token' };
-  if (v.cuenta && !vivas.has(v.cuenta.trim().toLowerCase())) return { listo: false, falta: `Falta conectar «${v.cuenta}»` };
+  const q = cuentasDe(v.cuenta), sin = [q.principal, q.reserva].find((c) => c && !vivas.has(c.toLowerCase())); // «principal | reserva»: las dos tienen que estar conectadas
+  if (sin) return { listo: false, falta: `Falta conectar «${sin}»` };
   return { listo: true, falta: '' };
 }
 

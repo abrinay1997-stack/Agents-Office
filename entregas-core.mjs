@@ -53,6 +53,6 @@ export function detalleDe(x) {
 }
 export const minutosDeLectura = (t) => Math.max(1, Math.round(String(t || '').split(/\s+/).length / 200));
 /** Lo que la tarea lleva de cada entregable (nunca dónde está guardado ni su billete de subida). */
-export const enLaTarea = (x) => Object.fromEntries(['id', 'tipo', 'nombre', 'ext', 'at', 'bytes', 'paginas', 'w', 'h', 'url', 'falta'].filter((k) => x[k] !== undefined && x[k] !== null && x[k] !== '').map((k) => [k, x[k]]));
+export const enLaTarea = (x) => Object.fromEntries(['id', 'tipo', 'nombre', 'ext', 'at', 'bytes', 'paginas', 'w', 'h', 'url', 'falta', 'tardia', 'dice'].filter((k) => x[k] !== undefined && x[k] !== null && x[k] !== '').map((k) => [k, x[k]]));
 /** Una dirección que se puede enseñar como botón: solo https, sin usuario ni clave. */
 export function enlaceValido(u) { try { const x = new URL(String(u || '').trim()); return x.protocol === 'https:' && !x.username && !x.password && x.hostname.includes('.') ? x.toString().slice(0, 2000) : null; } catch { return null; } }

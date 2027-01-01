@@ -12,10 +12,10 @@ import * as reliability from '../../../../reliability.mjs';
 import * as memory from '../../../../memory.mjs';
 import * as costsCore from '../../../../costs-core.mjs';
 import { emitirAviso } from '../avisos.js';
-import { HANDOFF, needsReview, reviewPrompt, parseJSON, clasificarCorreccion, nadaQueEnviar } from '../../../../agente-core.mjs';
-import { askLine } from '../../../../routines-core.mjs';
-import { pendientes as bloqueosPendientes } from '../../../../tareas/dependencias.mjs';
-import { conSesion, cargarTareas } from '../tareas/sesion.js';
+import { needsReview, reviewPrompt, parseJSON, clasificarCorreccion, nadaQueEnviar } from '../../../../agente-core.mjs';
+import { pidioParar } from '../../../../tareas/dependencias.mjs';
+import { conSesion, cargarTareas, TAREAS } from '../tareas/sesion.js';
+import { leerFila } from '../almacen.js';
 import { leerContexto } from '../tareas/contexto.js';
 import { limitesDe } from '../limites.js';
 import { crearGuardian, informe as informeGuardian } from './guardian.js';
@@ -30,10 +30,11 @@ import { leerConfig as leerConfigAnuncios } from '../anuncios-nube.js';
 import { armarEjecucion, leerMemoria, guardarMemoria } from './contexto.js';
 import { cargarBibliotecaNube } from '../biblioteca.js';
 import { anotar as anotarCosto, estadoDelMes } from './costos.js';
-import { draftFacts, huellaDe, registrar as registrarAprobacion } from './aprobaciones.js';
+import { huellaDe, registrar as registrarAprobacion } from './aprobaciones.js';
 import { registrarLeccion } from './lecciones.js';
 import { sha256 } from '../ids.js';
 import { hiloVivo } from '../../../../tareas/trabajo-externo.mjs';
+import { cerrarEntrega } from '../../../../tareas/cierre.mjs';
 import { internetEncendido, herramientasInternet, SIN_INTERNET, textoConInternet, leerInternet, juntarFuentes, pieDeFuentes, revisarInternet, MAX_PAUSAS } from './internet.js';
 import { ALIAS_BUSCAR, herramientaBuscar, buscarConMeta } from './internet-meta.js';
 import { leerFreno, proveedorDe, NOMBRE as NOMBRE_PROVEEDOR } from './saldo.js';
@@ -141,7 +142,7 @@ export async function aprender(db, task) { // learnFrom: lo que se leyó enseña
 /** Las herramientas que se le dan al modelo: las internas y las de los conectores remotos de su departamento (allowlist; las de envío solo si esta ejecución puede enviar). */
 async function armarHerramientas({ db, env, agente, tarea, modo, writes, gasto, quien, modulos, presupuesto, fetchFn, deptsEstudio, deptsContenido, deptsAnuncios, C }) {
   const habilidades = (await cargarBibliotecaNube({ env, db, agentes: C.agents })).b.de(agente).length > 0; // solo el puesto que tiene habilidades recibe las dos herramientas de la Biblioteca
-  const internas = herramientasInternas({ env, db, agente, tarea: tarea.id, modulos, gasto, quien, deptsEstudio, deptsContenido, deptsAnuncios, habilidades });
+  const internas = herramientasInternas({ env, db, agente, tarea: tarea.id, modo, modulos, gasto, quien, deptsEstudio, deptsContenido, deptsAnuncios, habilidades });
   const defs = internas.defs.map(d => ({ nombre: d.nombre, servidor: d.servidor, descripcion: d.descripcion, esquema: d.esquema, remota: false }));
   const remotas = [];
   const conectores = await conectoresActivos(db, env);
@@ -199,10 +200,9 @@ export async function avanzar(deps, tareaId) {
   Object.assign(fila, viva);
   let task = null, datos = JSON.parse(viva.datos || '{}');
   try {
-    const lista = await cargarTareas(db);
-    task = lista.find(t => t.id === tareaId) || null;
+    task = await leerFila(db, TAREAS, tareaId); // solo la suya: la lista entera se carga una vez, en el paso 0, que es quien la lee (con 1.000 tareas, cada paso cargaba 8 MB para mirar una)
     if (!task || task.state !== 'doing') { await borrarCorrida(db, tareaId); return { tarea: tareaId, estado: 'sin-tarea' }; } // la detuvieron, la archivaron o ya no es suya
-    const r = await trabajar(deps, { fila, token, datos, task, lista });
+    const r = await trabajar(deps, { fila, token, datos, task });
     return { tarea: tareaId, ...r };
   } catch (e) {
     if (e?.perdido) return { tarea: tareaId, estado: 'perdida' }; // alguien (detener, borrar) se llevó la corrida mientras trabajaba: no se toca la tarea
@@ -215,7 +215,7 @@ export async function avanzar(deps, tareaId) {
   }
 }
 
-async function trabajar(deps, { fila, token, datos, task, lista }) {
+async function trabajar(deps, { fila, token, datos, task }) {
   const { env, db, presupuesto, modulos, fetchFn, ahora: reloj = () => Date.now() } = deps;
   const C = await leerContexto(db), aj = C.ajustes;
   const agente = C.agents.find(a => a.id === task.agent);
@@ -232,7 +232,7 @@ async function trabajar(deps, { fila, token, datos, task, lista }) {
       const h = await huellaDe(task);
       if (!datos.huella || datos.huella !== h || task.approving) return anularAprobacion(deps, { task, datos, fila });
       datos.aprobado = String(task.draft || task.result || '');
-      if (nadaQueEnviar(datos.aprobado)) { // el propio borrador dice que no sale nada: aprobarlo es cerrarlo, sin llamar al modelo ni gastar
+      if (task.revisar || nadaQueEnviar(datos.aprobado)) { // el propio borrador dice que no sale nada, o solo esperaba a que el dueño lo leyera (tareas/cierre.mjs → revisar): aprobarlo es cerrarlo, sin llamar al modelo ni gastar
         Object.assign(datos, { base: clonar(task), sinEnvio: true, texto: datos.aprobado, usd: 0, usadas: [], leidas: task.read || [], modelo: { id: task.modelId, pick: { model: task.modelUsed, from: task.modelFrom } } });
         return finalizar(deps, { fila, token, datos, task, C, agente, aj, apr, modo, pol });
       }
@@ -258,7 +258,8 @@ async function trabajar(deps, { fila, token, datos, task, lista }) {
     // Internet: solo con el interruptor encendido, un modelo que usa herramientas y una ejecución que NO puede enviar ni gastar (lo leído fuera y el derecho a enviar nunca van juntos)
     const limites = limitesDe(aj); // se guardan con la corrida: cambiar un límite a mitad cambiaría las herramientas, y el razonamiento de Claude pide el mismo prefijo en cada vuelta
     const conInternet = internetEncendido(aj) && !writes && !gasto, internet = conInternet && (modelo.meta ? (modelo.caps.herramientas ? 'meta' : false) : true);
-    const e = await armarEjecucion({ internet, limites, db, env, C, agente, tarea: task, modo, feedback: fila.feedback, tareas: lista, tieneContenido: h.defs.some(d => d.servidor === 'contenido'), tieneEstudio: h.defs.some(d => d.servidor === 'estudio'), tieneVerImagen: h.defs.some(d => d.nombre === 'mcp__estudio__ver_imagen'), tieneHabilidades: h.defs.some(d => d.servidor === 'habilidades'), ahora: reloj() });
+    // la lista entera se lee AQUÍ, recién: el paso 0 es el único que la usa, y nunca vale una leída antes de una espera
+    const e = await armarEjecucion({ internet, limites, db, env, C, agente, tarea: task, modo, feedback: fila.feedback, tareas: await cargarTareas(db), tieneContenido: h.defs.some(d => d.servidor === 'contenido'), tieneEstudio: h.defs.some(d => d.servidor === 'estudio'), tieneVerImagen: h.defs.some(d => d.nombre === 'mcp__estudio__ver_imagen'), tieneHabilidades: h.defs.some(d => d.servidor === 'habilidades'), ahora: reloj() });
     Object.assign(datos, {
       base: clonar(task), sistema: e.sistema + (conInternet && !internet ? SIN_INTERNET : '') + notaDeAnuncios(h.internas, task) + notaDeVision(h.internas, task), usuario: e.usuario, leidas: e.leidas, modelo: { id: modelo.id, meta: modelo.meta, pick: modelo.pick }, avisoModelo,
       herramientas: modelo.caps.herramientas ? h.defs : [], fallosConectores: h.fallos, omitidas: h.internas.omitidas, mensajes: [{ role: 'user', content: e.usuario }],
@@ -267,7 +268,7 @@ async function trabajar(deps, { fila, token, datos, task, lista }) {
     await guardarAvance(db, task.id, token, datos, reloj());
   }
   const ctxEj = datos.ctx || {};
-  const internas = herramientasInternas({ env, db, agente, tarea: task.id, modulos, gasto: !!ctxEj.gasto, quien: ctxEj.quien, deptsEstudio: ctxEj.deptsEstudio, deptsContenido: ctxEj.deptsContenido, deptsAnuncios: ctxEj.deptsAnuncios, habilidades: datos.herramientas.some(d => d.servidor === 'habilidades') });
+  const internas = herramientasInternas({ env, db, agente, tarea: task.id, modo, modulos, gasto: !!ctxEj.gasto, quien: ctxEj.quien, deptsEstudio: ctxEj.deptsEstudio, deptsContenido: ctxEj.deptsContenido, deptsAnuncios: ctxEj.deptsAnuncios, habilidades: datos.herramientas.some(d => d.servidor === 'habilidades') });
   const conectores = await conectoresActivos(db, env);
   const conectoresPorNombre = new Map(conectores.map(c => [c.nombre, c])), clientes = new Map();
   const servers = [...new Set(datos.herramientas.map(d => d.servidor))];
@@ -404,40 +405,29 @@ async function finalizar(deps, { fila, token, datos, task, C, agente, aj, apr, m
     const m = clonar(mio);
     const costo = () => { m.cost = Math.round(((m.cost || 0) + (out.usd || 0)) * 1e6) / 1e6; };
     const comunes = () => Object.assign(m, { read: out.read, tools: out.tools, used: out.used, modelUsed: out.modelUsed });
-    const marcarIncierto = () => { // A2: una llamada que enviaba pudo salir sin que se sepa: queda dicho en la entrega, en un aviso y en la tarea, salga la tarea por donde salga
-      if (!datos.inciertos?.length) return;
-      const lista = [...new Set(datos.inciertos.map(x => x.tool))].join(', ');
-      m.result += `\n\n---\n⚠ REVISA A MANO: no se sabe si salió ${lista} (el paso se cortó justo después de pedirla y la oficina no la repite para no duplicarla).`;
-      m.revisarEnvio = { tools: [...new Set(datos.inciertos.map(x => x.tool))], at: ahora };
-      s.avisar('envio-incierto', `«${m.title}»: no se sabe si salió ${lista}. Revísalo a mano antes de repetir nada.`, { level: 'error', task: m.id });
-    };
-    if (!aprobar && enDisco?.pidioBloqueo?.at >= m.startedAt && bloqueosPendientes(s.alm.load(), enDisco).length) { // T3: el agente pidió un bloqueo: se para con lo que lleva y sigue sola
-      Object.assign(m, { state: 'next', result: out.result, partial: out.result, bloqueadaPor: enDisco.bloqueadaPor, pidioBloqueo: enDisco.pidioBloqueo, addedAt: ahora }); costo(); comunes(); delete m.tomadaPor; delete m.corrida; delete m.approving;
-      marcarIncierto(); s.alm.guardarEjecucion(base, m, { por: 'agente:' + task.agent }); resultado = { estado: 'bloqueada' }; return;
+    const dudas = [...new Set((datos.inciertos || []).map(x => x.tool))], lista = dudas.join(', '); // A2: una llamada que enviaba pudo salir sin que se sepa: queda dicho en la entrega, en un aviso y en la tarea, salga la tarea por donde salga
+    const pie = dudas.length ? `\n\n---\n⚠ REVISA A MANO: no se sabe si salió ${lista} (el paso se cortó justo después de pedirla y la oficina no la repite para no duplicarla).` : '';
+    const marcarIncierto = () => { if (!dudas.length) return; m.revisarEnvio = { tools: dudas, at: ahora }; s.avisar('envio-incierto', `«${m.title}»: no se sabe si salió ${lista}. Revísalo a mano antes de repetir nada.`, { level: 'error', task: m.id }); };
+    if (!aprobar && pidioParar(enDisco, m.startedAt)) { // T3: el agente pidió un bloqueo: se para con lo que lleva y sigue sola (también si lo que esperaba ya cerró mientras corría: el reloj la retoma con eso a la vista)
+      Object.assign(m, { state: 'next', result: out.result, partial: out.result, bloqueadaPor: enDisco.bloqueadaPor, pidioBloqueo: { ...enDisco.pidioBloqueo, parada: ahora }, addedAt: ahora }); costo(); comunes(); delete m.tomadaPor; delete m.corrida; delete m.approving;
+      m.result += pie; marcarIncierto(); s.alm.guardarEjecucion(base, m, { por: 'agente:' + task.agent }); resultado = { estado: 'bloqueada' }; return;
     }
-    if (aprobar) { m.result = datos.sinEnvio ? m.draft || m.result : (m.draft || m.result) + '\n\n---\nAFTER YOUR OK\n' + out.result; m.approved = true; m.approvedAt = ahora; } else m.result = out.result;
-    marcarIncierto();
-    delete m.retryAt; delete m.lastError; delete m.partial;
-    if (!aprobar && HANDOFF.test(out.result || '')) { // I6: el agente pide a una persona
-      const persona = (C.personas.find(p => !p.soloCuenta && (!p.depts?.length || p.depts.includes(m.dept))) || {}).name || 'Tú'; // (una cuenta de la plataforma solo recibe lo que se le asigna a ella)
-      m.handoff = { at: ahora, from: m.agent, why: out.result.replace(HANDOFF, '').split('\n').slice(0, 3).join(' ').slice(0, 300) };
-      Object.assign(m, { person: persona, result: out.result.replace(HANDOFF, ''), state: 'next', needsOk: false, addedAt: ahora, deAgente: m.agent }); comunes(); costo(); delete m.tomadaPor; delete m.corrida; delete m.approving;
-      marcarIncierto(); s.alm.guardarEjecucion(base, m, { por: 'agente:' + task.agent });
-      s.avisar('handoff', `${C.nombreAgente(m.agent)} pasa «${m.title}» a ${persona}: ${m.handoff.why}`, { task: m.id }); resultado = { estado: 'persona' }; return;
-    }
-    costo(); if (feedback) m.revisions = (m.revisions || 0) + 1;
-    const g = informeGuardian(datos, aprobar, ahora);
-    if (g) m.guard = g; else if (!m.trigger) delete m.guard;
+    // el cierre es uno, el mismo que usa la IA propia de un agente (tareas/cierre.mjs): aquí solo se pone lo que es de esta corrida (costo, lo leído, el guardián, la revisión del jefe)
     const quiso = (datos.bloqueos || []).some(b => b.code === 'no-writes' || b.code === 'amount'); // A3: bajo «aprobar», lo que intentó enviar sin el OK no se pierde: espera el OK con su borrador
-    if (!aprobar && !m.needsOk && quiso && !datos.taint && pol !== 'nunca') { m.needsOk = true; m.heldForOk = true; }
-    comunes(); m.tools = [...new Set([...(task.tools || []), ...out.tools])]; m.used = [...new Set([...(task.used || []), ...out.used])]; m.error = false; m.modelFrom = out.modelFrom; m.modelId = out.modelId;
-    if (datos.review) m.review = datos.review;
-    delete m.tomadaPor; delete m.corrida; delete m.approving;
-    if (m.needsOk && !aprobar) { Object.assign(m, { state: 'waiting', draft: m.result, waitingAt: ahora, ask: askLine(m) }); delete m.editedDraft; delete m.remindedAt; draftFacts(m, apr); resultado = { estado: 'espera-ok' }; }
-    else { Object.assign(m, { state: 'done', doneAt: ahora }); resultado = { estado: 'hecha', terminada: true }; }
+    const c = cerrarEntrega(m, { texto: out.result, aprobado: aprobar ? m.draft || m.result : '', sinEnvio: !!datos.sinEnvio, feedback, retener: quiso && !datos.taint && pol !== 'nunca', pie,
+      cfg: { apr, personas: C.personas, nombre: C.nombreAgente(m.agent) }, ahora });
+    Object.assign(m, c.campos); for (const k of c.quitar) delete m[k];
+    marcarIncierto(); costo(); comunes();
+    if (c.estado !== 'persona') { // I6: lo que el agente pasa a una persona va con lo que hizo, sin más
+      const g = informeGuardian(datos, aprobar, ahora);
+      if (g) m.guard = g; else if (!m.trigger) delete m.guard;
+      m.tools = [...new Set([...(task.tools || []), ...out.tools])]; m.used = [...new Set([...(task.used || []), ...out.used])]; m.modelFrom = out.modelFrom; m.modelId = out.modelId;
+      if (datos.review) m.review = datos.review;
+    }
+    resultado = c.estado === 'persona' ? { estado: 'persona' } : c.estado === 'hecha' ? { estado: 'hecha', terminada: true } : { estado: 'espera-ok' };
     s.alm.guardarEjecucion(base, m, { por: 'agente:' + task.agent });
     if (resultado.terminada) resultado.final = m;
-    if (m.state === 'waiting') s.avisar('espera-ok', `«${m.title}» está lista y espera tu visto bueno.`, { task: m.id });
+    for (const a of c.avisos) s.avisar(a.tipo, a.texto, { task: m.id });
   });
   if (resultado.final) { // lo que se hace solo con una tarea terminada
     const f = resultado.final;

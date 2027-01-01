@@ -20,8 +20,10 @@ test('validarFicha: solo lo que viene, y dice qué está mal', () => {
 });
 
 test('qué sale al mundo: enviar, publicar, pagar o borrar; hacer un diseño o un informe no', () => {
-  for (const t of ['Envía el correo a Ana', 'Respóndele al cliente', 'Publica el post de hoy', 'Paga la factura', 'Borra los archivos viejos', 'Mándale la propuesta', 'Haz el diseño y publícalo', 'Send the report to Ana', 'Cancela la suscripción']) assert.equal(saleAlMundo(t), true, t);
-  for (const t of ['Hazme un diseño en Canva para la publicación del viernes', 'Resume los acuerdos de la semana', 'Prepara un borrador del correo para Ana', 'Investiga a la competencia', 'Haz el informe de pagos del mes', 'Diseña el post, sin publicarlo', 'Escribe el texto y no lo envíes', 'Revisa los pagos pendientes']) assert.equal(saleAlMundo(t), false, t);
+  for (const t of ['Envía el correo a Ana', 'Respóndele al cliente', 'Publica el post de hoy', 'Paga la factura', 'Borra los archivos viejos', 'Mándale la propuesta', 'Haz el diseño y publícalo', 'Send the report to Ana', 'Cancela la suscripción',
+    'Ponle el logo y envíasela a Ana', 'Mándaselo hoy', 'Hay que enviárselo al cliente']) assert.equal(saleAlMundo(t), true, t);
+  for (const t of ['Hazme un diseño en Canva para la publicación del viernes', 'Resume los acuerdos de la semana', 'Prepara un borrador del correo para Ana', 'Investiga a la competencia', 'Haz el informe de pagos del mes', 'Diseña el post, sin publicarlo', 'Escribe el texto y no lo envíes',
+    'No se la envíes a nadie: solo corrige el total', 'Revisa los pagos pendientes']) assert.equal(saleAlMundo(t), false, t);
 });
 
 test('necesitaSi: lo que puso una persona manda; lo que adivinó el enrutador se mira otra vez; el sí dado y el interruptor apagado no preguntan', () => {
