@@ -80,3 +80,13 @@ test('R3 · la lista ligera dice si una archivada falló (el panel lo rotula «c
   const [a, b] = await cargarTareas(d1, { ligera: true });
   assert.ok(a.error && !('result' in a) && !('text' in a)); assert.ok(!b.error && !('result' in b));
 });
+
+test('R3 · la ejecución archivada de una rutina lleva `routine` y `due` en la lista ligera: con ellos el calendario sabe que SÍ corrió (sin ellos decía «no corrió»)', { skip: SALTAR }, async () => {
+  const { lightTasks } = await import('../../tareas/ligera.mjs');
+  const corrida = { id: 'run1', state: 'done', agent: 'piper', title: 'Revisar cobros', text: 'Revisar cobros', routine: 'cobros', due: 1700000000000, when: 'Cada día', result: 'ok', archived: true, archivedAt: 9 };
+  const local = lightTasks([corrida])[0];
+  assert.deepEqual([local.routine, local.due, 'result' in local, 'text' in local], ['cobros', 1700000000000, false, false]);
+  const d1 = crearD1(); poner(d1, corrida, 1);
+  const [nube] = await cargarTareas(d1, { ligera: true });
+  assert.deepEqual([nube.routine, nube.due, 'result' in nube, 'text' in nube], ['cobros', 1700000000000, false, false]);
+});

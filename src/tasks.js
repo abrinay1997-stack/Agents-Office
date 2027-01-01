@@ -929,8 +929,10 @@ export function initTasks(ctx) {
     return tasks.filter(t => (!f || f === 'brain' || t.dept === f) && (!q || fold(t.title + ' ' + (t.text || '') + ' ' + (agentOf(t.agent)?.name || '')).includes(q)));
   }
   function scopedRoutines() { const f = getFocused(); return (f && f !== 'brain') ? deptRoutines(f) : routines.slice(); }
+  let pedidosArch = false; // la lista ligera no trae el pedido de lo archivado: se pide UNA vez, al buscar en ARCHIVADAS
   function scopedArchived() {
     const f = getFocused(), fold = x => String(x || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''), q = fold(query);
+    if (q && live && filter === 'archived' && !pedidosArch) { pedidosArch = true; fetch(API + '/tasks').then(r => r.json()).then(l => { const m = new Map(l.map(s => [s.id, s.text])); for (const e of archived) if (e.t.sid && !e.t.text) e.t.text = m.get(e.t.sid); render(true); }).catch(() => { pedidosArch = false; }); }
     return archived.filter(e => (!f || f === 'brain' || e.t.dept === f) && (!q || fold(e.t.title + ' ' + (e.t.text || '') + ' ' + (agentOf(e.t.agent)?.name || '')).includes(q)));
   }
   function rowHTMLx(e) { // an ARCHIVED row: what it was, who, when it left the list, and the way back

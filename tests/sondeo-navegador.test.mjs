@@ -27,8 +27,13 @@ test('el sondeo de tareas: una sola lista ligera al cargar, lo archivado intacto
     fs.writeFileSync(path.join(o.data, 'tasks.json'), JSON.stringify([
       { ...crearTarea({ title: 'Informe de ventas', text: 'Informe de ventas', dept: 'sales', agent: 'piper' }, { id: 'vista001', ahora }), state: 'done', doneAt: ahora - 5000, result: 'Listo el informe.' },
       { ...crearTarea({ title: 'Cobro que falló', text: 'Cobro que falló', dept: 'sales', agent: 'piper' }, { id: 'archi001', ahora }), state: 'done', doneAt: ahora - 9000, result: largo, error: true, archived: true, archivedAt: ahora - 1000 },
+      // una rutina diaria con cuatro ejecuciones hechas; las dos del medio, archivadas: el calendario no puede decir «no corrió» de ellas
+      ...[4, 3, 2, 1, 0].map((d) => { const x = new Date(ahora - d * 864e5); x.setHours(8, 0, 0, 0); const at = Math.min(x.getTime(), ahora - 6e4); // la de hoy, para que el día de la prueba no salga «no corrió» por su cuenta
+        return { ...crearTarea({ title: 'Revisar cobros', text: 'Revisar cobros de Ferreteria Zeta', dept: 'sales', agent: 'piper' }, { id: 'run0' + d, ahora: at }), state: 'done', doneAt: at + 6e4, due: at, routine: 'cobros', when: 'Cada día', result: 'ok', approved: true, ...(d === 3 || d === 2 ? { archived: true, archivedAt: ahora - 1000 } : {}) }; }),
     ]));
-    await hasta(async () => (await o.api('/api/tasks')).length === 2); // serve.mjs relee el archivo
+    fs.mkdirSync(path.join(o.brain, 'Agents Office'), { recursive: true });
+    fs.writeFileSync(path.join(o.brain, 'Agents Office', 'routines.json'), JSON.stringify({ routines: [{ id: 'cobros', dept: 'sales', agent: 'piper', title: 'Revisar cobros', text: 'Revisar cobros', when: { kind: 'daily', at: '08:00' }, needsOk: true }] }));
+    assert.ok(await hasta(async () => (await o.api('/api/tasks')).length === 7 && (await o.api('/api/routines')).routines.length === 1, 40000), 'serve.mjs relee el archivo y las rutinas');
 
     // ---- escritorio ----
     {
@@ -40,11 +45,29 @@ test('el sondeo de tareas: una sola lista ligera al cargar, lo archivado intacto
       assert.deepEqual(pedidos.filter((p) => p.startsWith('/api/tasks')), ['/api/tasks?light=1'], 'al cargar: UNA lista, la ligera (ni la entera ni dos veces)');
       assert.equal(pedidos.filter((p) => p === '/api/routines').length, 1);
       assert.ok(await hasta(() => pedidos.filter((p) => p === '/api/tasks?light=1').length >= 2, 9000), 'el sondeo de cada 6 s sigue');
+      // el calendario: las ejecuciones archivadas de la rutina corrieron; ninguna sale como «no corrió»
+      await page.evaluate(() => document.getElementById('topCal').click());
+      assert.ok(await hasta(() => page.evaluate(() => document.querySelectorAll('#calOv .cv-ev').length > 0)), 'el calendario pinta');
+      const perdidas = () => page.evaluate(() => [...document.querySelectorAll('#calOv .cv-ev.run.missed')].map((e) => e.textContent.trim().slice(0, 40)));
+      await espera(800); const vistas = [await perdidas()];
+      await page.evaluate(() => document.getElementById('cvPrev').click()); await espera(800); vistas.push(await perdidas()); // y el periodo anterior, por si los días archivados caen allí
+      assert.deepEqual(vistas, [[], []], 'ninguna ejecución archivada sale como «no corrió»');
+      await page.evaluate(() => document.getElementById('topCal').click());
+      // ARCHIVADAS se busca también por las palabras del pedido (la ligera no las trae: se piden una vez, al buscar)
+      const busca = await page.evaluate(async () => {
+        const panel = document.querySelector('#tpanel'); [...panel.querySelectorAll('.tp-chip')].find((b) => /Archivadas/.test(b.textContent))?.click();
+        const c = panel.querySelector('.tp-search'); c.value = 'ferreteria'; c.dispatchEvent(new Event('input', { bubbles: true }));
+        for (let i = 0; i < 40 && !panel.querySelector('.tp-row.archived'); i++) await new Promise((x) => setTimeout(x, 150));
+        const n = panel.querySelectorAll('.tp-row.archived').length; c.value = 'zeta'; c.dispatchEvent(new Event('input', { bubbles: true })); await new Promise((x) => setTimeout(x, 600));
+        const n2 = panel.querySelectorAll('.tp-row.archived').length; c.value = ''; c.dispatchEvent(new Event('input', { bubbles: true })); return [n, n2];
+      });
+      assert.deepEqual(busca, [2, 2], 'las dos ejecuciones archivadas salen por una palabra de su pedido');
+      assert.equal(pedidos.filter((p) => p === '/api/tasks').length, 1, 'y la lista entera se pidió UNA vez, al buscar');
       // lo archivado: está en ARCHIVADAS con su «con error»; al devolverlo a la lista trae su resultado entero
       const r = await page.evaluate(async () => {
         const panel = document.querySelector('#tpanel'); const chip = [...panel.querySelectorAll('.tp-chip')].find((b) => /Archivadas/.test(b.textContent));
         if (!chip) return { chip: false }; chip.click(); await new Promise((x) => setTimeout(x, 300));
-        const fila = panel.querySelector('.tp-row.archived'); const texto = fila?.textContent || '';
+        const fila = [...panel.querySelectorAll('.tp-row.archived')].find((f) => /Cobro que falló/.test(f.textContent)); const texto = fila?.textContent || '';
         fila?.querySelector('[data-act="unarchive"]')?.click(); return { chip: true, texto };
       });
       assert.ok(r.chip && /Cobro que falló/.test(r.texto) && /con error/.test(r.texto), JSON.stringify(r));
