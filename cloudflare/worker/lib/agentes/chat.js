@@ -11,7 +11,6 @@ import { capazDe, sirvePara } from '../../../../modelos-core.mjs';
 import { leerContexto } from '../tareas/contexto.js';
 import { encendido as claudesEncendido, leerFichas, puedePasarA } from './claudes.js';
 import { limitesDe } from '../limites.js';
-import { cargarTareas } from '../tareas/sesion.js';
 import { leerModelos } from '../modelos.js';
 import { conectoresActivos } from '../conectores-acceso.js';
 import { secretoPermitido, dominiosDe, dominiosPorServidor } from '../conectores.js';
@@ -67,6 +66,12 @@ export function leerPeticion(b, agents) {
 
 const fraseRutina = 'Una rutina (algo que se repite solo) no la puedo crear desde este chat. Hazlo desde el Calendario (tecla P, «Rutina») o dile a Dimitri lo que quieres y él la propone; yo no he cambiado nada.';
 
+/** Los seis trabajos más recientes de un agente, del más viejo al más nuevo (el orden de la lista). Por SQL: antes se cargaba la lista entera para enseñar seis títulos. */
+export async function titulosRecientes(db, agente) {
+  const { results } = await db.prepare("select json_extract(json,'$.state') e, json_extract(json,'$.title') t from filas where coleccion = 'tareas' and json_extract(json,'$.agent') = ? order by orden desc, id desc limit 6").bind(agente).all();
+  return results.reverse().map((r) => `- [${r.e ?? undefined}] ${r.t ?? undefined}`).join('\n');
+}
+
 /** → { reply, read, tools, routines, interview } o lanza { estado, message } para el módulo. */
 export async function conversar({ env, db, p, fetchFn = null, ahora = Date.now() }) {
   const { agente: a, texto, historial } = p;
@@ -79,7 +84,7 @@ export async function conversar({ env, db, p, fetchFn = null, ahora = Date.now()
   }
 
   // ---- lo que el agente sabe ----
-  const [skills, rules, cifras, mem, { index, stale }, lista] = await Promise.all([skillsDe(db, a), leccionesDe(db, a.id).then((l) => l.rules || []), cifrasDe(db), leerMemoria(db), indiceDeNotas(db), cargarTareas(db)]);
+  const [skills, rules, cifras, mem, { index, stale }, recientes] = await Promise.all([skillsDe(db, a), leccionesDe(db, a.id).then((l) => l.rules || []), cifrasDe(db), leerMemoria(db), indiceDeNotas(db), titulosRecientes(db, a.id)]);
   const historia = historial.slice(-4).map((m) => m.text).join(' ');
   const candidatas = notasRelevantes(index, a.department, `${historia} ${texto}`.trim(), mem, 3, await semanticaPara({ db, env, texto: `${historia} ${texto}`.trim() }));
   // una nota con órdenes escondidas es un DATO sospechoso: no entra al sistema, no se lee, y esta conversación se queda sin herramientas
@@ -91,7 +96,6 @@ export async function conversar({ env, db, p, fetchFn = null, ahora = Date.now()
   }
   const deptName = C.depts[a.department]?.name || a.department;
   const cifrasT = cifrasLine(cifras);
-  const recientes = lista.filter((t) => t.agent === a.id).slice(-6).map((t) => `- [${t.state}] ${t.title}`).join('\n');
   const voz = index.has('voice') ? `\n\nVOZ DE LA EMPRESA\n${index.get('voice').slice(0, 1200)}` : '';
 
   // ---- el modelo y las herramientas de lectura ----
