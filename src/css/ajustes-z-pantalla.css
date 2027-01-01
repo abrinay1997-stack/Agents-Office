@@ -1,0 +1,116 @@
+/* 1 ene 2027 — Ajustes es una PANTALLA, no una ventana (pedido del dueño). Todo va DENTRO de #setOv (reglas anidadas: pesan menos
+   en la página): .sg-box, .sg-btn y .sg-x las comparten Negocio, Buscar, la campana y el chat, y fuera de aquí no cambian.
+   El lenguaje es el de la ficha de un agente: una superficie, líneas entre filas, rótulos en caja normal, un botón principal. */
+#setOv { --lado: 248px; --m: 56px; --av: #8A6414; --bien: #13705A; --mal: #B3261E; padding: 0; place-items: stretch; background: var(--cream); opacity: 1; transition: none;
+  body.dark & { --av: #E8B44A; --bien: #5FD3A8; --mal: #FF9A92; color-scheme: dark; } /* el reloj de los campos de hora y las casillas, en su versión oscura */
+  accent-color: var(--ink);
+  .sg-box { position: relative; width: 100%; height: 100%; max-height: none; border: 0; border-radius: 0; box-shadow: none; padding: env(safe-area-inset-top) 0 0; }
+  :is(.sg-tabs, .sg-res, .sg-btn)[hidden] { display: none; }
+  :is(.sg-warn, .sg-head .ac-err) { position: absolute; z-index: 4; padding: 12px 16px; border: 1px solid var(--hairline); border-radius: 14px; background: var(--cream); box-shadow: 0 24px 70px rgba(0,0,0,.14); }
+
+  /* cabecera: «Volver», el título, el estado de lo editado y Guardar */
+  .sg-head { position: relative; flex: none; height: 64px; padding: 0 24px; gap: 16px; border-bottom: 1px solid var(--hairline);
+    h2 { position: absolute; left: calc(var(--lado) + var(--m)); }
+    .ac-err { top: 58px; right: 24px; max-width: 380px; font-weight: 400; color: var(--mal); } }
+  .sg-x { width: auto; margin-left: -8px; padding: 0 12px 0 4px; border: 0; border-radius: 99px; display: flex; align-items: center; font: 14px var(--ui); color: var(--grey); &:hover { color: var(--ink); } }
+  .sg-btn { min-height: 36px; padding: 0 16px; font-size: 13.5px; }
+  .sg-st { font-weight: 400; font-size: 13px; &.ok { color: var(--bien); } &.sin::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--av); } }
+
+  /* la lista de secciones: texto gris; la elegida, en tinta y con una barra de 2 px */
+  .sg-wrap { grid-template-columns: var(--lado) minmax(0, 1fr); gap: 0; margin: 0; }
+  .sg-lado { display: flex; flex-direction: column; min-width: 0; min-height: 0; border-right: 1px solid var(--hairline); }
+  .sg-busca { margin: 20px 12px 6px 24px; min-width: 0; &::placeholder { color: var(--grey); opacity: 1; } &::-webkit-search-cancel-button { display: none; } }
+  :is(.sg-tabs, .sg-res) { flex: 1; align-self: stretch; display: flex; flex-direction: column; gap: 0; min-height: 0; overflow-y: auto; scrollbar-width: thin; margin: 0; padding: 6px 12px 24px 24px; }
+  .sg-tabs { scroll-padding: 24px; }
+  .sg-tabs button { outline-offset: -2px; /* el anillo de foco, por dentro: la lista recorta lo que sale */ min-height: 36px; padding: 0 10px 0 12px; border-radius: 0; font: 14px var(--ui); color: var(--grey); background: none;
+    &:hover { color: var(--ink); background: none; }
+    &[aria-selected="true"] { color: var(--ink); font-weight: 600; background: none; box-shadow: inset 2px 0 0 var(--ink); }
+    &:is([data-sucia], [data-luz])::after { content: ""; display: inline-block; width: 6px; height: 6px; margin-left: 8px; border-radius: 50%; background: var(--av); vertical-align: 2px; }
+    &[data-luz="bad"]::after { background: var(--mal); } }
+  .sg-gr { padding: 20px 12px 6px; font: 12.5px var(--ui); letter-spacing: 0; text-transform: none; &:first-child { padding-top: 8px; } }
+  .sg-sep { height: 0; padding: 0; margin: 14px 0 8px 12px; border-top: 1px solid var(--hairline); overflow: hidden; }
+  .sg-res { p { margin: 0; padding: 10px 12px; color: var(--grey); } small { display: block; font: 12.5px var(--ui); color: var(--grey); }
+    button { flex: none; min-height: 44px; padding: 6px 12px; border: 0; border-radius: 10px; background: none; color: var(--ink); font: 500 14px/1.3 var(--ui); text-align: left; cursor: pointer; }
+    button:is(:hover, :focus-visible) { background: color-mix(in srgb, var(--ink) 7%, transparent); } }
+
+  /* el panel: una columna de lectura de 680 px; las tablas y las listas anchas, hasta 960 */
+  .sg-pane { max-height: none; padding: 32px var(--m) 96px; font-size: 14.5px; line-height: 1.5;
+    > * { max-width: 680px; box-sizing: border-box; } > :is(.sg-tw, .sg-keys, .md-cat, .md-lado, .cx, table) { max-width: 960px; } }
+  .sg-tit { margin: 0 0 18px; font: 34px/1.1 var(--serif); }
+  .sg-lead { font-size: 14px; line-height: 1.5; margin: 0 0 20px; }
+  .sg-fan { display: grid; gap: 14px; width: min(520px, 100%); padding-top: 6px; i { height: 10px; border-radius: 5px; background: var(--hairline); } i + i { width: 72%; } i + i + i { width: 46%; } }
+  .sg-esp { font-size: 0; > :not(.sg-tit, .sg-fan) { position: absolute; clip-path: inset(50%); } }
+
+  /* campos: la etiqueta arriba y la ayuda debajo; el campo de la ficha (una línea de borde, fondo del tema) */
+  .sg-f { gap: 6px; margin: 0 0 22px; small { font-size: 12.5px; } :is(input[type=number], input[type=time]) { width: 200px; } }
+  :is(.sg-f label, .sg-l, .sg-f legend) { font-size: 13.5px; }
+  /* una etiqueta suelta (Voz de marca, la dirección del conector) va ENCIMA de su campo, también cuando el campo cabe a su lado */
+  .sg-pane :is(label.sg-l, .nb-lbl) { display: block; margin: 0 0 6px; font-size: 13.5px; font-weight: 600; } .sg-pane .nb-lbl + .nb-in { display: block; width: 100%; max-width: 680px; box-sizing: border-box; }
+  .sg-re { margin-left: 6px; font: 12.5px var(--ui); }
+  :is(.sg-busca, .sg-f input:not([type=checkbox], [type=radio]), .sg-f select, .sg-f textarea, #sgVoice, .sg-cif input, .sg-person :is(input, select), .md-fila select, .nb-in) {
+    min-height: 38px; padding: 0 11px; font: 14px var(--ui); color: var(--ink); background: none; border: 1px solid var(--hairline); border-radius: 10px; }
+  :is(.sg-f textarea, #sgVoice) { padding: 9px 11px; line-height: 1.5; }
+  option { background: var(--cream); color: var(--ink); }
+  .sg-hi :is(input, select, textarea, legend) { border-color: var(--ink); box-shadow: 0 0 0 1px var(--ink); }
+  /* un sí o no: el texto a la izquierda y el interruptor de la ficha a la derecha, con una línea entre filas */
+  .sg-bool { grid-template-columns: minmax(0, 1fr) auto; gap: 2px 18px; margin: 0; padding: 14px 0; border-bottom: 1px solid var(--hairline);
+    label { grid-area: 1 / 1; font-weight: 500; cursor: pointer; } small { grid-area: 2 / 1; }
+    input { grid-area: 1 / 2 / span 2; appearance: none; position: relative; box-sizing: border-box; width: 40px; height: 24px; border: 1.4px solid var(--grey); border-radius: 12px; cursor: pointer; }
+    input::after { content: ""; position: absolute; left: 3px; top: 3.6px; width: 14px; height: 14px; border-radius: 50%; background: var(--grey); transition: transform .2s var(--ease); }
+    input:checked { background: var(--ink); border-color: var(--ink); &::after { transform: translateX(17px); background: var(--cream); } }
+    + .sg-f:not(.sg-bool) { margin-top: 22px; } }
+  .sg-f:not(.sg-bool) + .sg-bool { border-top: 1px solid var(--hairline); }
+  .sg-depts { gap: 4px 18px; label { min-height: 28px; } }
+  .sg-del { display: grid; place-items: center; width: 36px; height: 36px; border: 0; color: var(--grey); &:hover { color: var(--ink); } }
+  /* sin mayúsculas espaciadas ni bordes gruesos (Cifras, Apariencia, Atajos) */
+  :is(.sg-cif th, .sg-keys h3, .hl-st, .hl-nh h3) { font: 12.5px var(--ui); letter-spacing: 0; text-transform: none; } .hl-st { text-transform: lowercase; }
+  .sg-th { border-width: 1px; &:has(input:checked) { box-shadow: none; } }
+  .sg-keys kbd { background: none; }
+  /* las secciones de la nube traen sus cajas: aquí son filas con una línea, y sus avisos, texto con su color */
+  .sg-pane fieldset { border: 0; padding: 0; margin-inline: 0; } .sg-pane .sg-btn { justify-self: start; align-self: flex-start; }
+  .nb-h { margin: 32px 0 10px; font: 22px/1.15 var(--serif); } .md-sub { margin: 22px 0 12px; font: 12.5px var(--ui); color: var(--grey); }
+  .nb-clave { margin-top: 28px; legend { padding: 0 0 6px; } }
+  :is(.fn-card, .sr-card, .sr-sec, .nt-tg, .md-llaves li, .md-m) { border: 0; border-bottom: 1px solid var(--hairline); border-radius: 0; padding: 16px 0; }
+  :is(.fn-gasto, .fn-porque) { padding: 0; background: none; color: var(--av); } .fn-porque { color: var(--grey); }
+  /* Equipo: una fila por persona con su línea, no una caja. Series: su título ya es el de la pantalla; avisos sin caja y botones en píldora */
+  .nb-lista { gap: 0; } .nb-fila { border: 0; border-bottom: 1px solid var(--hairline); border-radius: 0; padding: 12px 0; }
+  .sr-raiz[data-pantalla="lista"] > .sr-h { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; } .sr-h { font: 22px/1.15 var(--serif); }
+  :is(.sr-aviso, .sr-vacio) { border: 0; border-radius: 0; padding: 0; background: none; color: var(--grey); } .sr-ojo { color: var(--av); }
+  .sr-b { min-height: 36px; padding: 0 16px; border-radius: 99px; font-size: 13.5px; } .sr-plano { border: 0; border-bottom: 1px solid var(--hairline); border-radius: 0; padding: 12px 0; }
+  .sr-conf { border-width: 1px; border-radius: 14px; padding: 16px; } .sr-st, .sr-pe { border: 0; padding: 0; font-weight: 600; }
+
+  /* el pie solo dice lo que pasó, bajo la columna de lectura; el aviso de cambios sin guardar es una barra fija ahí mismo */
+  .sg-foot { flex: none; margin: 0 0 0 var(--lado); padding: 0 var(--m); border: 0; border-left: 1px solid var(--hairline);
+    &:has(.sg-msg:not(:empty)) { padding-top: 12px; padding-bottom: 14px; border-top: 1px solid var(--hairline); } }
+  .sg-msg { max-width: 680px; font-size: 13.5px; color: var(--bien); &.bad { color: var(--mal); } }
+  .sg-warn { left: calc(var(--lado) + var(--m)); bottom: 20px; box-sizing: border-box; width: min(680px, calc(100% - var(--lado) - 2 * var(--m))); span { flex: 1 1 100%; } }
+
+  @media (max-width: 1100px) { --lado: 208px; --m: 40px; :is(.sg-tabs, .sg-res) { padding-left: 16px; } .sg-busca { margin-left: 16px; } }
+  /* menos de 700 px (la versión de escritorio forzada en un teléfono): la lista es una franja arriba y Guardar va fijo abajo, a 44 px */
+  @media (max-width: 699px) { --lado: 0px; --m: 16px;
+    .sg-box { overflow: hidden; } .sg-head { height: 56px; padding: 0 16px; h2 { position: static; font-size: 22px; } }
+    .sg-wrap { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
+    .sg-lado { border-right: 0; border-bottom: 1px solid var(--hairline); } .sg-busca { margin: 10px 16px 4px; }
+    .sg-tabs { flex: none; flex-direction: row; align-items: center; overflow: auto hidden; padding: 0 16px;
+      button { flex: none; min-height: 44px; padding: 0 10px; border-radius: 0; white-space: nowrap; &[aria-selected="true"] { box-shadow: inset 0 -2px 0 var(--ink); } } }
+    .sg-gr, .sg-gr:first-child { flex: none; padding: 0 4px 0 14px; white-space: nowrap; }
+    .sg-sep { width: 0; height: 20px; margin: 0 8px; border-top: 0; border-left: 1px solid var(--hairline); }
+    .sg-res { flex: none; max-height: 46vh; padding: 0 8px 8px; }
+    .sg-pane { padding-top: 20px; } .sg-f :is(input[type=number], input[type=time]) { width: 100%; } .sg-person { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; margin: 0; padding: 12px 0; border-bottom: 1px solid var(--hairline); > :is(input, select) { min-width: 0; width: 100%; box-sizing: border-box; } }
+    .sg-people + .sg-btn { margin-top: 14px; }
+    /* Cifras: cada una es un bloque (nombre · valor y unidad · nota), no una tabla de cuatro columnas apretadas */
+    .sg-cif { display: block; thead { position: absolute; clip-path: inset(50%); } tbody { display: block; }
+      tr { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 44px; gap: 8px; padding: 12px 0; border-bottom: 1px solid var(--hairline); }
+      td { padding: 0; } td:nth-child(1) { grid-column: 1 / 3; } td:nth-child(4) { grid-column: 1 / 3; } td:nth-child(5) { grid-area: 1 / 3; } }
+    .sr-b { min-height: 44px; }
+    :is(.sg-busca, .sg-f input:not([type=checkbox], [type=radio]), .sg-f select, .sg-f textarea, #sgVoice, .sg-cif input, .sg-person :is(input, select)) { font-size: 16px; min-height: 44px; }
+    :is(.sg-x, .sg-del, .sg-warn .sg-btn) { min-height: 44px; min-width: 44px; }
+    /* Guardar flota sobre lo que se lee: detrás, el fondo del tema, para que el texto no asome alrededor del botón */
+    .sg-box:has([data-a="save"]:not([hidden]))::after { content: ""; position: fixed; z-index: 1; inset: auto 0 0; height: 84px; pointer-events: none;
+      background: linear-gradient(transparent, var(--cream) 34%); }
+    [data-a="save"] { position: fixed; z-index: 3; left: 16px; right: 16px; bottom: max(12px, env(safe-area-inset-bottom)); min-height: 44px; justify-content: center; }
+    :is(.sg-foot, .sg-head .ac-err) { position: fixed; z-index: 2; inset: auto 16px 68px; margin: 0; padding: 0; border: 0; max-width: none; }
+    :is(.sg-foot:has(.sg-msg:not(:empty)), .sg-head .ac-err) { padding: 10px 14px; border: 1px solid var(--hairline); border-radius: 14px; background: var(--cream); }
+    .sg-warn { left: 12px; bottom: 12px; width: calc(100% - 24px); } }
+  body.movil & :is(.sg-x, .sg-btn) { min-height: 44px; }
+}
