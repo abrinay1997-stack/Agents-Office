@@ -143,7 +143,10 @@ export async function cadaMinuto(env, opciones = {}) {
   const resumen = { aprobaciones: null, tomadas: [], avanzadas: [] };
   const C = await leerContexto(db), aj = C.ajustes, apr = approvals.config(aj.approvals);
   // 1) lo aprobado cuya ventana de «deshacer» pasó sale; recordatorios y caducidad
-  const esperan = (await db.prepare("select json from filas where coleccion = 'tareas' and (json_extract(json,'$.state') = 'waiting' or json_extract(json,'$.approving') is not null)").all()).results.map(r => JSON.parse(r.json));
+  // dos igualdades, una por índice parcial (migración 0405): con «or» o «is not null» SQLite recorría todas las tareas. `approving` es siempre un objeto (aprobaciones.js)
+  const DE_TAREAS = "select json from filas where coleccion = 'tareas' and ";
+  const esperan = (await db.prepare(`${DE_TAREAS}json_extract(json,'$.state') = 'waiting' union all ${DE_TAREAS}json_type(json,'$.approving') = 'object' and json_extract(json,'$.state') is not 'waiting'`).all())
+    .results.map(r => JSON.parse(r.json));
   const venc = approvals.due(esperan, apr, ahoraFn()); // la sesión entera solo se abre si hay algo que mover
   if (!esperan.some(t => t.approving && t.approving.sendAt <= ahoraFn()) && !venc.remind.length && !venc.expire.length) resumen.aprobaciones = { salieron: 0, recordados: 0, caducados: 0 };
   else resumen.aprobaciones = await conSesion(db, { contexto: C }, async s => tickAprobaciones({ s, db, apr, ahora: ahoraFn() }));
