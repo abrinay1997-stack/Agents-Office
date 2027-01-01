@@ -100,7 +100,8 @@ registrarHerramienta({ dominio: 'trabajo', nombre: 'mi_trabajo', titulo: 'Hacer 
       if (!a.resultado) return pide('Falta «resultado»: el trabajo terminado.');
       const { entregarTrabajo } = await import('../../agentes/entrega-ia.js');
       const r = await entregarTrabajo({ db, id: a.tarea, texto: a.resultado, quien: conexion.nombre, vale, pideOk: (t) => X.esperaAlEntregar(t, a.pide_ok), ahora: ms }); if (r.error) return pide(r.error);
-      if (r.estado === 'done') await conSesion(db, {}, async (z) => { z.avisar('claude-listo', r.tardia ? `${ag.name} entregó tarde «${r.tarea.title}»: lo habías dado por callado. Mira lo que hizo; ya no espera tu sí.` : `${ag.name} terminó «${r.tarea.title}».`, { task: a.tarea, key: `claude-listo-${a.tarea}-${ms}` }); });
+      const listo = r.tardia ? `${ag.name} entregó tarde «${r.tarea.title}»: lo habías dado por callado. Mira lo que hizo; ya no espera tu sí.` : `${ag.name} terminó «${r.tarea.title}».`;
+      if (r.estado === 'done') await conSesion(db, {}, async (z) => { z.avisar('claude-listo', listo, { task: a.tarea, key: `claude-listo-${a.tarea}-${ms}` }); });
       if (r.estado === 'done' && r.tarea.sub?.msg) await X.avisarDimitri(db, r.tarea, ag.name);
       await apunta('trabajo-entregado', { tarea: a.tarea, estado: r.estado });
       return { texto: r.estado === 'waiting' ? 'Entregado. Espera el sí del dueño; si lo da, el trabajo vuelve a ti.' : 'Entregado: la oficina ya avisó.' };
