@@ -139,9 +139,9 @@
     const quien = tg.username ? '@' + esc(tg.username) : 'sin nombre de usuario';
     if (e === 'admin') return fila('conectado: recibes las aprobaciones y los avisos.', boton('tg-quitar', 'Desvincular'));
     if (e === 'activa') return fila(`conectado${tg.username ? ' como @' + esc(tg.username) : ''}.`, boton('tg-quitar', 'Desvincular'));
-    if (e === 'pendiente') return fila(`<p>El Telegram <b>${quien}</b> (id ${esc(tg.telegramId)}) quiere vincularse a tu cuenta. ¿Eres tú?</p>`,
+    if (e === 'pendiente') return fila(`por confirmar.<p><b>${quien}</b> (id ${esc(tg.telegramId)}) quiere vincularse a tu cuenta. ¿Eres tú?</p>`,
       `<button type="button" class="nt-pri" data-a="tg-ok">Confirmar</button>${boton('tg-no', 'Rechazar')}`);
-    if (e === 'codigo' && codigoTg) return fila(`<p>Escríbele al bot de la oficina: <code class="nt-cod">/vincular ${esc(codigoTg)}</code></p>
+    if (e === 'codigo' && codigoTg) return fila(`esperando tu código.<p>Escríbele al bot de la oficina: <code class="nt-cod">/vincular ${esc(codigoTg)}</code></p>
       <small>Vale 10 minutos y se usa una vez. Después, vuelve aquí a confirmar.</small>`);
     const admin = 'sin conectar desde tu cuenta. Si el bot ya te contesta cuando le escribes /estado, no hace falta.';
     return fila(tg.rol === 'admin' ? admin : 'sin conectar.', boton('tg-codigo', 'Conectar mi Telegram'));
@@ -170,7 +170,8 @@
     } catch { /* sin preferencias: la hoja sigue */ }
   }
   async function guardarPref(k, v) {
-    try { const d = await api('/api/notas-personales/preferencias-conexion', { metodo: 'POST', cuerpo: { [k]: v } }); pref = d.pref; N.aviso('Guardado ✓'); } catch (e) { N.aviso(e.message); }
+    try { const d = await api('/api/notas-personales/preferencias-conexion', { metodo: 'POST', cuerpo: { [k]: v } }); pref = d.pref; N.aviso('Guardado ✓'); }
+    catch (e) { N.aviso(e.message); pintado.pref = null; } // no se guardó: el interruptor vuelve a decir lo que de verdad está guardado
     if (abierta) pintarHoja();
   }
 
@@ -185,15 +186,17 @@
   }
   function zona(id, html) {
     const z = hoja.querySelector('#nt-z-' + id); if (!z || pintado[id] === html) return null;
-    const foco = z.contains(document.activeElement) ? document.activeElement : null, pista = foco?.dataset?.p;
+    const foco = z.contains(document.activeElement) ? document.activeElement : null, d = foco?.dataset || {};
+    const pista = d.p ? `[data-p="${d.p}"]` : d.a === 'reintentar' ? '[data-a=reintentar]' : '';
     pintado[id] = html; z.innerHTML = html;
-    if (foco) (pista && z.querySelector(`[data-p="${pista}"]`) || hoja).focus(); // el foco no se pierde al repintar
+    if (foco) (pista && z.querySelector(pista) || hoja).focus(); // el foco no se pierde al repintar
     return z;
   }
   function pintarHoja() {
     if (!hoja) return;
     zona('avisos', avisosHTML());
-    const b = hoja.querySelector('[data-a=leidas]'); if (b) b.hidden = !datos?.notificaciones?.items?.some((a) => !a.leida);
+    const b = hoja.querySelector('[data-a=leidas]'), sinAvisos = !datos?.notificaciones?.items?.some((a) => !a.leida);
+    if (b) { if (sinAvisos && document.activeElement === b) hoja.focus(); b.hidden = sinAvisos; } // el botón que se esconde no se lleva el foco
     const guardado = hoja.querySelector('#nt-texto')?.value, para = hoja.querySelector('#nt-para')?.value, color = hoja.querySelector('input[name=color]:checked')?.value;
     const z = zona('nota', formulario());
     if (z) { // cambió la lista de personas o el permiso: lo escrito, el destinatario y el color se conservan
@@ -221,6 +224,7 @@
     abierta = true; mensaje = ''; const sh = window.AO_MOVIL?.shell; capa = sh?.activo ? sh.capaExterna(() => { capa = null; cerrar(); }) : null;
     hoja = document.createElement('section'); hoja.id = 'nbNotas'; hoja.className = 'nt-hoja'; hoja.setAttribute('role', 'dialog');
     hoja.setAttribute('aria-modal', 'false'); /* no modal: no bloquea la oficina */ hoja.setAttribute('aria-labelledby', 'nt-t'); hoja.tabIndex = -1;
+    hoja.setAttribute('data-shell', ''); // junto a una vista es parte de la página, como la barra y Dimitri: modal.js no la deja inerte y Tab la recorre; una ventana de verdad sí la bloquea
     armarHoja(); if (nota) desplegar('nota');
     document.body.appendChild(hoja); pintarHoja(); pintarCampana(); hoja.focus();
     hoja.addEventListener('click', alClic); hoja.addEventListener('input', (e) => { if (e.target.id === 'nt-texto') contar(); }); hoja.addEventListener('submit', alEnviar);
@@ -239,7 +243,11 @@
     const b = e.target.closest('[data-a]'); if (!b) return;
     const a = b.dataset.a, li = b.closest('[data-id]');
     if (a === 'x') return cerrar();
-    if (a === 'reintentar') { b.disabled = true; b.textContent = 'Cargando…'; return cargar(); }
+    if (a === 'reintentar') { // la zona se repinta SIEMPRE al volver: si falla otra vez, el botón queda vivo y con el foco
+      b.disabled = true; b.setAttribute('aria-busy', 'true'); b.textContent = 'Cargando…'; pintado.avisos = null; await cargar();
+      if (hoja && (!document.activeElement || document.activeElement === document.body)) (hoja.querySelector('[data-a=reintentar]') || hoja).focus(); // un botón apagado suelta el foco
+      return;
+    }
     if (a.startsWith('tg-')) return accionTg(a);
     if (a === 'abrir') {
       const id = b.dataset.e.slice(6);

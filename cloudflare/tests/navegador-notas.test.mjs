@@ -20,7 +20,7 @@ const SHIM = `window.AO_NUBE = { esc: (s) => String(s ?? '').replace(/[&<>"']/g,
 
 const TEMA = ':root{--ink:#111;--cream:#fff;--hairline:#ddd;--grey:#555;--focus:#06c;--mv-bot:56px}body.dark{--ink:#F0F1F2;--cream:#131416;--hairline:rgba(240,241,242,.14);--grey:#9EA3A9}';
 async function abrir({ activa, ancho = 1280 }) {
-  const red = { caida: false }; // la prueba tumba y levanta la ruta de entrada
+  const red = { caida: false, pref: false }; // la prueba tumba y levanta la ruta de entrada, o el guardado de las preferencias
   const d1 = crearD1(), c = await sembrar(d1, { email: 'ana@panaclaw.test' }), env = envDePrueba(d1, { TELEGRAM_BOT_TOKEN: '123456789:AAFakeTokenFakeTokenFakeTokenFake_abc', TELEGRAM_OWNER_ID: '111222333', TELEGRAM_WEBHOOK_SECRET: 'secreto-del-webhook-de-prueba-123' }); // secrets-ok: de mentira
   const nueva = (email, rol, nombre) => { const id = crypto.randomUUID(); d1._db.prepare("insert into users (id,email,rol,password_hash,salt) values (?,?,?,'x','x')").run(id, email, rol); d1._db.prepare('insert into perfiles (user_id, nombre) values (?,?)').run(id, nombre); return id; };
   const ana = d1._db.prepare('select id from users where email = ?').get(c.email).id; d1._db.prepare('insert into perfiles (user_id, nombre) values (?,?)').run(ana, 'Ana');
@@ -39,6 +39,8 @@ async function abrir({ activa, ancho = 1280 }) {
     if (u.pathname === '/nube-notas.css') return r.fulfill({ status: 200, headers: { 'content-type': 'text/css' }, body: leer('nube-notas.css') });
     const caida = { status: 500, headers: { 'content-type': 'application/json' }, body: '{"error":"caída"}' };
     if (red.caida && u.pathname === '/api/notas-personales/entrada') return r.fulfill(caida);
+    if (red.pref && req.method() === 'POST' && u.pathname === '/api/notas-personales/preferencias-conexion') return r.fulfill(caida);
+    if (u.pathname === '/modal.js') return r.fulfill({ status: 200, headers: { 'content-type': 'text/javascript' }, body: readFileSync(new URL('../../src/modal.js', import.meta.url), 'utf8') });
     const resp = await manejar(new Request(u.href, { method: req.method(), headers: { 'content-type': 'application/json', cookie }, body: req.postData() || undefined }), env);
     return r.fulfill({ status: resp.status, headers: { 'content-type': 'application/json' }, body: await resp.text() });
   });
@@ -174,6 +176,12 @@ test('si la carga falla se dice y se puede reintentar; la campanita no desaparec
   await p.waitForSelector('#nbCampana'); red.caida = true;
   await p.click('#nbCampana'); await p.waitForSelector('#nbNotas [role=alert]');
   assert.match(await p.textContent('#nbNotas [role=alert]'), /No pude cargar los avisos/); assert.equal(await p.locator('#nbCampana').count(), 1);
+  // dos fallos seguidos: el botón no se queda muerto en «Cargando…», vuelve vivo, dice «Reintentar» y conserva el foco
+  await p.focus('#nbNotas [data-a=reintentar]'); await p.keyboard.press('Enter');
+  await p.waitForFunction(() => { const b = document.querySelector('#nbNotas [data-a=reintentar]'); return b && !b.disabled && b.textContent === 'Reintentar' && document.activeElement === b; });
+  assert.equal(await p.getAttribute('#nbNotas [data-a=reintentar]', 'aria-busy'), null);
+  await p.keyboard.press('Enter'); await p.waitForTimeout(300);
+  assert.equal(await p.isEnabled('#nbNotas [data-a=reintentar]'), true, 'tras el tercer fallo sigue vivo'); assert.equal(await p.locator('#nbNotas [role=alert]').count(), 1);
   red.caida = false; await p.click('#nbNotas [data-a=reintentar]');
   await p.waitForSelector('#nbNotas [role=alert]', { state: 'detached' }); await p.waitForSelector('#nbNotas .nt-aviso'); // lo ya cargado sigue a la vista durante el fallo assert.match(await p.textContent('#nbNotas .nt-tit'), /Un aviso/);
   assert.deepEqual(errores, []); await ctx.close();
@@ -197,5 +205,45 @@ test('en el celular (390 px): todo lo que se toca mide 44 px o más y los campos
   assert.ok(medidas.n >= 14, 'se midieron los objetivos: ' + medidas.n); assert.deepEqual(medidas.chicos, [], 'objetivos de 44 px');
   assert.ok(medidas.letra.length === 2 && medidas.letra.every((x) => x >= 16), 'campos de 16 px: ' + medidas.letra);
   assert.equal(await sinDesborde(p), true);
+  assert.deepEqual(errores, []); await ctx.close();
+});
+
+test('una preferencia que no se pudo guardar vuelve a mostrar lo guardado; «Marcar leídos» con el teclado deja el foco en la hoja', { skip: SALTAR }, async (t) => {
+  if (!nav) return t.skip('sin Chromium');
+  const { p, ctx, d1, beto, errores, red } = await abrir({ activa: true });
+  aviso(d1, beto, 'n-1', 'Un aviso', Date.now());
+  await p.waitForSelector('#nbCampana'); await p.click('#nbCampana'); await p.waitForSelector('#nbNotas .nt-aviso');
+  await p.click('#nt-d-pref summary'); await p.waitForSelector('.nt-pref [data-p=noAvisar]');
+  assert.equal(await p.isChecked('[data-p=noAvisar]'), false);
+  red.pref = true; await p.focus('[data-p=noAvisar]'); await p.keyboard.press('Space'); // se toca y el servidor no lo guarda
+  await p.waitForFunction(() => { const x = document.querySelector('[data-p=noAvisar]'); return x && !x.checked && document.activeElement === x; });
+  assert.equal(d1._db.prepare('select json from docs where clave = ?').get('presencia.pref:' + beto)?.json?.includes('"noAvisar":true') || false, false, 'no se guardó');
+  red.pref = false; await p.keyboard.press('Space'); await p.waitForFunction(() => document.querySelector('[data-p=noAvisar]')?.checked); // con la red de vuelta, se guarda
+  for (let i = 0; i < 50 && !d1._db.prepare('select json from docs where clave = ?').get('presencia.pref:' + beto); i++) await p.waitForTimeout(100);
+  assert.equal(JSON.parse(d1._db.prepare('select json from docs where clave = ?').get('presencia.pref:' + beto).json).noAvisar, true);
+  await p.focus('#nbNotas [data-a=leidas]'); await p.keyboard.press('Enter'); await p.waitForSelector('#nbNotas .nt-vacio');
+  assert.equal(await p.evaluate(() => document.activeElement?.id), 'nbNotas', 'el foco se queda en la hoja, no en el cuerpo de la página');
+  assert.deepEqual(errores, []); await ctx.close();
+});
+
+test('con una vista abierta la hoja es parte de la página: no queda inerte y Tab la recorre; una ventana de verdad sí la bloquea', { skip: SALTAR }, async (t) => {
+  if (!nav) return t.skip('sin Chromium');
+  const { p, ctx, d1, beto, errores } = await abrir({ activa: true });
+  aviso(d1, beto, 'n-1', 'Un aviso que abre su tarea', Date.now(), 'info', 'tarea:t1');
+  await p.waitForSelector('#nbCampana');
+  await p.evaluate(async () => { // la barra, una vista y una ventana como las de la oficina, con el modal.js de verdad
+    document.body.insertAdjacentHTML('afterbegin', '<div id="barra" data-shell><button id="b1">Marca</button></div><div id="vista" data-view="x" tabindex="-1"><button id="v1">En la vista</button></div><div id="ventana"><button>x</button></div>');
+    window.__modal = (await import('/modal.js')).modal;
+  });
+  await p.click('#nbCampana'); await p.waitForSelector('#nbNotas .nt-aviso');
+  await p.evaluate(() => window.__modal.open(document.querySelector('#vista'))); // se abre una vista con la hoja puesta
+  assert.equal(await p.evaluate(() => document.querySelector('#nbNotas').inert), false, 'la hoja sigue viva sobre la vista');
+  await p.evaluate(() => document.querySelector('#nbNotas').focus());
+  const paso = async () => { await p.keyboard.press('Tab'); return p.evaluate(() => { const a = document.activeElement; return a.closest('#nbNotas') ? 'hoja:' + (a.dataset.a || a.tagName) : a.id; }); };
+  const vuelta = []; for (let i = 0; i < 8; i++) vuelta.push(await paso());
+  assert.deepEqual(vuelta.slice(0, 5), ['hoja:leidas', 'hoja:x', 'hoja:abrir', 'hoja:SUMMARY', 'hoja:SUMMARY'], 'Tab recorre la hoja en su orden');
+  assert.ok(vuelta.includes('v1') && vuelta.includes('b1'), 'y sigue por la barra y la vista, sin quedarse encerrado: ' + vuelta);
+  await p.evaluate(() => window.__modal.open(document.querySelector('#ventana')));
+  assert.equal(await p.evaluate(() => document.querySelector('#nbNotas').inert), true, 'una ventana de verdad bloquea también la hoja');
   assert.deepEqual(errores, []); await ctx.close();
 });
