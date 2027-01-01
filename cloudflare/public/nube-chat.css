@@ -1,1 +1,141 @@
-/* El chat del equipo (la trae nube-chat.js). */
+/* El chat del equipo (la trae nube-chat.js). Una superficie y, dentro, líneas: sin cajas, sin azul, sin mayúsculas forzadas.
+   Gana a lo que dice nube.css (que nadie edita) por ir después y con `#nbChat` delante. Los colores salen del tema elegido. */
+
+/* ---------- el botón: siempre a la vista ---------- */
+#nbChatBtn .ch-n, #nbChat .ch-bad { animation: none; } /* el número está quieto */
+#topbar #topdock.plegado > #nbChatBtn { display: inline-grid !important; } /* «<» no lo guarda (src/dock.js tampoco lo mueve) */
+/* la campana se mete sola entre este botón y Dimitri: a la vista van campana · chat · Dimitri */
+#topdock > #nbChatBtn { order: 1; } #topdock > #nbChatBtn ~ * { order: 2; } #topdock > #nbChatBtn + #nbCampana { order: 0; }
+#nbChatBtn.tb-ic { min-width: 0; min-height: 0; } #nbChatBtn.tb-ic .ch-n { top: -4px; right: -4px; }
+#nbChatBtn[aria-expanded="true"].tb-ic { background: color-mix(in srgb, currentColor 14%, transparent); }
+/* teléfono: el número va en el botón del chat, no en la foto; y a 340 px o menos ceden las fotos de los demás, nunca la lupa ni la campana */
+.mv-bar-der:has(#nbChatBtn) .mv-yo .mv-num { display: none; }
+@media (max-width: 340px) { .mv-bar-der:has(#nbChatBtn) .mv-yo-grupo > .mv-foto:not(.mv-yo) { display: none; } }
+
+/* ---------- el panel ---------- */
+#nbChat { --ch-mal: #B3261E; --ch-suave: color-mix(in srgb, var(--ink) 7%, transparent); font: 400 14.5px/1.5 var(--ui, system-ui, sans-serif); letter-spacing: 0; }
+body.dark #nbChat { --ch-mal: #FF9A92; }
+#nbChat, #nbChat * { box-sizing: border-box; }
+@media (min-width: 821px) {
+  body:not(.movil) #nbChat { top: 60px; right: 16px; width: min(840px, calc(100vw - 32px)); height: min(80dvh, 700px); max-height: calc(100dvh - 76px);
+    grid-template-columns: 264px minmax(0, 1fr); border-radius: 16px; box-shadow: 0 24px 70px rgba(0, 0, 0, .14); }
+}
+#nbChat.ch-uno { grid-template-columns: minmax(0, 1fr); box-shadow: none; }
+#nbChat.ch-uno.ver-lista .ch-der, #nbChat.ch-uno.ver-otro .ch-izq { display: none; }
+#nbChat:focus { outline: none; }
+#nbChat .ch-izq, #nbChat .ch-der { padding: 0; overflow: hidden; }
+#nbChat .ch-izq { border-right: 1px solid var(--hairline); } #nbChat.ch-uno .ch-izq { border-right: 0; }
+#nbChat .ch-cab { flex: none; min-height: 58px; margin: 0; padding: 0 12px 0 20px; gap: 8px; }
+#nbChat .ch-cab h2 { margin: 0; min-width: 0; font: 400 20px/1.15 var(--serif, Georgia, serif); letter-spacing: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#nbChat .ch-cab h2:focus { outline: none; }
+#nbChat .ch-tit { gap: 4px; } #nbChat .ch-tit .ch-ic { margin-left: -12px; }
+#nbChat .ch-cab-a { flex: none; display: inline-flex; align-items: center; gap: 4px; }
+
+/* botones: de texto (gris → tinta) y de icono; el principal es el único con fondo */
+#nbChat :is(.ch-bt, .ch-tab, .ch-enviar, .ch-acc button) { border: 0; background: none; padding: 6px 8px; min-height: 32px; color: var(--grey); font: 400 13.5px var(--ui, system-ui, sans-serif);
+  cursor: pointer; text-decoration: none; border-radius: 8px; transition: color .25s; white-space: nowrap; }
+#nbChat :is(.ch-bt, .ch-tab, .ch-enviar, .ch-acc button):is(:hover, :focus-visible) { color: var(--ink); }
+#nbChat .ch-bt[aria-pressed="true"] { color: var(--ink); }
+#nbChat .ch-ic { width: 36px; height: 36px; flex: none; display: inline-grid; place-items: center; border: 0; border-radius: 10px; background: none; color: var(--grey); padding: 0; cursor: pointer; transition: color .25s; }
+#nbChat .ch-ic:is(:hover, :focus-visible) { color: var(--ink); }
+#nbChat .ch-pri { min-height: 38px; padding: 0 16px; border: 1px solid var(--ink); border-radius: 99px; background: var(--ink); color: var(--cream); font: 600 13.5px var(--ui, system-ui, sans-serif); cursor: pointer; }
+#nbChat .ch-pri[aria-busy="true"] { cursor: progress; }
+
+/* ---------- la lista ---------- */
+#nbChat .ch-lis { flex: 1; min-height: 0; overflow: auto; padding: 0 8px 12px; }
+#nbChat h3 { margin: 14px 12px 4px; font: 400 12.5px var(--ui, system-ui, sans-serif); text-transform: none; letter-spacing: 0; color: var(--grey); }
+#nbChat .ch-lis h3:first-child { margin-top: 2px; }
+#nbChat .ch-lista { gap: 0; }
+#nbChat .ch-fila { min-height: 52px; align-content: center; gap: 1px; padding: 7px 44px 7px 12px; border-radius: 10px; transition: background-color .25s; }
+#nbChat .ch-fila:hover { background: color-mix(in srgb, var(--ink) 4%, transparent); }
+#nbChat .ch-fila.on, #nbChat .ch-fila:active { background: var(--ch-suave); }
+#nbChat .ch-fn { font-size: 14.5px; } #nbChat .ch-fn b { font-weight: 600; } #nbChat .ch-fn small { font-size: 12px; color: var(--grey); }
+#nbChat .ch-prev { font-size: 12.5px; } #nbChat .ch-prev.mal { color: var(--ch-mal); }
+#nbChat .ch-sug { min-height: 44px; padding-right: 12px; } #nbChat .ch-sug .ch-fn { color: var(--grey); } #nbChat .ch-sug b { color: var(--ink); font-weight: 500; }
+#nbChat .ch-bad { right: 12px; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 10px; font: 700 11.5px/20px var(--ui, system-ui, sans-serif); }
+#nbChat .ch-vacio { margin: 6px 12px; font-size: 13px; color: var(--grey); } #nbChat .ch-vacio .ch-bt { padding-left: 0; color: var(--ink); font-weight: 600; }
+
+/* ---------- el hilo ---------- */
+#nbChat .ch-hilo { position: relative; gap: 0; padding: 0 20px 14px; overscroll-behavior: contain; }
+#nbChat .ch-hilo:focus-visible { outline-offset: -2px; }
+#nbChat .ch-m { position: relative; max-width: 86%; margin-top: 14px; padding: 0; border-radius: 0; background: none; color: var(--ink); font: 400 15px/1.55 var(--ui, system-ui, sans-serif); }
+#nbChat .ch-m.junto { margin-top: 2px; }
+#nbChat .ch-m.mio { max-width: 78%; display: flex; flex-direction: column; align-items: flex-end; }
+#nbChat .ch-m.mio .ch-txt { padding: 8px 12px; border-radius: 14px; background: color-mix(in srgb, var(--ink) 8%, transparent); }
+#nbChat .ch-quien { margin-bottom: 1px; font-size: 13px; line-height: 1.45; } #nbChat .ch-quien b { font-weight: 600; }
+#nbChat .ch-quien small, #nbChat .ch-m.mio .ch-quien small, #nbChat .ch-editado { font-size: 12px; color: var(--grey); }
+#nbChat .ch-m.mio .ch-quien { margin-bottom: 3px; }
+#nbChat .ch-txt { overflow-wrap: anywhere; } #nbChat .ch-txt a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
+#nbChat .ch-borrado { margin-top: 6px; font-size: 13px; color: var(--grey); }
+#nbChat .ch-dia { margin: 18px 0 0; font-size: 12.5px; color: var(--grey); text-align: center; }
+#nbChat .ch-nuevos { display: flex; align-items: center; gap: 12px; color: var(--ch-mal); }
+#nbChat .ch-nuevos::before, #nbChat .ch-nuevos::after { content: ''; flex: 1; height: 1px; background: color-mix(in srgb, var(--ch-mal) 40%, transparent); }
+#nbChat .ch-mas { margin: 10px 0 0; text-align: center; } #nbChat .ch-inicio { margin: auto; padding: 24px 0; text-align: center; font-size: 14.5px; }
+
+/* «Editar · Borrar» solo al pedirlas: quietas en su sitio (siguen en el orden de Tab) y a la vista al pasar, con el foco o al tocar el mensaje */
+#nbChat .ch-acc { display: inline-flex; align-items: center; gap: 2px; margin: 0; font-size: 12.5px; color: var(--grey); white-space: nowrap; }
+#nbChat .ch-acc button { min-height: 28px; padding: 4px 6px; font-size: 12.5px; }
+#nbChat .ch-acc:not(.ch-conf) { position: absolute; bottom: 0; opacity: 0; transition: opacity .25s; }
+#nbChat .ch-m.mio > .ch-acc:not(.ch-conf) { right: 100%; margin-right: 6px; } #nbChat .ch-m:not(.mio) > .ch-acc:not(.ch-conf) { left: 100%; margin-left: 6px; }
+#nbChat .ch-m:is(:hover, :focus-within, .sel) > .ch-acc { opacity: 1; }
+#nbChat .ch-conf { margin-top: 2px; flex-wrap: wrap; justify-content: flex-end; white-space: normal; } #nbChat .ch-conf button { color: var(--ink); font-weight: 600; } #nbChat .ch-conf .ch-est { margin: 0 6px 0 0; }
+#nbChat .ch-est { margin-top: 2px; font-size: 12px; color: var(--grey); } #nbChat .ch-est.mal { color: var(--ch-mal); }
+#nbChat .ch-edit { width: min(420px, 70vw); display: grid; justify-items: end; gap: 2px; } #nbChat .ch-edit .ch-est:empty { display: none; }
+#nbChat .ch-edit textarea, #nbChat .ch-form textarea, #nbChat .ch-nuevo #ch-nom { width: 100%; resize: none; border: 0; border-bottom: 1px solid var(--hairline); border-radius: 0;
+  background: none; color: var(--ink); font: 400 15px/1.5 var(--ui, system-ui, sans-serif); padding: 9px 0; outline: none; transition: border-color .25s; }
+#nbChat .ch-edit textarea:focus, #nbChat .ch-nuevo #ch-nom:focus { border-bottom-color: var(--ink); box-shadow: 0 1px 0 var(--ink); }
+#nbChat :is(textarea, input)::placeholder { color: var(--grey); opacity: 1; }
+@media (hover: none) { /* táctil: las acciones salen DEBAJO del mensaje que se toca, a 44 px */
+  #nbChat .ch-m:not(.sel) > .ch-acc:not(.ch-conf) { display: none; }
+  #nbChat .ch-m.sel > .ch-acc:not(.ch-conf) { position: static; margin: 0; } #nbChat .ch-acc button { min-height: 44px; padding: 0 10px; font-size: 14px; }
+  #nbChat .ch-m.mio.sel .ch-txt { background: color-mix(in srgb, var(--ink) 14%, transparent); }
+}
+
+/* ---------- escribir ---------- */
+#nbChat .ch-escribe { flex: none; min-height: 18px; margin: 0; padding: 0 20px; font-size: 12px; line-height: 18px; font-style: normal; color: var(--grey); }
+#nbChat .ch-red { flex: none; margin: 0; padding: 2px 20px; font-size: 13px; color: var(--ch-mal); } #nbChat .ch-red .ch-bt { color: var(--ink); font-weight: 600; }
+#nbChat .ch-red[hidden] { display: none; }
+#nbChat .ch-form { flex: none; margin: 0 20px; gap: 8px; align-items: flex-end; border-bottom: 1px solid var(--hairline); transition: border-color .25s, box-shadow .25s; }
+#nbChat .ch-form:focus-within { border-bottom-color: var(--ink); box-shadow: 0 1px 0 var(--ink); }
+#nbChat .ch-form textarea { flex: 1; min-width: 0; min-height: 42px; max-height: 162px; border-bottom: 0; padding: 9px 0; line-height: 24px; }
+#nbChat .ch-form .ch-enviar { min-height: 42px; padding: 0 0 0 10px; } #nbChat .ch-form .ch-enviar.hay { color: var(--ink); font-weight: 600; }
+#nbChat .ch-msg { flex: none; min-height: 18px; margin: 2px 20px 8px; font-size: 12.5px; line-height: 18px; color: var(--ch-mal); }
+#nbChat .ch-solo { flex: none; margin: 0 20px; padding: 12px 0; border-top: 1px solid var(--hairline); font-size: 13px; }
+
+/* ---------- «Nuevo» ---------- */
+#nbChat .ch-tabs { flex: none; gap: 4px; margin: 0; padding: 0 12px; border-bottom: 1px solid var(--hairline); }
+#nbChat .ch-tabs .ch-tab { min-height: 40px; padding: 0 8px; border-radius: 0; border-bottom: 2px solid transparent; margin-bottom: -1px; }
+#nbChat .ch-tabs .ch-tab[aria-pressed="true"] { color: var(--ink); border-bottom-color: var(--ink); }
+#nbChat .ch-nv { flex: 1; min-height: 0; overflow: auto; padding: 10px 8px 12px; }
+#nbChat .ch-nuevo { gap: 6px; padding: 6px 12px; max-width: 420px; } #nbChat .ch-nuevo > label:first-child { font-size: 12.5px; color: var(--grey); }
+#nbChat .ch-nuevo fieldset { margin: 8px 0; padding: 0; border: 0; border-radius: 0; max-height: 220px; }
+#nbChat .ch-nuevo legend { padding: 0; font-size: 12.5px; color: var(--grey); } #nbChat .ch-nuevo .ch-pri { justify-self: start; margin-top: 6px; }
+#nbChat .ch-chk { min-height: 38px; gap: 10px; font-size: 14.5px; cursor: pointer; }
+#nbChat .ch-chk input { appearance: none; -webkit-appearance: none; flex: none; width: 18px; height: 18px; margin: 0; display: grid; place-content: center; border: 1px solid var(--grey); border-radius: 5px;
+  background: transparent; cursor: pointer; transition: background-color .25s, border-color .25s; }
+#nbChat .ch-chk input::before { content: ''; width: 10px; height: 5px; border: solid var(--cream); border-width: 0 0 2px 2px; transform: translateY(-1px) rotate(-45deg) scale(0); }
+#nbChat .ch-chk input:checked { background: var(--ink); border-color: var(--ink); } #nbChat .ch-chk input:checked::before { transform: translateY(-1px) rotate(-45deg) scale(1); }
+
+/* cargando: líneas fantasma, quietas */
+#nbChat .ch-fant { display: grid; gap: 12px; padding: 18px 12px; } #nbChat .ch-hilo > .ch-fant { padding: 18px 0; }
+#nbChat .ch-fant i { height: 12px; border-radius: 6px; background: var(--ch-suave); } #nbChat .ch-fant i:nth-child(1) { width: 58%; }
+#nbChat .ch-fant i:nth-child(2) { width: 82%; } #nbChat .ch-fant i:nth-child(3) { width: 44%; }
+
+/* ---------- teléfono: pantalla completa, una columna, 44 px de toque y 16 px al escribir ---------- */
+#nbChat.ch-uno { border: 0; max-height: none; } /* a pantalla completa, sin franja abajo (el tope de alto es de la ventana flotante) */
+#nbChat.ch-uno .ch-cab { min-height: 56px; padding: 0 8px 0 20px; }
+#nbChat.ch-uno :is(.ch-ic, .ch-bt, .ch-tab) { min-width: 44px; min-height: 44px; } #nbChat.ch-uno .ch-ic { width: 44px; height: 44px; }
+#nbChat.ch-uno .ch-m { max-width: 92%; } #nbChat.ch-uno .ch-m.mio { max-width: 92%; }
+#nbChat.ch-uno .ch-fila { min-height: 56px; } #nbChat.ch-uno .ch-sug { min-height: 48px; }
+#nbChat.ch-uno :is(.ch-form textarea, .ch-edit textarea, .ch-nuevo #ch-nom) { font-size: 16px; }
+#nbChat.ch-uno .ch-form textarea { min-height: 46px; padding: 11px 0; } #nbChat.ch-uno .ch-form .ch-enviar { min-height: 46px; min-width: 44px; font-size: 15px; }
+#nbChat.ch-uno .ch-chk { min-height: 44px; } #nbChat.ch-uno .ch-chk input { width: 22px; height: 22px; }
+#nbChat.ch-uno .ch-edit { width: min(420px, 84vw); }
+/* ventana angosta CON ratón: las acciones van al lado y tienen que caber; el mensaje les deja su sitio (en táctil salen debajo) */
+@media (hover: hover) { #nbChat.ch-uno .ch-m { max-width: calc(100% - 68px); } #nbChat.ch-uno .ch-m.mio { max-width: calc(100% - 122px); } }
+/* el chat tapa la barra de pestañas: debajo de la caja solo queda el margen seguro del teléfono, no el sitio de esa barra */
+body.movil #nbChat { padding-bottom: env(safe-area-inset-bottom, 0px); }
+@media (prefers-reduced-motion: reduce) { #nbChat * { transition: none !important; } }
+@media (prefers-reduced-motion: no-preference) {
+  #nbChat .ch-hilo > .ch-m.ch-pend { animation: chSube .3s both var(--ease, ease-out); } @keyframes chSube { from { opacity: 0; transform: translateY(6px); } }
+}

@@ -98,10 +98,16 @@
 
   // ---------- la barra: quién está + mi foto, que abre Ajustes ----------
   let caja = null;
-  /** El chat del equipo se abre desde Ajustes (28 dic 2026): nube-chat.js dice si está encendido y cuántos mensajes hay sin leer; aquí se pinta el número sobre la foto. */
-  let chat = { activo: false, total: 0 };
+  /** El chat del equipo tiene su botón en la barra (1 ene 2027) y el número sin leer va en ÉL: nube-chat.js dice si está encendido, cuántos hay y si su botón está a la vista.
+   *  La foto solo lleva el número cuando ese botón no cabe (barra de 440 px o menos); la fila «Chat · N sin leer» de Ajustes y la del «⋯» siguen. */
+  let chat = { activo: false, total: 0, boton: false };
   const sinLeerTxt = () => (chat.total > 9 ? '9+' : String(chat.total));
-  function estadoChat(e) { if (e.activo === chat.activo && e.total === chat.total) return; chat = { activo: e.activo, total: e.total }; pintarBarra(); const m = document.querySelector('#topMoreMenu [data-nube="chat"]'); if (m) m.hidden = !chat.activo; }
+  const enFoto = () => chat.activo && chat.total > 0 && !chat.boton;
+  function estadoChat(e) {
+    const boton = e.boton === true; if (e.activo === chat.activo && e.total === chat.total && boton === chat.boton) return;
+    chat = { activo: e.activo, total: e.total, boton }; pintarBarra();
+    const m = document.querySelector('#topMoreMenu [data-nube="chat"]'); if (m) m.hidden = !chat.activo;
+  }
   function montarBarra() {
     const dock = $('#topdock'); if (!dock || caja) return !!caja;
     caja = document.createElement('div'); caja.id = 'nubeBarra'; caja.setAttribute('data-shell', '');
@@ -128,8 +134,8 @@
     }
     const mio = presentes.find((p) => p.userId === yo.id);
     const b = $('#nubeYo');
-    b.innerHTML = avatar({ ...yo, userId: yo.id, nombre: yo.nombre, etiqueta: undefined }, conexion === 'conectado' ? 'nb-vivo' : 'nb-sin') + (chat.activo && chat.total ? `<span class="nb-n" aria-hidden="true">${sinLeerTxt()}</span>` : '');
-    b.setAttribute('aria-label', `Ajustes y mi cuenta: ${yo.nombre}${['warn', 'bad'].includes(b.dataset.state) ? ', la oficina necesita atención' : ''}${chat.activo && chat.total ? `, ${chat.total} mensajes del chat sin leer` : ''}${conexion === 'conectado' ? '' : conexion === 'conectando' ? ' (conectando en vivo…)' : ' (sin conexión en vivo)'}`);
+    b.innerHTML = avatar({ ...yo, userId: yo.id, nombre: yo.nombre, etiqueta: undefined }, conexion === 'conectado' ? 'nb-vivo' : 'nb-sin') + (enFoto() ? `<span class="nb-n" aria-hidden="true">${sinLeerTxt()}</span>` : '');
+    b.setAttribute('aria-label', `Ajustes y mi cuenta: ${yo.nombre}${['warn', 'bad'].includes(b.dataset.state) ? ', la oficina necesita atención' : ''}${enFoto() ? `, ${chat.total} mensajes del chat sin leer` : ''}${conexion === 'conectado' ? '' : conexion === 'conectando' ? ' (conectando en vivo…)' : ' (sin conexión en vivo)'}`);
     b.title = conexion === 'conectado' ? `${yo.nombre} · en vivo${mio?.etiqueta ? ' · ' + mio.etiqueta : ''}` : `${yo.nombre} · sin conexión en vivo`;
     $('#nubeEstado').textContent = conexion === 'desconectado' ? 'Sin conexión en vivo: los cambios de tus compañeros llegarán con un pequeño retraso.' : '';
     document.dispatchEvent(new CustomEvent('ao:presencia', { detail: { presentes: presentes.map(persona), conexion } }));
