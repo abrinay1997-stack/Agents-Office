@@ -22,12 +22,12 @@ export function crearD1() {
     if ((sql.match(/\bunion\b/gi) || []).length + 1 > 5) throw new Error('D1: too many terms in compound SELECT');
   };
   // `_ya` (correr sin esperas, para el lote) no se copia con `{ ...sentencia }`: el doble propio de otra prueba, que envuelve `run`, no lo hereda sin querer
-  const sentencia = (sql, args = []) => Object.defineProperty({
+  const sentencia = (sql, args = []) => Object.defineProperty(Object.defineProperty({
     bind: (...a) => sentencia(sql, a),
     first: async () => { revisar(sql, args); return db.prepare(sql).get(...args) ?? null; },
     all: async () => { revisar(sql, args); return { results: db.prepare(sql).all(...args) }; },
     run: async () => correr(sql, args),
-  }, '_ya', { value: () => correr(sql, args) });
+  }, '_ya', { value: () => correr(sql, args) }), '_sql', { value: sql }); // `_sql`: para que una prueba pueda cortar justo el lote que escribe una tabla
   const correr = (sql, args) => { revisar(sql, args); const r = db.prepare(sql).run(...args); return { success: true, meta: { changes: r.changes } }; };
   // Un lote de D1 es UNA transacción: entra todo o nada, y nadie se cuela en medio. Por eso aquí no hay ningún `await` entre `begin` y `commit`.
   const batch = async (lista) => {

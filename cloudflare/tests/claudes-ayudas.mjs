@@ -1,7 +1,8 @@
 // Una oficina de prueba con «Cada agente con su Claude» encendido y un Claude de mentira (ningún hilo se abre). La usan claudes-agentes.test.mjs y puente-e1.test.mjs.
 import { mundo } from './mcp-ayudas.mjs';
 import { guardarDoc } from '../worker/lib/almacen.js';
-import { cargarTareas } from '../worker/lib/tareas/sesion.js';
+import { cargarTareas, conSesion } from '../worker/lib/tareas/sesion.js';
+import { leerContexto } from '../worker/lib/tareas/contexto.js';
 import { altaTareaDb } from '../worker/modulos/tareas.js';
 import { cadaMinuto } from '../worker/modulos/agentes.js';
 
@@ -30,4 +31,44 @@ export async function oficina({ activo = true, responde = null, env = {} } = {})
     return yo;
   };
   return o;
+}
+
+/* ---------- repartir y esperar (E7) y los invariantes del puente: un líder con su IA y tres de los suyos ---------- */
+export const PEDIDO = 'Quiero la campaña de enero con el logo NUEVO, tal cual.';
+const bien = (r) => { if (r.mal) throw new Error('la IA de mentira recibió un no: ' + r.t); return r; };
+/** Cambia una tarea como lo haría la oficina: por una sesión, con lo que pasa al terminar. */
+export const poner = (o, id, campos) => conSesion(o.m.d1, {}, async (s) => { s.alm.cambiar(id, (t) => { Object.assign(t, campos); }, { por: 'oficina' }); });
+export const avisos = (o, clase) => o.m.db.prepare("select json from filas where coleccion = 'avisos'").all().map((f) => JSON.parse(f.json)).filter((a) => a.kind === clase);
+export const aprobar = async (o, id) => { const r = await o.m.admin('POST', `/api/tasks/${id}/approve`, {}); if (r.status !== 200) throw new Error('no se pudo aprobar: ' + JSON.stringify(r.j)); await o.m.d1.prepare("update filas set json = json_set(json,'$.approving.sendAt',1) where id = ?").bind(id).run(); await o.minuto(); };
+/** El líder de Marketing con su IA «al momento» (cada vez que despierta es UN disparo) y tres de los suyos en su ronda, todos por la misma conexión. */
+export async function equipo(o, fichaLider = {}) {
+  const C = await leerContexto(o.m.d1), lider = C.lider('marketing'), suyos = C.agents.filter((a) => a.department === 'marketing' && !a.lead).slice(0, 3);
+  await o.guardar({ forma: 'momento', cuenta: 'Claude 1', direccion: URL_, token: TOKEN, ...fichaLider }, lider.id);
+  for (const a of suyos) await o.guardar({ forma: 'ronda', cuenta: 'Claude 1' }, a.id);
+  const yo = await o.conectar(), como = (id) => (a) => yo({ agente: id, ...a });
+  return { C, lider, suyos, yo, L: como(lider.id), de: (a) => como(a.id), partes: async (id) => (await cargarTareas(o.m.d1)).filter((x) => x.deTarea === id) };
+}
+/** El líder toma «Campaña» y reparte tres partes; con la tercera, espera. → { j, p: [las tres partes] } */
+export async function repartida(o, E, extra = {}) {
+  const j = await o.tarea({ agent: E.lider.id, title: 'Campaña', text: PEDIDO, needsOk: false, ...extra });
+  await o.minuto(); const t = await E.L({ accion: 'tomar', tarea: j.id }); bien(t);
+  for (const [i, a] of E.suyos.entries()) { const r = await E.L({ accion: 'pasar', tarea: j.id, a: a.id, texto: `Prepara la pieza ${i + 1}`, ...(i === 2 ? { esperar: true } : {}) }); bien(r); }
+  const p = await E.partes(j.id); return { j, p: E.suyos.map((a) => p.find((x) => x.agent === a.id)) };
+}
+export const hace = async (E, a, parte, resultado) => { const q = E.de(a); bien(await q({ accion: 'tomar', tarea: parte.id })); bien(await q({ accion: 'entregar', tarea: parte.id, resultado })); };
+
+
+/** UN CORTE: el próximo lote de una sesión de tareas (sesion.js) se cae «antes» (no entra nada) o «despues» (entró todo, pero quien llamaba no lo supo). → () => ¿llegó a cortar? */
+export function corte(o, cuando) {
+  const d1 = o.m.d1, real = d1.batch; let hecho = false;
+  d1.batch = async (l) => {
+    if (hecho || !l.some((x) => /tarea_bitacora|json_extract\(json,'\$\.version'\)|on conflict \(coleccion, id\) do nothing/.test(x._sql || ''))) return real(l);
+    hecho = true; d1.batch = real; if (cuando === 'despues') await real(l); throw new Error('corte de prueba (' + cuando + ')');
+  };
+  return () => { d1.batch = real; return hecho; };
+}
+/** Lo que importa de la oficina, sin ids ni horas: para comparar dos recorridos. */
+export async function foto(o) {
+  const l = await cargarTareas(o.m.d1), t = (id) => l.find((x) => x.id === id)?.title;
+  return l.map((x) => [x.title, x.state, !!x.error, x.agent || x.person, (x.bloqueadaPor || []).map(t).sort().join('+'), t(x.deTarea) || '', x.result || '', x.pidioBloqueo?.tipo || (x.pidioBloqueo ? 'dato' : ''), x.quizaSalio?.motivo || '', !!x.okClaude, x.intento || 0, x.externo?.estado || '', x.conReserva ? 'reserva' : ''].join(' | ')).sort();
 }

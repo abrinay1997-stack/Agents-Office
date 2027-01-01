@@ -3,34 +3,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { SALTAR, conLatencia } from './d1-memoria.mjs';
-import { oficina, URL_, TOKEN } from './claudes-ayudas.mjs';
+import { oficina, PEDIDO, poner, avisos, aprobar, equipo, repartida, hace } from './claudes-ayudas.mjs';
 import * as API from './agentes-ayudas.mjs';
 import { leerContexto } from '../worker/lib/tareas/contexto.js';
 import { cargarTareas, conSesion } from '../worker/lib/tareas/sesion.js';
 import * as X from '../worker/lib/agentes/claudes.js';
 import { TRABAJO } from '../../tareas/trabajo-externo.mjs';
 
-const O = { skip: SALTAR }, PEDIDO = 'Quiero la campaña de enero con el logo NUEVO, tal cual.';
-export const poner = (o, id, campos) => conSesion(o.m.d1, {}, async (s) => { s.alm.cambiar(id, (t) => { Object.assign(t, campos); }, { por: 'oficina' }); });
-export const avisos = (o, clase) => o.m.db.prepare("select json from filas where coleccion = 'avisos'").all().map((f) => JSON.parse(f.json)).filter((a) => a.kind === clase);
-const aprobar = async (o, id) => { const r = await o.m.admin('POST', `/api/tasks/${id}/approve`, {}); assert.equal(r.status, 200, JSON.stringify(r.j)); await o.m.d1.prepare("update filas set json = json_set(json,'$.approving.sendAt',1) where id = ?").bind(id).run(); await o.minuto(); };
-/** El líder de Marketing con su IA «al momento» (cada vez que despierta es UN disparo) y tres de los suyos en su ronda, todos por la misma conexión. */
-export async function equipo(o, fichaLider = {}) {
-  const C = await leerContexto(o.m.d1), lider = C.lider('marketing'), suyos = C.agents.filter((a) => a.department === 'marketing' && !a.lead).slice(0, 3);
-  await o.guardar({ forma: 'momento', cuenta: 'Claude 1', direccion: URL_, token: TOKEN, ...fichaLider }, lider.id);
-  for (const a of suyos) await o.guardar({ forma: 'ronda', cuenta: 'Claude 1' }, a.id);
-  const yo = await o.conectar(), como = (id) => (a) => yo({ agente: id, ...a });
-  return { C, lider, suyos, yo, L: como(lider.id), de: (a) => como(a.id), partes: async (id) => (await cargarTareas(o.m.d1)).filter((x) => x.deTarea === id) };
-}
-/** El líder toma «Campaña» y reparte tres partes; con la tercera, espera. → { j, p: [las tres partes] } */
-export async function repartida(o, E, extra = {}) {
-  const j = await o.tarea({ agent: E.lider.id, title: 'Campaña', text: PEDIDO, needsOk: false, ...extra });
-  await o.minuto(); const t = await E.L({ accion: 'tomar', tarea: j.id }); assert.equal(t.mal, false, t.t);
-  for (const [i, a] of E.suyos.entries()) { const r = await E.L({ accion: 'pasar', tarea: j.id, a: a.id, texto: `Prepara la pieza ${i + 1}`, ...(i === 2 ? { esperar: true } : {}) }); assert.equal(r.mal, false, r.t); }
-  const p = await E.partes(j.id); return { j, p: E.suyos.map((a) => p.find((x) => x.agent === a.id)) };
-}
-const hace = async (E, a, parte, resultado) => { const q = E.de(a); assert.equal((await q({ accion: 'tomar', tarea: parte.id })).mal, false); const r = await q({ accion: 'entregar', tarea: parte.id, resultado }); assert.equal(r.mal, false, r.t); };
-
+const O = { skip: SALTAR };
 test('POR EL CONECTOR: el líder reparte 3 partes y espera; despierta exactamente UNA vez, con todas cerradas y la fallida a la vista', O, async () => {
   const o = await oficina(), E = await equipo(o), { j, p } = await repartida(o, E, { prioridad: 'alta', limite: '2031-02-01' });
   assert.equal(o.disparos.length, 1); assert.equal(p.filter(Boolean).length, 3);
