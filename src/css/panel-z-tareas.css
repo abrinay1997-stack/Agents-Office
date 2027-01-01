@@ -6,19 +6,22 @@ body { --tpW: 380px; }
   background: color-mix(in srgb, var(--cream) 82%, transparent); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
   transition: transform .3s var(--ease), opacity .3s var(--ease), visibility 0s; }
 body.dark #tpanel { --tp-ok: #5FD3A8; --tp-av: #E8B44A; --tp-er: #FF9A92; }
-body.tpMin #tpanel { transform: translateX(24px); opacity: 0; visibility: hidden; transition: transform .3s var(--ease), opacity .3s var(--ease), visibility 0s .3s; }
+body:is(.tpMin, .tpBajo) #tpanel { transform: translateX(24px); opacity: 0; visibility: hidden; transition: transform .3s var(--ease), opacity .3s var(--ease), visibility 0s .3s; }
 body:is(.tpLado, .tpEncima) #tpanel { top: 52px; right: 0; bottom: 0; left: auto; width: var(--tpW); height: auto; z-index: 59; border: 0; border-radius: 0;
   border-left: 1px solid var(--hairline); box-shadow: none; background: var(--cream); -webkit-backdrop-filter: none; backdrop-filter: none; }
 body.tpEncima #tpanel { box-shadow: -12px 0 40px rgba(0,0,0,.14); }
-body.tpLado:not(.tpMin) :is(#studioOv, #calOv, #ctOv, #anOv, #brainOv, #tvOv, #anuOv) { right: var(--tpW); }
-body:is(.tpLado, .tpEncima) #tpTab { display: none; }
+body.tpLado:not(.tpMin, .tpBajo) :is(#studioOv, #calOv, #ctOv, #anOv, #brainOv, #tvOv, #anuOv) { right: var(--tpW); }
+body:is(.tpLado, .tpEncima) #tpTab { display: none; } body:is(.tpLado, .tpEncima) #tpBig { z-index: 61; } /* el editor grande, sobre la vista y el panel */
 #topbar #topdock #topPanel[aria-pressed="true"] { background: rgba(247,247,246,.14); }
 @media (max-width: 900px) { body { --tpW: min(380px, 100vw); } }
 @media (max-width: 440px) { body { --tpW: 100vw; } }
 #tpanel :is(.tp-st, .tp-sr) { position: absolute; width: 1px; height: 1px; margin: 0; padding: 0; border: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 #tpanel :is(.tp-min, .tp-dd, .tp-big-btn, .tp-mias) > svg, .tb-close > svg { width: 19px; height: 19px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8;
   stroke-linecap: round; stroke-linejoin: round; }
-#tpanel :is(button, select, input, textarea):focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; } #tpanel :is(button, select) { cursor: pointer; }
+#tpanel :is(button, select, input, textarea):focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+/* el campo sin caja: su foco es la línea, a 2 px (y el borde derecho le hace sitio al micrófono, que se pinta encima) */
+#tpanel .tp-in:focus-visible { outline: 0; border-right: 36px solid transparent; border-bottom-color: var(--focus); box-shadow: 0 1px var(--focus); }
+#tpBig .tb-in:focus-visible { outline: 0; border-bottom-color: var(--focus); box-shadow: 0 1px var(--focus); }
 :is(#tpanel, #tpBig) :is(.tp-ddn, .tp-scope, .tb-dept, .tp-next .lab), .tp-row.paused .tp-ago, #tpTab .tt-l { display: inline-block; text-transform: lowercase; }
 :is(#tpanel, #tpBig) :is(.tp-ddn, .tp-scope, .tb-dept, .tp-next .lab)::first-letter, #tpTab .tt-l::first-letter { text-transform: uppercase; }
 /* cabecera */
@@ -42,7 +45,7 @@ body:is(.tpLado, .tpEncima) #tpTab { display: none; }
 #tpanel .tp-in { padding: 4px 0 5px; border-bottom: 1px solid var(--hairline); font-size: 14.5px; line-height: 1.4; transition: border-color .25s var(--ease); }
 #tpanel :is(.tp-in, .tp-search):focus { border-bottom-color: var(--ink); }
 #tpanel .tp-big-btn { width: 28px; height: 28px; margin: 0 -5px 1px 0; }
-#tpanel .tp-r2 { gap: 0 10px; padding: 0; } #tpanel .tp-r2 > select { display: inline-block; flex: none; max-width: 128px; } #tpanel .tp-r2 > :is(select, .tp-rep, .tp-team) { font-size: 12px; }
+#tpanel .tp-r2 { gap: 0 10px; padding: 0; } #tpanel .tp-r2 > select { display: inline-block; flex: none; max-width: 128px; field-sizing: content; } #tpanel .tp-r2 > .tp-effort { max-width: 76px; } #tpanel .tp-r2 > :is(select, .tp-rep, .tp-team) { font-size: 12px; }
 #tpanel :is(.tp-model, .tp-effort, .tp-rep, .tp-team, .tp-clear, .tp-act button) { flex: 0 1 auto; min-width: 0; max-width: none; min-height: 28px; padding: 0; border: 0; border-radius: 6px;
   background: none; font: 400 12.5px var(--ui); letter-spacing: 0; text-transform: none; color: var(--grey); white-space: nowrap; }
 #tpanel :is(.tp-model, .tp-effort).set, #tpanel :is(.tp-rep, .tp-team).on { color: var(--ink); font-weight: 600; }
@@ -63,8 +66,8 @@ body:is(.tpLado, .tpEncima) #tpTab { display: none; }
 #tpanel .tp-mias[hidden] { display: none; } #tpanel .tp-mias > span { flex: 1; min-width: 0; } #tpanel .tp-mias b { font-weight: 600; }
 #tpanel .tp-mias > svg { width: 17px; height: 17px; color: var(--grey); } #tpanel .tp-mias-v { color: var(--tp-er); }
 #tpanel .tp-tools { gap: 14px; margin: 6px 0 0; }
-#tpanel .tp-chips { flex: none; flex-wrap: nowrap; gap: 18px; overflow-x: auto; scrollbar-width: none; border-bottom: 1px solid var(--hairline); }
-#tpanel .tp-chip, #tpanel .tp-chip.on { flex: none; gap: 5px; min-height: 38px; padding: 0; border: 0; border-radius: 0; background: none; font: 400 13px var(--ui); letter-spacing: 0;
+#tpanel .tp-chips { flex: none; flex-wrap: wrap; gap: 0 18px; border-bottom: 1px solid var(--hairline); } /* los seis a la vista, en dos filas: «En espera» no se esconde */
+#tpanel .tp-chip, #tpanel .tp-chip.on { flex: none; gap: 5px; min-height: 32px; padding: 0; border: 0; border-radius: 0; background: none; font: 400 13px var(--ui); letter-spacing: 0;
   text-transform: none; color: var(--grey); align-items: center; }
 #tpanel .tp-chip b { font: inherit; font-variant-numeric: tabular-nums; color: inherit; }
 #tpanel .tp-chip.on { color: var(--ink); font-weight: 600; box-shadow: inset 0 -2px var(--ink); }
@@ -86,6 +89,7 @@ body:is(.tpLado, .tpEncima) #tpTab { display: none; }
 #tpanel .tp-bar { height: 2px; margin-top: 8px; }
 #tpanel .tp-act { flex-wrap: wrap; gap: 0 16px; margin-top: 4px; } #tpanel .tp-act button { font-weight: 600; } #tpanel .tp-act button.run { color: var(--ink); }
 #tpanel .tp-empty, #tpanel .tp-falla { padding: 20px 0; font: 400 14px var(--ui); color: var(--grey); } #tpanel .tp-falla { padding: 12px 0; color: var(--tp-er); }
+#tpanel .tp-falla:not([hidden]) ~ .tp-rows .tp-empty { display: none; } /* sin conexión: un solo mensaje, no «Nada por aquí» debajo del error */
 #tpanel :is(.tp-lnk, .tp-more) { width: auto; margin: 0; padding: 6px 0; border: 0; background: none; font: 400 13.5px var(--ui); color: var(--grey); text-align: left; }
 #tpanel :is(.tp-falla, .tp-hint) .tp-lnk { display: inline; margin: 0 0 0 8px; color: var(--ink); font-weight: 600; }
 #tpanel .tp-batch { padding: 10px 0; border: 0; border-bottom: 1px solid var(--hairline); border-radius: 0; font-size: 13.5px; }
@@ -99,4 +103,4 @@ body:is(.tpLado, .tpEncima) #tpTab { display: none; }
   #tpanel :is(.tp-chip, .tp-dd, .tp-min, .tp-big-btn, .tp-rep, .tp-team, .tp-model, .tp-effort, .tp-add, .tp-clear, .tp-lnk, .tp-act button) { min-height: 44px; min-width: 44px; }
   #tpanel :is(.tp-in, .tp-search, select, input) { font-size: 16px; }
 }
-@media (prefers-reduced-motion: reduce) { #tpanel, body.tpMin #tpanel { transition: none; } }
+@media (prefers-reduced-motion: reduce) { #tpanel, body:is(.tpMin, .tpBajo) #tpanel { transition: none; } }

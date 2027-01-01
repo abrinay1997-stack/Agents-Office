@@ -99,3 +99,66 @@ test('el panel de tareas: T no escribe en la caja, Esc lo cierra y devuelve el f
     }
   } finally { await browser.close(); }
 });
+
+// Revisión del 1 ene 2027: el panel no puede tapar lo que la vista abre encima, ni quedarse encima sin que nadie lo pida.
+test('el panel no tapa lo que la vista abre (editor grande, ventanita del día, editor de una publicación) ni esconde filtros', { skip: !hay && 'no hay navegador', timeout: 120000 }, async () => {
+  const browser = await abrir(), clases = page => page.evaluate(() => [...document.body.classList].filter(c => /^tp[A-Z]/.test(c)).sort().join(' '));
+  const visible = page => page.evaluate(() => getComputedStyle(document.getElementById('tpanel')).visibility === 'visible');
+  try {
+    for (const tema of ['light', 'dark']) { // 1512: al lado
+      const { page, errores, cerrar } = await pagina(browser, 1512, 900, tema), z = id => page.evaluate(id => +getComputedStyle(document.getElementById(id)).zIndex, id);
+      await page.click('#topStudio'); await page.waitForFunction(() => document.body.classList.contains('studioOpen')); await page.click('#topPanel'); await page.waitForTimeout(450);
+      await page.click('#tpanel .tp-big-btn'); await page.waitForSelector('#tpBig.on'); // elementFromPoint no sirve aquí (salta lo inerte): se comparan las capas
+      assert.ok(await z('tpBig') > await z('tpanel') && await z('tpanel') > await z('studioOv'), `${tema}: el editor grande va sobre el panel y el panel sobre el Estudio`);
+      await page.keyboard.press('Escape'); await page.waitForTimeout(200);
+      const filtros = await page.evaluate(() => { const t = document.getElementById('tpanel').getBoundingClientRect();
+        return [...document.querySelectorAll('#tpanel .tp-chip')].map(c => { const r = c.getBoundingClientRect(); return r.width > 0 && r.left >= t.left && r.right <= t.right; }); });
+      assert.ok(filtros.length >= 6 && filtros.every(Boolean), `${tema}: los filtros se ven todos, sin desplazar (${filtros})`);
+      const fila2 = await page.evaluate(() => { const q = s => document.querySelector('#tpanel ' + s).getBoundingClientRect(); return Math.abs(q('.tp-add').top + q('.tp-add').height / 2 - q('.tp-team').top - q('.tp-team').height / 2); });
+      assert.ok(fila2 < 6, `${tema}: «Agregar» va en la misma fila que Repetir y Equipo (${fila2})`);
+      await page.focus('#tpanel .tp-in');
+      assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector('#tpanel .tp-in')).outlineStyle), 'none', `${tema}: la caja de escribir no lleva recuadro al foco, solo su línea`);
+      await page.addStyleTag({ content: '#calOv .cv-live { display: none !important; }' }); // la demo trae 53 «sin terminar» que dejan el mes fuera de la pantalla
+      await page.click('#topCal'); await page.waitForFunction(() => document.body.classList.contains('calOpen')); await page.waitForTimeout(500);
+      await page.evaluate(() => [...document.querySelectorAll('#cvGrid .cv-day')].filter(d => d.getBoundingClientRect().right > innerWidth - 560).pop().scrollIntoView({ block: 'center' }));
+      const dia = await page.evaluate(() => { const r = [...document.querySelectorAll('#cvGrid .cv-day')].filter(d => d.getBoundingClientRect().right > innerWidth - 560).pop().getBoundingClientRect(); return { x: r.right - 12, y: r.bottom - 10 }; });
+      await page.mouse.click(dia.x, dia.y); await page.waitForSelector('#cvPop:not([hidden])'); await page.waitForTimeout(200);
+      const pop = await page.evaluate(() => ({ der: Math.round(document.getElementById('cvPop').getBoundingClientRect().right), panel: Math.round(document.getElementById('tpanel').getBoundingClientRect().left) }));
+      assert.ok(pop.der <= pop.panel, `${tema}: la ventanita de un día de la derecha queda dentro de la vista, no bajo el panel ${JSON.stringify(pop)}`);
+      await page.keyboard.press('Escape'); await page.waitForTimeout(150);
+      await page.click('#topContenido'); await page.waitForSelector('#ctOv [data-ev]'); await page.waitForTimeout(400);
+      await page.locator('#ctOv [data-ev]').first().click(); await page.waitForFunction(() => document.body.classList.contains('tpBajo'), null, { timeout: 8000 }); await page.waitForTimeout(450);
+      assert.ok(!await visible(page) && await page.evaluate(() => Math.round(document.getElementById('ctOv').getBoundingClientRect().right) === innerWidth), `${tema}: con el editor de una publicación abierto el panel se aparta y la vista recupera el ancho`);
+      await page.keyboard.press('Escape'); await page.waitForFunction(() => !document.body.classList.contains('tpBajo'), null, { timeout: 8000 }); await page.waitForTimeout(450);
+      assert.ok(await visible(page) && await clases(page) === 'tpLado', `${tema}: al cerrar el editor el panel vuelve a su sitio`);
+      await page.click('#tpanel .tp-chip[data-f="waiting"]'); await page.evaluate(() => { document.querySelector('#tpanel .tp-rows').innerHTML = '<div class="tp-empty">Nada por aquí.</div>';
+        const m = document.querySelector('#tpanel .tp-mode'); m.hidden = false; m.classList.add('offline'); }); await page.waitForTimeout(150);
+      assert.deepEqual(await page.evaluate(() => [document.querySelector('#tpanel .tp-falla').hidden, getComputedStyle(document.querySelector('#tpanel .tp-empty')).display]), [false, 'none'], `${tema}: sin conexión hay un solo mensaje`);
+      assert.deepEqual(errores, [], `${tema}: sin errores de la página`);
+      await cerrar();
+    }
+    for (const [ancho, alto] of [[1024, 768], [390, 844]]) { // encima: solo si la persona lo abre
+      const c = await browser.newContext({ viewport: { width: ancho, height: alto } });
+      await c.addInitScript(() => { const l = { 'ao.onboarded': '1', 'ao.movil': 'escritorio', 'ao.tpMin': '0' }; for (const k in l) localStorage.setItem(k, l[k]); });
+      const page = await c.newPage(); await page.goto('file://' + ROOT + 'dist/command-centre-v2.html'); await page.waitForSelector('#topPanel'); await page.waitForTimeout(1200);
+      const boton = id => page.evaluate(id => document.getElementById(id).click(), id); // a 390 el dock va plegado: se pulsa el botón de la vista directamente
+      assert.equal(await clases(page), 'tpFlota', `${ancho}: sin vista, el panel abierto flota`);
+      await boton('topCal'); await page.waitForFunction(() => document.body.classList.contains('calOpen')); await page.waitForTimeout(450);
+      assert.equal(await clases(page), 'tpEncima tpMin', `${ancho}: al abrir una vista donde no cabe al lado, el panel se pliega solo (tapaba la ✕ y los controles)`);
+      assert.ok(await page.evaluate(() => !!document.elementFromPoint(innerWidth - 60, innerHeight / 2)?.closest('#calOv')), `${ancho}: lo que se ve es la vista`);
+      assert.equal(await page.evaluate(() => localStorage.getItem('ao.tpMin')), '0', `${ancho}: plegarlo la oficina no cambia lo que la persona eligió`);
+      await boton('topPanel'); await page.waitForTimeout(450);
+      assert.ok(await clases(page) === 'tpEncima' && await visible(page), `${ancho}: si la persona lo abre, se queda encima`);
+      await boton('topContenido'); await page.waitForFunction(() => document.body.classList.contains('ctOpen')); await page.waitForTimeout(450);
+      assert.equal(await clases(page), 'tpEncima tpMin', `${ancho}: al cambiar de vista vuelve a plegarse (si no, la vista nueva se abría detrás)`);
+      await boton('topContenido'); await page.waitForFunction(() => !document.body.classList.contains('ctOpen')); await page.waitForTimeout(450);
+      assert.equal(await clases(page), 'tpFlota', `${ancho}: al cerrar la vista el panel vuelve, como estaba`);
+      if (ancho === 1024) { // encima y una ventana dentro de la vista: el panel se aparta (quedaba inerte encima del editor, sin poder quitarlo)
+        await boton('topContenido'); await page.waitForSelector('#ctOv [data-ev]'); await page.waitForTimeout(400); await boton('topPanel'); await page.waitForTimeout(450);
+        await page.evaluate(() => document.querySelector('#ctOv [data-ev]').click()); await page.waitForFunction(() => document.body.classList.contains('tpBajo'), null, { timeout: 8000 }); await page.waitForTimeout(450);
+        assert.ok(!await visible(page), '1024: el editor de una publicación se ve entero, sin el panel encima');
+      }
+      await c.close();
+    }
+  } finally { await browser.close(); }
+});

@@ -308,14 +308,16 @@ export function initTasks(ctx) {
     head.appendChild(min);
     const tab = document.createElement('button'); tab.type = 'button'; tab.id = 'tpTab'; tab.title = 'Abrir el panel de tareas (T)'; document.body.appendChild(tab);
     P_.tab = tab;
-    const setMin = on => {
+    const setMin = (on, solo) => { // `solo`: lo pliega o lo devuelve la oficina (no cabe al lado de la vista): ni se recuerda ni mueve el foco de donde estás
       const antes = document.body.classList.contains('tpMin'), dentro = panel.contains(document.activeElement);
       document.body.classList.toggle('tpMin', on); panel.inert = on; /* folded: its controls leave Tab's reach (audit 23) */
+      if (solo) { if (on && dentro) document.getElementById('topPanel')?.focus(); return; }
       try { localStorage.setItem('ao.tpMin', on ? '1' : '0'); } catch {}
       if (antes && !on) setTimeout(() => P_.input.focus({ preventScroll: true }), 60); // 1 ene 2027: abrirlo se nota: entra y deja escribir (después de la tecla T, que si no se escribe)
       else if (on && dentro) document.getElementById('topPanel')?.focus();
     };
     setPanelMin = setMin;
+    addEventListener('ao:panel-cede', e => setMin(!!e.detail?.plegar, true));
     min.addEventListener('click', () => setMin(true)); tab.addEventListener('click', () => setMin(false));
     panel.addEventListener('keydown', e => { // con una vista abierta, Esc con el foco dentro lo pliega y devuelve el foco a su botón de la barra
       if (e.key !== 'Escape' || e.defaultPrevented || e.target.closest('.tp-menu, .tp-search') || document.body.classList.contains('tpFlota')) return;
