@@ -98,7 +98,7 @@ export async function armarEjecucion({ db, env = null, C, agente: a, tarea: task
   // con el sí dado, lo comentado DESPUÉS llega aparte: informa, no amplía el permiso. Al ejecutar un borrador aprobado solo viaja eso
   const dicho = respuestasLine(task, tareas, { desde: task.okClaude?.at || null, soloDespues: modo === 'approve' });
   // de dónde viene (quién lo pidió, qué parte escribió otro, el recorrido) y lo que hicieron otros agentes para este trabajo: llega por la dependencia, no por si la búsqueda lo encuentra
-  const origen = origenLine(task, id => C.nombreAgente(id)), expediente = expedienteLine(task, tareas, { nombre: id => C.nombreAgente(id), leidas, ...(abrir ? { abrir } : {}) });
+  const origen = origenLine(task, id => C.nombreAgente(id)), expediente = expedienteLine(task, tareas, { nombre: id => C.nombreAgente(id), ...(abrir ? { abrir } : {}) });
   const usuario = `Task: ${task.title}` + (conector ? '' : `\n${origen}\n`) + pasosLine(task, proyectoDe, { via }) + reanudaLine(task) + dicho + (conector ? '' : expediente) + (task.refs?.length ? `\nFiles from the Estudio to use: ${task.refs.join(', ')}${tieneVerImagen ? ' (you can look at the photos with ver_imagen)' : ''}` : '') + lineaDeCuando + modeLineFor(modo === 'approve' ? 'approve' : modo === 'draft' ? 'draft' : 'routine', task) +
     (feedback && modo !== 'approve' ? `\n\nThe owner reviewed your previous version and asked for changes: "${feedback}"\nPrevious version:\n${task.result}` : '');
   return { sistema, usuario, leidas: [...leidas], origen, expediente };

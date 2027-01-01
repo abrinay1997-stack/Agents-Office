@@ -817,7 +817,7 @@ async function run(task, feedback, mode) { // mode: undefined (a task from the b
     : task.dueAt ? `\nThis task was scheduled in advance for ${new Date(task.dueAt).toLocaleString([], { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })} and is running now; the owner is not at the keyboard${task.late ? ' and this run is late' : ''}. Do the work for now.` : '';
   const modeLine = modeLineFor(mode, task);
   const user = `Task: ${task.title}\n${origenLine(task, agentName)}\n` + pasosLine(task) + reanudaLine(task) + (mode === 'approve' ? '' : respuestasLine(task, load()))
-    + expedienteLine(task, load(), { nombre: agentName, leidas: read }) + media.refsLine(task) + routineLine + modeLine + // E5: de dónde viene y lo que hicieron otros para este trabajo // V4.9: sent from the Estudio · T1/T3: its steps, and what it had if it stopped for a block
+    + expedienteLine(task, load(), { nombre: agentName }) + media.refsLine(task) + routineLine + modeLine + // E5: de dónde viene y lo que hicieron otros para este trabajo // V4.9: sent from the Estudio · T1/T3: its steps, and what it had if it stopped for a block
     (feedback && mode !== 'approve' ? `\n\nThe owner reviewed your previous version and asked for changes: "${feedback}"\nPrevious version:\n${task.result}` : '');
   const { pick, eff } = pickFor(task, a);
   const guard = {};
