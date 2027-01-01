@@ -25,9 +25,17 @@ export function crearD1() {
     bind: (...a) => sentencia(sql, a),
     first: async () => { revisar(sql, args); return db.prepare(sql).get(...args) ?? null; },
     all: async () => { revisar(sql, args); return { results: db.prepare(sql).all(...args) }; },
-    run: async () => { revisar(sql, args); const r = db.prepare(sql).run(...args); return { success: true, meta: { changes: r.changes } }; },
+    run: async () => correr(sql, args),
+    _ya: () => correr(sql, args), // sin esperas: lo usa el lote
   });
-  return { prepare: (sql) => sentencia(sql), batch: async (lista) => { const r = []; for (const x of lista) r.push(await x.run()); return r; }, _db: db };
+  const correr = (sql, args) => { revisar(sql, args); const r = db.prepare(sql).run(...args); return { success: true, meta: { changes: r.changes } }; };
+  // Un lote de D1 es UNA transacción: entra todo o nada, y nadie se cuela en medio. Por eso aquí no hay ningún `await` entre `begin` y `commit`.
+  const batch = async (lista) => {
+    if (lista.some((x) => typeof x._ya !== 'function')) { const r = []; for (const x of lista) r.push(await x.run()); return r; } // un doble propio de otra prueba (cuenta o inyecta fallos en `run`): como antes, sentencia a sentencia
+    db.exec('begin');
+    try { const r = lista.map((x) => x._ya()); db.exec('commit'); return r; } catch (e) { db.exec('rollback'); throw e; }
+  };
+  return { prepare: (sql) => sentencia(sql), batch, _db: db };
 }
 export async function sembrar(d1, { email = 'dueno@panaclaw.test', clave = 'una-clave-larga-123' /* secrets-ok */, rol = 'admin' } = {}) {
   const { hashearContrasena } = await import('../worker/lib/sesion.js');
@@ -50,8 +58,10 @@ export function conLatencia(d1, { max = 6, semilla = 12345 } = {}) {
     first: async () => { await espera(); const r = await st.first(); await espera(); return r; },
     all: async () => { await espera(); const r = await st.all(); await espera(); return r; },
     run: async () => { await espera(); const r = await st.run(); await espera(); return r; },
+    _ya: () => st._ya(),
   });
-  return { ...d1, prepare: (sql) => envolver(d1.prepare(sql)) };
+  // el lote tarda antes y después, nunca dentro: es una transacción
+  return { ...d1, prepare: (sql) => envolver(d1.prepare(sql)), batch: async (lista) => { await espera(); const r = await d1.batch(lista); await espera(); return r; } };
 }
 
 /** Los topes «por minuto» cuentan en la ventana del reloj de pared (`Math.floor(Date.now() / 60e3)`): un test que hace N llamadas seguidas y espera que la N+1 dé 429 falla si las llamadas

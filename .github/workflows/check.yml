@@ -36,7 +36,13 @@ jobs:
           fi
       - name: Secrets (keys, cards, ID cards)
         run: npm run secrets
+      # Las pruebas «vivo» de cloudflare/tests levantan el Worker de verdad (workerd): necesitan wrangler ANTES de correr. Sin él se saltaban en silencio; con AO_EXIGE_VIVO, saltarlas es un fallo.
+      - name: Dependencias del Worker (wrangler, para las pruebas con workerd)
+        working-directory: cloudflare
+        run: npm ci --no-audit --no-fund
       - name: Unit tests
+        env:
+          AO_EXIGE_VIVO: '1'
         run: npm test
       - name: Browser for the smoke tests
         # 7 oct 2026: this step (~30 s) hung once on GitHub's runner until the job's 25 min ran out. Each try now gets

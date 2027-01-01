@@ -15,7 +15,11 @@ const wrangler = (args, opts = {}) => ({ cmd: 'npx', args: ['--no-install', 'wra
 /** ¿Se puede correr wrangler aquí? (el CI de la oficina local no lo instala: el test se salta con su motivo). */
 export function hayWrangler() {
   if (process.env.AO_SIN_VIVO === '1') return 'AO_SIN_VIVO=1';
-  try { execFileSync('npx', ['--no-install', 'wrangler', '--version'], { cwd: RAIZ, stdio: 'pipe', timeout: 60000 }); return false; } catch { return 'wrangler no está instalado (el workflow de Cloudflare sí lo instala)'; }
+  try { execFileSync('npx', ['--no-install', 'wrangler', '--version'], { cwd: RAIZ, stdio: 'pipe', timeout: 60000 }); return false; } catch {
+    // en CI (AO_EXIGE_VIVO=1) saltarse workerd es un fallo: estas pruebas son las únicas que ven lo que el doble de D1 no ve
+    if (process.env.AO_EXIGE_VIVO === '1') throw new Error('AO_EXIGE_VIVO=1 y wrangler no está instalado: corre «npm ci» en cloudflare/ antes de las pruebas.');
+    return 'wrangler no está instalado (corre «npm ci» en cloudflare/)';
+  }
 }
 const puertoLibre = () => new Promise((res, rej) => { const s = net.createServer(); s.listen(0, '127.0.0.1', () => { const p = s.address().port; s.close(() => res(p)); }); s.on('error', rej); });
 const sql = (s) => `'${String(s).replace(/'/g, "''")}'`;
