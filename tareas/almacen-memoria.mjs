@@ -10,14 +10,15 @@ const clonar = x => JSON.parse(JSON.stringify(x));
 
 export function crearAlmacenMemoria({ tareas = [], bitacora: lineasPrevias = [], ahora = () => Date.now() } = {}) {
   let bitacora = lineasPrevias;
-  const originales = new Map(); // id → JSON de cómo estaba al leer (lo que hay en la base)
-  let actual = [];
-  for (const t of tareas) { const n = normalizar(clonar(t)); originales.set(n.id, JSON.stringify(n)); actual.push(n); }
+  // id → JSON de cómo estaba al leer (lo que hay en la base). La foto se toma en el PRIMER guardado (`sucio`): una sesión que solo lee —casi todas— no serializa nada.
+  let originales = null, actual = tareas.map(t => normalizar(clonar(t)));
+  const foto = () => { if (!originales) originales = new Map(actual.map(t => [t.id, JSON.stringify(t)])); };
   const nuevas = [], eventos = [];
   const base = () => clonar(actual);
 
   const load = () => base();
   function save(list, { por = null, motivo = null } = {}) {
+    foto();
     const { lineas, eventos: ev } = calcularGuardado(actual, list, { por, motivo, t0: ahora() });
     actual = clonar(list); nuevas.push(...lineas); eventos.push(...ev);
     return lineas.length;
@@ -42,6 +43,7 @@ export function crearAlmacenMemoria({ tareas = [], bitacora: lineasPrevias = [],
 
   /** Lo que hay que volcar a la base: las tareas que cambiaron o nacieron (con la versión que tenían al leer, para no pisar a otro), las borradas, la bitácora y los eventos. */
   function cambios() {
+    if (!originales) return { subir: [], borrar: [], lineas: nuevas.slice(), eventos: eventos.slice() }; // nadie guardó: no hay nada que comparar
     const subir = [], vistos = new Set();
     for (const t of actual) {
       vistos.add(t.id); const antes = originales.get(t.id);
@@ -59,8 +61,10 @@ export function crearAlmacenMemoria({ tareas = [], bitacora: lineasPrevias = [],
   }
   /** Ya se volcó a la base: lo de ahora es lo nuevo de partida (para seguir con lo que reaccione a los eventos, p. ej. desbloquear o repetir). */
   function confirmar() {
-    originales.clear(); for (const t of actual) originales.set(t.id, JSON.stringify(t));
+    originales = null;
     bitacora = [...bitacora, ...nuevas]; nuevas.length = 0; eventos.length = 0;
   }
-  return { load, save, guardarEjecucion, cambiar, bitacora: bit, bitacoraDesde, anotar, cambios, confirmar, dir: null };
+  /** Los eventos de lo guardado hasta ahora, sin volcar (para reaccionar ANTES del único lote: tareas/efectos.mjs). */
+  const verEventos = () => eventos.slice();
+  return { load, save, guardarEjecucion, cambiar, bitacora: bit, bitacoraDesde, anotar, cambios, confirmar, eventos: verEventos, dir: null };
 }

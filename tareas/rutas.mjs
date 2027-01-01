@@ -6,7 +6,8 @@
 import { leerCampos, normalizarPasos, limiteValido, PRIORIDADES } from './modelo.mjs';
 import { puede, visible } from './estados.mjs';
 import { revisar, puedeMarcarPaso } from './permisos.mjs';
-import { ciclo, limpiar, desbloqueadas, pendientes, siguientes } from './dependencias.mjs';
+import { ciclo, limpiar, pendientes, siguientes } from './dependencias.mjs';
+import { aplicarEfectos } from './efectos.mjs';
 import { colocar } from './orden.mjs';
 import { agenda, agendaTexto } from './agenda.mjs';
 import { progresoProyecto } from './progreso.mjs';
@@ -226,14 +227,12 @@ export function crearRutasTareas({ alm, cat, json, body, yo = () => null, webhoo
   };
 }
 
-// el despachador de dependencias (§5.D): al terminar bien una tarea, las que la esperaban y ya no esperan a nadie siguen solas
-export function despachadorDependencias({ bus, alm, pump, avisar = () => {}, nombre = id => id }) {
-  bus.on('tarea.estado', ({ tarea, a }) => {
-    if (a !== 'done') return;
-    const l = alm.load(), libres = desbloqueadas(l, tarea.id);
-    if (!libres.length) return;
-    alm.anotar(libres.map(t => ({ t: Date.now(), tarea: t.id, por: 'oficina', tipo: 'desbloqueada', por_tarea: tarea.id })));
-    for (const t of libres) if (t.state === 'next' && !t.person) avisar('desbloqueada', `«${t.title}» ya no espera a nadie: ${nombre(t.agent)} la empieza.`, { task: t.id });
-    setImmediate(pump);
+// lo que pasa AL TERMINAR una tarea (§5.D y E2 del plan del puente): la siguiente si se repite, las que la esperaban siguen solas y, si falló algo que otra espera, un aviso.
+// La regla es tareas/efectos.mjs (la misma de la nube, que la aplica antes de guardar); aquí se aplica al oír el bus. Sin `altaTarea` no se repite nada.
+export function despachadorDependencias({ bus, alm, pump, avisar = () => {}, nombre = id => id, altaTarea = null }) {
+  bus.on('tarea.estado', ev => {
+    if (!String(ev.a).startsWith('done')) return;
+    const r = aplicarEfectos({ alm, altaTarea, avisar, nombre, ahora: Date.now() }, ev);
+    if (r?.desbloqueadas.length) setImmediate(pump);
   });
 }

@@ -84,7 +84,7 @@ import { crearTarea, leerCampos as leerCamposTarea, normalizarPasos } from './ta
 import { crearCatalogo } from './tareas/catalogo.mjs';
 import { progresoProyecto } from './tareas/progreso.mjs';
 import { resumenTareas } from './tareas/resumen.mjs';
-import { siguiente as siguienteRepeticion, avisosLimite } from './tareas/ritmo.mjs';
+import { avisosLimite } from './tareas/ritmo.mjs';
 import { crearRutasTareas, despachadorDependencias } from './tareas/rutas.mjs';
 import { icsFeed as icsFeedPuro } from './calendario-ics.mjs';
 import { crearRutasDueno } from './tareas/rutas-dueno.mjs'; // plan D (7 oct 2026): las tareas del dueño — las suyas, tomar, delegar
@@ -2047,15 +2047,8 @@ const oficinaRoutes = crearRutasOficina({ json, body, sub, opsContext, runOp, un
   calendarioTexto: ({ desde, hasta }) => calendarioOficina(load(), desde, hasta, { piezas: true }),
   etiqueta: o => opLabel(o, { deptName: k => DEPTS[k]?.name || k }),
   auditar: a => { try { fs.mkdirSync(AUDIT, { recursive: true }); fs.appendFileSync(path.join(AUDIT, localDay(Date.now()) + '.jsonl'), JSON.stringify({ t: Date.now(), kind: 'oficina', por: 'asistente', ...a }) + '\n'); } catch {} } });
-despachadorDependencias({ bus: busTareas, alm: tareasAlm, pump: () => pump(), avisar: (k, t, o) => notice(k, t, o), nombre: id => agentName(id) });
-// plan T5 (6 oct 2026): a task that repeats — when it ends well, the next one is born (one open at a time; «al completar» counts from that day)
-busTareas.on('tarea.estado', ({ tarea, a }) => {
-  if (a !== 'done' || !tarea.repetir) return;
-  const c = siguienteRepeticion(tarea); if (!c) return;
-  if (load().some(t => t.repeatOf === tarea.id && t.state !== 'done')) return; // already born (a second «done» of the same task)
-  const n = altaTarea(c, { por: 'oficina' });
-  console.log(`↻ ${n.id} repeats ${tarea.id} (${c.limite})`);
-});
+// when a task ends (tareas/efectos.mjs, the same rule as the cloud): the next one is born if it repeats (plan T5: one open at a time), the ones waiting for it go on, and a failure that others wait for is said once
+despachadorDependencias({ bus: busTareas, alm: tareasAlm, pump: () => pump(), avisar: (k, t, o) => notice(k, t, o), nombre: id => agentName(id), altaTarea: (c, o) => { const n = altaTarea(c, o); console.log(`↻ ${n.id} repeats ${c.repeatOf} (${c.limite})`); return n; } });
 // plan T5: deadline reminders — the eve (if it has not started), the day (a person's) and when it is overdue; once each, to the person by Telegram
 function tickLimites() {
   try {

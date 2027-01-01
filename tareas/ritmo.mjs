@@ -28,9 +28,9 @@ export function proximas(repetir, base, n = 5) {
   return fechasRepetidas(base, repetir.cada, n).filter(f => !repetir.hasta || f <= repetir.hasta);
 }
 
-// al terminar BIEN una tarea con repetir → los campos de la siguiente (o null: no se repite, falló, o ya pasó de «hasta»)
+// al terminar BIEN una tarea con repetir → los campos de la siguiente (o null: no se repite, falló, caducó, o ya pasó de «hasta»)
 export function siguiente(t, ahora = Date.now()) {
-  if (!t?.repetir || t.state !== 'done' || t.error || t.stopped) return null;
+  if (!t?.repetir || t.state !== 'done' || t.error || t.stopped || t.expired) return null; // lo que caducó sin el OK no se hizo: no se repite
   let f = proximas(t.repetir, baseDe(t, ahora), 1)[0];
   // fijo y terminada tarde: la siguiente no nace ya vencida — se salta hasta la primera que aún no pasó (una sola abierta)
   for (let i = 0; i < 400 && f && f < ymd(ahora); i++) f = proximas(t.repetir, f, 1)[0];

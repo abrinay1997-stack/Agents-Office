@@ -6,6 +6,7 @@
 // Puro, con test (tests/tareas-estados.test.mjs).
 
 import { esMia } from './identidad.mjs';
+import { terminoBien } from './dependencias.mjs';
 
 export const GUARDADOS = ['idea', 'scheduled', 'next', 'doing', 'waiting', 'done'];
 
@@ -28,7 +29,7 @@ export const ORDEN_VISIBLE = ['espera_ok', 'en_curso', 'bloqueada', 'tuya', 'en_
 export function bloqueos(t, deps) {
   const ids = Array.isArray(t?.bloqueadaPor) ? t.bloqueadaPor : [];
   const get = typeof deps === 'function' ? deps : id => deps?.[id] || (deps instanceof Map ? deps.get(id) : undefined);
-  return ids.map(id => get(id)).filter(d => d && !(d.state === 'done' && !d.error));
+  return ids.map(id => get(id)).filter(d => d && !terminoBien(d));
 }
 
 export function visible(t, deps, yo) { // `yo`: quién mira (tareas/identidad.mjs); omitido = el de la página; el servidor pasa null
