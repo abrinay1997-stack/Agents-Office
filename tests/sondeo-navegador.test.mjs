@@ -29,7 +29,8 @@ test('el sondeo de tareas: una sola lista ligera al cargar, lo archivado intacto
       { ...crearTarea({ title: 'Cobro que falló', text: 'Cobro que falló', dept: 'sales', agent: 'piper' }, { id: 'archi001', ahora }), state: 'done', doneAt: ahora - 9000, result: largo, error: true, archived: true, archivedAt: ahora - 1000 },
       // una rutina diaria con cuatro ejecuciones hechas; las dos del medio, archivadas: el calendario no puede decir «no corrió» de ellas
       ...[4, 3, 2, 1, 0].map((d) => { const x = new Date(ahora - d * 864e5); x.setHours(8, 0, 0, 0); const at = Math.min(x.getTime(), ahora - 6e4); // la de hoy, para que el día de la prueba no salga «no corrió» por su cuenta
-        return { ...crearTarea({ title: 'Revisar cobros', text: 'Revisar cobros de Ferreteria Zeta', dept: 'sales', agent: 'piper' }, { id: 'run0' + d, ahora: at }), state: 'done', doneAt: at + 6e4, due: at, routine: 'cobros', when: 'Cada día', result: 'ok', approved: true, ...(d === 3 || d === 2 ? { archived: true, archivedAt: ahora - 1000 } : {}) }; }),
+        return { ...crearTarea({ title: 'Revisar cobros', text: 'Revisar cobros de Ferreteria Zeta', dept: 'sales', agent: 'piper' }, { id: 'run0' + d, ahora: at }),
+          state: 'done', doneAt: at + 6e4, due: at, routine: 'cobros', when: 'Cada día', result: 'ok', approved: true, ...(d === 3 || d === 2 ? { archived: true, archivedAt: ahora - 1000 } : {}) }; }),
     ]));
     fs.mkdirSync(path.join(o.brain, 'Agents Office'), { recursive: true });
     fs.writeFileSync(path.join(o.brain, 'Agents Office', 'routines.json'), JSON.stringify({ routines: [{ id: 'cobros', dept: 'sales', agent: 'piper', title: 'Revisar cobros', text: 'Revisar cobros', when: { kind: 'daily', at: '08:00' }, needsOk: true }] }));
