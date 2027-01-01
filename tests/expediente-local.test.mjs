@@ -51,7 +51,7 @@ test('local: quien espera a otro recibe su ficha por la dependencia, y el pedido
   await o.hasta(async () => (await o.tarea(b.id))?.state === 'done');
   const deB = vistos.find((v) => /Haz el cartel con eso/.test(v)); assert.ok(deB, 'B corrió');
   assert.match(deB, /LO QUE HICIERON OTROS AGENTES PARA ESTE TRABAJO[^]*Tabla lista: CLAVE-777\./); assert.match(deB, /Lo pidió: el dueño\./); assert.match(deB, /EL PEDIDO, TAL COMO LLEGÓ ===\\nHaz el cartel con eso/); assert.doesNotMatch(deB, /Owner's request/);
-  const mal = await o.call(`/api/tasks/${b.id}/comment`, { text: 'x'.repeat(1501) }); assert.equal(mal.status, 400); assert.match(mal.j.error, /El comentario pasa de 1500 letras: te sobra 1\b/);
-  assert.equal((await o.call(`/api/tasks/${b.id}/comment`, { text: 'y'.repeat(1500) })).status, 200); assert.equal((await o.tarea(b.id)).comments.at(-1).text.length, 1500);
+  const mal = await o.call(`/api/tasks/${b.id}/comment`, { text: "x".repeat(2001) }); assert.equal(mal.status, 400); assert.match(mal.j.error, /El comentario pasa de 2000 letras: te sobra 1\b/);
+  assert.equal((await o.call(`/api/tasks/${b.id}/comment`, { text: "y".repeat(2000) })).status, 200); assert.equal((await o.tarea(b.id)).comments.at(-1).text.length, 2000); // el tope es el de las cajas de la página (2.000): antes decía 1.500 y lo escrito entre medias se perdía
   const e = await o.call(`/api/tareas/${b.id}/entrega?de=${a.id}`); assert.equal(e.status, 200); assert.match(e.j.texto, /CLAVE-777/); assert.equal((await o.call(`/api/tareas/${a.id}/entrega?de=${b.id}`)).status, 404, 'al revés no: B no alimenta a A');
 });

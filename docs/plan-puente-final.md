@@ -179,7 +179,7 @@ lo pidió. Un pedido con una orden escondida se descubre después de apartar o d
 - **`armarEjecucion({ …, via })`**: `via` la pasa el llamador (`'api' | 'conector'`; `trabajo_de_agente` conserva lo suyo). Para el conector: sin nombres de herramientas internas
   y la Biblioteca como índice con el método que encaja. Los tres cambios del prompt van juntos: una sola foto nueva.
 - **`origenLine(t, nombre)`** en `agente-core.mjs`: quién lo pidió, qué parte escribió otro y el recorrido. La usan `contexto.js` (API), `trabajo.js` y `serve.mjs`.
-- **Palabras enteras o rechazo.** Un tope por tipo en `TRABAJO` (pregunta y parte 600, corrección 4.000; se añade el del comentario, 1.500): lo que pasa se rechaza en la ENTRADA con «te sobran N».
+- **Palabras enteras o rechazo.** Un tope por tipo en `TRABAJO` (pregunta y parte 600, corrección 4.000; se añade el del comentario, 2.000: lo que ya dejaban escribir las cajas de la página): lo que pasa se rechaza en la ENTRADA con «te sobran N».
   Lo ya guardado por encima del tope se sigue leyendo entero. «Tal como llegó» nunca acompaña a un texto recortado.
 - **Pedido con orden escondida.** `pedidoSospechoso(t)` se decide ANTES de apartar o disparar, en el reloj y en `pendientesDe` (junto a `pideAntes`): la tarea pasa a `waiting`
   con su motivo y el texto citado, UNA vez (`pedidoVisto { at }`). Si el dueño la aprueba, sigue y no vuelve a saltar.

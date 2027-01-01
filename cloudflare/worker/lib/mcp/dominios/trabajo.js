@@ -5,7 +5,7 @@ import { auditar } from '../auditoria.js';
 import { restringirRutas } from '../tareas/acceso.js';
 import { conIdempotencia } from '../capa1/idempotencia.js';
 import { TRABAJO, partirRef, refDe, soltarIntento } from '../../../../../tareas/trabajo-externo.mjs';
-import { puedeAbrir, parteDe } from '../../../../../tareas/expediente.mjs';
+import { puedeAbrir, parteDe, principio } from '../../../../../tareas/expediente.mjs';
 
 /** Trabaja con lib/agentes/claudes.js y entrega-ia.js; la única ruta que usa es la de pedir un dato al dueño. */
 export const RUTAS = Object.freeze(['POST /api/tareas/:id/bloqueo']);
@@ -63,13 +63,21 @@ async function dejar({ ctx, a, t, agente, vale, apunta }) {
   await apunta('entregable', { tarea: t.id, tipo: r.x.tipo, bytes: r.x.bytes }); return { texto: `Guardado en la oficina: ${r.x.nombre}.` };
 }
 
-/** Lo que entrega un intento que ya no es el vigente (el dueño le dio otra vuelta y ahora lo lleva otro hilo): se guarda entero, aparte, como un entregable de texto, con UN aviso. No toca el estado ni el resultado. */
+/** Lo que entrega un intento que ya no lleva el trabajo (el dueño le dio otra vuelta: lo lleva otro hilo, o espera en la cola): se guarda entero, aparte, como un entregable de texto, con UN aviso.
+ *  No toca el estado ni el resultado. Quien lo tome después lo lee al principio (tareas/expediente.mjs). Si ESE intento tuvo permiso para actuar y el trabajo sigue en la cola con un sí,
+ *  el sí se retira: pudo haber salido ya, y el dueño lo mira antes de dar otro. */
 async function tardia({ ctx, t, n, ag, texto, apunta }) {
   const E = await import('../../entregas.js'), { conSesion } = await import('../../tareas/sesion.js'), { db, env, ahoraMs: ahora } = ctx;
+  const tuvo = t.quizaSalio?.intento === n || t.okClaude?.tras === n; // lo apunta soltarIntento al soltarlo con permiso, y el sí nuevo lo conserva (claudes.js → desviarOrdenes)
   const s = await E.apartar({ db, tarea: t, agente: ag.id, nombre: `Entrega tardía del intento ${n}.md`, ahora }); if (s.error) return nada(s.error);
+  Object.assign(s.x, { tardia: n, dice: principio(texto.trim(), 300) });
   const r = await E.ponerBytes({ env, db, x: s.x, bytes: new TextEncoder().encode(texto), ahora }); if (r.error) return pide(`${r.error} No quedó guardado.`);
-  const dicho = `${ag.name} entregó tarde «${t.title}» desde un intento anterior (el ${n}). No cambié el trabajo: lo que mandó está guardado aparte, en sus entregables, por si sirve.`;
-  await conSesion(db, {}, async (z) => { z.avisar('entrega-tardia', dicho, { level: 'warn', task: t.id, key: `tardia-${t.id}-${n}`, dedupeMs: 30 * 24 * 3600e3 }); });
+  const dicho = `${ag.name} entregó tarde «${t.title}» desde un intento anterior (el ${n}). No cambié el trabajo: lo que mandó está guardado aparte, en sus entregables, por si sirve.`
+    + (tuvo ? ' Ese intento tenía permiso para enviar, publicar, pagar o borrar: mira lo que dice antes de dar otro sí.' : '');
+  await conSesion(db, {}, async (z) => {
+    if (tuvo) z.alm.cambiar(t.id, (x) => { if (x.state !== 'next' || !x.okClaude) return false; delete x.okClaude; x.quizaSalio = { at: ahora, motivo: 'tardia', intento: n }; }, { por: 'oficina' });
+    z.avisar('entrega-tardia', dicho, { level: 'warn', task: t.id, key: `tardia-${t.id}-${n}`, dedupeMs: 30 * 24 * 3600e3 });
+  });
   await apunta('trabajo-tardio', { tarea: t.id, intento: n });
   return { texto: 'Ese intento ya no es el vigente: lo que mandaste quedó guardado aparte para el dueño, sin cambiar el trabajo. No hagas nada más con él: termina.' };
 }
@@ -129,7 +137,7 @@ registrarHerramienta({ dominio: 'trabajo', nombre: 'mi_trabajo', titulo: 'Hacer 
     }
     if (a.accion === 'entregar') {
       if (!a.resultado) return nada('Falta «resultado»: el trabajo terminado.');
-      if (X.esTardia(suya, ag.id, n)) return tardia({ ctx, t: suya, n, ag, texto: a.resultado, apunta });
+      if (!vale(suya) && X.esTardia(suya, ag.id, n)) return tardia({ ctx, t: suya, n: n ?? 1, ag, texto: a.resultado, apunta });
       if (!vale(suya) && X.porQueNo(suya, ag.id, conexion, n)) return noVale(suya);
       const { entregarTrabajo } = await import('../../agentes/entrega-ia.js');
       const r = await entregarTrabajo({ db, id: a.tarea, texto: a.resultado, quien: conexion.nombre, vale, pideOk: (t) => X.esperaAlEntregar(t, a.pide_ok), ahora: ms }); if (r.error) return nada(r.error);

@@ -109,3 +109,10 @@ test('con Tareas abierta la oficina 3D no se dibuja detrás; el tablero no deja 
   for (const m of h.matchAll(/<div class="tv-drop[^"]*"[^>]*role="list"[^>]*>(.*?)<\/div>(?=<div class="tv-drop|<div class="tv-ld|<\/div>)/g)) assert.match(m[1], /role="listitem"/, 'una lista siempre lleva elementos');
   assert.ok(/role="group"/.test(h), 'la casilla vacía es un grupo con nombre');
 });
+
+test('el comentario: las cajas dejan escribir lo mismo que guarda el servidor, y la de escritorio no se vacía antes de que conteste', async () => {
+  const { TRABAJO } = await import('../tareas/trabajo-externo.mjs'), lee = (f) => fs.readFileSync(new URL(f, import.meta.url), 'utf8');
+  for (const [f, re] of [['../src/tareas/detalle.js', /data-comentar[^>]*maxlength="(\d+)"/], ['../src/movil/vistas/tareas-detalle.js', /data-k="comentario"[^>]*maxlength="(\d+)"/]]) assert.equal(+re.exec(lee(f))[1], TRABAJO.LETRAS_COMENTARIO, f);
+  const linea = lee('../src/tareas/vista.js').split('\n').find((l) => l.includes("k === 'comentar'"));
+  assert.ok(linea.indexOf("i.value = ''") > linea.indexOf('datos.accion.comentar('), 'se vacía DESPUÉS de guardar: si el servidor lo rechaza, lo escrito sigue ahí');
+});

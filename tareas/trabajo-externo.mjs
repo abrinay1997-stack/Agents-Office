@@ -25,7 +25,7 @@ export const TRABAJO = Object.freeze({
   LETRAS_PAGINA: 15_000,       // el conector corta en 20.000: un trabajo largo se lee por páginas
   LETRAS_TEXTO: 600,           // un avance, una pregunta o lo que se le pide a otro: el conector no acepta más y la oficina guarda lo mismo
   LETRAS_CORRECCION: 4000,
-  LETRAS_COMENTARIO: 1500,     // lo que una persona comenta en una tarea
+  LETRAS_COMENTARIO: 2000,     // lo que una persona comenta en una tarea: lo mismo que ya dejan escribir las cajas de la página
   LETRAS_RESUMEN: 600,         // de lo que hizo otro agente viaja el principio…
   LETRAS_ENTERO: 1200,         // …salvo que quepa entero; el resto se abre por páginas (tareas/expediente.mjs)
   NOTAS: 60,                   // las que guarda una tarea; las más viejas se van primero
@@ -80,7 +80,7 @@ export function reabrir(t, { ahora }) {
   for (const k of ['error', 'errorKind', 'doneAt', 'stopped', 'expired', 'approving', 'archived', 'archivedAt', 'attempts', 'timeoutMul', 'lastErrorKind', 'retryAt']) delete t[k];
   Object.assign(t, { state: 'next', addedAt: ahora });
 }
-const COMO = { callado: 'su hilo dejó de contestar', detenido: 'lo detuviste', pregunta: 'paró a preguntar' };
+const COMO = { callado: 'su hilo dejó de contestar', detenido: 'lo detuviste', pregunta: 'paró a preguntar', tardia: 'entregó tarde, cuando ya no lo llevaba: lo que mandó está en los archivos de este trabajo' };
 /** Con `quizaSalio`, en vez de relanzar: espera un sí NUEVO de un administrador. Si había un borrador aprobado queda el MISMO, sin tocar; si no, es un permiso para empezar.
  *  Muta `t`. → false si no hacía falta. Quien llama pone `risk` y `preview` (draftFacts) y avisa. */
 export function pedirSiNuevo(t, { ahora, nombre = 'El agente' }) {

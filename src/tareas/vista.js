@@ -227,7 +227,7 @@ function init(ov, ctx) {
     if (k === 'detener') return hacer(() => datos.accion.detener(id), `Detenida: ${nombre}.`);
     if (k === 'repetir') return hacer(() => datos.accion.repetir(id), r => dichoAlReintentar(r) || `Otra vez: «${r.title}» entra en la cola.`, r => datos.accion.borrar(r.id));
     if (k === 'archivar') { const r = await hacer(() => datos.accion.archivar(id, true), `Archivada: ${nombre}.`, () => datos.accion.archivar(id, false)); if (r) cerrarDetalle(); return; }
-    if (k === 'comentar') { const i = det.querySelector('[data-comentar]'); const txt = i.value.trim(); if (!txt) return i.focus(); i.value = ''; return hacer(() => datos.accion.comentar(id, txt)); }
+    if (k === 'comentar') { const i = det.querySelector('[data-comentar]'); const txt = i.value.trim(); if (!txt) return i.focus(); return hacer(async () => { const r = await datos.accion.comentar(id, txt); i.value = ''; return r; }); } // la caja se vacía cuando el servidor lo guardó: si lo rechaza, lo escrito sigue ahí
     if (k === 'oficina') return ctx.abrirEnOficina?.(id);
     // plan D: lo del dueño — hacerla, empezarla, delegarla, devolverla, y «Lo hago yo» con la de un agente
     if (k === 'aceptar') return hacer(() => datos.estado(id, 'next'), `Aceptada: ${nombre} está en tu lista.`, () => datos.estado(id, 'idea'));
