@@ -125,8 +125,8 @@ test('EL BILLETE DE SUBIDA de un intento viejo ya no vale; el del intento vigent
   assert.ok(!(await o.ver(t.id)).entregables.find((e) => e.nombre === 'Afiche').falta);
 });
 
-test('PRESUPUESTO: mi_trabajo sigue bajo su tope de 2.000 letras y no ganó campos', O, async () => {
+test('PRESUPUESTO: mi_trabajo sigue bajo su tope de 2.000 letras y no ganó campos (salvo «esperar», el indicador de «pasar» de E7)', O, async () => {
   const o = await oficina(), c = await o.m.conectar({ alcance: 'trabajar', nombre: 'Claude 1' }), h = (await o.m.rpc(c.tokens.access_token, 'tools/list')).j.result.tools.find((x) => x.name === 'mi_trabajo');
   const n = h.description.length + JSON.stringify(h.inputSchema).length; assert.ok(n <= 2000, `${n} letras`);
-  assert.deepEqual(Object.keys(h.inputSchema.properties).sort(), ['a', 'accion', 'agente', 'clave_idempotencia', 'contenido', 'nombre', 'pagina', 'pide_ok', 'resultado', 'tarea', 'texto', 'url']);
+  assert.deepEqual(Object.keys(h.inputSchema.properties).sort(), ['a', 'accion', 'agente', 'clave_idempotencia', 'contenido', 'esperar', 'nombre', 'pagina', 'pide_ok', 'resultado', 'tarea', 'texto', 'url']);
 });

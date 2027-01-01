@@ -16,7 +16,8 @@ import { nadaQueEnviar } from '../../../../agente-core.mjs';
 import { pedidoSospechoso } from '../../../../tareas/expediente.mjs';
 import { cifrar, descifrar } from '../cifrado.js';
 import { limitesDe } from '../limites.js';
-import { conSesion, TOCADAS, TAREAS } from '../tareas/sesion.js';
+import { altaCon, conSesion, guardasDeReparto, TOCADAS, TAREAS } from '../tareas/sesion.js';
+import { puedePasarA, repartir } from '../../../../tareas/reparto.mjs';
 import { leerFila } from '../almacen.js';
 import { escribirNota, aprender } from './ejecutor.js';
 import { draftFacts } from './aprobaciones.js';
@@ -297,24 +298,19 @@ export const permisoDe = (t, ficha) => (tieneSi(t) ? 'TIENES EL SÍ DEL DUEÑO: 
   : !(fijado(t) ?? (ficha.pide_si === 0 && !rehace(t))) ? 'NO tienes permiso para enviar, publicar, pagar ni borrar nada. Si el trabajo lo necesita, déjalo preparado y entrégalo con pide_ok: true: el dueño lo aprueba y vuelve a ti.'
     : 'El dueño te deja actuar sin preguntarle: haz solo lo que este trabajo pide.');
 
-/** ¿A quién le puede pasar trabajo un agente? Un líder, a los de su departamento; los demás, solo a su líder. → ids */
-export const puedePasarA = (a, C) => C.agents.filter((x) => x.department === a.department && x.id !== a.id && (a.lead || x.lead)).map((x) => x.id);
-/** Un agente le pasa una parte a otro. Las palabras de quien lo pidió viajan enteras (`pedido`); lo que añade el agente va aparte y con su nombre. → { tarea } | { error } */
-export async function pasar({ db, C, de, a, texto, origen, ahora }) {
-  if (!puedePasarA(de, C).includes(a)) return { error: de.lead ? 'Solo puedes pasarles trabajo a los agentes de tu departamento. Para otro departamento, díselo al dueño en tu entrega.' : `Solo puedes pedírselo a tu líder: ${C.lider(de.department)?.name || '—'}.` };
-  const camino = [...(origen.camino || []), de.id];
-  if (camino.includes(a) || camino.length > TRABAJO.MANOS) return { error: 'Ese trabajo ya pasó por ese agente o por demasiadas manos: entrégalo tú o pregunta al dueño.' };
-  const { crearTarea } = await import('../../../../tareas/modelo.mjs'), destino = C.agents.find((x) => x.id === a), ok = guessNeedsOk(texto);
-  let tarea = null;
-  await conSesion(db, {}, async (s) => {
-    const lista = s.alm.load(); tarea = null;
-    if (lista.filter((x) => x.agenteOrigen === de.id && x.deTarea === origen.id).length >= TRABAJO.PARTES) return;
-    s.exigir("select 1 where (select count(*) from filas where coleccion = 'tareas' and json_extract(json,'$.agenteOrigen') = ? and json_extract(json,'$.deTarea') = ?) >= ?", [de.id, origen.id, TRABAJO.PARTES]); // «5 partes», también si llegan varias a la vez
-    tarea = crearTarea({ dept: destino.department, agent: a, title: texto.split('\n')[0].slice(0, 90), text: texto, by: 'agente', why: `Se lo pasó ${de.name}`, camino, pedido: origen.pedido || origen.text || origen.title, agenteOrigen: de.id, deTarea: origen.id, ...(ok ? { needsOk: true, okDeducido: true } : {}), ...(origen.trigger ? { trigger: origen.trigger, needsOk: true } : {}), proyecto: origen.proyecto }, { id: () => ahora.toString(36) + Math.random().toString(36).slice(2, 6), ahora });
-    if (overLimit(texto, C.aprobaciones.amountLimit).length) { tarea.needsOk = true; delete tarea.okDeducido; }
-    lista.push(tarea); s.alm.save(lista, { por: 'agente:' + de.id });
+export { puedePasarA };
+/** Un agente le pasa una parte a otro por el conector: el mismo reparto que usan los agentes por API (tareas/reparto.mjs), dentro de UN lote. `vale(t)`: que el trabajo siga siendo de ESTE hilo,
+ *  mirado al guardar. Con `esperar`, el hilo suelta el trabajo hasta que cierren sus partes (si llevaba permiso para actuar, lo gasta: hará falta otro sí). → { tarea, ya, espera } | { error } */
+export async function pasar({ db, C, de, a, texto, origen, ahora, esperar = false, vale = null }) {
+  let r = null;
+  await conSesion(db, { contexto: C }, async (s) => {
+    const t = s.alm.load().find((x) => x.id === origen.id);
+    if (vale && (!vale(t) || t.state !== 'doing')) { r = { error: 'Ese trabajo no lo tiene este hilo: tómalo antes, o ya se cerró.' }; return; }
+    r = repartir({ alm: s.alm, altaTarea: altaCon(s.alm, C), agentes: C.agents, lider: C.lider, adivinarOk: guessNeedsOk, alCrear: guardasDeReparto(s, TRABAJO.PARTES), ahora }, { origen: origen.id, de, a, texto, esperar });
+    if (r.error || !r.espera.length) return;
+    let linea = null; s.alm.cambiar(origen.id, (x) => { ({ linea } = soltarIntento(x, { motivo: 'espera', ahora })); }, { por: 'agente:' + de.id }); s.alm.anotar([linea]);
   });
-  return tarea ? { tarea } : { error: `Ya pasaste ${TRABAJO.PARTES} partes de este trabajo: entrega lo que tienes.` };
+  return r;
 }
 
 /** «Un trabajo a la vez», mirado dentro del lote que guarda (sesion.exigir): da una fila si ese agente ya tiene OTRO en marcha. Parámetros: el agente y TOCADAS (lo que esta sesión escribe no cuenta: su estado bueno es el de memoria). */

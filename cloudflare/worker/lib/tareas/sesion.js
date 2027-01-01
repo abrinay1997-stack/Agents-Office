@@ -21,12 +21,18 @@ export const TAREAS = 'tareas';
 export const TOCADAS = Symbol('tocadas');
 const nid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 /** LA forma de que nazca una tarea en la nube (plan T0). La regla de la oficina (un importe grande pide el OK) se aplica aquí, una vez. El mismo id otra vez (un reintento): ya nació. */
-export const altaCon = (alm, C) => function altaTarea(campos, { por = null, id = null } = {}) {
-  const task = crearTarea(campos, { id: id || nid });
+export const altaCon = (alm, C) => function altaTarea(campos, { por = null, id = null, ahora = undefined } = {}) {
+  const task = crearTarea(campos, { id: id || nid, ahora });
   if (overLimit(task.text, C.aprobaciones.amountLimit).length) { task.needsOk = true; delete task.okDeducido; }
   const list = alm.load(), ya = list.find(t => t.id === task.id); if (ya) return ya;
   list.push(task); alm.save(list, { por: por || undefined });
   return task;
+};
+/** Las reglas del reparto que van DENTRO del lote (tareas/reparto.mjs → repartir, `alCrear`): «5 partes» y «la misma parte no nace dos veces», también si llegan varias a la vez.
+ *  Las usan la ruta de los agentes por API (servicios.js) y el conector (lib/agentes/claudes.js → pasar). */
+export const guardasDeReparto = (sesion, partes) => ({ de, origen, a, texto }) => {
+  sesion.exigir("select 1 where (select count(*) from filas where coleccion = 'tareas' and json_extract(json,'$.agenteOrigen') = ? and json_extract(json,'$.deTarea') = ?) >= ?", [de, origen, partes]);
+  sesion.exigir("select 1 from filas where coleccion = 'tareas' and json_extract(json,'$.agenteOrigen') = ? and json_extract(json,'$.deTarea') = ? and json_extract(json,'$.agent') = ? and json_extract(json,'$.state') <> 'done' and json_extract(json,'$.text') = ?", [de, origen, a, texto]);
 };
 export const DOC_PROYECTOS = 'tareas.proyectos';
 export const DOC_ETIQUETAS = 'tareas.etiquetas';

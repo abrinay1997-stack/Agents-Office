@@ -83,23 +83,24 @@ async function tardia({ ctx, t, n, ag, texto, apunta }) {
 }
 
 registrarHerramienta({ dominio: 'trabajo', nombre: 'mi_trabajo', titulo: 'Hacer los trabajos de un agente', alcance: 'trabajar', soloLectura: false, destructiva: false, idempotente: false,
-  descripcion: 'Los trabajos de UN agente: tus instrucciones dicen cuál eres. «pendientes» los lista; «tomar» aparta uno y te da el pedido, tus notas y tus permisos; '
-    + '«leer» lo repite por páginas; «anotar», un avance; «preguntar» pide al dueño un dato y suelta el trabajo hasta que conteste; '
-    + '«pasar» le da una parte a otro agente (el líder a los suyos; los demás, a su líder). '
-    + 'ANTES de entregar deja TODO lo hecho: «archivo», copia de un PDF, imagen, HTML, Word… (con «url» pública la baja la oficina; con «contenido», texto o HTML; sin ninguno, te da la orden para subirlo); '
+  descripcion: 'Los trabajos de UN agente (tus instrucciones dicen cuál). «pendientes» los lista; «tomar» aparta uno y te da el pedido, tus notas y permisos; '
+    + '«leer» lo repite por páginas; «anotar», un avance; «preguntar» pide un dato al dueño y para hasta que conteste; '
+    + '«pasar» da una parte a otro (el líder a los suyos; los demás, a su líder); con «esperar», paras hasta que cierren. '
+    + 'ANTES de entregar deja TODO lo hecho: «archivo», copia de un PDF, imagen, HTML… (con «url» pública la baja la oficina; «contenido»: texto o HTML; sin ellos, te dice cómo subirlo); '
     + '«enlace», dónde se edita (Canva, Notion); «comprobante», lo hecho afuera (correo, cita). «entregar» guarda el resultado y avisa. «probar»: estás conectado.',
   esquema: { type: 'object', additionalProperties: false, required: ['accion', 'agente'], properties: {
     accion: { type: 'string', enum: ['pendientes', 'tomar', 'leer', 'anotar', 'preguntar', 'pasar', 'archivo', 'enlace', 'comprobante', 'entregar', 'probar'] },
     agente: { type: 'string', maxLength: 30, description: 'El id de tu agente.' },
     tarea: { type: 'string', maxLength: 40, description: 'El id del trabajo.' },
     pagina: { type: 'integer', minimum: 1, maximum: 20 },
-    texto: { type: 'string', maxLength: 600, description: 'El avance, la pregunta, lo que le pides al otro, o del comprobante: qué, a quién y cuándo.' },
+    texto: { type: 'string', maxLength: 600, description: 'El avance, la pregunta, lo que pides al otro, o del comprobante: qué, a quién y cuándo.' },
     nombre: { type: 'string', maxLength: 100, description: '«Catálogo.pdf» con extensión' },
     url: { type: 'string', maxLength: 2000 },
     contenido: { type: 'string', maxLength: 50000 },
-    a: { type: 'string', maxLength: 30, description: 'pasar: el id del otro agente.' },
+    a: { type: 'string', maxLength: 30, description: 'pasar: el otro agente.' },
     resultado: { type: 'string', maxLength: 60000, description: 'entregar: el trabajo terminado, en Markdown.' },
-    pide_ok: { type: 'boolean', description: 'entregar: true si falta enviar, publicar, pagar o borrar algo.' },
+    pide_ok: { type: 'boolean', description: 'entregar: true si falta enviar, publicar, pagar o borrar.' },
+    esperar: { type: 'boolean' },
   } },
   soloMira: (a) => ['pendientes', 'leer'].includes(a.accion),
   ejecutar: (ctx, a) => conIdempotencia(ctx.db, { conexionId: ctx.conexion.id, herramienta: 'mi_trabajo', clave: ctx.claveIdempotencia, ms: ctx.ahoraMs, args: a, fn: async () => {
@@ -152,9 +153,10 @@ registrarHerramienta({ dominio: 'trabajo', nombre: 'mi_trabajo', titulo: 'Hacer 
     const t = (await cargarTareas(db)).find((x) => x.id === a.tarea); if (!vale(t) || t.state !== 'doing') return noVale(t, 'Ese trabajo no lo tiene este hilo: tómalo antes, o ya se cerró.');
     if (['archivo', 'enlace', 'comprobante'].includes(a.accion)) return dejar({ ctx, a, t, agente: ag.id, vale, apunta });
     if (a.accion === 'pasar') {
-      const r = await X.pasar({ db, C, de: ag, a: a.a || '', texto: String(a.texto).trim(), origen: t, ahora: ms }); if (r.error) return nada(r.error + (a.a ? '' : ` Puedes usar: ${X.puedePasarA(ag, C).join(', ')}.`));
-      await apunta('trabajo-pasado', { tarea: t.id, a: a.a, nueva: r.tarea.id });
-      return { texto: `Pasado a ${C.nombreAgente(a.a)} (trabajo ${r.tarea.id}). Sigue con lo tuyo y entrégalo; cuando él termine, avisa a la oficina.` };
+      const r = await X.pasar({ db, C, de: ag, a: a.a || '', texto: String(a.texto).trim(), origen: t, ahora: ms, esperar: a.esperar === true, vale }); if (r.error) return nada(r.error + (a.a ? '' : ` Puedes usar: ${X.puedePasarA(ag, C).join(', ')}.`));
+      await apunta('trabajo-pasado', { tarea: t.id, a: a.a, nueva: r.tarea.id, ...(r.espera.length ? { espera: r.espera.length } : {}) });
+      return { texto: `${r.ya ? 'Esa parte ya la tiene' : 'Pasado a'} ${C.nombreAgente(a.a)} (trabajo ${r.tarea.id}). ` + (r.espera.length ? 'Soltaste el trabajo hasta que cierren tus partes: vuelve a ti con lo que hizo cada una. Termina aquí.'
+        : a.esperar === true ? 'No queda ninguna parte abierta que esperar: sigue con lo tuyo y entrégalo.' : 'Sigue con lo tuyo y entrégalo; cuando él termine, avisa a la oficina.') };
     }
     if (a.accion === 'preguntar') {
       const { crearOficinaMcp } = await import('../capa1/oficina.js');
