@@ -18,7 +18,9 @@ after(async () => { await nav?.close(); });
 const SHIM = `window.AO_NUBE = { esc: (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])), yo: () => ({ rol: 'editor' }), presentes: () => [{ userId: 'u1', nombre: '<b>Ana</b>' }, { userId: 'u2', nombre: 'Luis' }], aviso() {},
   api: async (ruta, { metodo = 'GET', cuerpo } = {}) => { const r = await fetch(ruta, { method: metodo, headers: { 'content-type': 'application/json' }, body: cuerpo === undefined ? undefined : JSON.stringify(cuerpo) }); const d = await r.json().catch(() => ({})); if (!r.ok) throw new Error(d.error || 'falló'); return d; } };`;
 
+const TEMA = ':root{--ink:#111;--cream:#fff;--hairline:#ddd;--grey:#555;--focus:#06c;--mv-bot:56px}body.dark{--ink:#F0F1F2;--cream:#131416;--hairline:rgba(240,241,242,.14);--grey:#9EA3A9}';
 async function abrir({ activa, ancho = 1280 }) {
+  const red = { caida: false }; // la prueba tumba y levanta la ruta de entrada
   const d1 = crearD1(), c = await sembrar(d1, { email: 'ana@panaclaw.test' }), env = envDePrueba(d1, { TELEGRAM_BOT_TOKEN: '123456789:AAFakeTokenFakeTokenFakeTokenFake_abc', TELEGRAM_OWNER_ID: '111222333', TELEGRAM_WEBHOOK_SECRET: 'secreto-del-webhook-de-prueba-123' }); // secrets-ok: de mentira
   const nueva = (email, rol, nombre) => { const id = crypto.randomUUID(); d1._db.prepare("insert into users (id,email,rol,password_hash,salt) values (?,?,?,'x','x')").run(id, email, rol); d1._db.prepare('insert into perfiles (user_id, nombre) values (?,?)').run(id, nombre); return id; };
   const ana = d1._db.prepare('select id from users where email = ?').get(c.email).id; d1._db.prepare('insert into perfiles (user_id, nombre) values (?,?)').run(ana, 'Ana');
@@ -29,14 +31,19 @@ async function abrir({ activa, ancho = 1280 }) {
   p.on('pageerror', (e) => errores.push(String(e)));
   await p.route('https://oficina.test/**', async (r) => {
     const req = r.request(), u = new URL(req.url());
-    if (u.pathname === '/') return r.fulfill({ status: 200, headers: { 'content-type': 'text/html' }, body: `<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>:root{--ink:#111;--cream:#fff;--hairline:#ddd;--grey:#555;--focus:#06c}${leer('nube.css')}</style></head><body><main>oficina</main></body></html>` });
+    const pagina = `<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+      <style>${TEMA}${leer('nube.css')}</style></head><body><main>oficina</main></body></html>`;
+    if (u.pathname === '/') return r.fulfill({ status: 200, headers: { 'content-type': 'text/html' }, body: pagina });
     if (u.pathname === '/shim.js') return r.fulfill({ status: 200, headers: { 'content-type': 'text/javascript' }, body: SHIM });
     if (u.pathname === '/nube-notas.js') return r.fulfill({ status: 200, headers: { 'content-type': 'text/javascript' }, body: leer('nube-notas.js') });
+    if (u.pathname === '/nube-notas.css') return r.fulfill({ status: 200, headers: { 'content-type': 'text/css' }, body: leer('nube-notas.css') });
+    const caida = { status: 500, headers: { 'content-type': 'application/json' }, body: '{"error":"caída"}' };
+    if (red.caida && u.pathname === '/api/notas-personales/entrada') return r.fulfill(caida);
     const resp = await manejar(new Request(u.href, { method: req.method(), headers: { 'content-type': 'application/json', cookie }, body: req.postData() || undefined }), env);
     return r.fulfill({ status: resp.status, headers: { 'content-type': 'application/json' }, body: await resp.text() });
   });
   await p.goto('https://oficina.test/'); await p.addScriptTag({ url: '/shim.js' }); await p.addScriptTag({ url: '/nube-notas.js' });
-  return { p, ctx, d1, ana, beto, errores };
+  return { p, ctx, d1, ana, beto, errores, red };
 }
 const sinDesborde = (p) => p.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1);
 
@@ -60,7 +67,8 @@ for (const ancho of [390, 1280]) test(`encendido a ${ancho} px: cuenta lo nuevo,
   assert.equal(await sinDesborde(p), true);
   await p.waitForSelector('#nt-para option[value^="persona:"]', { state: 'attached' });
   assert.equal(await p.locator('#nt-para option[value="todos"]').count(), 1, 'un editor puede escribir a todos');
-  await p.fill('#nt-texto', 'Gracias, ya lo vi'); await p.selectOption('#nt-para', `persona:${ana}`); await p.check('input[name=color][value=verde]');
+  assert.equal(await p.locator('#nbNotas details[open]').count(), 0, '«Dejar una nota» y «Preferencias» llegan plegados');
+  await p.click('#nt-d-nota summary'); await p.fill('#nt-texto', 'Gracias, ya lo vi'); await p.selectOption('#nt-para', `persona:${ana}`); await p.check('input[name=color][value=verde]');
   await p.evaluate(() => window.AO_NUBE.notas.recargar()); await p.waitForTimeout(300);
   assert.equal(await p.inputValue('#nt-para'), `persona:${ana}`, 'el destinatario sobrevive al repintado'); assert.equal(await p.inputValue('#nt-texto'), 'Gracias, ya lo vi'); assert.equal(await p.isChecked('input[name=color][value=verde]'), true);
   assert.equal(await p.getAttribute('#nbNotas', 'aria-modal'), 'false'); await p.click('#nbNotas button[type=submit]');
@@ -86,7 +94,8 @@ test('«Ana se conectó»: aviso pequeño con el nombre escapado, se juntan las 
   await p.evaluate(() => window.dispatchEvent(new CustomEvent('ao:conexion', { detail: { userId: 'u2' } })));
   await p.click('#nbConexion [data-a=escribir]'); await p.waitForSelector('#nbNotas #nt-texto');
   assert.equal(await p.locator('#nbConexion').count(), 0);
-  await p.waitForSelector('.nt-pref [data-p=noAvisar]');
+  assert.equal(await p.evaluate(() => document.querySelector('#nt-d-nota').open), true, '«Escribirle» despliega la nota');
+  await p.click('#nt-d-pref summary'); await p.waitForSelector('.nt-pref [data-p=noAvisar]');
   assert.equal(await p.locator('[data-p=avisarme]').count(), 0, 'un editor no ve la opción de recibir avisos');
   await p.check('[data-p=noAvisar]'); await p.waitForFunction(() => document.querySelector('[data-p=noAvisar]')?.checked);
   const doc = async () => { for (let i = 0; i < 50; i++) { const f = d1._db.prepare('select json from docs where clave = ?').get('presencia.pref:' + beto); if (f) return JSON.parse(f.json); await new Promise((r) => setTimeout(r, 100)); } return null; }; // el guardado es asíncrono: se espera al hecho
@@ -97,7 +106,8 @@ test('«Ana se conectó»: aviso pequeño con el nombre escapado, se juntan las 
 test('«Conectar mi Telegram»: el editor pide un código, lo ve una vez (10 caracteres) y con él en pantalla el bot lo vincula; la hoja pide confirmar', { skip: SALTAR }, async (t) => {
   if (!nav) return t.skip('sin Chromium');
   const { p, ctx, d1, beto, errores } = await abrir({ activa: true });
-  await p.waitForSelector('#nbCampana'); await p.click('#nbCampana'); await p.waitForSelector('[data-a=tg-codigo]');
+  await p.waitForSelector('#nbCampana'); await p.click('#nbCampana'); await p.click('#nt-d-pref summary'); await p.waitForSelector('[data-a=tg-codigo]');
+  assert.match(await p.textContent('#nt-tg-res'), /sin conectar/, 'el resumen dice el estado sin abrirlo');
   await p.click('[data-a=tg-codigo]'); await p.waitForSelector('.nt-cod');
   const cod = (await p.textContent('.nt-cod')).replace('/vincular', '').trim(); assert.match(cod, /^[2-9A-HJKMNP-Z]{10}$/);
   assert.equal(d1._db.prepare('select count(*) n from cuenta_telegram where user_id = ? and codigo_hmac like ?').get(beto, '%' + cod + '%').n, 0, 'el código no está en claro');
@@ -105,5 +115,87 @@ test('«Conectar mi Telegram»: el editor pide un código, lo ve una vez (10 car
   assert.equal(await canjearCodigo(d1, { TELEGRAM_BOT_TOKEN: 'x', TELEGRAM_WEBHOOK_SECRET: 'secreto-del-webhook-de-prueba-123' }, { telegramId: '700100200', username: 'beto_tg', codigo: cod }), true);
   await p.waitForSelector('[data-a=tg-ok]', { timeout: 9000 }); assert.match(await p.textContent('.nt-tg'), /@beto_tg/);
   await p.click('[data-a=tg-ok]'); await p.waitForSelector('[data-a=tg-quitar]');
+  assert.deepEqual(errores, []); await ctx.close();
+});
+
+// ---- La hoja rediseñada (1 ene 2027): primero lo que llegó, por día; lo demás plegado; sin blancos fijos; por zonas ----
+const aviso = (d1, beto, id, titulo, t, nivel = 'info', enlace = null) => d1._db.prepare('insert into notificaciones (id, user_id, aviso_id, categoria, nivel, titulo, enlace, creada_at) values (?,?,?,?,?,?,?,?)')
+  .run(id, beto, 'av-' + id, 'tarea', nivel, titulo, enlace, t);
+
+test('la hoja: los avisos van primero y por día, sin el emoji del título; nota y preferencias plegadas; en oscuro ningún campo es blanco; lo escrito sobrevive a un sondeo', { skip: SALTAR }, async (t) => {
+  if (!nav) return t.skip('sin Chromium');
+  const { p, ctx, d1, beto, errores } = await abrir({ activa: true });
+  const hoy = new Date(); hoy.setHours(12, 0, 0, 0); // mediodía: «hace una hora» sigue siendo hoy a cualquier hora que corra la prueba
+  const ahora = Math.min(Date.now(), hoy.getTime());
+  aviso(d1, beto, 'n-1', '👤 Ana te asignó «Aprobar las fotos».', ahora, 'info', 'tarea:t1');
+  aviso(d1, beto, 'n-2', '⚠️ La rutina falló', ahora - 3 * 24 * 3600e3, 'error');
+  await p.evaluate(() => document.body.classList.add('dark'));
+  await p.waitForSelector('#nbCampana'); await p.evaluate(() => window.AO_NUBE.notas.recargar()); await p.waitForSelector('#nbCampana .nt-n');
+  await p.click('#nbCampana'); await p.waitForSelector('#nbNotas .nt-aviso');
+  assert.equal(await p.textContent('#nt-t'), 'Avisos');
+  const orden = await p.evaluate(() => [...document.querySelector('#nbNotas').children].map((x) => x.id || x.className));
+  assert.deepEqual(orden, ['nt-cab', 'nt-z-avisos', 'nt-d-nota', 'nt-d-pref'], 'cabecera, lo que llegó, y al final lo plegado');
+  assert.equal(await p.locator('#nbNotas details[open]').count(), 0);
+  const rotulos = await p.locator('#nt-z-avisos .nt-rot').allTextContents();
+  assert.equal(rotulos.length, 2, 'dos días, dos rótulos'); assert.equal(rotulos[0], 'Hoy'); assert.match(rotulos[1], /^(Ayer|[a-záéíóú]{3} \d{1,2} [a-z]{3,4})$/);
+  const titulos = await p.locator('#nbNotas .nt-tit').allTextContents();
+  assert.equal(titulos[0], 'Ana te asignó «Aprobar las fotos».', 'sin el emoji'); assert.equal(titulos[1], 'Error: La rutina falló', 'el nivel se dice con palabras para lectores');
+  assert.match(await p.textContent('#nbNotas .nt-aviso .nt-hora'), /^\d\d:\d\d$/, 'lo de hoy lleva su hora'); assert.equal(await p.locator('#nbNotas .nt-aviso.error .nt-hora').count(), 0);
+  assert.equal(await p.locator('#nbNotas .nt-aviso-b[data-a=abrir]').count(), 1, 'solo el que abre algo es un botón');
+  const piel = await p.evaluate(() => {
+    const e = getComputedStyle(document.querySelector('#nbNotas .nt-rot'));
+    return { caja: e.textTransform, esp: e.letterSpacing, punto: getComputedStyle(document.querySelector('.nt-aviso.error .nt-pt')).backgroundColor };
+  });
+  assert.deepEqual(piel, { caja: 'none', esp: 'normal', punto: 'rgb(255, 154, 146)' }, 'rótulos en caja normal; el error, en su rojo de tema oscuro');
+  await p.click('#nt-d-nota summary'); await p.click('#nt-d-pref summary'); await p.waitForSelector('.nt-pref [data-p=noAvisar]'); await p.waitForSelector('#nt-para option', { state: 'attached' });
+  const blancos = await p.evaluate(() => [...document.querySelectorAll('#nbNotas :is(select, textarea, input, button, summary)'), document.querySelector('#nbNotas')]
+    .filter((x) => getComputedStyle(x).backgroundColor === 'rgb(255, 255, 255)').map((x) => x.tagName + '.' + x.className));
+  assert.deepEqual(blancos, [], 'en oscuro nada tiene fondo blanco');
+  assert.equal(await p.evaluate(() => getComputedStyle(document.querySelector('#nt-texto')).color), 'rgb(240, 241, 242)', 'el texto del campo es el del tema');
+  // un sondeo no toca el formulario: mismo nodo, mismo texto, mismo cursor; y lo desplegado sigue desplegado
+  await p.fill('#nt-texto', 'A medio escribir'); await p.evaluate(() => { const x = document.querySelector('#nt-texto'); window.__campo = x; x.focus(); x.setSelectionRange(3, 3); });
+  aviso(d1, beto, 'n-3', 'Llegó otro aviso', ahora + 1000);
+  await p.evaluate(() => window.AO_NUBE.notas.recargar()); await p.waitForFunction(() => document.querySelectorAll('#nbNotas .nt-aviso').length === 3);
+  const tras = await p.evaluate(() => {
+    const x = document.querySelector('#nt-texto'), abiertos = document.querySelectorAll('#nbNotas details[open]').length;
+    return { mismo: x === window.__campo, v: x.value, foco: document.activeElement === x, cur: x.selectionStart, abiertos };
+  });
+  assert.deepEqual(tras, { mismo: true, v: 'A medio escribir', foco: true, cur: 3, abiertos: 2 });
+  await p.check('.nt-pc[data-c=lila] input'); assert.equal(await p.textContent('#nt-color-n'), 'Lila', 'el color se dice con su nombre');
+  await p.click('#nbNotas [data-a=leidas]'); await p.waitForSelector('#nbNotas .nt-vacio'); assert.equal(await p.isHidden('#nbNotas [data-a=leidas]'), true, '«Marcar leídos» solo si hay');
+  assert.equal(await p.inputValue('#nt-texto'), 'A medio escribir');
+  assert.deepEqual(errores, []); await ctx.close();
+});
+
+test('si la carga falla se dice y se puede reintentar; la campanita no desaparece', { skip: SALTAR }, async (t) => {
+  if (!nav) return t.skip('sin Chromium');
+  const { p, ctx, d1, beto, errores, red } = await abrir({ activa: true });
+  aviso(d1, beto, 'n-1', 'Un aviso', Date.now());
+  await p.waitForSelector('#nbCampana'); red.caida = true;
+  await p.click('#nbCampana'); await p.waitForSelector('#nbNotas [role=alert]');
+  assert.match(await p.textContent('#nbNotas [role=alert]'), /No pude cargar los avisos/); assert.equal(await p.locator('#nbCampana').count(), 1);
+  red.caida = false; await p.click('#nbNotas [data-a=reintentar]');
+  await p.waitForSelector('#nbNotas [role=alert]', { state: 'detached' }); await p.waitForSelector('#nbNotas .nt-aviso'); // lo ya cargado sigue a la vista durante el fallo assert.match(await p.textContent('#nbNotas .nt-tit'), /Un aviso/);
+  assert.deepEqual(errores, []); await ctx.close();
+});
+
+test('en el celular (390 px): todo lo que se toca mide 44 px o más y los campos 16 px; nada se desborda', { skip: SALTAR }, async (t) => {
+  if (!nav) return t.skip('sin Chromium');
+  const { p, ctx, d1, ana, beto, errores } = await abrir({ activa: true, ancho: 390 });
+  d1._db.prepare("insert into notas_personales (id, de_user_id, para_tipo, para_valor, cuerpo, color, enlace, creada_at, vence_at) values ('00000002-aaaa', ?, 'persona', ?, 'Hola', 'azul', 'tarea:t1', ?, ?)")
+    .run(ana, beto, Date.now(), Date.now() + 1e9);
+  aviso(d1, beto, 'n-1', 'Un aviso que abre su tarea', Date.now(), 'warn', 'tarea:t1');
+  await p.evaluate(() => document.body.classList.add('movil'));
+  await p.waitForSelector('#nbCampana'); await p.click('#nbCampana'); await p.waitForSelector('#nbNotas .nt-aviso');
+  await p.click('#nt-d-nota summary'); await p.click('#nt-d-pref summary'); await p.waitForSelector('.nt-pref [data-p=noAvisar]'); await p.waitForSelector('#nt-para option', { state: 'attached' });
+  const medidas = await p.evaluate(() => {
+    const caja = (x) => x.getBoundingClientRect(), nombre = (x) => `${x.tagName}.${x.className || x.dataset.a || x.id} ${Math.round(caja(x).width)}×${Math.round(caja(x).height)}`;
+    const toques = [...document.querySelectorAll('#nbNotas :is(button, summary, select, textarea, .nt-pc, .nt-int)')].filter((x) => caja(x).height > 0);
+    const campos = [...document.querySelectorAll('#nbNotas :is(select, textarea)')];
+    return { n: toques.length, chicos: toques.filter((x) => caja(x).height < 44 || caja(x).width < 44).map(nombre), letra: campos.map((x) => parseFloat(getComputedStyle(x).fontSize)) };
+  });
+  assert.ok(medidas.n >= 14, 'se midieron los objetivos: ' + medidas.n); assert.deepEqual(medidas.chicos, [], 'objetivos de 44 px');
+  assert.ok(medidas.letra.length === 2 && medidas.letra.every((x) => x >= 16), 'campos de 16 px: ' + medidas.letra);
+  assert.equal(await sinDesborde(p), true);
   assert.deepEqual(errores, []); await ctx.close();
 });
