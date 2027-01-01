@@ -37,12 +37,13 @@ const CIERRAN = ['callado', 'detenido'], GASTAN = ['callado', 'detenido', 'pregu
 /** Suelta el intento en curso. `motivo`: callado · detenido (cierran como fallida) · pregunta · rechazo · orden · espera (vuelven a la cola). `texto`: el porqué, en palabras.
  *  Un resultado o un borrador buenos no se pisan: el porqué va a `lastError` y solo ocupa `result` si estaba vacío.
  *  Si el hilo PODÍA actuar (`externo.podia`: llevaba el sí, o su ficha no lo pide) y se calló, se detuvo o preguntó, el sí se gasta aquí y queda `quizaSalio`: nadie lo relanza sin un sí nuevo.
- *  Un disparo rechazado no gasta nada. Muta `t`. → { linea }: UNA línea de bitácora, que guarda quien llama. */
+ *  Un disparo rechazado no gasta nada. Muta `t`. → { linea }: UNA línea de bitácora, que guarda quien llama.
+ *  Un hilo tomado antes de que existiera `podia` (estaba en vuelo al publicar esto) se juzga por lo que llevaba: si lo tenía tomado y había un sí, podía. */
 export function soltarIntento(t, { motivo, ahora, texto = '' }) {
-  const e = t.externo || null, podia = !!e?.podia, n = t.intento || 1;
+  const e = t.externo || null, podia = !!(e?.podia ?? (e?.estado === EXTERNO.TRABAJANDO && !!t.okClaude)), n = t.intento || 1;
   const linea = { t: ahora, tarea: t.id, por: 'oficina', tipo: 'intento', n, cuenta: e?.cuenta || '', url: e?.url || '', min: Math.max(0, Math.round((ahora - (e?.at || t.startedAt || ahora)) / MIN)), motivo, podia };
   for (const k of MARCAS_DE_INTENTO) delete t[k];
-  if (motivo === 'callado' && e) t.externo = { ...e, estado: EXTERNO.CALLADO }; else delete t.externo; // solo lo que entregue tarde un callado todavía vale
+  if (motivo === 'callado' && e) t.externo = { ...e, estado: EXTERNO.CALLADO, podia }; else delete t.externo; // solo lo que entregue tarde un callado todavía vale
   if (CIERRAN.includes(motivo)) {
     Object.assign(t, { state: 'done', doneAt: ahora, error: true, lastError: texto, ...(motivo === 'detenido' ? { stopped: true } : {}) });
     if (!String(t.result || '').trim()) t.result = texto;
@@ -50,10 +51,11 @@ export function soltarIntento(t, { motivo, ahora, texto = '' }) {
   if (podia && GASTAN.includes(motivo)) { t.quizaSalio = { at: ahora, motivo, intento: n }; delete t.okClaude; }
   return { linea };
 }
-/** La única forma de devolver a la cola una tarea CERRADA: la misma tarea, con su pedido, su camino, sus enlaces, sus notas y su `quizaSalio`. Muta `t`. */
+/** Devuelve a la cola una tarea CERRADA: la misma tarea, con su pedido, su camino, sus enlaces, sus notas y su `quizaSalio`. Muta `t`.
+ *  Vuelve como un intento nuevo: a la vista (una archivada en la cola no la arranca nadie) y con sus reintentos automáticos enteros. */
 export function reabrir(t, { ahora }) {
   if (t.lastError && String(t.result || '').startsWith(t.lastError)) delete t.result; // ese «resultado» solo era el porqué del fallo
-  for (const k of ['error', 'errorKind', 'doneAt', 'stopped', 'expired', 'approving']) delete t[k];
+  for (const k of ['error', 'errorKind', 'doneAt', 'stopped', 'expired', 'approving', 'archived', 'archivedAt', 'attempts', 'timeoutMul', 'lastErrorKind', 'retryAt']) delete t[k];
   Object.assign(t, { state: 'next', addedAt: ahora });
 }
 const COMO = { callado: 'su hilo dejó de contestar', detenido: 'lo detuviste', pregunta: 'paró a preguntar' };
@@ -70,14 +72,19 @@ export function pedirSiNuevo(t, { ahora, nombre = 'El agente' }) {
   Object.assign(t, { state: 'waiting', needsOk: true, waitingAt: ahora, ask: `«${t.title}»: ${aviso}.` });
   return true;
 }
-/** «Reintentar» reabre la MISMA tarea si es de un agente y terminó con error; la de una persona, la de un equipo o la que salió bien se repite como una nueva. */
-export const esReintento = (t) => !!t && !!t.agent && !t.person && !t.team && t.state === 'done' && !!t.error;
+/** «Reintentar» va sobre la MISMA tarea si es de un agente y terminó con error o caducó sin el OK; la de una persona, la de un equipo o la que salió bien se repite como una nueva.
+ *  Con `quizaSalio` sin cerrar NUNCA se clona, esté como esté: la copia nacería sin la duda y saldría sin el sí nuevo. */
+export const esReintento = (t) => !!t && !!t.agent && !t.person && !t.team && (t.state === 'done' ? !!t.error || !!t.expired : !!t.quizaSalio);
 /** Lo que se le dice a quien pulsó «Reintentar» (la respuesta de POST /api/tasks/:id/repeat); '' si nació una tarea nueva, como siempre.
  *  Una reabierta NO ofrece «Deshacer»: deshacer borraría la tarea original con su historia. */
-export const dichoAlReintentar = (r, titulo = r?.title) => (r?.esperaSi ? `«${titulo}» espera tu sí: otro hilo pudo haberlo enviado. Compruébalo antes de darlo.` : r?.reabierta ? `Reintentada: «${titulo}» vuelve a la cola.` : '');
+export const dichoAlReintentar = (r, titulo = r?.title) => (r?.esperaSi ? `«${titulo}» espera tu sí: otro hilo pudo haberlo enviado. Compruébalo antes de darlo.`
+  : r?.igual ? `«${titulo}» ya está en la cola o en marcha: no hace falta repetirla.` : r?.reabierta ? `Reintentada: «${titulo}» vuelve a la cola.` : '');
 /** Las puertas que relanzan una tarea (ejecutar ya, reintentar, volver a «por hacer»): si estaba cerrada se reabre y, si un hilo con permiso la había soltado, queda esperando un sí nuevo.
  *  Muta `t`. → true si quedó esperando el sí (la puerta contesta `esperaSi` y avisa con `t.ask`). */
 export function relanzar(t, { ahora, nombre }) {
   if (t.state === 'done') reabrir(t, { ahora });
   return pedirSiNuevo(t, { ahora, nombre });
 }
+/** «Reintentar» sobre una tarea que pasa esReintento. Cerrada: se relanza. Abierta (solo llega aquí con `quizaSalio`): no se toca; si ya espera el sí, se dice. Muta `t`.
+ *  → { esperaSi, igual? }: con `igual` no cambió nada (quien llama no guarda ni avisa otra vez). */
+export const reintentar = (t, o) => (t.state === 'done' ? { esperaSi: relanzar(t, o) } : { esperaSi: t.state === 'waiting', igual: true });

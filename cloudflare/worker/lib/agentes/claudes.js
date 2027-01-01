@@ -59,8 +59,9 @@ export async function guardarFicha({ env, db, agente, cambios, ahora = Date.now(
 /** necesitaSi y, además, la regla de la oficina: un importe mayor que el tope espera el OK siempre, también con «Pedirme el sí» apagado. */
 const pideAntes = (t, f, C) => necesitaSi(t, f.pide_si !== 0) || (!tieneSi(t) && !rehace(t) && overLimit(`${t.title || ''} ${t.text || ''}`, C.aprobaciones.amountLimit).length > 0);
 /** Lo que se entrega, ¿espera el OK? Si lo dice su Claude, si rehízo algo devuelto o si alguien lo marcó así a mano; no si ya llevaba el sí. */
-/** Un callado que tuvo permiso y entrega tarde ya pudo haber actuado: se cierra como hecho, nunca vuelve a pedir el sí. */
-const tardiaConPermiso = (t) => !!t.quizaSalio && t.externo?.estado === EXTERNO.CALLADO;
+/** Un callado que tuvo permiso y entrega tarde ya pudo haber actuado: se cierra como hecho, nunca vuelve a pedir el sí.
+ *  Cuenta el permiso de ESE hilo (`externo.podia`): `quizaSalio` puede venir de un intento anterior, y el que rehízo sin permiso algo devuelto sí tiene que pedir el OK. */
+const tardiaConPermiso = (t) => !!t.quizaSalio && t.externo?.estado === EXTERNO.CALLADO && t.externo.podia === true;
 export const esperaAlEntregar = (t, dice) => !tardiaConPermiso(t) && (dice === true || rehace(t) || (!tieneSi(t) && t.needsOk === true && !t.okDeducido && t.by !== 'mcp'));
 
 /* ---------- el disparo ---------- */
@@ -116,7 +117,7 @@ export function desviarOrdenes(s, fichas, ahora) {
     s.alm.cambiar(t.id, (x) => {
       if (!x.corrida || !['doing', 'next'].includes(x.state)) return false;
       const o = x.corrida, si = o.modo === 'approve', previa = !!x.previa, editado = previa && x.editedDraft ? String(x.draft || '').slice(0, TRABAJO.LETRAS_CORRECCION) : '';
-      enCola(x, 'orden', ahora, { addedAt: x.addedAt || ahora });
+      enCola(x, 'orden', ahora, { addedAt: x.addedAt || ahora, enColaAt: ahora }); // `enColaAt`: desde aquí se cuenta «su IA no viene a buscarlo» (lo que tardó el dueño no es de la IA)
       if (previa) for (const k of ['previa', 'draft', 'preview', 'risk', 'editedDraft', ...(editado ? ['result'] : [])]) delete x[k]; // era el permiso para empezar, no un borrador
       if (si && previa) { if (editado) x.correccion = editado; } // lo que el dueño escribió en el permiso, o la nota de antes, viaja con el sí
       else if (si) delete x.correccion;
@@ -243,9 +244,10 @@ export function pendientesDe(lista, agente, ficha, ahora, C) {
   return [...llamadas, ...cola];
 }
 
-/** Lo que puede hacer con el mundo, dicho al empezar. */
+/** Lo que puede hacer con el mundo, dicho al empezar. El permiso se fija al TOMAR (`externo.podia`): si el dueño cambia «Pedirme el sí» con el hilo ya trabajando, «leer» dice lo mismo que se apuntó. */
+const fijado = (t) => (t.state === 'doing' && t.externo?.estado === EXTERNO.TRABAJANDO ? t.externo.podia : undefined);
 export const permisoDe = (t, ficha) => (tieneSi(t) ? 'TIENES EL SÍ DEL DUEÑO: puedes enviar, publicar, pagar o borrar lo que este trabajo pide, y nada más.'
-  : ficha.pide_si !== 0 || rehace(t) ? 'NO tienes permiso para enviar, publicar, pagar ni borrar nada. Si el trabajo lo necesita, déjalo preparado y entrégalo con pide_ok: true: el dueño lo aprueba y vuelve a ti.'
+  : !(fijado(t) ?? (ficha.pide_si === 0 && !rehace(t))) ? 'NO tienes permiso para enviar, publicar, pagar ni borrar nada. Si el trabajo lo necesita, déjalo preparado y entrégalo con pide_ok: true: el dueño lo aprueba y vuelve a ti.'
     : 'El dueño te deja actuar sin preguntarle: haz solo lo que este trabajo pide.');
 
 const ORIGEN = { you: 'el dueño', sub: 'el dueño, por Dimitri', routine: 'una rutina de la oficina', mcp: 'el dueño, por una IA conectada', agente: 'otro agente', trigger: 'un disparador (algo que llegó de fuera)' };

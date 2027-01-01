@@ -122,3 +122,60 @@ test('REINTENTAR en la nube: la fallida sin dudas se reabre (misma tarea, quien 
   await o.minuto(); assert.equal(o.disparos.length, 3, 'la que esperaba arranca'); assert.match(o.disparos[2].texto, new RegExp(espera.id));
   const otra = await o.m.admin('POST', `/api/tasks/${t.id}/repeat`, {}); assert.notEqual(otra.j.id, t.id); assert.ok(!otra.j.reabierta); assert.equal(otra.j.repeatOf, t.id);
 });
+
+/* ---------- auditoría de E1 (1 ene 2027): las puertas que quedaban ---------- */
+const PERMISO = /NO tienes permiso|TIENES EL SÍ DEL DUEÑO|te deja actuar/;
+test('REINTENTAR DOS VECES (editor, «Pedirme el sí» apagado): nunca nace una copia sin la duda; tampoco si caduca esperando el sí nuevo', O, async () => {
+  const o = await oficina(), yo = await o.conectar(); await o.momento({ pideSi: false }); const t = await o.tarea(CORREO); await o.minuto(); await yo({ accion: 'tomar', tarea: t.id }); await callar(o, yo);
+  const cuantas = () => o.m.db.prepare("select count(*) n from filas where coleccion = 'tareas'").get().n;
+  for (let k = 0; k < 2; k++) { const r = await puerta(o, 'editor', `/api/tasks/${t.id}/repeat`); assert.equal(r.j.id, t.id, 'la MISMA, vez ' + (k + 1)); assert.equal(r.j.esperaSi, true); assert.equal(r.j.state, 'waiting'); assert.equal(r.j.reabierta, true); }
+  for (let k = 0; k < 3; k++) await o.minuto(); assert.equal(cuantas(), 1); assert.equal(o.disparos.length, 1, 'cero disparos sin el sí nuevo');
+  assert.equal(avisosDe(o, 'espera-ok').filter((a) => /otro hilo pudo/.test(a.text)).length, 1, 'la segunda pulsación no avisa otra vez');
+  await o.m.d1.prepare("update filas set json = json_set(json,'$.waitingAt',1) where id = ?").bind(t.id).run(); await o.minuto(); // caduca esperando ese sí
+  let x = await o.ver(t.id); assert.equal(x.state, 'done'); assert.equal(x.expired, true); assert.ok(x.quizaSalio && !x.error);
+  const r = await puerta(o, 'editor', `/api/tasks/${t.id}/repeat`); assert.equal(r.j.id, t.id); assert.equal(r.j.esperaSi, true);
+  for (let k = 0; k < 3; k++) await o.minuto(); assert.equal(cuantas(), 1); assert.equal(o.disparos.length, 1);
+  x = await o.ver(t.id); assert.equal(x.state, 'waiting'); assert.ok(!x.expired); await aprobar(o, t.id); assert.equal(o.disparos.length, 2, 'el sí nuevo da exactamente uno');
+});
+const avisosDe = (o, kind) => o.m.db.prepare("select json from filas where coleccion = 'avisos'").all().map((f) => JSON.parse(f.json)).filter((a) => a.kind === kind);
+
+test('UN HILO EN VUELO AL PUBLICAR (sin «podia» apuntado) que llevaba el sí: al callarse lo gasta y un editor no lo relanza', O, async () => {
+  const { o, yo, t } = await conSi();
+  await o.m.d1.prepare("update filas set json = json_remove(json,'$.externo.podia','$.intento') where id = ?").bind(t.id).run(); await callar(o, yo);
+  const x = await o.ver(t.id); assert.ok(x.quizaSalio, 'pudo haberlo enviado'); assert.ok(!x.okClaude);
+  const r = await puerta(o, 'editor', `/api/tasks/${t.id}/repeat`); assert.equal(r.j.esperaSi, true); for (let k = 0; k < 3; k++) await o.minuto(); assert.equal(o.disparos.length, 1);
+});
+
+test('ENTREGA TARDÍA de un trabajo REHECHO sin permiso: el borrador corregido pide el OK (la duda era de un intento anterior)', O, async () => {
+  const o = await oficina(), yo = await o.conectar(); await o.momento(); const t = await o.tarea(); await o.minuto(); await yo({ accion: 'tomar', tarea: t.id });
+  await yo({ accion: 'entregar', tarea: t.id, resultado: 'Borrador v1', pide_ok: true }); await aprobar(o, t.id); await yo({ accion: 'tomar', tarea: t.id }); await callar(o, yo);
+  await puerta(o, 'admin', `/api/tasks/${t.id}/run`); assert.equal((await o.m.admin('POST', `/api/tasks/${t.id}/reject`, { feedback: 'No lo mandes así: cambia el precio' })).status, 200); await o.minuto();
+  assert.match((await yo({ accion: 'tomar', tarea: t.id })).t, /NO tienes permiso/); await callar(o, yo); assert.equal((await o.ver(t.id)).externo.podia, false);
+  const e = await yo({ accion: 'entregar', tarea: t.id, resultado: 'Borrador v2 con el precio nuevo. Falta enviarlo.', pide_ok: true }); assert.match(e.t, /Espera el sí del dueño/);
+  const x = await o.ver(t.id); assert.equal(x.state, 'waiting'); assert.equal(x.draft, 'Borrador v2 con el precio nuevo. Falta enviarlo.'); assert.equal(avisosDe(o, 'claude-listo').length, 0, 'nadie dice «ya no espera tu sí»');
+  await o.m.d1.prepare("update filas set json = json_set(json,'$.waitingAt',?) where id = ?").bind(o.m.ahora(), t.id).run(); const antes = o.disparos.length;
+  await aprobar(o, t.id); assert.equal(o.disparos.length, antes + 1, 'con el OK, el corregido sale'); assert.match((await yo({ accion: 'tomar', tarea: t.id })).t, /EL BORRADOR APROBADO ===\nHaz exactamente esto\.\nBorrador v2/);
+});
+
+test('REINTENTAR una fallida ARCHIVADA: vuelve a verse y corre; y nace con sus reintentos automáticos enteros', O, async () => {
+  const o = await oficina(), yo = await o.conectar(); await o.momento(); const t = await o.tarea(); await o.minuto(); await yo({ accion: 'tomar', tarea: t.id }); await callar(o, yo);
+  await o.m.admin('POST', `/api/tasks/${t.id}/archive`, { archived: true });
+  await o.m.d1.prepare("update filas set json = json_set(json,'$.attempts',2,'$.timeoutMul',2,'$.lastErrorKind','transient') where id = ?").bind(t.id).run();
+  const r = await o.m.admin('POST', `/api/tasks/${t.id}/repeat`); assert.equal(r.j.id, t.id); assert.ok(!r.j.archived && !r.j.attempts && !r.j.timeoutMul && !r.j.lastErrorKind);
+  await o.minuto(); assert.equal(o.disparos.length, 2, 'arranca');
+});
+
+test('CORREGIR una DETENIDA: el hilo nuevo la puede tomar y entregar (ya no lleva «detenida»)', O, async () => {
+  const o = await oficina(), yo = await o.conectar(); await o.momento(); const t = await o.tarea(); await o.minuto(); await yo({ accion: 'tomar', tarea: t.id });
+  await o.m.admin('POST', `/api/tasks/${t.id}/stop`); assert.equal((await o.ver(t.id)).stopped, true);
+  assert.equal((await o.m.admin('POST', `/api/tasks/${t.id}/revise`, { feedback: 'hazlo en azul' })).status, 200); await o.minuto(); assert.equal(o.disparos.length, 2); assert.ok(!(await o.ver(t.id)).stopped);
+  const p = await yo({ accion: 'tomar', tarea: t.id }); assert.equal(p.mal, false, p.t); assert.match(p.t, /hazlo en azul/);
+  assert.equal((await yo({ accion: 'entregar', tarea: t.id, resultado: 'En azul.' })).mal, false); assert.equal((await o.ver(t.id)).result, 'En azul.');
+});
+
+test('EL PERMISO SE FIJA AL TOMAR: si el dueño apaga «Pedirme el sí» con el hilo trabajando, «leer» sigue diciendo lo que se apuntó', O, async () => {
+  const o = await oficina(), yo = await o.conectar(); await o.momento(); const t = await o.tarea({ title: 'Diseño', text: 'Diseña la tarjeta' }); await o.minuto();
+  assert.equal((await yo({ accion: 'tomar', tarea: t.id })).t.match(PERMISO)[0], 'NO tienes permiso'); await o.guardar({ pideSi: false });
+  assert.equal((await yo({ accion: 'leer', tarea: t.id })).t.match(PERMISO)[0], 'NO tienes permiso'); await callar(o, yo); assert.ok(!(await o.ver(t.id)).quizaSalio);
+  const u = await o.tarea({ title: 'Otro', text: 'Diseña otra tarjeta' }); await o.minuto(); assert.equal((await yo({ accion: 'tomar', tarea: u.id })).t.match(PERMISO)[0], 'te deja actuar', 'el siguiente sí nace con el interruptor nuevo');
+});

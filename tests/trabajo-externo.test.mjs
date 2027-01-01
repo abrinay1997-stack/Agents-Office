@@ -79,3 +79,53 @@ test('reintentar · solo se reabre la fallida de un agente; relanzar la deja en 
   assert.equal(dichoAlReintentar({ id: 'x', title: 'Correo' }), '', 'una tarea nueva: el texto de siempre');
   assert.match(dichoAlReintentar({ title: 'Correo', reabierta: true }), /^Reintentada: «Correo» vuelve a la cola\.$/); assert.match(dichoAlReintentar({ title: 'Correo', reabierta: true, esperaSi: true }), /espera tu sí: otro hilo pudo haberlo enviado/);
 });
+
+/* ---------- auditoría de E1–E3 (1 ene 2027) ---------- */
+import { reintentar } from '../tareas/trabajo-externo.mjs';
+import { calcularGuardado } from '../tareas/guardado.mjs';
+import { sinEntrar } from '../tareas/cola.mjs';
+
+test('soltarIntento · un hilo tomado ANTES de que existiera «podia» y que llevaba el sí también lo gasta; uno que nadie tomó, no', () => {
+  const viejo = conSi(base({ externo: { ...base().externo, podia: undefined } })); delete viejo.intento;
+  const { linea } = soltarIntento(viejo, { motivo: 'callado', ahora: AHORA, texto: 'Se calló.' });
+  assert.ok(viejo.quizaSalio, 'pudo haberlo enviado'); assert.ok(!viejo.okClaude, 'el sí se gastó'); assert.equal(linea.podia, true); assert.equal(viejo.externo.podia, true, 'queda apuntado: la entrega tardía lo mira');
+  const sinSi = base({ externo: { ...base().externo, podia: undefined } }); soltarIntento(sinSi, { motivo: 'callado', ahora: AHORA, texto: 'Se calló.' }); assert.ok(!sinSi.quizaSalio); assert.equal(sinSi.externo.podia, false);
+  const llamado = conSi(base({ externo: { ...base().externo, estado: EXTERNO.LLAMADO, podia: undefined } })); soltarIntento(llamado, { motivo: 'callado', ahora: AHORA, texto: 'No lo tomó.' }); assert.ok(tieneSi(llamado) && !llamado.quizaSalio, 'nadie lo tomó: como antes');
+  const dicho = conSi(base({ externo: { ...base().externo, podia: false } })); soltarIntento(dicho, { motivo: 'callado', ahora: AHORA, texto: 'x' }); assert.ok(tieneSi(dicho), 'lo apuntado al tomar manda');
+});
+
+test('reabrir · una archivada vuelve a verse, y el reintento nace con sus reintentos automáticos enteros', () => {
+  const t = { id: 'a1b2', agent: 'copy', title: 'T', state: 'done', error: true, doneAt: 1, archived: true, archivedAt: 5, attempts: 2, timeoutMul: 2, lastErrorKind: 'transient', retryAt: 9, lastError: 'Overloaded', result: 'Trabajo a medias' };
+  reabrir(t, { ahora: AHORA });
+  for (const k of ['archived', 'archivedAt', 'attempts', 'timeoutMul', 'lastErrorKind', 'retryAt']) assert.ok(!(k in t), k);
+  assert.equal(t.state, 'next'); assert.equal(t.result, 'Trabajo a medias');
+});
+
+test('reintentar · con quizaSalio NUNCA se clona, esté como esté; una caducada se reabre; la que salió bien sí se repite como otra', () => {
+  const Q = { at: 1, motivo: 'callado', intento: 1 }, f = { id: 'a1b2', agent: 'gfx', title: 'Correo', text: 'Envía el correo.', state: 'done', error: true };
+  for (const state of ['waiting', 'next', 'doing', 'done']) assert.equal(esReintento({ ...f, state, error: state === 'done', quizaSalio: Q }), true, state);
+  assert.equal(esReintento({ ...f, error: false, expired: true }), true, 'caducó sin el OK: se reintenta la MISMA');
+  assert.equal(esReintento({ ...f, error: false, quizaSalio: Q }), false, 'terminó bien después: repetirla es otra tarea');
+  const w = { ...f, state: 'waiting', error: false, quizaSalio: Q, draft: 'El borrador', waitingAt: 7 }, antes = structuredClone(w);
+  assert.deepEqual(reintentar(w, { ahora: AHORA, nombre: 'GFX' }), { esperaSi: true, igual: true }); assert.deepEqual(w, antes, 'ya esperaba ese sí: no se toca');
+  for (const state of ['next', 'doing']) { const x = { ...f, state, error: false, quizaSalio: Q, correccion: 'c', result: 'r' }, y = structuredClone(x); assert.deepEqual(reintentar(x, { ahora: AHORA, nombre: 'GFX' }), { esperaSi: false, igual: true }); assert.deepEqual(x, y); }
+  const c = { ...f, error: false, expired: true, quizaSalio: Q }; assert.deepEqual(reintentar(c, { ahora: AHORA, nombre: 'GFX' }), { esperaSi: true }); assert.equal(c.state, 'waiting'); assert.ok(!c.expired);
+  const s = { ...f }; assert.deepEqual(reintentar(s, { ahora: AHORA, nombre: 'GFX' }), { esperaSi: false }); assert.equal(s.state, 'next');
+  assert.match(dichoAlReintentar({ title: 'Correo', reabierta: true, igual: true }), /ya está en la cola o en marcha/);
+  assert.match(dichoAlReintentar({ title: 'Correo', reabierta: true, igual: true, esperaSi: true }), /espera tu sí/);
+});
+
+test('guardado · al salir de «cerrada» se van las marcas que solo valen cerrada (caducada, detenida), la reabra quien la reabra', () => {
+  const antes = [{ id: 'a1b2', title: 'T', state: 'done', doneAt: 1, expired: true, stopped: true, error: true, version: 3 }, { id: 'c3d4', title: 'U', state: 'done', doneAt: 1, expired: true, version: 1 }];
+  const lista = structuredClone(antes); Object.assign(lista[0], { state: 'doing' }); lista[1].title = 'U2';
+  calcularGuardado(antes, lista, { por: 'dueno' });
+  assert.ok(!('expired' in lista[0]) && !('stopped' in lista[0])); assert.equal(lista[0].error, true, 'lo demás lo decide quien la reabre');
+  assert.equal(lista[1].expired, true, 'la que sigue cerrada conserva su marca');
+});
+
+test('sinEntrar · la espera cuenta desde que VOLVIÓ a la cola (el sí, una devolución): el tiempo que tardó el dueño no es de la IA', () => {
+  const H6 = 6 * H, t = { id: 'a', agent: 'gfx', state: 'next', addedAt: AHORA - 10 * H }, puestos = { a: { why: 'claude' } };
+  assert.equal(sinEntrar([t], puestos, { ahora: AHORA, ms: H6 }).size, 1);
+  assert.equal(sinEntrar([{ ...t, enColaAt: AHORA }], puestos, { ahora: AHORA, ms: H6 }).size, 0);
+  assert.equal(sinEntrar([{ ...t, enColaAt: AHORA - 7 * H }], puestos, { ahora: AHORA, ms: H6 }).size, 1, 'y desde ahí sí corre');
+});

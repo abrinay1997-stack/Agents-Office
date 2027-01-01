@@ -79,7 +79,7 @@ import { sendJson, lightTasks } from './http-json.mjs';
 import { createCache } from './vault-cache.mjs';
 import { crearBus } from './tareas/eventos.mjs'; // plan T0 (6 oct 2026): el módulo de tareas — un solo modelo, una bitácora, un bus
 import { crearAlmacenTareas } from './tareas/almacen.mjs';
-import { esReintento, relanzar } from './tareas/trabajo-externo.mjs';
+import { esReintento, reintentar, relanzar } from './tareas/trabajo-externo.mjs';
 import { crearTarea, leerCampos as leerCamposTarea, normalizarPasos } from './tareas/modelo.mjs';
 import { crearCatalogo } from './tareas/catalogo.mjs';
 import { progresoProyecto } from './tareas/progreso.mjs';
@@ -1406,10 +1406,10 @@ const opsContext = () => ({ depts: DEPTS, agents: AGENTS, routineDepts: routines
  *  stays linked, `reabierta: true`); one that went well is repeated as a new task (same agent, same words). The same rule as the cloud (lib/tareas/servicios.js). */
 function repetirTarea(src, por = 'dueno') {
   if (esReintento(src) && !running.has(src.id)) {
-    let espera = false; const r = tareasAlm.cambiar(src.id, t => { if (!esReintento(t)) return false; espera = relanzar(t, { ahora: Date.now(), nombre: agentName(t.agent) }); }, { por });
-    if (espera) notice('espera-ok', r.tarea.ask, { task: src.id, level: 'warn' });
+    let q = {}; const r = tareasAlm.cambiar(src.id, t => { if (!esReintento(t)) return false; q = reintentar(t, { ahora: Date.now(), nombre: agentName(t.agent) }); if (q.igual) return false; }, { por });
+    if (q.esperaSi && !q.igual) notice('espera-ok', r.tarea.ask, { task: src.id, level: 'warn' });
     console.log(`↻ ${src.id} reopened: ${src.title}`); setImmediate(pump);
-    return { ...(r.tarea || src), reabierta: true, ...(espera ? { esperaSi: true } : {}) };
+    return { ...(r.tarea || src), reabierta: true, ...(q.esperaSi ? { esperaSi: true } : {}), ...(q.igual ? { igual: true } : {}) };
   }
   if (src.person === DUENO && !src.agent) return altaTarea({ person: DUENO, dept: src.dept, deAgente: src.deAgente, title: src.title, text: src.text, by: 'you', repeatOf: src.id, prioridad: src.prioridad, etiquetas: src.etiquetas, proyecto: src.proyecto, estimacion: src.estimacion, pasos: (src.pasos || []).map(p => p.texto) }, { por, arrancar: false });
   const t = altaTarea({ dept: src.dept, agent: src.team ? leadOf(src.dept).id : src.agent, title: src.title, text: src.text, plan: src.plan || [], eta: src.eta || 30, why: 'otra vez', by: 'you', model: src.model, effort: src.effort, needsOk: src.needsOk,

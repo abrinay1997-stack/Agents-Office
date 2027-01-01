@@ -9,7 +9,7 @@ import { limpiar as limpiarBloqueos, ciclo as cicloBloqueos } from '../../../../
 import { DUENO } from '../../../../tareas/dueno.mjs';
 import * as approvals from '../../../../approvals.mjs';
 import { guessNeedsOk } from '../../../../routines-core.mjs';
-import { esReintento, relanzar } from '../../../../tareas/trabajo-externo.mjs';
+import { esReintento, reintentar } from '../../../../tareas/trabajo-externo.mjs';
 import { crearEnrutador } from './enrutar.js';
 import { altaCon } from './sesion.js';
 
@@ -47,11 +47,11 @@ export function armarServicios(sesion, entorno, cuerpo = {}) {
   const tareas = crearRutasTareas({ ...comunes, webhooks: null });
   const dueno = crearRutasDueno({ ...comunes, avisarPersona: (n, t) => avisar('persona', t, { persona: n }), personas: () => C.personas.map(p => p.name), enrutar, adivinarOk: guessNeedsOk, exigeOk: text => approvals.overLimit(text, C.aprobaciones.amountLimit).length > 0 });
 
-  function repetirTarea(src, por = 'dueno') { // la misma tarea otra vez: la que FALLÓ se reabre (quien la esperaba sigue enlazado); la que salió bien nace como una nueva
-    if (esReintento(src)) {
-      let espera = false; const r = alm.cambiar(src.id, t => { if (!esReintento(t)) return false; espera = relanzar(t, { ahora: Date.now(), nombre: nombre(t.agent) }); }, { por });
-      if (espera) avisar('espera-ok', r.tarea.ask, { task: src.id, level: 'warn' });
-      return { ...(r.tarea || src), reabierta: true, ...(espera ? { esperaSi: true } : {}) };
+  function repetirTarea(src, por = 'dueno') { // la misma tarea otra vez: la que FALLÓ o CADUCÓ se reabre (quien la esperaba sigue enlazado); la que salió bien nace como una nueva
+    if (esReintento(src)) { // con «pudo haber salido» nunca nace una copia: saldría sin el sí nuevo (tareas/trabajo-externo.mjs → reintentar)
+      let q = {}; const r = alm.cambiar(src.id, t => { if (!esReintento(t)) return false; q = reintentar(t, { ahora: Date.now(), nombre: nombre(t.agent) }); if (q.igual) return false; }, { por });
+      if (q.esperaSi && !q.igual) avisar('espera-ok', r.tarea.ask, { task: src.id, level: 'warn' });
+      return { ...(r.tarea || src), reabierta: true, ...(q.esperaSi ? { esperaSi: true } : {}), ...(q.igual ? { igual: true } : {}) };
     }
     if (src.person && !src.agent) return altaTarea({ person: src.person, dept: src.dept, deAgente: src.deAgente, title: src.title, text: src.text, by: 'you', repeatOf: src.id, prioridad: src.prioridad, etiquetas: src.etiquetas, proyecto: src.proyecto, estimacion: src.estimacion, pasos: (src.pasos || []).map(p => p.texto) }, { por, arrancar: false });
     const lead = C.lider(src.dept);

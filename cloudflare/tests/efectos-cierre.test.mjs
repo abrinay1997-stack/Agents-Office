@@ -62,3 +62,35 @@ test('TODO EN UN LOTE: el cierre, la repetida y la bitácora entran juntos (si e
   s.alm.cambiar(t.id, (x) => { x.state = 'done'; x.doneAt = 5; }, { por: 'dueno' }); await s.terminar();
   assert.equal(lotes, 1); assert.equal((await hijas(m.d1, t.id)).length, 1);
 });
+
+/* ---------- auditoría de E2 (1 ene 2027): «caducada» no se queda pegada ---------- */
+const caducar = async (o, id) => { await o.m.d1.prepare("update filas set json = json_set(json,'$.waitingAt',1) where id = ?").bind(id).run(); await o.minuto(); assert.equal((await o.ver(id)).expired, true); };
+const ok = async (o, id) => { await o.m.d1.prepare("update filas set json = json_set(json,'$.waitingAt',?) where id = ?").bind(o.m.ahora(), id).run(); assert.equal((await o.m.admin('POST', `/api/tasks/${id}/approve`, {})).status, 200);
+  await o.m.d1.prepare("update filas set json = json_set(json,'$.approving.sendAt',1) where id = ?").bind(id).run(); await o.minuto(); };
+test('CADUCADA, CORREGIDA Y TERMINADA BIEN: ya no cuenta como caducada: nace la repetida y sigue la que la esperaba, sin avisos falsos', O, async () => {
+  const o = await oficina(), yo = await o.conectar(); await o.momento(); const t = await o.tarea(REP), b = await o.tarea({ title: 'Después', needsOk: false, bloqueadaPor: [t.id] });
+  await o.minuto(); await yo({ accion: 'tomar', tarea: t.id }); await yo({ accion: 'entregar', tarea: t.id, resultado: 'v1', pide_ok: true }); await caducar(o, t.id);
+  assert.equal((await o.m.admin('POST', `/api/tasks/${t.id}/revise`, { feedback: 'en azul' })).status, 200); await o.minuto(); assert.ok(!(await o.ver(t.id)).expired, 'al reabrirla deja de estar caducada');
+  await yo({ accion: 'tomar', tarea: t.id }); await yo({ accion: 'entregar', tarea: t.id, resultado: 'v2', pide_ok: true }); await ok(o, t.id);
+  await yo({ accion: 'tomar', tarea: t.id }); await yo({ accion: 'entregar', tarea: t.id, resultado: 'enviado v2' });
+  const x = await o.ver(t.id); assert.equal(x.state, 'done'); assert.ok(!x.error && !x.expired); assert.equal((await hijas(o.m.d1, t.id)).length, 1, 'nace la repetida');
+  const n = avisos(o.m.db, 'dep-fallo').length; for (let k = 0; k < 3; k++) await o.minuto();
+  assert.notEqual((await o.ver(b.id)).state, 'next', 'la que esperaba arrancó'); assert.equal(avisos(o.m.db, 'dep-fallo').length, n, 'ningún «caducó» más');
+});
+
+test('CADUCADA Y PASADA A UNA PERSONA que la cierra: tampoco queda caducada', O, async () => {
+  const o = await oficina(); await o.momento(); const t = await o.tarea();
+  await o.m.d1.prepare("update filas set json = json_set(json,'$.state','done','$.expired',json('true'),'$.doneAt',1,'$.result','x') where id = ?").bind(t.id).run();
+  assert.equal((await o.m.admin('POST', `/api/tasks/${t.id}/person`, { person: 'Tú' })).status, 200); assert.ok(!(await o.ver(t.id)).expired);
+  assert.equal((await o.m.admin('POST', `/api/tareas/${t.id}/estado`, { a: 'done' })).status, 200); const x = await o.ver(t.id); assert.equal(x.state, 'done'); assert.ok(!x.expired);
+});
+
+test('EL AVISO DICE «REINTÉNTALA» Y REINTENTARLA SIRVE: una caducada se reabre (la misma), y al terminar bien sigue la que la esperaba', O, async () => {
+  const o = await oficina(), yo = await o.conectar(); await o.guardar({ forma: 'ronda', cuenta: 'Claude 1' }); const t = await o.tarea(), b = await o.tarea({ title: 'Después', needsOk: false, bloqueadaPor: [t.id] });
+  await yo({ accion: 'tomar', tarea: t.id }); await yo({ accion: 'entregar', tarea: t.id, resultado: 'v1', pide_ok: true }); await caducar(o, t.id);
+  assert.match(avisos(o.m.db, 'dep-fallo')[0].text, /caducó sin tu visto bueno.*Reinténtala/);
+  const r = await o.m.admin('POST', `/api/tasks/${t.id}/repeat`); assert.equal(r.j.id, t.id, 'la MISMA tarea'); assert.equal(r.j.reabierta, true); assert.equal(r.j.state, 'next'); assert.ok(!r.j.expired);
+  await o.minuto(); assert.equal((await o.ver(t.id)).state, 'waiting', 'sigue pidiendo el OK, como cualquier trabajo que lo pide'); await ok(o, t.id);
+  assert.match((await yo({ accion: 'tomar', tarea: t.id })).t, /TIENES EL SÍ DEL DUEÑO/); assert.equal((await yo({ accion: 'entregar', tarea: t.id, resultado: 'v2 bueno' })).mal, false); assert.equal((await o.ver(t.id)).state, 'done');
+  assert.match((await yo({ accion: 'pendientes' })).t, new RegExp(b.id), 'la que esperaba ya se puede tomar');
+});

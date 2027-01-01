@@ -69,10 +69,18 @@ puede salir dos veces, también con cuenta de editor. Detener con el sí dado, o
   y sin `quizaSalio`; borrador aprobado conservado idéntico; detener con sí; `pide_si = 0`; preguntar con sí; rechazo 401/403/404/429 no gasta; tardía tras `quizaSalio` → `done`,
   0 disparos más; `run` limpia `stopped`; resultado bueno no se pisa; la línea de bitácora; comentario posterior rotulado.
 - `tests/reabrir.test.mjs` (puro y `serve.mjs`): reintentar una fallida conserva id, pedido, camino, `deTarea`, refs y bloqueos, y quien la esperaba arranca al terminar bien; repetir una buena crea otra. Recorridos de página y teléfono: sin DESHACER con `reabierta`.
-**Al publicar.** Un hilo en vuelo no tiene `externo.podia`: si se calla se trata como antes (sin `quizaSalio`). Los callados viejos con `okClaude` siguen teniéndolo: la consulta
+**Al publicar.** Un hilo en vuelo no tiene `externo.podia`: al soltarlo se deduce (lo tenía tomado y había un sí → podía), así que también gasta el sí. Con «Pedirme el sí»
+apagado y en vuelo no se puede deducir: para esos sigue haciendo falta mirar la cola antes de publicar. Los callados viejos con `okClaude` siguen teniéndolo: la consulta
 `… where json_extract(json,'$.okClaude') is not null and json_extract(json,'$.error')` los lista para que el dueño los revise una vez.
 **Deshacer.** Revert. Quedan `intento`, `quizaSalio`, `externo.podia` y líneas `tipo:'intento'`: el código anterior no los lee. Una tarea en `waiting` por `pedirSiNuevo` es una
 espera de OK normal. Ojo: tras revertir, un `quizaSalio` deja de frenar; se listan con `json_extract(json,'$.quizaSalio') is not null`.
+
+**Tras la auditoría de E1–E3 (1 ene 2027).** (1) Con `quizaSalio` sin cerrar, «Reintentar» nunca clona (`esReintento`, `reintentar`): la copia nacía sin la duda y salía sin el sí;
+una caducada también se reabre (es lo que dice su aviso). (2) La entrega tardía solo se cierra sin pedir el OK si ESE hilo podía actuar (`externo.podia`, que queda apuntado al
+callarse): el que rehízo sin permiso algo devuelto pide el OK. (3) `reabrir` quita además `archived` y los reintentos gastados (`attempts`, `timeoutMul`, `lastErrorKind`).
+(4) Al salir de «cerrada», sea por la puerta que sea, `calcularGuardado` quita `expired` y `stopped` (corregir o pasar a una persona no pasan por `reabrir`). (5) El permiso se fija
+al tomar: «leer» repite lo apuntado aunque cambie el interruptor. (6) «Nadie viene» cuenta desde `enColaAt` (cuando el dueño dio el sí o devolvió el trabajo).
+Queda igual, a propósito: el texto de un fallo por API sigue en `result` hasta que el intento nuevo escribe el suyo (no se distingue de un trabajo a medias que sí vale).
 
 ## E2 · Guardar entero y efectos al terminar (`sesion.js`)
 **Problema.** El lote de D1 es atómico ante errores, no ante un `UPDATE` de 0 filas: un choque a mitad guarda una parte (comentario y tarea duplicados). Los efectos «al terminar»

@@ -132,3 +132,23 @@ test('TRABAJAR: no ve ni llama ajustes, equipo, dimitri_chats ni conectores; tod
   for (const f of FUERA) { const r = await o.m.llamar(T.tok, f, { accion: 'listar' }); assert.equal(r.j.result.isError, true, f); assert.match(r.j.result.content[0].text, /trabajos de sus agentes/); }
   assert.equal((await o.m.llamar(T.tok, 'como_funciona', {})).j.result.isError, false);
 });
+
+/* ---------- auditoría de E3 (1 ene 2027) ---------- */
+test('NADIE VIENE: el tiempo que tardó el DUEÑO en dar el sí no es de la IA: aprobar tras 10 horas no acusa a nadie; 7 horas después sin entrar, sí', O, async () => {
+  const aprobar = async (o, id) => { await o.m.d1.prepare("update filas set json = json_set(json,'$.waitingAt',?) where id = ?").bind(o.m.ahora(), id).run(); assert.equal((await o.m.admin('POST', `/api/tasks/${id}/approve`, {})).status, 200);
+    await o.m.d1.prepare("update filas set json = json_set(json,'$.approving.sendAt',1) where id = ?").bind(id).run(); await o.minuto(); };
+  const o = await oficina(), yo = await o.conectar(); await o.guardar(RONDA); const t = await o.tarea(); await desde(o, t.id, o.m.ahora());
+  await yo({ accion: 'tomar', tarea: t.id }); await yo({ accion: 'entregar', tarea: t.id, resultado: 'Borrador', pide_ok: true }); o.m.avanzar(10 * H);
+  await aprobar(o, t.id); assert.equal((await o.ver(t.id)).state, 'next'); assert.equal(avisos(o, /^claude-no-entra-/).length, 0, 'borrador aprobado tarde');
+  await o.minuto(7 * H); assert.equal(avisos(o, /^claude-no-entra-/).length, 1, 'desde el sí, sí cuenta');
+  const b = await oficina(); await b.conectar(); await b.guardar(RONDA); const u = await b.tarea({ title: 'Correo', text: 'Envía el correo a Ana con el diseño.' }); await desde(b, u.id, b.m.ahora());
+  await b.minuto(); assert.equal((await b.ver(u.id)).state, 'waiting'); b.m.avanzar(10 * H); await aprobar(b, u.id); assert.equal(avisos(b, /^claude-no-entra-/).length, 0, 'permiso para empezar dado tarde');
+});
+
+test('IDEMPOTENCIA EN mi_trabajo: un enlace, un comprobante o un archivo que no pasan la validación no gastan la clave', O, async () => {
+  const o = await oficina(), yo = await o.conectar(); await o.guardar(RONDA); const t = await o.tarea(); await yo({ accion: 'tomar', tarea: t.id });
+  const k = { clave_idempotencia: 'enlace-0001' }, mal = await yo({ accion: 'enlace', tarea: t.id, url: 'ftp://x', ...k }); assert.ok(mal.mal); assert.match(mal.t, /https:\/\//);
+  const bien = await yo({ accion: 'enlace', tarea: t.id, url: 'https://www.canva.com/design/x', ...k }); assert.ok(!bien.mal, bien.t); assert.match(bien.t, /Enlace guardado/);
+  const a = { clave_idempotencia: 'archivo-001' }; assert.ok((await yo({ accion: 'archivo', tarea: t.id, nombre: 'sin-extension', ...a })).mal);
+  const ok = await yo({ accion: 'archivo', tarea: t.id, nombre: 'nota.txt', ...a }); assert.ok(!ok.mal, ok.t); assert.match(ok.t, /Sube el archivo con esta orden/);
+});

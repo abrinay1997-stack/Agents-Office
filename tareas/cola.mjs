@@ -70,8 +70,8 @@ const FRASE = {
   claude: n => `${n} ${n === 1 ? 'espera' : 'esperan'} a que se conecte el Claude de su agente`,
   turno: n => `${n} ${n === 1 ? 'arranca' : 'arrancan'} en el próximo minuto`,
 };
-/** Trabajos que esperan a la IA de su agente (razón «claude») desde hace más de `ms`. → Map agente → [tareas]. La espera cuenta desde lo ÚLTIMO de: cuándo entró en la cola,
- * cuándo terminó lo que la bloqueaba, y la última señal de esa IA en cualquier trabajo del agente (lo tomó, dio señal o lo entregó): si acaba de entregar otro, sí entra.
+/** Trabajos que esperan a la IA de su agente (razón «claude») desde hace más de `ms`. → Map agente → [tareas]. La espera cuenta desde lo ÚLTIMO de: cuándo entró en la cola o volvió a ella
+ * (`enColaAt`: el dueño dio el sí o la devolvió; lo que tardó él no es de la IA), cuándo terminó lo que la bloqueaba, y la última señal de esa IA en cualquier trabajo del agente (lo tomó, dio señal o lo entregó): si acaba de entregar otro, sí entra.
  * Que la oficina la llame no es una señal suya. */
 export function sinEntrar(tareas, puestos, { ahora = Date.now(), ms }) {
   const por = new Map(); if (!(ms > 0)) return por;
@@ -79,7 +79,7 @@ export function sinEntrar(tareas, puestos, { ahora = Date.now(), ms }) {
   for (const t of tareas) { const u = Math.max(t.error ? 0 : t.doneAt || 0, t.externo?.visto || 0); if (u > (ultima.get(t.agent) || 0)) ultima.set(t.agent, u); }
   for (const t of tareas) {
     if (t.state !== 'next' || t.archived || puestos[t.id]?.why !== 'claude') continue;
-    const desde = Math.max(t.addedAt || ahora, ultima.get(t.agent) || 0, ...(t.bloqueadaPor || []).map(id => porId.get(id)?.doneAt || 0));
+    const desde = Math.max(t.addedAt || ahora, t.enColaAt || 0, ultima.get(t.agent) || 0, ...(t.bloqueadaPor || []).map(id => porId.get(id)?.doneAt || 0));
     if (ahora - desde > ms) por.set(t.agent, [...(por.get(t.agent) || []), t]);
   }
   return por;
