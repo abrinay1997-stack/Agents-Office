@@ -11,7 +11,7 @@ const KEY_OF = { topTareas: 'H', topAnaliticas: 'R', topAnuncios: 'J', topBrain:
  *  Empieza recogido en cada carga y queda abierto hasta tocar «>». Un navegador automático lo encuentra abierto salvo `ao.barra` = `cerrada`. */
 function initPlegar(dock) {
   const btn = document.getElementById('topPlegar'); if (!btn) return;
-  const dentro = () => [...dock.children].filter(e => !['topPlegar', 'topDimitri', 'topSettings', 'topmodels', 'topMore'].includes(e.id));
+  const dentro = () => [...dock.children].filter(e => !['topPlegar', 'topDimitri', 'topSettings', 'topmodels', 'topMore', 'nbChatBtn'].includes(e.id));
   const quieto = matchMedia('(prefers-reduced-motion: reduce)');
   let abierta = false, p = 0, cuadro = 0, sitio = null; // p: 0 recogida, 1 desplegada
   const medir = () => { // con todo a la vista y sin mover: cuánto corre la flecha y dónde queda cada icono
