@@ -313,7 +313,7 @@ export function initTasks(ctx) {
       document.body.classList.toggle('tpMin', on); panel.inert = on; /* folded: its controls leave Tab's reach (audit 23) */
       if (solo) { if (on && dentro) document.getElementById('topPanel')?.focus(); return; }
       try { localStorage.setItem('ao.tpMin', on ? '1' : '0'); } catch {}
-      if (antes && !on) setTimeout(() => P_.input.focus({ preventScroll: true }), 60); // 1 ene 2027: abrirlo se nota: entra y deja escribir (después de la tecla T, que si no se escribe)
+      if (antes && !on) { panel.tabIndex = -1; panel.focus({ preventScroll: true }); } // entra en el panel, no en la caja: así T lo cierra y las demás teclas siguen valiendo
       else if (on && dentro) document.getElementById('topPanel')?.focus();
     };
     setPanelMin = setMin;

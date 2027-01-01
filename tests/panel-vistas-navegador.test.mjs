@@ -76,7 +76,10 @@ test('el panel de tareas: T no escribe en la caja, Esc lo cierra y devuelve el f
       await tecla('t'); await page.waitForTimeout(450);
       const m = await medir(page, 'studioOv');
       assert.ok(m.modo === 'tpFlota' && !m.plegado && m.dentro && m.der < m.ventana, 'sin vista flota, separado del borde ' + JSON.stringify(m));
-      assert.equal(await page.evaluate(() => document.activeElement?.className), 'tp-in', 'al abrir, el foco va a la caja de escribir');
+      assert.equal(await page.evaluate(() => document.activeElement?.id), 'tpanel', 'al abrir, el foco entra en el panel, no en la caja');
+      await page.keyboard.press('t'); await page.waitForTimeout(250);
+      assert.ok(await page.evaluate(() => document.body.classList.contains('tpMin')), 'T otra vez lo cierra (no escribe una «t»)');
+      await page.keyboard.press('t'); await page.waitForTimeout(250);
       assert.equal(await page.inputValue('#tpanel .tp-in'), '', 'la tecla T no se escribe en la caja');
       assert.equal(await page.locator('#tpanel .tp-chip').count() >= 6, true, 'siguen los filtros');
       const piel = await page.evaluate(() => { const q = s => getComputedStyle(document.querySelector(s)); return { chip: q('#tpanel .tp-chip').textTransform + q('#tpanel .tp-chip').letterSpacing + q('#tpanel .tp-chip').borderTopWidth,
