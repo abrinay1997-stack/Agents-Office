@@ -213,7 +213,7 @@ revisar, con sí, rehecha, delicada, con corrección). Aprobar un «revisar» si
 **Al publicar.** Lo que ya espera el OK sigue igual. **Deshacer.** Revert; sin datos nuevos (`revisions` y lecciones son los de siempre).
 **Cómo quedó (1 ene 2027).** (1) `cerrarEntrega(t, { texto, aprobado, sinEnvio, pideOk, dice, retener, feedback, sinJefe, pie, retoque, cfg, ahora })`: `aprobado` es el borrador que el dueño aprobó (sustituye a `via`:
 quien llama dice lo que sabe; la función no pregunta por dónde vino). (2) También la usa `serve.mjs` (con `retoque`, para lo del Estudio y los lotes, que solo existen en la local) y `trabajo_de_agente`.
-(3) «Revisar» es la marca `revisar: true` en una tarea que espera, SIN `needsOk`: aprobarla la cierra en `desviarOrdenes` (o en el paso 0 del ejecutor, si el agente volvió a la API). Si se devuelve y se rehace, sigue siendo «revisar».
+(3) «Revisar» es la marca `revisar: true` en una tarea que espera, SIN `needsOk`: aprobarla la cierra en `desviarOrdenes` (o en el paso 0 del ejecutor, si el agente volvió a la API). Si se devuelve y se rehace, sigue siendo «revisar»… salvo que lo rehecho anuncie un envío (nombra un correo o un teléfono, o la corrección mandaba enviar, publicar, pagar o borrar): esa espera el OK de siempre y, con el sí, vuelve a su hilo (auditoría, abajo).
 (4) `needsOk: false` «puesto a mano» no se distingue del que adivina el enrutador (casi todas las tareas lo llevan): se respeta el de una RUTINA, que es el que alguien escribió. (5) Aprobar un borrador
 que no envía nada (`nadaQueEnviar`) lo cierra también con su IA, sea o no «revisar». (6) La lección de su IA se guarda como caso puntual (`registrarLeccion(…, null)`); la de la API sigue clasificándose con el modelo.
 (7) El motivo del fallo: `conMotivo` en el detalle de Tareas y en Telegram, `motivoDeFallo` en el detalle del teléfono. El panel de la oficina (T, `src/tasks.js`) no se tocó. (8) Mejora 9 de rendimiento: `avanzar` lee su tarea por id.
@@ -245,6 +245,20 @@ Hueco conocido, sin tocar: el aviso sale DESPUÉS del lote (a propósito: un avi
 sin `quizaSalio`, no con él). Un recorrido completo con un corte antes y después de cada lote: líder, 3 partes, 1 fallida, 1 pregunta, 1 cambio de cuenta.
 **Al publicar.** Las partes ya repartidas no ganan los campos heredados. **Deshacer.** Revert. Las madres en espera conservan `bloqueadaPor`, que el código anterior entiende,
 pero una parte FALLIDA ya no las despierta: se listan con `… where json_extract(json,'$.pidioBloqueo.tipo') = 'partes'` y el dueño las suelta a mano.
+
+## Auditoría de E6 y E7 (1 ene 2027): lo que cambió después
+Un auditor ejecutó 16 fallos; 15 quedaron arreglados, cada uno con la prueba que lo habría visto (`tests/cierre.test.mjs`, `tests/reparto.test.mjs`, `tests/tareas-ejecucion.test.mjs`, `cloudflare/tests/puente-e67-auditoria.test.mjs`).
+- **E6.** Lo devuelto con «envíasela» ya no se cierra «hecha y aprobada» sin que salga nada (arriba). «PASAR A UNA PERSONA» dicho tarde por un hilo callado quita el error de la tarea.
+  La entrega tardía de un hilo que llevaba el sí conserva el borrador aprobado (borrador + AFTER YOUR OK + reporte, `approved`).
+- **E7, por API y local.** Quien pidió parar EN ESTA corrida vuelve a la cola aunque lo que esperaba ya haya cerrado (`dependencias.mjs → pidioParar`; `pidioBloqueo.parada` marca la petición que ya paró una corrida).
+  Con el sí no se espera: en la corrida aprobada, `pasar_parte` con `esperar` no reparte y lo dice (`tareas-tools.mjs`, `modo`; en local llega por `AO_MODO`).
+- **E7, el reparto** (`reparto.mjs`). La MISMA parte fallida se vuelve a pasar UNA vez (`vueltas`, `TRABAJO.VUELTAS`); la que detuvo el dueño, ninguna. La misma parte ya ENTREGADA no nace otra vez: se devuelve con `hecha: true`
+  (antes era una parte nueva; para pedir otra cosa, otras palabras). Un ensayo de rutina no reparte. Esperar no cierra un círculo: a la parte que ya espera a la madre no se la espera.
+- **E7, despertar.** Una parte ARCHIVADA sin cerrar suelta a quien la espera (`sueltaA`) y su expediente dice «EL DUEÑO LA QUITÓ»; la lista ligera conserva `deTarea` y `expired`.
+  El aviso `parte-tardia` de una parte corregida después dice «cambió después de que … cerrara».
+- **E7, reserva.** `conReserva` vale para UN intento: se borra al entregar y al soltar con `quizaSalio`. Una ficha de antes cuyo nombre de conexión ya llevaba «|» sigue valiendo entera.
+- **Sin tocar, espera decisión del dueño:** con «Pedirme el sí» APAGADO, repartir y esperar gasta el permiso y, cerradas las partes, pide un sí (una prueba fija lo de hoy). El auditor propone no gastarlo si el pedido no manda enviar, pagar ni borrar.
+- **Datos nuevos si se revierte:** `vueltas` en una parte, `pidioBloqueo.parada` y `hecha` en una respuesta; el código anterior los ignora.
 
 ## R · Rendimiento (rama aparte)
 Mediciones en `inv/rendimiento.md`. No cambia lo que se ve.
