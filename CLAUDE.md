@@ -1149,6 +1149,12 @@ Pedido del dueño: que la oficina sea el control remoto de varios Claudes. Decis
   llevaba el sí, o su ficha tiene «Pedirme el sí» apagado (`externo.podia`, lo pone `tomar`), y se calla, lo detienes o pregunta, la tarea queda con `quizaSalio` y sin `okClaude`: «Ejecutar», «Reintentar»
   y volver a «por hacer» la dejan esperando un sí NUEVO de un administrador (con el mismo borrador aprobado y el aviso «otro hilo pudo haberlo enviado»); `necesitaSi` es la red. Un disparo rechazado no gasta nada.
 - **«Reintentar» una fallida de un agente reabre LA MISMA tarea** (`esReintento`, `reabrir`; la respuesta trae `reabierta: true` y no ofrece Deshacer); repetir una que salió bien crea otra, como siempre. Local y nube.
+- **Repartir y esperar (1 ene 2027, E7 de `docs/plan-puente-final.md`):** la regla de repartir es UNA, `tareas/reparto.mjs` (`puedePasarA`, `partePara`, `repartir`), para el conector («pasar» de `mi_trabajo`),
+  los agentes por API (`pasar_parte`, ruta `POST /api/tareas/:id/pasar`) y la oficina local. **Una regla nueva de reparto va ahí, no en quien llama.** La parte hereda prioridad, fecha límite, referencias,
+  proyecto, disparador y pedido; la misma parte abierta no nace dos veces; a quien te lo dio se le consulta una vez (`consultado`). Con `esperar: true` la madre queda bloqueada por sus partes
+  (`pidioBloqueo.tipo = 'partes'`) y sigue sola UNA vez cuando cierran todas: una parte que FALLÓ también la suelta (`dependencias.mjs → sueltaA`) y llega como «NO SE PUDO»; una dependencia normal
+  que falla sigue sin soltar a nadie. Esperar con permiso para actuar gasta el sí. **Los 8 invariantes del puente** están en `cloudflare/tests/puente-invariantes.test.mjs`: si uno se pone rojo,
+  se arregla el cambio, no la prueba. Pruebas: `tests/reparto.test.mjs`, `cloudflare/tests/puente-e7.test.mjs`.
 - **Sin probar contra lo real:** el disparo a claude.ai, ChatGPT y Grok. Tests: `tests/claudes-core.test.mjs`, `tests/trabajo-externo.test.mjs`, `cloudflare/tests/claudes-agentes.test.mjs`, `cloudflare/tests/puente-e1.test.mjs`.
 
 ## Entregables: ver lo que hizo un agente sin abrir Claude (31 dic 2026, solo la nube)

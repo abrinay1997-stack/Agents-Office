@@ -220,6 +220,12 @@ que no envía nada (`nadaQueEnviar`) lo cierra también con su IA, sea o no «re
 **Deshacer.** Revert. Una tarea que quedó esperando con `revisar` la entiende el código anterior como una espera normal: aprobarla abriría otro hilo con permiso; conviene aprobarlas antes de volver atrás.
 
 ## E7 · Repartir y esperar
+**Hecha el 1 ene 2027** (rama `obra-a`). Diferencias con lo escrito abajo: la regla es UNA (`repartir` y `partePara` de `tareas/reparto.mjs`), pero el conector no llama a la ruta:
+la usa dentro de SU lote (`claudes.js → pasar`), para que mirar que el hilo sigue siendo el vigente, crear la parte y soltar el trabajo entren juntos. La ruta `…/pasar` es la de los
+agentes por API (`pasar_parte`) y la de la oficina local. Esperar con permiso para actuar GASTA el sí, como preguntar (`GASTAN` gana `espera`): al cerrar las partes, la madre pide un sí nuevo.
+El aviso de una parte que falla es el de siempre (`dep-fallo`, uno), con otras palabras; la parte que llega tarde avisa con `parte-tardia`. «Consultar a quien te lo dio» usa el `agenteOrigen` de la tarea.
+De paso, lo que encontró el invariante 3: «preguntar» por el conector eran dos lotes (un corte en medio dejaba al hilo trabajando con la pregunta hecha); ahora es uno.
+Hueco conocido, sin tocar: el aviso sale DESPUÉS del lote (a propósito: un aviso que falla no tumba el guardado), así que un corte justo ahí lo pierde; nunca lo duplica.
 **Problema.** El reparto vive en `claudes.js`: solo sirve al conector y la parte pierde prioridad, fecha límite, refs y proyecto. No hay forma de esperar a las partes. Una parte fallida deja al líder colgado. Nadie decide si se retoma con otra cuenta.
 **Diseño.**
 - **`tareas/reparto.mjs` (puro):** `puedePasarA`, `recorrido`, topes y `partePara(origen, { de, a, texto })`, que hereda prioridad, `limite`, refs, proyecto, `trigger` y `pedido`.
