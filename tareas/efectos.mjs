@@ -14,7 +14,8 @@ export function alTerminar(lista, tarea, { a = 'done', ahora = Date.now(), nombr
   if (!tarea || tarea.state !== 'done') return out;
   if (a === 'done:error' || tarea.error || tarea.expired) { // falló o caducó: no repite ni suelta a nadie; si otra la espera, se dice una vez (una rutina que falla ya tiene su propio aviso)
     const esperan = lista.filter(t => (t.bloqueadaPor || []).includes(tarea.id) && t.state !== 'done' && !t.archived);
-    if (esperan.length && !tarea.routine) out.avisos.push({ kind: 'dep-fallo', text: `«${tarea.title}» ${tarea.expired ? 'caducó sin tu visto bueno' : 'falló'}, y ${esperan.length === 1 ? 'la espera' : 'la esperan'} ${esperan.map(t => `«${t.title}»`).join(', ')}. Reinténtala, o quítales el bloqueo para que sigan sin ella.`,
+    const paso = tarea.expired ? 'caducó sin tu visto bueno' : 'falló', quienes = `${esperan.length === 1 ? 'la espera' : 'la esperan'} ${esperan.map(t => `«${t.title}»`).join(', ')}`;
+    if (esperan.length && !tarea.routine) out.avisos.push({ kind: 'dep-fallo', text: `«${tarea.title}» ${paso}, y ${quienes}. Reinténtala, o quítales el bloqueo para que sigan sin ella.`,
       opts: { level: 'warn', task: tarea.id, key: `dep-fallo-${tarea.id}-${tarea.doneAt || 0}` } });
     return out;
   }
