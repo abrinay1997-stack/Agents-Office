@@ -99,6 +99,11 @@ el id pasa todas las rutas; `expired`; efecto que lanza; sin doble con Telegram.
 **Al publicar.** Sin datos nuevos obligatorios. Los hilos en vuelo no notan nada: cambia cómo se guarda, no qué.
 **Deshacer.** Revert. Quedan `siguiente` y tareas con id `r…`: son tareas normales. Cadenas muertas: `done` con `repetir`, sin `siguiente` y sin otra con `repeatOf` = su id.
 
+**Hecha (1 ene 2027).** Lo que se decidió al construirla: (1) `sesion.exigir` mira la base de ANTES del lote, así que lo que la propia sesión escribe se excluye con `TOCADAS`
+(si no, el reloj que da por callado un trabajo y aparta el siguiente en el mismo minuto chocaba siempre); (2) la lectura previa de versiones se quitó: la guardia es la única
+comprobación (una consulta menos por guardado); (3) lo que caducó sin el OK tampoco cuenta como «terminó bien» en `tareas/dependencias.mjs` ni en la cola (`estados.bloqueos`):
+quien lo esperaba sigue bloqueado y sale el aviso `dep-fallo`; (4) quien ya tiene el contexto lo pasa (`conSesion(db, { contexto: C }, …)`) y el cierre no lo vuelve a leer.
+
 ## E3 · Alarmas honestas
 **Problema.** Solo «anotar» renueva `visto`: un hilo que trabaja callado parece muerto. Un trabajo puede esperar días a una IA que no entra sin un solo aviso. La idempotencia suelta la clave ante cualquier error (también tras un efecto) y devuelve texto guardado sin decir que era un error.
 **Diseño.**
