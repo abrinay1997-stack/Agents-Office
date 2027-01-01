@@ -36,6 +36,9 @@ test('PERSONA: «PASAR A UNA PERSONA» la deja en la lista de alguien de su depa
   assert.equal(r.leccion, null); assert.equal(m.revisions, undefined); assert.ok(!('tomadaPor' in m));
   assert.equal(cerrar(T(), { texto, cfg: { ...CFG, personas: [] } }).campos.person, 'Tú');
   assert.equal(cerrar(T({ draft: 'B' }), { texto, aprobado: 'B' }).estado, 'hecha', 'tras el sí, lo que dice es el reporte del envío');
+  // lo dice TARDE un hilo que se había dado por callado (cerrada como fallida): ya no es una fallida, la tiene una persona. Si no, al marcarla hecha quedaba «hecha con error» y no soltaba a quien la esperaba
+  const callada = T({ state: 'done', error: true, doneAt: 5, errorKind: 'x', stopped: true }), n = aplicar(callada, cerrar(callada, { texto }));
+  assert.deepEqual([n.state, n.person, n.error, n.doneAt, n.errorKind, n.stopped, n.lastError], ['next', 'Ana', false, undefined, undefined, undefined, undefined]);
 });
 
 test('CON EL SÍ: borrador + AFTER YOUR OK + reporte, aprobada; si aprobar era cerrar, queda el borrador solo; nunca vuelve a esperar', () => {
@@ -67,6 +70,13 @@ test('REVISAR: lo delicado que hizo su propia IA espera en Aprobaciones «sin re
   const otra = cerrar({ ...T(), revisar: true }, { sinJefe: true, pideOk: true, feedback: 'corrige el total' }); // la devolviste y la rehízo: sigue siendo «léela y ciérrala»
   assert.equal(otra.estado, 'revisar'); assert.equal(otra.campos.revisions, 1);
   assert.ok(cerrar({ ...T(), revisar: true }).quitar.includes('revisar'), 'cerrada de otra forma, la marca se va');
+  // …pero si lo rehecho ANUNCIA UN ENVÍO, ya no es «léela y ciérrala»: aprobarla la cerraría como «hecha y aprobada» sin que saliera nada. Espera el OK de siempre (con el sí, vuelve a su hilo)
+  const correo = 'Asunto: Propuesta\nPara: ana@x.com\nHola Ana, aquí va, con logo.\nAl aprobar: se envía este correo a ana@x.com.';
+  for (const [o, por] of [[{ texto: correo, feedback: 'Ponle el logo' }, 'nombra a quién'], [{ texto: 'Lista, con logo.', feedback: 'Ponle el logo y envíasela a Ana' }, 'la corrección manda enviar'], [{ texto: correo, feedback: 'x', pideOk: false }, 'aunque nadie pidiera el OK']]) {
+    const t = { ...T(), revisar: true }, r = cerrar(t, { sinJefe: true, pideOk: true, ...o }), m = aplicar(t, r);
+    assert.equal(r.estado, 'espera', por); assert.deepEqual([m.state, m.needsOk, m.revisar], ['waiting', true, undefined], por); assert.ok(!m.ask.includes(SIN_JEFE), por);
+  }
+  assert.equal(cerrar({ ...T(), revisar: true }, { sinJefe: true, pideOk: true, feedback: 'No se la envíes a nadie: solo corrige el total' }).estado, 'revisar', 'una corrección que dice que NO se envíe no cuenta');
 });
 
 test('RETOQUE: quien llama puede añadir algo al resultado y pedir el OK justo antes de decidir; nunca tras un sí ni al pasarla a una persona', () => {

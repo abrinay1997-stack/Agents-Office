@@ -71,8 +71,8 @@ const tardiaConPermiso = (t) => !!t.quizaSalio && t.externo?.estado === EXTERNO.
 export const esperaAlEntregar = (t, dice) => !tardiaConPermiso(t) && (dice === true || rehace(t) || (!tieneSi(t) && t.needsOk === true && !t.okDeducido && t.by !== 'mcp'));
 /** Lo que el cierre (tareas/cierre.mjs) necesita saber de lo que entrega su IA: si espera el OK, si era el envío de un borrador aprobado, qué corrección rehízo, y si trabajó sin permiso y sin jefe. */
 export function alEntregar(t, dice) {
-  const si = tieneSi(t), pideOk = esperaAlEntregar(t, dice);
-  return { pideOk, dice: pideOk && dice === true, aprobado: si && !pideOk && t.draft ? String(t.draft) : '', feedback: !si && t.correccion ? String(t.correccion) : null, sinJefe: !si && !tardiaConPermiso(t) };
+  const tarde = tardiaConPermiso(t), si = tieneSi(t) || (tarde && !!t.draft && !t.previa), pideOk = esperaAlEntregar(t, dice); // el callado que llevaba el sí y entrega tarde: su sí ya se gastó, pero lo que entrega ES el envío de ese borrador
+  return { pideOk, dice: pideOk && dice === true, aprobado: si && !pideOk && t.draft ? String(t.draft) : '', feedback: !si && t.correccion ? String(t.correccion) : null, sinJefe: !si && !tarde };
 }
 
 /* ---------- el disparo ---------- */
@@ -280,8 +280,8 @@ export async function suAgente({ db, C, agente, conexion }) {
   if (!encendido(C.ajustes)) return { error: 'La oficina tiene apagado «Cada agente con su Claude» (Ajustes → Funciones nuevas).' };
   const f = (await leerFichas(db)).get(agente);
   if (!f || f.forma === 'api') return { error: `${a.name} trabaja por API: no hay nada que hacer desde aquí. Se cambia en su ficha.` };
-  const q = cuentasDe(f.cuenta), reserva = !!q.reserva && igual(q.reserva, conexion.nombre); // la cuenta de reserva solo retoma lo que el líder o el dueño le pasan (paraReserva)
-  if (f.cuenta && !reserva && !igual(q.principal, conexion.nombre)) return { error: `Los trabajos de ${a.name} son de la conexión «${q.principal}» y esta se llama «${conexion.nombre}». El dueño lo corrige en la ficha de ${a.name}.` };
+  const q = cuentasDe(f.cuenta), reserva = !!q.reserva && igual(q.reserva, conexion.nombre); // la cuenta de reserva solo retoma lo que el líder o el dueño le pasan (paraReserva). Una ficha de antes cuyo nombre de conexión ya llevaba «|» sigue valiendo entera
+  if (f.cuenta && !reserva && !igual(q.principal, conexion.nombre) && !igual(f.cuenta, conexion.nombre)) return { error: `Los trabajos de ${a.name} son de la conexión «${q.principal}» y esta se llama «${conexion.nombre}». El dueño lo corrige en la ficha de ${a.name}.` };
   return { ficha: f, agente: a, reserva };
 }
 

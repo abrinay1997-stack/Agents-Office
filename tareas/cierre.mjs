@@ -4,11 +4,14 @@
 import { HANDOFF, needsReview } from '../agente-core.mjs';
 import { askLine } from '../routines-core.mjs';
 import * as approvals from '../approvals.mjs';
+import { saleAlMundo } from '../claudes-core.mjs';
 
 export const TRAS_EL_SI = '\n\n---\nAFTER YOUR OK\n';
 export const SIN_JEFE = 'sin revisión del jefe';
 const askRevisar = (t) => `«${t.title}» está lista, ${SIN_JEFE}: es un trabajo delicado y lo hizo la IA propia del agente. Léela y apruébala para cerrarla (no se envía nada), o recházala y dime qué cambiar.`;
 /** Lo delicado (agente-core.mjs → needsReview) se lee antes de darlo por bueno. Una rutina que alguien dejó «sin OK» a mano se respeta. */
+/** ¿Lo entregado anuncia que algo sale? Nombra a quién (un correo, un teléfono) o la corrección que rehízo mandaba enviar, publicar, pagar o borrar. En la duda, sí: aprobar de más solo cuesta otro hilo. */
+const anunciaEnvio = (texto, feedback) => { const p = approvals.preview(texto); return p.to.length > 0 || p.phones.length > 0 || saleAlMundo(feedback || ''); };
 const delicado = (t, texto, cfg) => !(t.routine && t.needsOk === false) && needsReview(t, texto, { agent: cfg.agente, cfgReview: cfg.review, amountLimit: cfg.apr?.amountLimit });
 
 /**
@@ -29,7 +32,8 @@ export function cerrarEntrega(t, { texto, aprobado = '', sinEnvio = false, pideO
   if (!aprobado && HANDOFF.test(dicho)) { // el agente no puede: lo tiene que hacer alguien, con todo lo que adelantó
     const persona = (cfg.personas || []).find((p) => !p.soloCuenta && (!p.depts?.length || p.depts.includes(t.dept)))?.name || 'Tú'; // una cuenta de la plataforma solo recibe lo que se le asigna a ella
     const resto = dicho.replace(HANDOFF, ''), why = resto.split('\n').slice(0, 3).join(' ').slice(0, 300);
-    Object.assign(campos, { handoff: { at: ahora, from: t.agent, why }, person: persona, result: resto + pie, state: 'next', needsOk: false, addedAt: ahora, deAgente: t.agent });
+    Object.assign(campos, { handoff: { at: ahora, from: t.agent, why }, person: persona, result: resto + pie, state: 'next', needsOk: false, addedAt: ahora, deAgente: t.agent, error: false });
+    quitar.push('doneAt', 'errorKind', 'stopped'); // si lo dice tarde un hilo que se dio por callado, la tarea ya no es una fallida: la tiene una persona
     avisos.push({ tipo: 'handoff', texto: `${cfg.nombre || t.agent} pasa «${t.title}» a ${persona}: ${why}`, persona });
     return fin('persona');
   }
@@ -39,7 +43,9 @@ export function cerrarEntrega(t, { texto, aprobado = '', sinEnvio = false, pideO
   if (retenida) campos.heldForOk = true;
   let espera = !aprobado && (pideOk || dice || retenida);
   if (retoque) { const v = retoque({ result: campos.result, pideOk: espera }); campos.result = v.result; espera = !aprobado && !!v.pideOk; }
-  const revisar = !aprobado && !dice && sinJefe && (!!t.revisar || (!espera && delicado(t, dicho, cfg))); // la que se devolvió y se rehízo sigue siendo «léela y ciérrala»
+  // la que se devolvió y se rehízo sigue siendo «léela y ciérrala»… salvo que ahora anuncie un envío: esa espera el OK de siempre y, con el sí, vuelve a su hilo (aprobar «revisar» la cerraría sin que saliera nada)
+  const sale = !aprobado && sinJefe && !!t.revisar && anunciaEnvio(dicho, feedback); if (sale) espera = true;
+  const revisar = !aprobado && !dice && sinJefe && !sale && (!!t.revisar || (!espera && delicado(t, dicho, cfg)));
   if (!espera && !revisar) { Object.assign(campos, { state: 'done', doneAt: ahora }); return fin('hecha'); }
   Object.assign(campos, { state: 'waiting', draft: campos.result, waitingAt: ahora, ask: revisar ? askRevisar(t) : askLine(t), risk: approvals.risk(campos.result, cfg.apr || undefined), preview: approvals.preview(campos.result) },
     revisar ? { revisar: true } : { needsOk: true }); // «revisar» no la vuelve una tarea que pide permiso: aprobarla la cierra
