@@ -48,3 +48,11 @@ test('la ventanita de un día no cae bajo el panel: se queda dentro de la vista'
   assert.equal(dentroDeLaVista({ izq: 600, ancho: 372, tope: 1132 }), null, 'si cabe, no se mueve');
   assert.equal(dentroDeLaVista({ izq: 300, ancho: 372, tope: 380 }), 12, 'nunca sale por la izquierda');
 });
+
+test('en Tareas, que ya enseña la misma lista, el panel cede solo; si la persona lo pide se queda al lado', () => {
+  const c = (cambio, abierto, porSistema = false) => cederPanel({ modo: 'lado', cambio, abierto, porSistema, repite: true });
+  assert.equal(c(true, true), 'plegar', 'se entra en Tareas con el panel puesto: se pliega');
+  assert.equal(c(true, false), null, 'ya estaba plegado: nada');
+  assert.equal(c(false, true, true), 'suelta', 'la persona lo abre con T: se queda');
+  assert.equal(cederPanel({ modo: 'lado', cambio: true, abierto: false, porSistema: true }), 'abrir', 'al pasar a otra vista vuelve');
+});

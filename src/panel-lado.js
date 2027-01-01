@@ -14,10 +14,11 @@ const VISTAS = { studioOpen: 'studioOv', calOpen: 'calOv', ctOpen: 'ctOv', tvOpe
 const CLASES = { flota: 'tpFlota', lado: 'tpLado', encima: 'tpEncima' };
 
 /** Qué hace el panel cuando cambia dónde va o qué vista hay debajo (puro). ENCIMA solo se queda si la persona lo abrió ahí:
- *  si llega a «encima» sin pedirlo (se abrió otra vista, entró Dimitri, se achicó la ventana) se pliega solo, y vuelve solo al salir. */
-export function cederPanel({ modo, cambio, abierto, porSistema }) {
+ *  si llega a «encima» sin pedirlo (se abrió otra vista, entró Dimitri, se achicó la ventana) se pliega solo, y vuelve solo al salir.
+ *  `repite`: la vista es Tareas, que ya enseña esa lista: también cede, y T lo trae al lado si se pide. */
+export function cederPanel({ modo, cambio, abierto, porSistema, repite = false }) {
   if (!cambio) return porSistema && abierto ? 'suelta' : null; // la persona lo abrió a mano: ya es cosa suya
-  if (modo === 'encima') return abierto ? 'plegar' : null;
+  if (modo === 'encima' || repite) return abierto ? 'plegar' : null;
   return porSistema ? (abierto ? 'suelta' : 'abrir') : null;
 }
 
@@ -45,7 +46,7 @@ export function initPanelLado() {
     const sub = cl.contains('subOpen') && !cl.contains('subMax') ? Math.round(document.getElementById('subOv')?.getBoundingClientRect().width || 0) : 0;
     const vista = Object.keys(VISTAS).find(c => cl.contains(c)) || '', modo = modoPanel({ ancho: innerWidth, sub, vista: !!vista });
     for (const m in CLASES) if (cl.contains(CLASES[m]) !== (m === modo)) cl.toggle(CLASES[m], m === modo);
-    const k = modo + vista, que = cederPanel({ modo, cambio: !!clave && k !== clave, abierto: !cl.contains('tpMin'), porSistema }); clave = k;
+    const k = modo + vista, que = cederPanel({ modo, cambio: !!clave && k !== clave, abierto: !cl.contains('tpMin'), porSistema, repite: vista === 'tvOpen' }); clave = k;
     if (que === 'suelta') porSistema = false;
     else if (que) { porSistema = que === 'plegar'; plegar(porSistema); }
     // una ventana DENTRO de la vista (el visor del Estudio, el editor de una publicación) deja inerte al panel: se aparta hasta que se cierra
