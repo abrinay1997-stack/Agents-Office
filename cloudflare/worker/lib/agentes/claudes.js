@@ -10,7 +10,7 @@ import { RECHAZO, direccionDe, necesitaSi, pedidoDe, rehace, tieneSi, tokenValid
 import { guessNeedsOk } from '../../../../routines-core.mjs';
 import { overLimit } from '../../../../approvals.mjs';
 import { planear, sinEntrar } from '../../../../tareas/cola.mjs';
-import { EXTERNO, TRABAJO, hiloVivo, pedirSiNuevo, soltarIntento } from '../../../../tareas/trabajo-externo.mjs';
+import { EXTERNO, TRABAJO, hiloVivo, pedirSiNuevo, refDe, soltarIntento } from '../../../../tareas/trabajo-externo.mjs';
 import { cifrar, descifrar } from '../cifrado.js';
 import { limitesDe } from '../limites.js';
 import { conSesion, TOCADAS } from '../tareas/sesion.js';
@@ -190,12 +190,13 @@ export async function reloj({ env, db, C, fichas, fetchFn, ahora = Date.now() })
       if (f.forma !== 'momento' || ocupados.has(t.agent) || out.length >= TRABAJO.DISPAROS_POR_VUELTA) continue;
       if (f.rechazo || f.espera_hasta > ahora || !f.trig || !f.token_cifrado) continue;
       if (!cupo(f, lim.hilosDia, ahora)) { s.avisar('claude-tope', `${C.nombreAgente(t.agent)} llegó a sus ${lim.hilosDia} hilos de hoy. Lo que falta sale mañana, o súbelo en Ajustes → Límites.`, { level: 'warn', key: `claude-tope-${t.agent}-${dia(ahora)}` }); ocupados.add(t.agent); continue; }
-      ocupados.add(t.agent);
+      ocupados.add(t.agent); let ref = t.id;
       s.alm.cambiar(t.id, (x) => {
         delete x.ask; delete x.error; delete x.lastError; delete x.doneAt;
         Object.assign(x, { state: 'doing', startedAt: ahora, intento: (x.intento || 0) + 1, tomadaPor: 'claude:' + (f.cuenta || t.agent), externo: { forma: 'momento', estado: EXTERNO.LLAMADO, at: ahora, cuenta: f.cuenta || '' } });
+        ref = refDe(x); // el número del intento viaja en el disparo: el hilo lo copia tal cual y uno viejo ya no puede pisar al nuevo
       }, { por: 'oficina' });
-      out.push({ id: t.id, agente: t.agent });
+      out.push({ id: t.id, agente: t.agent, ref });
     }
     for (const agente of enEspera) { // un aviso por agente y día; al que se llama en esta misma vuelta no se le acusa
       if (out.some((x) => x.agente === agente)) continue;
@@ -206,9 +207,9 @@ export async function reloj({ env, db, C, fichas, fetchFn, ahora = Date.now() })
     for (const x of out) s.exigir(OTRA_EN_MARCHA, [x.agente, TOCADAS]); // «un trabajo a la vez», también contra un hilo que tome otro en este mismo instante
     return out;
   });
-  for (const { id, agente } of aparte) {
+  for (const { id, agente, ref } of aparte) {
     const f = fichas.get(agente); await apuntarDisparo(db, agente, ahora);
-    const r = await disparar({ env, ficha: f, texto: `tarea ${id} · agente ${agente}`, fetchFn });
+    const r = await disparar({ env, ficha: f, texto: `tarea ${ref} · agente ${agente}`, fetchFn });
     resumen.disparados.push({ id, ok: !!r.ok, ...(r.no ? { no: r.estado } : r.duda ? { duda: true } : {}) });
     if (r.no) {
       await db.prepare('update agente_claude set rechazo = ?, espera_hasta = ? where agente = ?').bind(r.esperar ? null : r.no, r.esperar ? ahora + r.esperar : 0, agente).run();

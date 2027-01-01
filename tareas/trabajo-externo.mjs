@@ -30,6 +30,15 @@ export const TRABAJO = Object.freeze({
   PENDIENTES: 20,              // los que se listan de una vez
 });
 
+/* ---------- cada intento con su número (plan del puente, E4) ---------- */
+/** La referencia que recibe el hilo: el id del trabajo, un guion y el número del intento («abc123-2»). Los ids son letras y números: el guion no choca. */
+export const refDe = (t) => `${t.id}-${t.intento || 1}`;
+/** Parte lo que manda el hilo en «tarea». → { id, n }: `n` es null si vino el id pelado. */
+export function partirRef(ref) {
+  const r = String(ref ?? '').trim(), m = /^([a-z0-9]+)-([1-9]\d{0,3})$/i.exec(r);
+  return m ? { id: m[1], n: +m[2] } : { id: r, n: null };
+}
+
 /* ---------- un intento que se suelta (plan del puente, E1) ---------- */
 /** Lo que es del INTENTO (quién la tiene y desde cuándo), no de la tarea: se quita al soltarlo. */
 export const MARCAS_DE_INTENTO = Object.freeze(['tomadaPor', 'corrida', 'approving', 'startedAt', 'retryAt', 'partial']);

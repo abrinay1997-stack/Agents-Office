@@ -4,7 +4,7 @@ import { registrarHerramienta } from '../registro.js';
 import { auditar } from '../auditoria.js';
 import { restringirRutas } from '../tareas/acceso.js';
 import { conIdempotencia } from '../capa1/idempotencia.js';
-import { TRABAJO, soltarIntento } from '../../../../../tareas/trabajo-externo.mjs';
+import { TRABAJO, partirRef, refDe, soltarIntento } from '../../../../../tareas/trabajo-externo.mjs';
 
 /** Trabaja con lib/agentes/claudes.js y entrega-ia.js; la única ruta que usa es la de pedir un dato al dueño. */
 export const RUTAS = Object.freeze(['POST /api/tareas/:id/bloqueo']);
@@ -27,7 +27,7 @@ async function preparado({ ctx, X, C, t, a, ficha, pagina = 1 }) {
   }
   const notas = (t.notas || []).slice(-TRABAJO.NOTAS_AL_TOMAR).map((n) => `- ${n.texto}`).join('\n');
   const borrador = X.tieneSi(t) && t.draft ? `\n\n=== EL BORRADOR APROBADO ===\nHaz exactamente esto.\n${t.draft}` : '';
-  const todo = `TRABAJO ${t.id} · ${a.name}\nLo pidió: ${X.quienLaPidio(t)}.\nRecorrido: ${X.recorrido(t, C)}.\n${X.permisoDe(t, ficha)}\nAl terminar: accion «entregar» con esta tarea.\n\n${t.pedido ? `=== LO QUE ESCRIBIÓ QUIEN LO PIDIÓ ===\n${t.pedido}\n\n=== TU PARTE ===` : '=== EL PEDIDO, TAL COMO LLEGÓ ==='}\n${t.text || t.title}`
+  const ref = refDe(t), todo = `TRABAJO ${ref} · ${a.name}\nLo pidió: ${X.quienLaPidio(t)}.\nRecorrido: ${X.recorrido(t, C)}.\n${X.permisoDe(t, ficha)}\nEn «tarea» pon siempre ${ref}, tal cual. Al terminar: accion «entregar».\n\n${t.pedido ? `=== LO QUE ESCRIBIÓ QUIEN LO PIDIÓ ===\n${t.pedido}\n\n=== TU PARTE ===` : '=== EL PEDIDO, TAL COMO LLEGÓ ==='}\n${t.text || t.title}`
     + (t.correccion ? `\n\n=== ${X.tieneSi(t) ? 'LO QUE EL DUEÑO DIJO AL APROBARLO (manda sobre el pedido)' : 'LO QUE PIDIERON CORREGIR'} ===\n${t.correccion}` : '') + borrador + respuesta + (notas ? `\n\n=== LO ANOTADO HASTA AHORA ===\n${notas}` : '')
     + `\n\n=== TUS INSTRUCCIONES Y TUS NOTAS ===\nLas herramientas que se nombran abajo son las de la oficina: usa los conectores de tu cuenta.\n${p.sistema}\n\n=== DETALLES ===\n${p.usuario}`;
   const n = Math.ceil(todo.length / PAGINA), k = Math.min(Math.max(1, pagina), n);
@@ -81,6 +81,7 @@ registrarHerramienta({ dominio: 'trabajo', nombre: 'mi_trabajo', titulo: 'Hacer 
   soloMira: (a) => ['pendientes', 'leer'].includes(a.accion),
   ejecutar: (ctx, a) => conIdempotencia(ctx.db, { conexionId: ctx.conexion.id, herramienta: 'mi_trabajo', clave: ctx.claveIdempotencia, ms: ctx.ahoraMs, args: a, fn: async () => {
     const X = await import('../../agentes/claudes.js'), { leerContexto } = await import('../../tareas/contexto.js'), { conSesion, cargarTareas } = await import('../../tareas/sesion.js');
+    a = { ...a, tarea: partirRef(a.tarea).id }; // la referencia («abc-2») se parte UNA vez, aquí: de aquí en adelante `a.tarea` es el id. A /api/tareas nunca viaja la referencia
     const { db, conexion, ahoraMs: ms } = ctx, C = await leerContexto(db);
     const vale = (t) => X.esSuya(t, a.agente, conexion), suya = a.tarea && !['tomar', 'pendientes', 'probar'].includes(a.accion) ? (await cargarTareas(db)).find((x) => x.id === a.tarea) : null;
     // quien ya tiene un trabajo lo termina, aunque entre medias cambien la ficha, el nombre de la cuenta o el interruptor: si no, lo hecho se perdería

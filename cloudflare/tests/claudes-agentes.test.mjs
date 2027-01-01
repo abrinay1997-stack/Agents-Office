@@ -36,7 +36,7 @@ test('EL MODELO: el de sus trabajos por API va a Ajustes → Modelos y el de con
 test('AL MOMENTO: dispara con el id y nada más, abre un hilo, se toma por el conector con las palabras del dueño, se entrega y avisa', O, async () => {
   const o = await oficina(), yo = await o.conectar(); await o.momento(); const t = await o.tarea();
   await o.minuto(); assert.equal(o.disparos.length, 1); const d = o.disparos[0];
-  assert.equal(d.url, URL_); assert.equal(d.init.headers.authorization, `Bearer ${TOKEN}`); assert.equal(d.texto, `tarea ${t.id} · agente gfx`); assert.ok(!d.texto.includes('Canva'));
+  assert.equal(d.url, URL_); assert.equal(d.init.headers.authorization, `Bearer ${TOKEN}`); assert.equal(d.texto, `tarea ${t.id}-1 · agente gfx`); assert.ok(!d.texto.includes('Canva'));
   let x = await o.ver(t.id); assert.equal(x.state, 'doing'); assert.equal(x.externo.estado, 'llamado'); assert.equal(x.externo.url, HILO); assert.equal(o.modelo.length, 0, 'no gastó API');
   const t2 = await o.tarea({ title: 'Otro' }); await o.minuto(); assert.equal(o.disparos.length, 1, 'un hilo a la vez por agente');
   const p = await yo({ accion: 'tomar', tarea: t.id }); assert.equal(p.mal, false, p.t); assert.match(p.t, /Hazme un diseño en Canva con el logo grande, TAL CUAL\./); assert.match(p.t, /Lo pidió: el dueño/); assert.match(p.t, /NO tienes permiso para enviar/);
