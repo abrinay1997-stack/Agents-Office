@@ -147,7 +147,8 @@ import * as rel from './reliability.mjs';
 import * as telegram from './telegram.mjs';
 import * as triggers from './triggers.mjs';
 import * as costs from './costs.mjs';
-import { HANDOFF, modeLineFor, pasosLine as pasosLineCore, reanudaLine, respuestasLine, origenLine, needsReview as needsReviewCore, reviewPrompt as reviewPromptCore, TAREAS_TEXT, CONTENIDO_TEXT } from './agente-core.mjs'; // lo puro de hablarle a un agente (también lo usa el Worker de Cloudflare)
+import { cerrarEntrega } from './tareas/cierre.mjs'; // E6: el mismo cierre que la nube
+import { modeLineFor, pasosLine as pasosLineCore, reanudaLine, respuestasLine, origenLine, needsReview as needsReviewCore, reviewPrompt as reviewPromptCore, TAREAS_TEXT, CONTENIDO_TEXT } from './agente-core.mjs'; // lo puro de hablarle a un agente (también lo usa el Worker de Cloudflare)
 import * as approvals from './approvals.mjs';
 import * as quality from './quality.mjs';
 import { lineasSemana } from './semana-core.mjs';
@@ -1685,32 +1686,32 @@ async function runServerTask(id, { feedback, approve } = {}) {
         return task;
       }
     }
-    if (approve) { task.result = (task.draft || task.result) + '\n\n---\nAFTER YOUR OK\n' + out.result; task.approved = true; task.approvedAt = Date.now(); }
-    else task.result = out.result;
-    delete task.retryAt; delete task.lastError; delete task.partial; claudeLogin.ok = true;
+    claudeLogin.ok = true;
     { const ids = loadKpis().defs.map(d => d.id); for (const x of business.fromText(out.result, ids)) { recordKpi(x.id, x.value, `${agentName(task.agent)} · «${task.title.slice(0, 40)}»`); console.log(`  📈 KPI ${x.id} = ${x.value}`); } } // J1
-    if (!approve && HANDOFF.test(out.result || '')) { // V4.4 (I6): the agent asks for a person — the task goes to one, with everything it did
-      const who = PEOPLE().find(p => !p.depts?.length || p.depts.includes(task.dept))?.name || 'Tú';
-      task.handoff = { at: Date.now(), from: task.agent, why: out.result.replace(HANDOFF, '').split('\n').slice(0, 3).join(' ').slice(0, 300) };
-      task.person = who; task.result = out.result.replace(HANDOFF, ''); task.state = 'next'; task.needsOk = false; task.addedAt = Date.now(); task.deAgente = task.agent; // plan D: «Devolver a …» en la lista de quien la recibe
-      Object.assign(task, { read: out.read, tools: out.tools, used: out.used, modelUsed: out.modelUsed }); task.cost = Math.round(((task.cost || 0) + (out.usd || 0)) * 1e6) / 1e6;
-      delete task.tomadaPor; guardarRun(task); basesRun.delete(task.id);
-      notice('handoff', `${agentName(task.agent)} pasa «${task.title}» a ${who}: ${task.handoff.why}`, { task: task.id }); tellPerson(who, `👤 ${agentName(task.agent)} te pasa «${task.title}»: ${task.handoff.why}`);
-      console.log(`👤 ${task.id} handed to ${who}`); stopping.delete(task.id); return task;
-    }
+    // E6: el cierre es uno, el mismo que en la nube (tareas/cierre.mjs): pasar a una persona (I6), borrador + AFTER YOUR OK + reporte, las devoluciones (C4), lo retenido por intentar enviar (A3) y esperar el OK
+    const g = out.guard || {}, wanted = (g.blocked || []).some(b => b.code === 'no-writes' || b.code === 'amount');
+    const c = cerrarEntrega(task, { texto: out.result, aprobado: approve ? task.draft || task.result : '', feedback, ahora: Date.now(), cfg: { apr: APPR(), personas: PEOPLE(), nombre: agentName(task.agent) },
+      retener: wanted && !g.taint && safety.modeFor(cfg.safety, AGENTS.find(x => x.id === task.agent)?.department) !== 'nunca',
+      retoque: v => { // lo que hizo el Estudio durante la ejecución y un lote que espera tu OK (E8) entran antes de decidir si la tarea espera
+        task.result = v.result; if (v.pideOk) task.needsOk = true;
+        for (const j of media.jobs({ task: task.id })) if ((j.state === 'done' || j.state === 'failed') && !j.attached) { applyJob(task, j, ['result']); media.markAttached(j.id); }
+        if (!approve) esperaLotes(task);
+        return { result: task.result, pideOk: !!task.needsOk };
+      } });
+    Object.assign(task, c.campos); for (const k of c.quitar) delete task[k];
     task.cost = Math.round(((task.cost || 0) + (out.usd || 0)) * 1e6) / 1e6; // V4.4 (C1): US$, every run of this task (drafts, revisions, the send)
-    if (feedback) task.revisions = (task.revisions || 0) + 1; // V4.4 (C4, D): how often the owner sent it back
-    const g = out.guard || {};
+    if (c.estado === 'persona') { // V4.4 (I6): the agent asks for a person — the task goes to one, with everything it did
+      Object.assign(task, { read: out.read, tools: out.tools, used: out.used, modelUsed: out.modelUsed });
+      guardarRun(task); basesRun.delete(task.id);
+      for (const a of c.avisos) { notice(a.tipo, a.texto, { task: task.id }); tellPerson(a.persona, `👤 ${agentName(task.agent)} te pasa «${task.title}»: ${task.handoff.why}`); }
+      console.log(`👤 ${task.id} handed to ${task.person}`); stopping.delete(task.id); return task;
+    }
     if (g.blocked?.length || g.taint) task.guard = { blocked: (g.blocked || []).slice(0, 12), taint: g.taint || null, at: Date.now(), approve: !!approve };
     else if (!task.trigger) delete task.guard; // a trigger's warning (what arrived had hidden orders) stays on the task
-    // V4.4 (A3): under «aprobar» a task that tried to send without the OK is not lost — it waits for the OK with its draft
-    const wanted = (g.blocked || []).some(b => b.code === 'no-writes' || b.code === 'amount');
-    if (!approve && !task.needsOk && wanted && !g.taint && safety.modeFor(cfg.safety, AGENTS.find(x => x.id === task.agent)?.department) !== 'nunca') { task.needsOk = true; task.heldForOk = true; }
-    Object.assign(task, { read: out.read, tools: [...new Set([...(task.tools || []), ...out.tools])], used: [...new Set([...(task.used || []), ...out.used])], skills: out.skills, error: false, modelUsed: out.modelUsed, modelFrom: out.modelFrom, modelId: out.modelId, effortUsed: out.effortUsed, effortFrom: out.effortFrom, ...(out.team ? { team: out.team } : {}) });
-    for (const j of media.jobs({ task: task.id })) if ((j.state === 'done' || j.state === 'failed') && !j.attached) { applyJob(task, j, ['result']); media.markAttached(j.id); } // images an agent made during its run
-    if (!approve) esperaLotes(task); // E8: un lote de esta tarea que espera tu OK la pone a esperar, con «Lo que saldrá»
-    if (task.needsOk && !approve) { task.state = 'waiting'; task.draft = task.result; task.waitingAt = Date.now(); task.ask = routines.askLine(task); delete task.editedDraft; delete task.remindedAt; draftFacts(task); }
-    else { task.state = 'done'; task.doneAt = Date.now(); task.note = writeNote(task); learnFrom(task); await rebuildGraph(); }
+    Object.assign(task, { read: out.read, tools: [...new Set([...(task.tools || []), ...out.tools])], used: [...new Set([...(task.used || []), ...out.used])], skills: out.skills,
+      modelUsed: out.modelUsed, modelFrom: out.modelFrom, modelId: out.modelId, effortUsed: out.effortUsed, effortFrom: out.effortFrom, ...(out.team ? { team: out.team } : {}) });
+    if (c.estado === 'espera') draftFacts(task); // con «Lo que saldrá» de los lotes (E8)
+    else { task.note = writeNote(task); learnFrom(task); await rebuildGraph(); }
   } catch (e) {
     // V4.4 (B1, B4, B7): a passing failure is retried later on its own; a login problem stops and says how to fix it; what was written before a timeout is kept
     const step = rel.nextStep({ ...task, stopped: stopping.has(task.id) }, e.message, cfg.retries);

@@ -69,6 +69,13 @@ test('REVISAR: lo delicado que hizo su propia IA espera en Aprobaciones «sin re
   assert.ok(cerrar({ ...T(), revisar: true }).quitar.includes('revisar'), 'cerrada de otra forma, la marca se va');
 });
 
+test('RETOQUE: quien llama puede añadir algo al resultado y pedir el OK justo antes de decidir; nunca tras un sí ni al pasarla a una persona', () => {
+  const lote = (v) => ({ result: v.result + '\n\nLOTE', pideOk: true }), r = cerrar(T(), { retoque: lote });
+  assert.equal(r.estado, 'espera'); assert.equal(r.campos.result, 'Listo el cartel.\n\nLOTE'); assert.equal(r.campos.draft, r.campos.result);
+  const s = cerrar(T({ draft: 'B' }), { aprobado: 'B', retoque: lote }); assert.equal(s.estado, 'hecha'); assert.match(s.campos.result, /LOTE$/);
+  let llamado = 0; assert.equal(cerrar(T(), { texto: 'PASAR A UNA PERSONA: no puedo.', retoque: (v) => { llamado++; return v; } }).estado, 'persona'); assert.equal(llamado, 0);
+  assert.equal(cerrar(T({ needsOk: true }), { retoque: (v) => ({ ...v, pideOk: v.pideOk }) }).estado, 'espera', 'recibe si ya esperaba');
+});
 test('EL PORQUÉ DE UN FALLO se enseña donde se pinta el resultado: un resultado bueno que no se pisó va con su motivo delante, en el detalle y en Telegram', async () => {
   const { motivoDeFallo, conMotivo } = await import('../tareas/trabajo-externo.mjs'), { crearAvisador } = await import('../telegram-core.mjs');
   const callada = { id: 'c1', title: 'Cartel', state: 'done', error: true, result: 'VERSIÓN BUENA del cartel.', lastError: 'El Claude de GRÁFICO empezó este trabajo y no me ha contestado.' };

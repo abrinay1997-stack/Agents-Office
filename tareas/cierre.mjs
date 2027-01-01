@@ -19,10 +19,11 @@ const delicado = (t, texto, cfg) => !(t.routine && t.needsOk === false) && needs
  *  · retener: intentó enviar sin el OK: espera el OK con su borrador.   · feedback: la corrección del dueño que esta entrega rehace.
  *  · sinJefe: la hizo su propia IA, sin permiso para actuar, y ningún jefe la revisó.
  *  · pie: se pega al resultado, salga por donde salga.   · cfg: { apr, review, agente, personas, nombre }.
+ *  · retoque({ result, pideOk }) → { result, pideOk }: lo último antes de decidir si espera. Quien llama puede añadir algo al resultado o pedir el OK (la oficina local: lo que hizo el Estudio y sus lotes).
  * → { estado: 'hecha' | 'espera' | 'persona' | 'revisar', campos, quitar, avisos: [{ tipo, texto, persona? }], leccion }
  *   `campos` se ponen y `quitar` se borran; `leccion` es la corrección, para apuntarla sin preguntarle a ninguna IA.
  */
-export function cerrarEntrega(t, { texto, aprobado = '', sinEnvio = false, pideOk = !!t.needsOk, dice = false, retener = false, feedback = null, sinJefe = false, pie = '', cfg = {}, ahora }) {
+export function cerrarEntrega(t, { texto, aprobado = '', sinEnvio = false, pideOk = !!t.needsOk, dice = false, retener = false, feedback = null, sinJefe = false, pie = '', retoque = null, cfg = {}, ahora }) {
   const dicho = String(texto || ''), campos = {}, quitar = ['tomadaPor', 'corrida', 'approving', 'retryAt', 'lastError', 'partial', 'revisar'], avisos = [];
   const fin = (estado) => ({ estado, campos, quitar: quitar.filter((k) => !(k in campos)), avisos, leccion: feedback && estado !== 'persona' ? String(feedback) : null });
   if (!aprobado && HANDOFF.test(dicho)) { // el agente no puede: lo tiene que hacer alguien, con todo lo que adelantó
@@ -36,7 +37,8 @@ export function cerrarEntrega(t, { texto, aprobado = '', sinEnvio = false, pideO
   if (feedback) campos.revisions = (t.revisions || 0) + 1;
   const retenida = !aprobado && !t.needsOk && retener; // lo que intentó enviar sin el OK no se pierde
   if (retenida) campos.heldForOk = true;
-  const espera = !aprobado && (pideOk || dice || retenida);
+  let espera = !aprobado && (pideOk || dice || retenida);
+  if (retoque) { const v = retoque({ result: campos.result, pideOk: espera }); campos.result = v.result; espera = !aprobado && !!v.pideOk; }
   const revisar = !aprobado && !dice && sinJefe && (!!t.revisar || (!espera && delicado(t, dicho, cfg))); // la que se devolvió y se rehízo sigue siendo «léela y ciérrala»
   if (!espera && !revisar) { Object.assign(campos, { state: 'done', doneAt: ahora }); return fin('hecha'); }
   Object.assign(campos, { state: 'waiting', draft: campos.result, waitingAt: ahora, ask: revisar ? askRevisar(t) : askLine(t), risk: approvals.risk(campos.result, cfg.apr || undefined), preview: approvals.preview(campos.result) },
