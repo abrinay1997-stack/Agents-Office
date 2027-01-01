@@ -8,7 +8,7 @@
   'use strict';
   const N = window.AO_NUBE; if (!N || N.chatHilo) return;
   const { api, esc } = N;
-  const MAX_CONV = 12, MAX_MSGS = 200, JUNTO_MS = 5 * 60_000, EDITA_MS = 15 * 60_000;
+  const MAX_CONV = 12, MAX_MSGS = 200, MAX_CUERPO = 4000, JUNTO_MS = 5 * 60_000, EDITA_MS = 15 * 60_000;
   const HILO_MS = 10_000, HILO_VIVO_MS = 30_000, ESCRIBE_CADA_MS = 3000, ESCRIBE_DURA_MS = 6000;
   const svg = (d) => `<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" `
     + `stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
@@ -23,6 +23,10 @@
     return new Date(t).toLocaleDateString('es', { weekday: 'short', day: 'numeric', month: 'short' }).replace(/[.,]/g, '');
   }
   const nombre = (c) => (c.tipo === 'directo' ? c.nombre : '#' + c.nombre);
+  /** Lo mismo que dirá el servidor (chat-core.mjs → cuerpoValido), dicho ANTES de vaciar la caja: así lo escrito se puede acortar. → '' si cabe */
+  const sobra = (t) => (t.length > MAX_CUERPO ? `El mensaje pasa de ${MAX_CUERPO} letras (te sobran ${t.length - MAX_CUERPO}).` : '');
+  /** ¿Pudo haber salido? 0 = el servidor dijo que no (4xx); 1 = falló el servidor (5xx); 2 = no hubo respuesta (red o tiempo): no se sabe. */
+  const dudaDe = (err) => (err?.estado >= 400 && err.estado < 500 ? 0 : err?.estado ? 1 : 2);
   /** Texto plano → HTML seguro: escapado, saltos de línea y enlaces http(s) (lo único que se adorna). */
   const cuerpoHTML = (t) => esc(t).replace(/(https?:\/\/[^\s<]+)/g, (u) => `<a href="${u}" target="_blank" rel="noopener noreferrer">${u}</a>`).replace(/\n/g, '<br>');
   /** ¿Va pegado al anterior? Mismo autor, mismo día y a menos de 5 minutos: sin nombre ni hora a la vista. */
@@ -44,7 +48,8 @@
   function entrada(id) {
     let e = memoria.get(id);
     if (!e) {
-      e = { id, msgs: [], pend: [], cambios: new Map(), casados: new Set(), hayMasViejos: false, listo: false, ultimoVisto: 0, scroll: null, borrador: '', nuevos: null, t: 0 };
+      e = { id, nom: '', msgs: [], pend: [], cambios: new Map(), casados: new Set(), ediciones: new Map(), hayMasViejos: false, listo: false, ultimoVisto: 0, scroll: null, borrador: '',
+        nuevos: null, pedidas: 0, aplicada: 0, t: 0 };
       memoria.set(id, e);
     }
     e.t = Date.now();
@@ -59,7 +64,7 @@
   function podar(ids) { const s = new Set(ids); for (const id of [...memoria.keys()]) if (!s.has(id)) olvidar(id); }
 
   // ---------- el hilo abierto ----------
-  let der = null, canal = null, e = null, ctx = {}, st = { editando: null, borrando: null, sel: null };
+  let der = null, canal = null, e = null, ctx = {}, st = { editando: null, borrando: null, sel: null, motivo: '' };
   let tHilo = 0, tEscribe = 0, escribe = null, ultimoEscribi = 0, cargandoViejos = false, nT = 0, nl = 0;
   const $ = (s) => der?.querySelector(s);
   const abierto = (id) => !!der && der.isConnected && canal?.id === id;
@@ -73,7 +78,7 @@
       if (e.msgs.length > MAX_MSGS) { e.msgs = e.msgs.slice(-MAX_MSGS); e.hayMasViejos = true; }
       e.nuevos = null;
     }
-    clearTimeout(tHilo); clearTimeout(tEscribe); der = null; canal = null; e = null; escribe = null; st = { editando: null, borrando: null, sel: null };
+    clearTimeout(tHilo); clearTimeout(tEscribe); der = null; canal = null; e = null; escribe = null; st = { editando: null, borrando: null, sel: null, motivo: '' };
   }
 
   function armazon() {
@@ -94,7 +99,7 @@
   /** Abre (o vuelve a) una conversación dentro de `nodo`: pinta de memoria en el acto y pide lo nuevo detrás. */
   function abrir(nodo, c, contexto, { foco = true } = {}) {
     if (der === nodo && canal?.id === c.id && nodo.querySelector('#ch-hilo')) { canal = c; if (foco) enfocar(); return; }
-    soltar(); der = nodo; canal = c; ctx = contexto; e = entrada(c.id); nl = c.noLeidos || 0; e.nuevos = null;
+    soltar(); der = nodo; canal = c; ctx = contexto; e = entrada(c.id); e.nom = nombre(c); nl = c.noLeidos || 0; e.nuevos = null;
     der.innerHTML = armazon();
     const ta = $('#ch-texto'); if (ta) { ta.value = e.borrador || ''; crecer(ta); }
     pintar({ inicio: true }); if (foco) enfocar();
@@ -118,8 +123,9 @@
   // ---------- pintar por partes ----------
   function accionesHTML(m, c) {
     if (m.pend === 'fallo') {
-      return `<span class="ch-acc ch-conf" role="group" aria-label="Mensaje sin enviar"><span class="ch-est mal">No se envió</span>`
-        + `<button type="button" data-a="reintentar" data-id="${m.id}">Reintentar</button><button type="button" data-a="descartar" data-id="${m.id}">Descartar</button></span>`;
+      const bt = (a, t) => `<button type="button" data-a="${a}" data-id="${m.id}">${t}</button>`; // «Editar» devuelve el texto a la caja: nada escrito se pierde
+      return `<span class="ch-acc ch-conf" role="group" aria-label="Mensaje sin enviar"><span class="ch-est mal">${m.duda ? 'No se sabe si salió' : 'No se envió'}</span>`
+        + `${bt('reintentar', 'Reintentar')}${bt('corregir', 'Editar')}${bt('descartar', 'Descartar')}</span>`;
     }
     if (m.pend) return '<span class="ch-est">Enviando…</span>';
     const borra = m.mio || (N.yo()?.rol === 'admin' && !c.privado && c.tipo !== 'directo'), edita = m.mio && Date.now() - m.at < EDITA_MS;
@@ -135,8 +141,9 @@
     const k = 'm' + m.id, jun = vaJunto(prev, m);
     if (m.borrado) return { k, m: m.id, cls: 'ch-m ch-borrado', f: 'b', html: '<i>Mensaje borrado</i>' };
     if (st.editando === m.id) {
+      const texto = e.ediciones.get(m.id) ?? m.cuerpo; // lo que no se pudo guardar sigue aquí, con su motivo
       return { k, m: m.id, cls: 'ch-m mio ch-editando', f: 'ed', html: '<form class="ch-edit"><label class="ch-oculto" for="ch-ed">Editar el mensaje</label>'
-        + `<textarea id="ch-ed" rows="2" maxlength="4200">${esc(m.cuerpo)}</textarea><span class="ch-acc ch-conf">`
+        + `<textarea id="ch-ed" rows="2" maxlength="4200">${esc(texto)}</textarea><span class="ch-est mal" id="ch-ed-msg">${esc(st.motivo || '')}</span><span class="ch-acc ch-conf">`
         + '<button type="submit" class="ch-pri">Guardar</button><button type="button" data-a="editar-no">Cancelar</button></span></form>' };
     }
     const h = esc(hora(m.at)), acc = accionesHTML(m, c), ed = m.editado ? ' · editado' : '';
@@ -147,7 +154,7 @@
     return { k, m: m.id, cls, f: [cls, h, ed, m.de, m.cuerpo, acc].join('\u0001'), html: `${quien}<div class="ch-txt" title="${h}">${cuerpoHTML(m.cuerpo)}${marca}</div>${acc}` };
   }
   function piezas() {
-    const c = canal, lista = [...e.msgs, ...e.pend.map((p) => ({ id: p.t, mio: true, cuerpo: p.cuerpo, at: p.at, pend: p.estado }))], out = [];
+    const c = canal, lista = [...e.msgs, ...e.pend.map((p) => ({ id: p.t, mio: true, cuerpo: p.cuerpo, at: p.at, pend: p.estado, duda: p.duda === 2 }))], out = [];
     if (e.hayMasViejos) out.push({ k: 'viejos', cls: 'ch-vacio ch-mas', f: 'v', html: '<button type="button" class="ch-bt" data-a="viejos">Cargar mensajes anteriores</button>' });
     if (!lista.length) {
       if (!e.listo) return [{ k: 'fant', cls: 'ch-fant', f: 'f', html: '<i></i><i></i><i></i>' }];
@@ -176,32 +183,46 @@
   }
   /** El nodo de un provisional pasa a ser el del mensaje real: mismo objeto, sin parpadeo. */
   function cambiarClave(de, a) { const n = $('#ch-hilo')?.querySelector(`[data-k="m${de}"]`); if (n) { n.dataset.k = 'm' + a; n.dataset.m = String(a); } }
+  /** Un mensaje que se abre (editar, ¿borrar?, sus acciones táctiles) queda ENTERO a la vista, con sus botones: el hilo se corre lo justo. */
+  function aLaVista(id) {
+    const h = $('#ch-hilo'), n = h?.querySelector(`[data-k="m${id}"]`); if (!n) return;
+    const a = n.getBoundingClientRect(), b = h.getBoundingClientRect();
+    if (a.bottom > b.bottom - 8) h.scrollTop += a.bottom - b.bottom + 8; else if (a.top < b.top + 8) h.scrollTop -= b.top - a.top + 8;
+  }
 
   // ---------- la red ----------
   /** Lo enviado que el servidor ya devuelve en el hilo (antes de que conteste el POST) se da por confirmado aquí. */
   function casar(x, id) {
-    for (const p of [...x.pend]) {
-      if (p.estado !== 'enviando') continue;
+    // También lo que «falló» SIN respuesta del servidor (se cortó la red, o un 5xx): pudo haber llegado. Si el hilo lo trae, salió: se quita el
+    // provisional y no queda dos veces ni se puede reintentar. Un «no» claro del servidor (4xx) nunca se casa. Primero los que siguen viajando.
+    const vale = (p) => p.estado === 'enviando' || p.estado === 'mirando' || (p.estado === 'fallo' && p.duda > 0);
+    let salio = false;
+    for (const p of x.pend.filter(vale).sort((a, b) => (a.estado === 'fallo') - (b.estado === 'fallo'))) {
       const m = x.msgs.find((y) => y.mio && !y.borrado && y.id > p.desde && y.cuerpo === p.cuerpo && !x.casados.has(y.id)); if (!m) continue;
       x.casados.add(m.id); x.pend.splice(x.pend.indexOf(p), 1); if (abierto(id)) cambiarClave(p.t, m.id);
+      if (p.estado !== 'enviando') salio = true;
     }
+    if (salio) { if (abierto(id)) ctx.fallar(''); ctx.alCola?.(); }
   }
+  /** ¿Tiene esta conversación algo que no se envió? (la lista lo dice en su fila) */
+  const sinEnviar = (id) => !!memoria.get(id)?.pend.some((p) => p.estado === 'fallo');
   function aplicarCambios(x) {
     for (const [id, c] of x.cambios) { const m = x.msgs.find((y) => y.id === id); if (m) Object.assign(m, c); }
   }
   async function cargar(id, { marcar = true } = {}) {
-    const x = memoria.get(id); if (!x) return;
-    let d;
+    const x = memoria.get(id); if (!x) return false;
+    let d; const n = ++x.pedidas; // cada carga lleva su número: una respuesta vieja que llega tarde no pisa lo que ya trajo una más nueva
     try { d = await api(`/api/chat/canales/${id}/mensajes?limite=50`); }
     catch (err) { // ya no soy de ese canal (o no existe): su memoria se borra; sin red: lo pintado se queda y se ofrece reintentar
       if ([401, 403, 404].includes(err.estado)) { const era = abierto(id); olvidar(id); if (era) ctx.alPerder?.(id); } else if (abierto(id)) red(true);
-      return;
+      return false;
     }
-    if (memoria.get(id) !== x) return; // se olvidó mientras viajaba
+    if (memoria.get(id) !== x) return false; // se olvidó mientras viajaba
+    if (n < x.aplicada) return true; x.aplicada = n;
     const eraListo = x.listo, ultimoAntes = x.msgs.reduce((a, m) => Math.max(a, m.id), 0);
     const r = fundir(x.msgs, d.mensajes || [], !!d.hayMas, x.hayMasViejos); x.msgs = r.msgs; x.hayMasViejos = r.hayMasViejos; x.listo = true;
     casar(x, id); aplicarCambios(x);
-    if (!abierto(id)) return;
+    if (!abierto(id)) return true;
     red(false);
     const ajenos = x.msgs.filter((m) => m.id > ultimoAntes && !m.mio && !m.borrado).length;
     let alNuevo = false;
@@ -212,6 +233,7 @@
     if (marcar && !document.hidden && ult > x.ultimoVisto) {
       x.ultimoVisto = ult; await api(`/api/chat/canales/${id}/leido`, { metodo: 'POST', cuerpo: { hasta: ult } }).catch(() => {}); ctx.alLeer?.();
     }
+    return true;
   }
   async function cargarViejos() {
     const x = e, primero = x?.msgs[0]; if (!primero || !canal || cargandoViejos) return;
@@ -231,6 +253,7 @@
   // ---------- enviar: al instante en pantalla, en cola hacia el servidor ----------
   function enviar() {
     const ta = $('#ch-texto'); if (!ta || !e) return; const cuerpo = ta.value.trim(); if (!cuerpo) return;
+    const largo = sobra(cuerpo); if (largo) { ctx.fallar(largo); return; } // la caja NO se vacía: se acorta y se manda
     ta.value = ''; e.borrador = ''; crecer(ta);
     e.pend.push({ t: 't' + (++nT), cuerpo, estado: 'enviando', at: Date.now(), desde: e.msgs.reduce((a, m) => Math.max(a, m.id), 0) });
     ctx.fallar(''); pintar({ fondo: true }); bombear(e);
@@ -252,31 +275,67 @@
               if (abierto(id)) cambiarClave(p.t, real);
             }
           }
-        } catch (err) { p.estado = 'fallo'; p.motivo = err.message; if (abierto(id)) ctx.fallar(`No se envió: ${err.message}`); }
+        } catch (err) { p.estado = 'fallo'; p.motivo = err.message; p.duda = dudaDe(err); avisarFallo(x, p); }
         if (abierto(id)) pintar({ abajo: true });
       }
     } finally { x.enviando = false; }
     if (memoria.get(id) === x) cargar(id); // la verdad del servidor (y la lista de la izquierda) detrás
   }
 
+  /** Un envío que falla SIEMPRE se dice: bajo la caja si esa conversación está a la vista; si no (otra abierta, o el chat cerrado), con el nombre de
+   *  la conversación en la región de alerta y en un aviso breve; y su fila de la lista dice «No se envió» hasta que se resuelva. */
+  function avisarFallo(x, p) {
+    const que = p.duda === 2 ? 'No se sabe si salió' : 'No se envió', aqui = abierto(x.id);
+    const t = aqui ? `${que}: ${p.motivo}` : `${que} tu mensaje en ${x.nom || 'el chat'}: ${p.motivo}`;
+    ctx.fallar?.(t); ctx.alCola?.(); if (!aqui) ctx.avisar?.(t);
+  }
+  /** «Reintentar». Si no se supo si salió, PRIMERO se mira el hilo: si ya está, no se manda otra vez (el servidor no deduplica). */
+  async function reintentar(t) {
+    const x = e, id = canal.id, p = x.pend.find((y) => y.t === t); if (!p || p.estado !== 'fallo') return;
+    ctx.fallar('');
+    if (p.duda) {
+      p.estado = 'mirando'; pintar();
+      const supo = await cargar(id, { marcar: false });
+      if (!x.pend.includes(p)) { if (abierto(id)) { ctx.anunciar('Ese mensaje ya había salido.'); pintar({ abajo: true }); } return; }
+      if (p.estado !== 'mirando') return;
+      if (!supo) { p.estado = 'fallo'; p.motivo = 'Sin conexión con la oficina.'; avisarFallo(x, p); if (abierto(id)) pintar(); return; }
+    }
+    p.estado = 'enviando'; if (abierto(id)) pintar(); ctx.alCola?.(); bombear(x);
+  }
+
   // ---------- editar y borrar: al instante, y se deshace si el servidor dice que no ----------
-  async function cambio(id, nuevo, pedir) {
+  async function cambio(id, nuevo, pedir, alFallar) {
     const x = e, cid = canal.id, m = x.msgs.find((y) => y.id === id); if (!m) return;
     const antes = { cuerpo: m.cuerpo, editado: m.editado, borrado: m.borrado };
     x.cambios.set(id, nuevo); Object.assign(m, nuevo); pintar(); enfocar();
     try { await pedir(); x.cambios.delete(id); }
     catch (err) {
       x.cambios.delete(id); const k = x.msgs.find((y) => y.id === id); if (k) Object.assign(k, antes);
-      if (abierto(cid)) { ctx.fallar(err.message); pintar(); }
+      if (alFallar?.(err, x, cid)) { /* lo dijo él */ } else if (abierto(cid)) { ctx.fallar(err.message); pintar(); }
     }
     if (memoria.get(cid) === x) cargar(cid, { marcar: false });
   }
   function guardarEdicion(form) {
     const id = st.editando, m = e?.msgs.find((y) => y.id === id), cuerpo = form.querySelector('textarea').value.trim(); if (!m || !cuerpo) return;
-    st.editando = null; if (cuerpo === m.cuerpo) { pintar(); return enfocar(); }
-    cambio(id, { cuerpo, editado: true }, () => api(`/api/chat/mensajes/${id}`, { metodo: 'PATCH', cuerpo: { cuerpo } }));
+    const largo = sobra(cuerpo); if (largo) { motivoEdicion(largo); return; } // sigue abierta, con lo escrito
+    st.editando = null; st.motivo = ''; e.ediciones.delete(id); if (cuerpo === m.cuerpo) { pintar(); return enfocar(); }
+    // Si el servidor dice que no (o no hay red), la corrección NO se pierde: la edición se vuelve a abrir con lo escrito y el motivo debajo.
+    // Con otra edición abierta, o en otra conversación, queda guardada en ese mensaje: «Editar» la trae de vuelta.
+    const alFallar = (err, x, cid) => {
+      x.ediciones.set(id, cuerpo); const t = `No se guardó el cambio: ${err.message}`;
+      if (abierto(cid) && st.editando == null) { ctx.fallar(t, { soloVoz: true }); editar(id, t); return true; }
+      ctx.fallar?.(`${t} Lo que escribiste sigue en ese mensaje: pulsa «Editar».`); if (abierto(cid)) pintar(); else ctx.avisar?.(t);
+      return true;
+    };
+    cambio(id, { cuerpo, editado: true }, () => api(`/api/chat/mensajes/${id}`, { metodo: 'PATCH', cuerpo: { cuerpo } }), alFallar);
   }
-  function editar(id) { st = { editando: id, borrando: null, sel: null }; pintar(); const ed = $('#ch-ed'); if (ed) { ed.focus(); ed.setSelectionRange(ed.value.length, ed.value.length); } }
+  function motivoEdicion(t) { st.motivo = t; const n = $('#ch-ed-msg'); if (n) n.textContent = t; ctx.fallar(t, { soloVoz: true }); aLaVista(st.editando); }
+  function editar(id, motivo = '') {
+    st = { editando: id, borrando: null, sel: null, motivo }; pintar();
+    const ed = $('#ch-ed'); if (ed) { ed.focus({ preventScroll: true }); ed.setSelectionRange(ed.value.length, ed.value.length); }
+    if (motivo) { const n = $('#ch-ed-msg'); if (n) n.textContent = motivo; } aLaVista(id);
+  }
+  function dejarDeEditar() { if (st.editando != null) e?.ediciones.delete(st.editando); st.editando = null; st.motivo = ''; pintar(); enfocar(); }
 
   // ---------- lo que la persona hace ----------
   /** Un clic dentro del hilo. → true si era suyo. */
@@ -286,19 +345,27 @@
     if (!a) { // tocar un mensaje en una pantalla táctil enseña sus acciones; tocar fuera las guarda
       const m = ev.target.closest?.('.ch-m[data-m]'), mid = m && !ev.target.closest('a, textarea') ? Number(m.dataset.m) : null;
       const nuevo = tactil() && mid && mid !== st.sel && m.querySelector('.ch-acc') ? mid : null;
-      if (nuevo !== st.sel) { st.sel = nuevo; pintar(); }
+      if (nuevo !== st.sel) { st.sel = nuevo; pintar(); if (nuevo) aLaVista(nuevo); }
       return false;
     }
     if (a === 'viejos') { cargarViejos(); return true; }
     if (a === 'recargar') { red(false); cargar(canal.id); return true; }
     if (a === 'silenciar') { silenciar(); return true; }
     if (a === 'editar') { editar(num); return true; }
-    if (a === 'editar-no') { st.editando = null; pintar(); enfocar(); return true; }
-    if (a === 'borrar') { st = { editando: null, borrando: num, sel: st.sel }; pintar(); $(`[data-a="borrar-no"][data-id="${num}"]`)?.focus(); return true; }
+    if (a === 'editar-no') { dejarDeEditar(); return true; }
+    if (a === 'borrar') {
+      st = { editando: null, borrando: num, sel: st.sel, motivo: '' }; pintar(); $(`[data-a="borrar-no"][data-id="${num}"]`)?.focus({ preventScroll: true }); aLaVista(num);
+      return true;
+    }
     if (a === 'borrar-no') { st.borrando = null; pintar(); enfocar(); return true; }
     if (a === 'borrar-si') { st.borrando = null; cambio(num, { borrado: true, cuerpo: '' }, () => api(`/api/chat/mensajes/${num}`, { metodo: 'DELETE' })); return true; }
-    if (a === 'reintentar') { const p = e.pend.find((y) => y.t === id); if (p && p.estado === 'fallo') { p.estado = 'enviando'; ctx.fallar(''); pintar(); bombear(e); } return true; }
-    if (a === 'descartar') { e.pend = e.pend.filter((y) => y.t !== id); ctx.fallar(''); pintar(); enfocar(); return true; }
+    if (a === 'reintentar') { reintentar(id); return true; }
+    if (a === 'descartar' || a === 'corregir') { // «Editar» devuelve el texto a la caja (delante de lo que ya hubiera escrito); «Descartar» lo quita
+      const p = e.pend.find((y) => y.t === id && y.estado === 'fallo'), ta = $('#ch-texto'); if (!p) return true;
+      e.pend = e.pend.filter((y) => y !== p);
+      if (a === 'corregir' && ta) { ta.value = ta.value.trim() ? `${p.cuerpo}\n${ta.value}` : p.cuerpo; e.borrador = ta.value; crecer(ta); }
+      ctx.fallar(''); pintar(); enfocar(); ctx.alCola?.(); return true;
+    }
     return false;
   }
   async function silenciar() {
@@ -323,7 +390,7 @@
     if (ev.key === 'ArrowUp' && t.id === 'ch-texto' && !t.value && !compone) {
       const m = [...e.msgs].reverse().find((y) => y.mio && !y.borrado && !y.local && Date.now() - y.at < EDITA_MS); if (m) { ev.preventDefault(); editar(m.id); return true; }
     }
-    if (ev.key === 'Escape' && t.id === 'ch-ed') { st.editando = null; pintar(); enfocar(); return true; }
+    if (ev.key === 'Escape' && t.id === 'ch-ed') { dejarDeEditar(); return true; }
     return false;
   }
 
@@ -340,6 +407,6 @@
 
   N.chatHilo = {
     abrir, soltar, alDia, cargar, sondear, clic, alEnviar, alEscribir, alTecla, escribiendo, llego, podar, olvidar, olvidarTodo, IC, nombre,
-    canal: () => canal, recuerda: (id) => memoria.has(id), puro: { fundir, vaJunto, diaTxt, cuerpoHTML },
+    canal: () => canal, recuerda: (id) => memoria.has(id), sinEnviar, puro: { fundir, vaJunto, diaTxt, cuerpoHTML },
   };
 })();
