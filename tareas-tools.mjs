@@ -37,7 +37,7 @@ export const TOOLS = [
 ];
 
 /** Las herramientas con quién pide (el agente y su tarea). → async (nombre, argumentos) => texto */
-export function crearLlamador({ office, agente: AGENTE = null, tarea: TAREA = '' }) {
+export function crearLlamador({ office, agente: AGENTE = null, tarea: TAREA = '', modo: MODO = '' }) { // `modo`: cómo corre esta ejecución («approve» es la que sigue al sí del dueño)
   return async function call(name, a = {}) {
     const quien = { por: 'agente', agente: AGENTE };
     const mia = () => { if (!TAREA) throw new Error('esta ejecución no tiene una tarea (es una charla): no hay pasos que marcar'); return TAREA; };
@@ -64,8 +64,10 @@ export function crearLlamador({ office, agente: AGENTE = null, tarea: TAREA = ''
     if (name === 'anotar_en_bitacora') { await office(`/api/tareas/${encodeURIComponent(mia())}/nota`, { texto: String(a.texto || ''), ...quien }); return 'Anotado en la bitácora de la tarea.'; }
     if (name === 'pedir_bloqueo') { const r = await office(`/api/tareas/${encodeURIComponent(mia())}/bloqueo`, { porque: String(a.porque || ''), tarea: a.tarea || undefined, ...quien }); return `Tu tarea queda bloqueada (espera a ${r.para}). Termina tu respuesta con lo que llevas y qué falta: la oficina la retoma sola cuando se resuelva.`; }
     if (name === 'pasar_parte') {
+      // con el sí no se para a esperar: la corrida aprobada termina el envío y se cierra (antes se le decía «tu tarea espera» y quedaba «hecha» con eso por resultado)
+      if (a.esperar === true && MODO === 'approve') return 'No pasé nada: ya tienes el sí del dueño y con el sí no se espera. Termina lo aprobado y di qué salió; si todavía hace falta esa parte, pásala sin «esperar».';
       const r = await office(`/api/tareas/${encodeURIComponent(mia())}/pasar`, { a: String(a.a || ''), texto: String(a.texto || ''), esperar: a.esperar === true, ...quien });
-      return `${r.ya ? 'Esa parte ya la tenía' : 'Pasado a'} ${r.para} (trabajo ${r.tarea.id}).`
+      return `${r.hecha ? 'Esa parte ya la entregó' : r.ya ? 'Esa parte ya la tenía' : r.reabierta ? 'Pasado otra vez a' : 'Pasado a'} ${r.para} (trabajo ${r.tarea.id}).${r.hecha ? ' Está en lo que hicieron otros agentes para tu tarea; si quieres otra cosa, pídela con otras palabras.' : ''}`
         + (r.espera?.length ? ` Tu tarea espera a ${r.espera.length === 1 ? 'esa parte' : `tus ${r.espera.length} partes abiertas`}: termina tu respuesta con lo que llevas; la oficina te la devuelve cuando cierren, con lo que hizo cada una.`
         : a.esperar === true ? ' No queda ninguna parte abierta que esperar: sigue con lo tuyo.' : ' Sigue con lo tuyo y entrégalo; lo que él haga queda en su trabajo.');
     }

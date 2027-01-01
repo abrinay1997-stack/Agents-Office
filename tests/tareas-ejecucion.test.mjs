@@ -116,3 +116,16 @@ test('server: un agente le pasa una parte a otro y ESPERA: su corrida se para co
   const bit = (await o.call(`/api/tareas/${id}`)).j.bitacora; assert.ok(bit.some(x => x.tipo === 'estado' && x.de === 'doing' && x.a === 'next'), 'se paró con lo que lleva, no se cerró'); assert.ok(bit.some(x => x.tipo === 'desbloqueada' && x.por_tarea === parte.id));
   assert.equal(hecha.state, 'done'); assert.ok(fin.startedAt >= hecha.doneAt, 'la madre siguió después de que cerrara su parte'); assert.ok(!fin.error);
 });
+
+// Auditoría de E7 (1 ene 2027): las partes corren a la vez que quien las repartió. Si la parte CIERRA antes de que termine la corrida del que espera, la madre no se cierra con «repartí y espero»
+test('server: la parte cierra ANTES de que termine la corrida del que espera: la madre vuelve a la cola con lo que lleva y corre otra vez (antes: doing → done, sin juntar nada)', { timeout: 60000 }, async t => {
+  const o = await office(t, { lento: 2500 }), AG = JSON.parse(fs.readFileSync(path.join(ROOT, 'office.agents.json'), 'utf8')).agents;
+  const c = (await o.call('/api/tasks', { dept: 'sales', text: 'Prepara la propuesta para Acme' })).j, id = c.id; await o.hasta(async () => (await o.tarea(id))?.state === 'doing');
+  const de = AG.find(a => a.id === c.agent), a = AG.find(x => x.department === 'sales' && x.id !== de.id && (de.lead || x.lead));
+  const r = await o.call(`/api/tareas/${id}/pasar`, { por: 'agente', agente: de.id, a: a.id, texto: 'Dime qué fotos hay', esperar: true }); assert.equal(r.status, 200, JSON.stringify(r.j));
+  await o.hasta(async () => (await o.tarea(r.j.tarea.id))?.state === 'doing'); assert.equal((await o.call(`/api/tasks/${r.j.tarea.id}/stop`, {})).status, 200); // la parte cierra (detenida) con la madre todavía corriendo
+  assert.equal((await o.tarea(id)).state, 'doing', 'la madre sigue en su primera corrida');
+  const fin = await o.hasta(async () => { const x = await o.tarea(id); return x?.state === 'done' ? x : null; }, 30000), bit = (await o.call(`/api/tareas/${id}`)).j.bitacora;
+  assert.ok(bit.some(x => x.tipo === 'estado' && x.de === 'doing' && x.a === 'next'), 'se paró con lo que lleva: ' + JSON.stringify(bit.filter(x => x.tipo === 'estado')));
+  assert.equal(bit.filter(x => x.tipo === 'estado' && x.a === 'done').length, 1, 'y cerró una vez, en la segunda corrida'); assert.ok(fin.pidioBloqueo.parada, 'esa petición ya paró una corrida: no para otra'); assert.ok(!fin.error);
+});

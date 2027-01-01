@@ -13,7 +13,7 @@ import * as memory from '../../../../memory.mjs';
 import * as costsCore from '../../../../costs-core.mjs';
 import { emitirAviso } from '../avisos.js';
 import { needsReview, reviewPrompt, parseJSON, clasificarCorreccion, nadaQueEnviar } from '../../../../agente-core.mjs';
-import { pendientes as bloqueosPendientes } from '../../../../tareas/dependencias.mjs';
+import { pidioParar } from '../../../../tareas/dependencias.mjs';
 import { conSesion, cargarTareas, TAREAS } from '../tareas/sesion.js';
 import { leerFila } from '../almacen.js';
 import { leerContexto } from '../tareas/contexto.js';
@@ -142,7 +142,7 @@ export async function aprender(db, task) { // learnFrom: lo que se leyó enseña
 /** Las herramientas que se le dan al modelo: las internas y las de los conectores remotos de su departamento (allowlist; las de envío solo si esta ejecución puede enviar). */
 async function armarHerramientas({ db, env, agente, tarea, modo, writes, gasto, quien, modulos, presupuesto, fetchFn, deptsEstudio, deptsContenido, deptsAnuncios, C }) {
   const habilidades = (await cargarBibliotecaNube({ env, db, agentes: C.agents })).b.de(agente).length > 0; // solo el puesto que tiene habilidades recibe las dos herramientas de la Biblioteca
-  const internas = herramientasInternas({ env, db, agente, tarea: tarea.id, modulos, gasto, quien, deptsEstudio, deptsContenido, deptsAnuncios, habilidades });
+  const internas = herramientasInternas({ env, db, agente, tarea: tarea.id, modo, modulos, gasto, quien, deptsEstudio, deptsContenido, deptsAnuncios, habilidades });
   const defs = internas.defs.map(d => ({ nombre: d.nombre, servidor: d.servidor, descripcion: d.descripcion, esquema: d.esquema, remota: false }));
   const remotas = [];
   const conectores = await conectoresActivos(db, env);
@@ -268,7 +268,7 @@ async function trabajar(deps, { fila, token, datos, task }) {
     await guardarAvance(db, task.id, token, datos, reloj());
   }
   const ctxEj = datos.ctx || {};
-  const internas = herramientasInternas({ env, db, agente, tarea: task.id, modulos, gasto: !!ctxEj.gasto, quien: ctxEj.quien, deptsEstudio: ctxEj.deptsEstudio, deptsContenido: ctxEj.deptsContenido, deptsAnuncios: ctxEj.deptsAnuncios, habilidades: datos.herramientas.some(d => d.servidor === 'habilidades') });
+  const internas = herramientasInternas({ env, db, agente, tarea: task.id, modo, modulos, gasto: !!ctxEj.gasto, quien: ctxEj.quien, deptsEstudio: ctxEj.deptsEstudio, deptsContenido: ctxEj.deptsContenido, deptsAnuncios: ctxEj.deptsAnuncios, habilidades: datos.herramientas.some(d => d.servidor === 'habilidades') });
   const conectores = await conectoresActivos(db, env);
   const conectoresPorNombre = new Map(conectores.map(c => [c.nombre, c])), clientes = new Map();
   const servers = [...new Set(datos.herramientas.map(d => d.servidor))];
@@ -408,8 +408,8 @@ async function finalizar(deps, { fila, token, datos, task, C, agente, aj, apr, m
     const dudas = [...new Set((datos.inciertos || []).map(x => x.tool))], lista = dudas.join(', '); // A2: una llamada que enviaba pudo salir sin que se sepa: queda dicho en la entrega, en un aviso y en la tarea, salga la tarea por donde salga
     const pie = dudas.length ? `\n\n---\n⚠ REVISA A MANO: no se sabe si salió ${lista} (el paso se cortó justo después de pedirla y la oficina no la repite para no duplicarla).` : '';
     const marcarIncierto = () => { if (!dudas.length) return; m.revisarEnvio = { tools: dudas, at: ahora }; s.avisar('envio-incierto', `«${m.title}»: no se sabe si salió ${lista}. Revísalo a mano antes de repetir nada.`, { level: 'error', task: m.id }); };
-    if (!aprobar && enDisco?.pidioBloqueo?.at >= m.startedAt && bloqueosPendientes(s.alm.load(), enDisco).length) { // T3: el agente pidió un bloqueo: se para con lo que lleva y sigue sola
-      Object.assign(m, { state: 'next', result: out.result, partial: out.result, bloqueadaPor: enDisco.bloqueadaPor, pidioBloqueo: enDisco.pidioBloqueo, addedAt: ahora }); costo(); comunes(); delete m.tomadaPor; delete m.corrida; delete m.approving;
+    if (!aprobar && pidioParar(enDisco, m.startedAt)) { // T3: el agente pidió un bloqueo: se para con lo que lleva y sigue sola (también si lo que esperaba ya cerró mientras corría: el reloj la retoma con eso a la vista)
+      Object.assign(m, { state: 'next', result: out.result, partial: out.result, bloqueadaPor: enDisco.bloqueadaPor, pidioBloqueo: { ...enDisco.pidioBloqueo, parada: ahora }, addedAt: ahora }); costo(); comunes(); delete m.tomadaPor; delete m.corrida; delete m.approving;
       m.result += pie; marcarIncierto(); s.alm.guardarEjecucion(base, m, { por: 'agente:' + task.agent }); resultado = { estado: 'bloqueada' }; return;
     }
     // el cierre es uno, el mismo que usa la IA propia de un agente (tareas/cierre.mjs): aquí solo se pone lo que es de esta corrida (costo, lo leído, el guardián, la revisión del jefe)

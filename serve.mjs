@@ -92,7 +92,7 @@ import { crearRutasDueno } from './tareas/rutas-dueno.mjs'; // plan D (7 oct 202
 import { resumenDueno, DUENO, asignadaA } from './tareas/dueno.mjs';
 import { crearWebhooks } from './tareas/webhooks.mjs';
 import { revisar as revisarPermisos } from './tareas/permisos.mjs';
-import { limpiar as limpiarBloqueos, ciclo as cicloBloqueos, pendientes as bloqueosPendientes } from './tareas/dependencias.mjs';
+import { limpiar as limpiarBloqueos, ciclo as cicloBloqueos, pidioParar } from './tareas/dependencias.mjs';
 import { agenda as agendaTareas, agendaTexto } from './tareas/agenda.mjs';
 import { crearRutasOficina } from './oficina/rutas.mjs'; // 9 oct 2026: la oficina para un asistente conectado por MCP (oficina-mcp.mjs)
 import { opLabel } from './src/sub-ops.js';
@@ -572,7 +572,7 @@ async function askX(system, user, { maxTokens = 4000, tools = true, timeout = RU
   if (!tools || iso) args.push('--strict-mcp-config'); // MCP-06: with `iso`, only this desk's servers (rebuilt exactly, same tool ids) + the office's own
   if (onText && partial) args.push('--include-partial-messages'); // DIM-14: the text as it is written (stream_event deltas)
   if (studio || conContenido || conTareas || conHabilidades || conAnuncios || iso) { // one --mcp-config, in a file (a server's env can carry a key: never on the command line): the Estudio and Contenido share who is asking
-    const who = { AO_OFFICE: `http://127.0.0.1:${cfg.port}`, AO_AGENT: agent.id, AO_TASK: taskId || '' };
+    const who = { AO_OFFICE: `http://127.0.0.1:${cfg.port}`, AO_AGENT: agent.id, AO_TASK: taskId || '', AO_MODO: runMode || '' };
     fs.writeFileSync(mcpFile, JSON.stringify({ mcpServers: { ...(iso || {}), ...(studio ? { estudio: { command: process.execPath, args: [STUDIO_MCP], env: who } } : {}), ...(conContenido ? { contenido: { command: process.execPath, args: [CONTENIDO_MCP], env: who } } : {}), ...(conTareas ? { tareas: { command: process.execPath, args: [TAREAS_MCP], env: who } } : {}), ...(conHabilidades ? { habilidades: { command: process.execPath, args: [HABILIDADES_MCP], env: who } } : {}), ...(conAnuncios ? { anuncios: { command: process.execPath, args: [ANUNCIOS_MCP], env: who } } : {}) } }));
     try { fs.chmodSync(mcpFile, 0o600); } catch {} args.push('--mcp-config', mcpFile); // its env can carry a key: only this user reads it, and a crash leaves none behind (swept at start)
   }
@@ -1677,8 +1677,8 @@ async function runServerTask(id, { feedback, approve } = {}) {
     }
     { // T3: the agent asked for a block during this run (pedir_bloqueo): it stops here and waits, with what it had — it resumes when the block is done
       const enDisco = load(), yo = enDisco.find(t => t.id === task.id);
-      if (!approve && yo?.pidioBloqueo?.at >= task.startedAt && bloqueosPendientes(enDisco, yo).length) {
-        Object.assign(task, { state: 'next', result: out.result, partial: out.result, bloqueadaPor: yo.bloqueadaPor, pidioBloqueo: yo.pidioBloqueo, addedAt: Date.now() });
+      if (!approve && pidioParar(yo, task.startedAt)) { // also when what it waited for closed while it ran: it comes back with that in view
+        Object.assign(task, { state: 'next', result: out.result, partial: out.result, bloqueadaPor: yo.bloqueadaPor, pidioBloqueo: { ...yo.pidioBloqueo, parada: Date.now() }, addedAt: Date.now() });
         task.cost = Math.round(((task.cost || 0) + (out.usd || 0)) * 1e6) / 1e6;
         Object.assign(task, { read: out.read, tools: out.tools, used: out.used, modelUsed: out.modelUsed });
         delete task.tomadaPor; guardarRun(task); basesRun.delete(task.id); stopping.delete(task.id);
