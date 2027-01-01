@@ -68,3 +68,15 @@ test('REVISAR: lo delicado que hizo su propia IA espera en Aprobaciones «sin re
   assert.equal(otra.estado, 'revisar'); assert.equal(otra.campos.revisions, 1);
   assert.ok(cerrar({ ...T(), revisar: true }).quitar.includes('revisar'), 'cerrada de otra forma, la marca se va');
 });
+
+test('EL PORQUÉ DE UN FALLO se enseña donde se pinta el resultado: un resultado bueno que no se pisó va con su motivo delante, en el detalle y en Telegram', async () => {
+  const { motivoDeFallo, conMotivo } = await import('../tareas/trabajo-externo.mjs'), { crearAvisador } = await import('../telegram-core.mjs');
+  const callada = { id: 'c1', title: 'Cartel', state: 'done', error: true, result: 'VERSIÓN BUENA del cartel.', lastError: 'El Claude de GRÁFICO empezó este trabajo y no me ha contestado.' };
+  assert.equal(motivoDeFallo(callada), callada.lastError); assert.equal(conMotivo(callada), `${callada.lastError}\n\n${callada.result}`);
+  assert.equal(motivoDeFallo({ ...callada, result: callada.lastError }), '', 'si el resultado ya es el motivo, no se dice dos veces');
+  assert.equal(motivoDeFallo({ ...callada, error: false }), ''); assert.equal(motivoDeFallo({ ...callada, state: 'next' }), '', 'un reintento en la cola no es un fallo'); assert.equal(conMotivo({ result: 'x' }), 'x');
+  const enviados = [], av = crearAvisador({ tg: {}, notify: { failures: true }, who: ['1'], approvers: {}, st: { held: [] }, saveSt: () => {}, send: async (id, text) => { enviados.push(text); } });
+  await av.tarea(callada); assert.match(enviados[0], /Falló[\s\S]*no me ha contestado\.\n\nVERSIÓN BUENA/);
+  const detalle = await import('node:fs').then((fs) => fs.readFileSync(new URL('../src/tareas/detalle.js', import.meta.url), 'utf8')), movil = await import('node:fs').then((fs) => fs.readFileSync(new URL('../src/movil/vistas/tareas-detalle.js', import.meta.url), 'utf8'));
+  assert.match(detalle, /conMotivo\(t\)/); assert.match(movil, /motivoDeFallo\(t\)/);
+});

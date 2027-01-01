@@ -73,6 +73,10 @@ export function soltarIntento(t, { motivo, ahora, texto = '' }) {
   if (podia && GASTAN.includes(motivo)) { t.quizaSalio = { at: ahora, motivo, intento: n }; delete t.okClaude; }
   return { linea };
 }
+/** El porqué de un fallo, para enseñarlo donde se pinta el resultado (el detalle, Telegram): soltarIntento no pisa un resultado bueno, así que sin esto no se vería por qué falló. '' si no falló o si el resultado ya lo dice. */
+export const motivoDeFallo = (t) => (t?.state === 'done' && t.error && t.lastError && !String(t.result || '').startsWith(t.lastError) ? String(t.lastError) : '');
+/** El resultado como se enseña: con el motivo del fallo delante, si lo hay. */
+export const conMotivo = (t) => [motivoDeFallo(t), String(t?.result || '')].filter(Boolean).join('\n\n');
 /** Devuelve a la cola una tarea CERRADA: la misma tarea, con su pedido, su camino, sus enlaces, sus notas y su `quizaSalio`. Muta `t`.
  *  Vuelve como un intento nuevo: a la vista (una archivada en la cola no la arranca nadie) y con sus reintentos automáticos enteros. */
 export function reabrir(t, { ahora }) {
