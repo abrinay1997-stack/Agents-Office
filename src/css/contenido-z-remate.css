@@ -3,7 +3,6 @@
    Calendario de tareas, que no cambia. Ojo: por orden alfabético va ANTES de contenido.css («-» < «.»), así que gana por el #ctOv, no por el orden;
    vistas-ancho.css sigue mandando en lo estrecho. */
 #ctOv .cv-chip { min-height: 32px; padding: 0 12px; border-color: var(--cv-line); font-size: 13px; font-weight: 500; letter-spacing: 0; }
-#ctOv .cv-chip[data-e] { text-transform: lowercase; }
 #ctOv .cv-chip.on { border-color: var(--cv-line); background: var(--cv-card); color: var(--ink); font-weight: 600; }
 #ctOv .cv-chip.only { border-color: var(--ink); background: var(--ink); color: var(--cream); }
 #ctOv .cv-seg button, #ctOv #ctToday { font-size: 13px; font-weight: 600; letter-spacing: 0; }

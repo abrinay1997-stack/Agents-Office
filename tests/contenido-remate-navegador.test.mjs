@@ -24,7 +24,7 @@ test('Contenido: filtros y conmutadores en caja normal y sin borde negro; el Cal
       await page.click('#topContenido'); await page.waitForSelector('#ctOv .cv-chip'); await page.waitForTimeout(300);
       const ct = await piel('#ctOv');
       for (const k of ['chip', 'on', 'seg', 'hoy']) assert.equal(ct[k].esp, 'normal', `Contenido (${tema}): ${k} sin letras espaciadas`);
-      assert.equal(ct.chip.caja, 'lowercase', `Contenido (${tema}): el filtro de estado no va en mayúsculas`);
+      assert.equal(ct.chip.caja, 'none'); assert.equal(ct.chip.texto.slice(1), 'Idea', `Contenido (${tema}): el filtro de estado dice «Idea», como «Instagram» a su lado (ni IDEA ni idea)`);
       assert.equal(ct.seg.caja, 'none'); assert.equal(ct.seg.texto, 'Calendario', `Contenido (${tema}): el conmutador dice «Calendario»`);
       assert.equal(ct.crear.esp, 'normal', `Contenido (${tema}): «Crear» sin letras espaciadas`); assert.equal(ct.crear.caja, 'none', `Contenido (${tema}): «Crear» en caja normal`);
       assert.match(ct.hoy.texto, /^Hoy$/, `Contenido (${tema}): «Hoy»`);
