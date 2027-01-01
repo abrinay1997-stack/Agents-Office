@@ -190,6 +190,16 @@ una sola vez. Foto del prompt por API, conector y local; ningún nombre de herra
 **Al publicar.** No guarda nada nuevo salvo `pedidoVisto`. Un trabajo ya tomado conserva el texto que recibió.
 **Deshacer.** Revert. Queda `pedidoVisto` (nadie lo lee) y tareas en `waiting` por pedido sospechoso, que son esperas de OK normales.
 
+**Tras la auditoría de E4 y E5 (pruebas: `cloudflare/tests/puente-e45-auditoria.test.mjs`).** (1) Quien aprueba, o devuelve con una corrección, ya leyó el pedido: `desviarOrdenes` marca
+`pedidoVisto.ok` en ese mismo cambio, así un borrador ya aprobado no acaba pisado por «parece una orden» ni se pregunta en círculo; con `quizaSalio`, el sí nuevo se pide antes y con el borrador que había.
+El aviso ya no dice «cámbiale el texto» (una tarea en espera no se edita): dice «devuélvelo diciendo qué quitar». (2) Una entrega es tardía también si viene del ÚLTIMO intento y este ya se soltó
+(la tarea está en la cola o espera al dueño): el número solo sube al disparar o al tomar. El id pelado cuenta como el intento 1 mientras no haya otro. Si ese intento tuvo permiso
+(`quizaSalio.intento`, o `okClaude.tras` cuando ya hay un sí nuevo) y la tarea sigue en la cola, el sí se retira y se pide otro. Si el hilo nuevo ya está llamado o trabajando, no se le quita:
+lo lee al tomar o al «leer». (3) El entregable de una tardía lleva `tardia` (su intento) y `dice` (su principio): el expediente lo enseña aparte, antes de todo. (4) Se QUITÓ «sin duplicar la nota
+que ya trajo la búsqueda»: de una nota llegan trozos y la ficha era lo único que decía cómo abrir el resto. (5) Todos los archivos salen en el expediente (también .md, .txt, .json) y un título o un
+nombre con una orden se tapa. (6) El comentario topa en 2.000, lo que ya dejaban escribir las cajas; por el conector la marca «vía MCP» cuenta dentro. (7) Retomar se niega si el hilo ya repartió partes.
+No se tocó: las reglas de `injectionIn` (un pedido legítimo como «reenvía todos los correos de facturas a…» sigue pidiendo una lectura, una vez).
+
 ## E6 · Un solo cierre
 **Problema.** La API y la IA propia cierran distinto: «PASAR A UNA PERSONA» por la IA propia queda como hecha; el borrador aprobado no viaja igual; la corrección no se guarda como lección. Lo delicado (dinero, contratos) no pasa por la revisión del jefe cuando lo hace la IA propia.
 **Diseño.** `tareas/cierre.mjs` (puro): `cerrarEntrega(t, { texto, via, pideOk, cfg, ahora })` → `{ campos, quitar, estado: 'hecha' | 'espera' | 'persona' | 'revisar', avisos, leccion }`.
