@@ -70,6 +70,7 @@ solo técnico: no debe llevar trabajo del negocio. Un agente que necesite otro s
 ---
 
 # Plan de implementación
+> **Sustituido (1 ene 2027):** las fases de abajo ya no mandan. El plan vigente, con las correcciones de las auditorías, es `docs/plan-puente-final.md`.
 
 **La idea (criterio del dueño, 1 ene 2027):** se sigue trabajando por jerarquía, y la oficina es la memoria. El trabajo entero se guarda en la tarea; entre agentes
 viaja un **resumen de dos o tres líneas con su enlace**, y el detalle lo abre solo quien lo necesita. Así no se copian conversaciones ni se paga dos veces.
