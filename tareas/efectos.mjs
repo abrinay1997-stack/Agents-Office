@@ -12,16 +12,22 @@ export const idRepetida = (madre, n = 0) => 'r' + fnv(String(madre), 2166136261)
 export function alTerminar(lista, tarea, { a = 'done', ahora = Date.now(), nombre = id => id } = {}) {
   const out = { nuevas: [], desbloqueadas: [], avisos: [] };
   if (!tarea || tarea.state !== 'done') return out;
-  if (a === 'done:error' || tarea.error || tarea.expired) { // falló o caducó: no repite ni suelta a nadie; si otra la espera, se dice una vez (una rutina que falla ya tiene su propio aviso)
-    const esperan = lista.filter(t => (t.bloqueadaPor || []).includes(tarea.id) && t.state !== 'done' && !t.archived);
-    const paso = tarea.expired ? 'caducó sin tu visto bueno' : 'falló', quienes = `${esperan.length === 1 ? 'la espera' : 'la esperan'} ${esperan.map(t => `«${t.title}»`).join(', ')}`;
-    if (esperan.length && !tarea.routine) out.avisos.push({ kind: 'dep-fallo', text: `«${tarea.title}» ${paso}, y ${quienes}. Reinténtala, o quítales el bloqueo para que sigan sin ella.`,
+  if (a === 'done:error' || tarea.error || tarea.expired) { // falló o caducó: no repite; si otra la espera, se dice una vez (una rutina que falla ya tiene su propio aviso)
+    const esperan = lista.filter(t => (t.bloqueadaPor || []).includes(tarea.id) && t.state !== 'done' && !t.archived), madre = esperan.find(t => tarea.deTarea === t.id), otras = esperan.filter(t => t !== madre);
+    const paso = tarea.expired ? 'caducó sin tu visto bueno' : 'falló', quienes = `${otras.length === 1 ? 'la espera' : 'la esperan'} ${otras.map(t => `«${t.title}»`).join(', ')}`;
+    // a quien la repartió no la deja colgada (dependencias.mjs → sueltaA): despierta cuando cierren todas sus partes, con esta a la vista como «NO SE PUDO»
+    const deMadre = madre ? ` Era una parte de «${madre.title}»: ${nombre(madre.agent)} lo retoma cuando cierren las demás, con lo que falló a la vista.` : '';
+    if (madre || (otras.length && !tarea.routine)) out.avisos.push({ kind: 'dep-fallo', text: `«${tarea.title}» ${paso}${otras.length && !tarea.routine ? `, y ${quienes}. Reinténtala, o quítales el bloqueo para que sigan sin ella.` : '.'}${deMadre}`,
       opts: { level: 'warn', task: tarea.id, key: `dep-fallo-${tarea.id}-${tarea.doneAt || 0}` } });
-    return out;
-  }
-  if (tarea.repetir && !(tarea.siguiente && lista.some(t => t.id === tarea.siguiente)) && !lista.some(t => t.repeatOf === tarea.id && t.state !== 'done')) {
-    const campos = siguiente(tarea, ahora);
-    if (campos) { let n = 0; while (lista.some(t => t.id === idRepetida(tarea.id, n))) n++; out.nuevas.push({ id: idRepetida(tarea.id, n), campos }); }
+  } else {
+    if (tarea.repetir && !(tarea.siguiente && lista.some(t => t.id === tarea.siguiente)) && !lista.some(t => t.repeatOf === tarea.id && t.state !== 'done')) {
+      const campos = siguiente(tarea, ahora);
+      if (campos) { let n = 0; while (lista.some(t => t.id === idRepetida(tarea.id, n))) n++; out.nuevas.push({ id: idRepetida(tarea.id, n), campos }); }
+    }
+    // una parte que entrega cuando quien la esperaba ya cerró sin ella (falló, y llegó tarde): si sigue abierto, su expediente ya la trae; si no, se dice
+    const madre = tarea.deTarea && lista.find(t => t.id === tarea.deTarea);
+    if (madre && madre.state === 'done' && (madre.bloqueadaPor || []).includes(tarea.id)) out.avisos.push({ kind: 'parte-tardia', text: `«${tarea.title}» se entregó cuando «${madre.title}» ya había cerrado sin ella. Mira si hay que rehacerlo con lo que trae.`,
+      opts: { level: 'warn', task: tarea.id, key: `parte-tardia-${tarea.id}` } });
   }
   out.desbloqueadas = desbloqueadas(lista, tarea.id);
   for (const t of out.desbloqueadas) if (t.state === 'next' && !t.person) out.avisos.push({ kind: 'desbloqueada', text: `«${t.title}» ya no espera a nadie: ${nombre(t.agent)} la empieza.`, opts: { task: t.id } });

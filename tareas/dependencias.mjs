@@ -25,16 +25,18 @@ export function limpiar(tareas, id, ids) {
 
 // ¿terminó BIEN? Lo que falló o caducó sin el OK no suelta a quien lo esperaba (E2, 1 ene 2027)
 export const terminoBien = d => d.state === 'done' && !d.error && !d.expired;
+// ¿`d` ya no frena a `t`? Lo que terminó bien. Y una PARTE suya (la repartió ella: `deTarea`), también si falló o caducó: quien reparte y espera despierta cuando todas cerraron,
+// con lo que falló a la vista (E7). Sale del estado: nadie tiene que quitar el vínculo ni acordarse de despertarla.
+export const sueltaA = (d, t) => d.state === 'done' && (terminoBien(d) || (!!t && !!d.deTarea && d.deTarea === t.id));
 
 // al terminar `hecha`: las tareas que la esperaban y ya no esperan a nadie
 export function desbloqueadas(tareas, hecha) {
   const porId = new Map(tareas.map(t => [t.id, t]));
-  const terminada = x => { const d = porId.get(x); return !d || terminoBien(d); };
-  return tareas.filter(t => (t.bloqueadaPor || []).includes(hecha) && t.state !== 'done' && t.bloqueadaPor.every(terminada));
+  return tareas.filter(t => (t.bloqueadaPor || []).includes(hecha) && t.state !== 'done' && t.bloqueadaPor.every(x => { const d = porId.get(x); return !d || sueltaA(d, t); }));
 }
 
 // lo que bloquea `t` ahora mismo (para decirlo en palabras)
-export const pendientes = (tareas, t) => { const porId = new Map(tareas.map(x => [x.id, x])); return (t.bloqueadaPor || []).map(id => porId.get(id)).filter(d => d && !terminoBien(d)); };
+export const pendientes = (tareas, t) => { const porId = new Map(tareas.map(x => [x.id, x])); return (t.bloqueadaPor || []).map(id => porId.get(id)).filter(d => d && !sueltaA(d, t)); };
 
 // las que `t` bloquea (las «siguientes»)
 export const siguientes = (tareas, t) => tareas.filter(x => (x.bloqueadaPor || []).includes(t.id));

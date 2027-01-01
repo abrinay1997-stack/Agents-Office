@@ -56,6 +56,8 @@ export function pasosLine(task, proyectoDe = () => null, { via = 'api' } = {}) {
 }
 export function reanudaLine(task) {
   const b = task.pidioBloqueo; if (!b || !task.partial) return '';
+  if (b.tipo === 'partes') return `\n\nYou handed out parts of this task and paused to wait for them. They are all closed now: what each one did is listed under «LO QUE HICIERON OTROS AGENTES PARA ESTE TRABAJO». `
+    + `A part marked NO SE PUDO failed: do not invent what it was going to bring; decide whether you can finish without it, and say so in your deliverable. What you had so far:\n${String(task.partial).slice(0, 6000)}\nContinue from there.`;
   return `\n\nYou paused this task earlier because: ${b.porque}. That is resolved now. What you had so far:\n${String(task.partial).slice(0, 6000)}\nContinue from there.`;
 }
 

@@ -55,10 +55,10 @@ export const porQueNoVale = (t, n) => (!t || intentoVale(t, n) ? '' : n == null
 /* ---------- un intento que se suelta (plan del puente, E1) ---------- */
 /** Lo que es del INTENTO (quién la tiene y desde cuándo), no de la tarea: se quita al soltarlo. */
 export const MARCAS_DE_INTENTO = Object.freeze(['tomadaPor', 'corrida', 'approving', 'startedAt', 'retryAt', 'partial']);
-const CIERRAN = ['callado', 'detenido'], GASTAN = ['callado', 'detenido', 'pregunta'];
+const CIERRAN = ['callado', 'detenido'], GASTAN = ['callado', 'detenido', 'pregunta', 'espera'];
 /** Suelta el intento en curso. `motivo`: callado · detenido (cierran como fallida) · pregunta · rechazo · orden · espera (vuelven a la cola). `texto`: el porqué, en palabras.
  *  Un resultado o un borrador buenos no se pisan: el porqué va a `lastError` y solo ocupa `result` si estaba vacío.
- *  Si el hilo PODÍA actuar (`externo.podia`: llevaba el sí, o su ficha no lo pide) y se calló, se detuvo o preguntó, el sí se gasta aquí y queda `quizaSalio`: nadie lo relanza sin un sí nuevo.
+ *  Si el hilo PODÍA actuar (`externo.podia`: llevaba el sí, o su ficha no lo pide) y se calló, se detuvo, preguntó o se puso a esperar a sus partes, el sí se gasta aquí y queda `quizaSalio`: nadie lo relanza sin un sí nuevo.
  *  Un disparo rechazado no gasta nada. Muta `t`. → { linea }: UNA línea de bitácora, que guarda quien llama.
  *  Un hilo tomado antes de que existiera `podia` (estaba en vuelo al publicar esto) se juzga por lo que llevaba: si lo tenía tomado y había un sí, podía. */
 export function soltarIntento(t, { motivo, ahora, texto = '' }) {
@@ -84,7 +84,7 @@ export function reabrir(t, { ahora }) {
   for (const k of ['error', 'errorKind', 'doneAt', 'stopped', 'expired', 'approving', 'archived', 'archivedAt', 'attempts', 'timeoutMul', 'lastErrorKind', 'retryAt']) delete t[k];
   Object.assign(t, { state: 'next', addedAt: ahora });
 }
-const COMO = { callado: 'su hilo dejó de contestar', detenido: 'lo detuviste', pregunta: 'paró a preguntar', tardia: 'entregó tarde, cuando ya no lo llevaba: lo que mandó está en los archivos de este trabajo' };
+const COMO = { callado: 'su hilo dejó de contestar', detenido: 'lo detuviste', pregunta: 'paró a preguntar', espera: 'paró a esperar a las partes que repartió', tardia: 'entregó tarde, cuando ya no lo llevaba: lo que mandó está en los archivos de este trabajo' };
 /** Con `quizaSalio`, en vez de relanzar: espera un sí NUEVO de un administrador. Si había un borrador aprobado queda el MISMO, sin tocar; si no, es un permiso para empezar.
  *  Muta `t`. → false si no hacía falta. Quien llama pone `risk` y `preview` (draftFacts) y avisa. */
 export function pedirSiNuevo(t, { ahora, nombre = 'El agente' }) {

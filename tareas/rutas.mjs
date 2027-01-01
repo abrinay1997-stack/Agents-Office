@@ -16,12 +16,14 @@ import { resumenTareas } from './resumen.mjs';
 import { iniciar as iniciarCrono, parar as pararCrono, activo as activoCrono } from './cronometro.mjs';
 import { TRABAJO, pedirSiNuevo, reabrir, sobra } from './trabajo-externo.mjs';
 import { puedeAbrir, parteDe } from './expediente.mjs';
+import { repartir, puedePasarA } from './reparto.mjs';
+import { guessNeedsOk } from '../routines-core.mjs';
 import { DUENO, esDelDueno, dia } from './dueno.mjs';
 import { miNombre } from './identidad.mjs';
 
 const ID = /^[a-z0-9]{4,24}$/i;
 
-export function crearRutasTareas({ alm, cat, json, body, yo = () => null, webhooks = null, pump = () => {}, agentes = [], depts = {}, leadOf = () => null, avisar = () => {}, altaTarea, nombre = id => id, ahora = () => Date.now() }) {
+export function crearRutasTareas({ alm, cat, json, body, yo = () => null, webhooks = null, pump = () => {}, agentes = [], depts = {}, leadOf = () => null, avisar = () => {}, altaTarea, nombre = id => id, ahora = () => Date.now(), alRepartir = null }) {
   const agente = id => agentes.find(a => a.id === id);
   // quién llama: un agente (su MCP manda por: 'agente' y su id), Dimitri, Telegram (cabecera) o el dueño (la página)
   function quien(req, b = {}) {
@@ -80,7 +82,7 @@ export function crearRutasTareas({ alm, cat, json, body, yo = () => null, webhoo
   return rutas;
   async function rutas(req, res, url) {
     const p = url.pathname; if (!p.startsWith('/api/tareas')) return false;
-    const m = p.match(/^\/api\/tareas\/([a-z0-9]{4,24})(?:\/(bitacora|organizar|paso|nota|bloqueo|estado|cronometro|entrega))?$/i);
+    const m = p.match(/^\/api\/tareas\/([a-z0-9]{4,24})(?:\/(bitacora|organizar|paso|nota|bloqueo|estado|cronometro|entrega|pasar))?$/i);
     try {
       if (p === '/api/tareas/catalogo' && req.method === 'GET') return json(res, 200, catalogo()), true;
       if (p === '/api/tareas/agenda' && req.method === 'GET') {
@@ -231,6 +233,15 @@ export function crearRutasTareas({ alm, cat, json, body, yo = () => null, webhoo
         alm.cambiar(id, t => { t.bloqueadaPor = [...new Set([...(t.bloqueadaPor || []), dep.id])]; t.pidioBloqueo = { at: ahora(), por: q.por, porque, tarea: dep.id }; (t.notas ||= []).push({ at: ahora(), por: q.por, texto: 'Bloqueada: ' + porque }); }, { por: q.por });
         avisar('bloqueo', `${nombre(t0.agent)} se bloqueó en «${t0.title}»: ${porque}${dep.person === 'Tú' ? ' — te dejé la tarea «' + dep.title + '» en Hoy.' : ''}`, { level: 'warn', task: id });
         return json(res, 200, { ok: true, bloqueadaPor: dep.id, para: dep.person === 'Tú' ? 'el dueño' : nombre(dep.agent) }), true;
+      }
+      if (accion === 'pasar') { // pasar_parte: un agente le da una parte de SU tarea en curso a otro (tareas/reparto.mjs: la misma regla que usa el conector). Con `esperar`, se para hasta que cierren
+        if (q.rol !== 'agente') return json(res, 403, { error: 'repartir una tarea es cosa del agente que la tiene: para dársela a otro, usa «Delegar»' }), true;
+        if (!puedeMarcarPaso(alm.load().find(x => x.id === id), q.id)) return json(res, 403, { error: 'solo repartes la tarea que tienes en curso' }), true;
+        const texto = String(b.texto || '').trim(); if (!texto) return json(res, 400, { error: 'di qué necesitas del otro agente' }), true;
+        if (sobra(texto, TRABAJO.LETRAS_TEXTO)) return json(res, 400, { error: sobra(texto, TRABAJO.LETRAS_TEXTO, 'Lo que le pides') }), true; // entero o nada
+        const r = repartir({ alm, altaTarea, agentes, lider: leadOf, adivinarOk: guessNeedsOk, alCrear: alRepartir, ahora: ahora() }, { origen: id, de: agente(q.id), a: String(b.a || ''), texto, esperar: b.esperar === true });
+        if (r.error) return json(res, r.status || 400, { error: r.error + (b.a ? '' : ` Puedes usar: ${puedePasarA(agente(q.id), agentes).join(', ')}.`) }), true;
+        return json(res, 200, { ok: true, tarea: { id: r.tarea.id, title: r.tarea.title }, para: nombre(r.tarea.agent), ya: r.ya, espera: r.espera }), true;
       }
       return false;
     } catch (e) { return json(res, 500, { error: e.message }), true; }
