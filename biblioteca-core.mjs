@@ -73,7 +73,8 @@ export function armarBiblioteca({ habilidades, agentes = [], deptos = [], skills
   function indiceText(a, texto = '') {
     const mias = de(a); if (!mias.length) return '';
     const linea = h => `- ${h.id} — ${h.titulo}: ${h.description.replace(/^Úsala cuando\s*/i, 'cuando ').slice(0, 140)}`, elegida = texto ? elegir(texto, a, 1)[0] : null;
-    return `\nBIBLIOTECA DE HABILIDADES: métodos probados para este trabajo. Se abren con la herramienta «skills» (accion «habilidad», nombre = el id).${elegida ? ` A ESTE TRABAJO LE ENCAJA «${elegida.id}» (${elegida.titulo}): ábrela ANTES de empezar y síguela.` : ' Si una encaja, ábrela antes de empezar y síguela.'}\n${mias.slice(0, TOPES.indice).map(linea).join('\n')}\n`;
+    return '\nBIBLIOTECA DE HABILIDADES: métodos probados para este trabajo. Se abren con la herramienta «skills» (accion «habilidad», nombre = el id).'
+      + `${elegida ? ` A ESTE TRABAJO LE ENCAJA «${elegida.id}» (${elegida.titulo}): ábrela ANTES de empezar y síguela.` : ' Si una encaja, ábrela antes de empezar y síguela.'}\n${mias.slice(0, TOPES.indice).map(linea).join('\n')}\n`;
   }
   /** Las relacionadas que nombra su sección «Habilidades relacionadas» y no existen (para el check). */
   const rotas = h => { const sec = /#+\s*Habilidades relacionadas[\s\S]*?(?=\n#+\s|$)/i.exec(h.cuerpo)?.[0] || ''; return [...new Set([...sec.matchAll(/`([a-z0-9-]+)`/g)].map(m => m[1]))].filter(x => !porId.has(x)); };

@@ -142,7 +142,8 @@ export function parseJSON(text) {
 }
 
 /** Lo que se le dice a TODO agente de las herramientas de Tareas (tareas-tools.mjs), y a los de Contenido (contenido-tools.mjs). */
-export const TAREAS_TEXT = '\n- TAREAS (mcp__tareas__*): ver_mi_tarea al empezar (pasos con su id, fecha límite, comentarios del dueño); marcar_paso en cuanto termines cada paso (el dueño ve el avance); anotar_en_bitacora para lo que encontraste o decidiste; ver_entrega abre entero lo que otro agente hizo para tu tarea (su id viene en tu pedido); ' +
+export const TAREAS_TEXT = '\n- TAREAS (mcp__tareas__*): ver_mi_tarea al empezar (pasos con su id, fecha límite, comentarios del dueño); marcar_paso en cuanto termines cada paso (el dueño ve el avance); anotar_en_bitacora para lo que encontraste o decidiste; ' +
+    'ver_entrega abre entero lo que otro agente hizo para tu tarea (su id viene en tu pedido); ' + // E5
     'pedir_bloqueo si NO puedes seguir sin un dato, una decisión o que otra tarea termine (no lo inventes: tu tarea se para con lo que llevas y sigue sola después); crear_borrador_tarea para pedirle trabajo a otro departamento (nace idea); registrar_trabajo para algo hecho fuera de una tarea. ' +
     'El DUEÑO también tiene su propia lista de tareas: las que ver_tareas marca «DEL DUEÑO» las hace él en persona — no las ejecutes, no las repitas ni las cambies; si tu trabajo depende de una, pide_bloqueo con su id. Si algo solo lo puede hacer o decidir él y no te bloquea (una llamada, una firma, un precio), sugerir_al_dueno se lo deja en su Bandeja. ' + // plan D (7 oct 2026)
     'Nada de esto aprueba ni envía.';
