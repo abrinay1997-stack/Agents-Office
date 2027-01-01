@@ -79,6 +79,7 @@ import { sendJson, lightTasks } from './http-json.mjs';
 import { createCache } from './vault-cache.mjs';
 import { crearBus } from './tareas/eventos.mjs'; // plan T0 (6 oct 2026): el módulo de tareas — un solo modelo, una bitácora, un bus
 import { crearAlmacenTareas } from './tareas/almacen.mjs';
+import { esReintento, relanzar } from './tareas/trabajo-externo.mjs';
 import { crearTarea, leerCampos as leerCamposTarea, normalizarPasos } from './tareas/modelo.mjs';
 import { crearCatalogo } from './tareas/catalogo.mjs';
 import { progresoProyecto } from './tareas/progreso.mjs';
@@ -1401,8 +1402,15 @@ const opsContext = () => ({ depts: DEPTS, agents: AGENTS, routineDepts: routines
    oficina-mcp.mjs) — the rules of the routes themselves (tareas/rutas.mjs, tareas/rutas-dueno.mjs, contenido/rutas.mjs), never a copy.
    q.por says who: 'dimitri' (the owner pressed HACER on his card) or 'asistente' (the owner's own AI client). Nothing here approves,
    sends, publishes or pays; each op leaves `undo` (what puts it back) unless it cannot be undone (said on its card). */
-/** The same work again, as a new task (same agent, same words) — the ↻ of a task, and Dimitri's or the assistant's «tarea_repetir». */
+/** The same work again — the ↻ of a task, and Dimitri's or the assistant's «tarea_repetir». An agent's task that FAILED is reopened (the same task: whoever waited for it
+ *  stays linked, `reabierta: true`); one that went well is repeated as a new task (same agent, same words). The same rule as the cloud (lib/tareas/servicios.js). */
 function repetirTarea(src, por = 'dueno') {
+  if (esReintento(src) && !running.has(src.id)) {
+    let espera = false; const r = tareasAlm.cambiar(src.id, t => { if (!esReintento(t)) return false; espera = relanzar(t, { ahora: Date.now(), nombre: agentName(t.agent) }); }, { por });
+    if (espera) notice('espera-ok', r.tarea.ask, { task: src.id, level: 'warn' });
+    console.log(`↻ ${src.id} reopened: ${src.title}`); setImmediate(pump);
+    return { ...(r.tarea || src), reabierta: true, ...(espera ? { esperaSi: true } : {}) };
+  }
   if (src.person === DUENO && !src.agent) return altaTarea({ person: DUENO, dept: src.dept, deAgente: src.deAgente, title: src.title, text: src.text, by: 'you', repeatOf: src.id, prioridad: src.prioridad, etiquetas: src.etiquetas, proyecto: src.proyecto, estimacion: src.estimacion, pasos: (src.pasos || []).map(p => p.texto) }, { por, arrancar: false });
   const t = altaTarea({ dept: src.dept, agent: src.team ? leadOf(src.dept).id : src.agent, title: src.title, text: src.text, plan: src.plan || [], eta: src.eta || 30, why: 'otra vez', by: 'you', model: src.model, effort: src.effort, needsOk: src.needsOk,
     team: src.team ? { lead: leadOf(src.dept).id, asked: 'repeat' } : undefined, repeatOf: src.id, prioridad: src.prioridad, etiquetas: src.etiquetas, proyecto: src.proyecto, estimacion: src.estimacion }, { por, arrancar: false });
@@ -1446,7 +1454,7 @@ async function runOp(o, { por = 'dimitri' } = {}) {
     const r = tareasRoutes.organizar(o.id, { ...(o.prioridad ? { prioridad: o.prioridad } : {}), ...(o.limite !== undefined ? { limite: o.limite } : {}) }, q);
     if (r.error) throw new Error(r.error); o.undo = { prioridad: o.antes?.prioridad || 'media', limite: o.antes?.limite ?? null }; return;
   }
-  if (o.type === 'tarea_repetir') { const src = load().find(x => x.id === o.id); if (!src) throw new Error('esa tarea ya no está'); const t = repetirTarea(src, por); o.task = t.id; o.undo = { task: t.id }; return; }
+  if (o.type === 'tarea_repetir') { const src = load().find(x => x.id === o.id); if (!src) throw new Error('esa tarea ya no está'); const t = repetirTarea(src, por); o.task = t.id; if (!t.reabierta) o.undo = { task: t.id }; return; }
   if (o.type === 'mia_delegar') {
     const prev = load().find(x => x.id === o.id);
     const r = o.persona // 26 oct 2026: a una persona del equipo (queda en su lista y la sigues en Delegadas)
@@ -3006,7 +3014,12 @@ const server = http.createServer(async (req, res) => {
       if (task.state === 'doing' || running.has(task.id)) return json(res, 409, { error: 'ya está en curso' });
       if (task.state === 'scheduled') return json(res, 409, { error: 'está programada: corre sola a su hora' });
       if (!AGENTS.some(a => a.id === task.agent) || task.person) return json(res, 409, { error: task.person === DUENO ? 'es tuya: delégala a un agente para que la haga' : 'la tiene una persona: devuélvela a los agentes primero' }); // plan D
-      if (m[2] === 'run') { if (task.state !== 'next') { task.state = 'next'; task.addedAt = Date.now(); save(list); } setImmediate(pump); return json(res, 200, { ok: true, id: task.id, state: 'next' }); }
+      if (m[2] === 'run') { // una cerrada se reabre limpia (sin «detenida» ni el fallo de antes): tareas/trabajo-externo.mjs → relanzar
+        let espera = false;
+        if (task.state !== 'next') { if (task.state !== 'done') { task.state = 'next'; task.addedAt = Date.now(); } espera = relanzar(task, { ahora: Date.now(), nombre: agentName(task.agent) }); save(list); }
+        if (espera) { notice('espera-ok', task.ask, { task: task.id, level: 'warn' }); return json(res, 200, { ok: true, id: task.id, state: 'waiting', esperaSi: true }); }
+        setImmediate(pump); return json(res, 200, { ok: true, id: task.id, state: 'next' });
+      }
       const { feedback } = await body(req); const note = String(feedback || '').trim();
       if (!note) return json(res, 400, { error: 'di qué debe cambiar' });
       startRun(task.id, { feedback: note }).then(t => { // learn from the correction once the rework is in

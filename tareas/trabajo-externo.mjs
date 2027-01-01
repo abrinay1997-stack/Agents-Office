@@ -62,13 +62,19 @@ const COMO = { callado: 'su hilo dejó de contestar', detenido: 'lo detuviste', 
 export function pedirSiNuevo(t, { ahora, nombre = 'El agente' }) {
   const q = t.quizaSalio; if (!q) return false;
   const aviso = 'otro hilo pudo haberlo enviado: compruébalo antes de dar el sí';
-  if (!t.draft || t.previa) { delete t.preview; delete t.risk; } // eran de otro borrador: se calculan otra vez al leerla
-  if (!t.draft || t.previa) Object.assign(t, { previa: true, draft: `${nombre} ya tuvo este trabajo con permiso para enviar, publicar, pagar o borrar, y ${COMO[q.motivo] || 'no lo terminó'}. Puede que ${aviso}.\n\nEl pedido, tal como llegó:\n${t.text || t.title}` });
+  if (!t.draft || t.previa) { // sin borrador aprobado: es un permiso para empezar, como el de siempre, pero dice por qué se pide otra vez
+    delete t.preview; delete t.risk; // eran de otro borrador: se calculan otra vez al leerla
+    const antes = `${nombre} ya tuvo este trabajo con permiso para enviar, publicar, pagar o borrar, y ${COMO[q.motivo] || 'no lo terminó'}. Puede que ${aviso}.`;
+    Object.assign(t, { previa: true, draft: `${antes}\n\nEl pedido, tal como llegó:\n${t.text || t.title}${t.correccion ? `\n\nLo que pediste corregir:\n${t.correccion}` : ''}` });
+  }
   Object.assign(t, { state: 'waiting', needsOk: true, waitingAt: ahora, ask: `«${t.title}»: ${aviso}.` });
   return true;
 }
 /** «Reintentar» reabre la MISMA tarea si es de un agente y terminó con error; la de una persona, la de un equipo o la que salió bien se repite como una nueva. */
 export const esReintento = (t) => !!t && !!t.agent && !t.person && !t.team && t.state === 'done' && !!t.error;
+/** Lo que se le dice a quien pulsó «Reintentar» (la respuesta de POST /api/tasks/:id/repeat); '' si nació una tarea nueva, como siempre.
+ *  Una reabierta NO ofrece «Deshacer»: deshacer borraría la tarea original con su historia. */
+export const dichoAlReintentar = (r, titulo = r?.title) => (r?.esperaSi ? `«${titulo}» espera tu sí: otro hilo pudo haberlo enviado. Compruébalo antes de darlo.` : r?.reabierta ? `Reintentada: «${titulo}» vuelve a la cola.` : '');
 /** Las puertas que relanzan una tarea (ejecutar ya, reintentar, volver a «por hacer»): si estaba cerrada se reabre y, si un hilo con permiso la había soltado, queda esperando un sí nuevo.
  *  Muta `t`. → true si quedó esperando el sí (la puerta contesta `esperaSi` y avisa con `t.ask`). */
 export function relanzar(t, { ahora, nombre }) {

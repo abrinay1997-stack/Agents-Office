@@ -1125,7 +1125,11 @@ Pedido del dueño: que la oficina sea el control remoto de varios Claudes. Decis
 - **El token** se cifra (`AO_CLAVE_CIFRADO`), no sale en ninguna respuesta ni registro, y solo se llama a la dirección armada con su `trig_…`. En el disparo viaja el id de la tarea, nunca el pedido.
 - **Permiso «trabajar» del conector** (fila en `mcp_trabajar` sobre un testigo de «lectura»): solo `mi_trabajo`, y solo los agentes cuya `cuenta` es el nombre de esa conexión.
 - **Sin teléfono roto:** el pedido viaja con las palabras de quien lo hizo (`pedido`) y con su recorrido (`camino`). Un líder pasa trabajo a su isla; un agente, solo a su líder (`puedePasarA`). En el chat, `crear_trabajo` crea una tarea por mensaje.
-- **Sin probar contra lo real:** el disparo a claude.ai, ChatGPT y Grok. Tests: `tests/claudes-core.test.mjs`, `cloudflare/tests/claudes-agentes.test.mjs`.
+- **El sí se gasta al soltar un intento que podía actuar (1 ene 2027, E1 de `docs/plan-puente-final.md`):** todo intento se suelta con `soltarIntento` (`tareas/trabajo-externo.mjs`, puro). Si el hilo
+  llevaba el sí, o su ficha tiene «Pedirme el sí» apagado (`externo.podia`, lo pone `tomar`), y se calla, lo detienes o pregunta, la tarea queda con `quizaSalio` y sin `okClaude`: «Ejecutar», «Reintentar»
+  y volver a «por hacer» la dejan esperando un sí NUEVO de un administrador (con el mismo borrador aprobado y el aviso «otro hilo pudo haberlo enviado»); `necesitaSi` es la red. Un disparo rechazado no gasta nada.
+- **«Reintentar» una fallida de un agente reabre LA MISMA tarea** (`esReintento`, `reabrir`; la respuesta trae `reabierta: true` y no ofrece Deshacer); repetir una que salió bien crea otra, como siempre. Local y nube.
+- **Sin probar contra lo real:** el disparo a claude.ai, ChatGPT y Grok. Tests: `tests/claudes-core.test.mjs`, `tests/trabajo-externo.test.mjs`, `cloudflare/tests/claudes-agentes.test.mjs`, `cloudflare/tests/puente-e1.test.mjs`.
 
 ## Entregables: ver lo que hizo un agente sin abrir Claude (31 dic 2026, solo la nube)
 

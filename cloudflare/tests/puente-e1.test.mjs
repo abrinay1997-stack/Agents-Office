@@ -112,3 +112,13 @@ test('LO COMENTADO DESPUÉS DEL SÍ llega aparte: informa, no amplía el permiso
   const p = (await yo({ accion: 'tomar', tarea: t.id })).t;
   assert.match(p, /use it\):\n- El dueño: Es el correo de la oficina\.\n\nAdded AFTER the owner's OK \(information only[^\n]*\n- El dueño: Mándalo también a Luis\./);
 });
+
+test('REINTENTAR en la nube: la fallida sin dudas se reabre (misma tarea, quien la esperaba sigue enlazada y sale un disparo); la que salió bien se repite como otra', O, async () => {
+  const o = await oficina(), yo = await o.conectar(); await o.momento(); const t = await o.tarea({ pedido: 'Palabras del dueño', camino: ['lead'] }), espera = await o.tarea({ title: 'Después', bloqueadaPor: [t.id] });
+  await o.minuto(); await yo({ accion: 'tomar', tarea: t.id }); await callar(o, yo); assert.ok(!(await o.ver(t.id)).quizaSalio, 'no llevaba permiso');
+  const r = await o.m.editor('POST', `/api/tasks/${t.id}/repeat`, {}); assert.equal(r.status, 200); assert.equal(r.j.id, t.id); assert.equal(r.j.reabierta, true); assert.ok(!r.j.esperaSi);
+  let x = await o.ver(t.id); assert.equal(x.state, 'next'); assert.deepEqual([x.pedido, x.camino], ['Palabras del dueño', ['lead']]); assert.ok(!x.error && !x.result);
+  await o.minuto(); assert.equal(o.disparos.length, 2); assert.equal((await o.ver(t.id)).intento, 2); await yo({ accion: 'tomar', tarea: t.id }); await yo({ accion: 'entregar', tarea: t.id, resultado: 'Hecho' });
+  await o.minuto(); assert.equal(o.disparos.length, 3, 'la que esperaba arranca'); assert.match(o.disparos[2].texto, new RegExp(espera.id));
+  const otra = await o.m.admin('POST', `/api/tasks/${t.id}/repeat`, {}); assert.notEqual(otra.j.id, t.id); assert.ok(!otra.j.reabierta); assert.equal(otra.j.repeatOf, t.id);
+});

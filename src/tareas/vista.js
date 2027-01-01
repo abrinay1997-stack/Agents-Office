@@ -16,6 +16,7 @@ import { railHTML, miasHTML, presetLista, nombreLista } from './mias.js'; // pla
 import { cuentas as cuentasMias, columnaMia, movimientoMio, esDelDueno, agenteDeOrigen } from '../../tareas/dueno.mjs';
 import { miNombre, esNombreMio } from '../../tareas/identidad.mjs';
 import { leerRapida, limiteMio } from '../../tareas/rapida.mjs';
+import { dichoAlReintentar } from '../../tareas/trabajo-externo.mjs';
 import { opcionesModelo } from '../models.js';
 import { activo as activoCrono } from '../../tareas/cronometro.mjs';
 
@@ -148,7 +149,7 @@ function init(ov, ctx) {
     try { await fn(); aviso('Deshecho.'); } catch (er) { aviso(/En curso|ya empezó|está en curso|está trabajando/.test(er.message) ? 'Ya la empezó el agente: si no la quieres, detenla en su detalle.' : 'No se pudo deshacer: ' + er.message); }
     await cargar(); if (S.detalle) refrescarDetalle(false); ctx.alCambiar?.();
   });
-  async function hacer(fn, ok, fnDeshacer) { try { const r = await fn(); if (ok) aviso(typeof ok === 'function' ? ok(r) : ok, fnDeshacer ? () => fnDeshacer(r) : null); await cargar(); if (S.detalle) refrescarDetalle(false); ctx.alCambiar?.(); return r; } catch (e) { aviso('No se pudo: ' + e.message); return null; } }
+  async function hacer(fn, ok, fnDeshacer) { try { const r = await fn(); if (ok) aviso(typeof ok === 'function' ? ok(r) : ok, fnDeshacer && !r?.reabierta ? () => fnDeshacer(r) : null); await cargar(); if (S.detalle) refrescarDetalle(false); ctx.alCambiar?.(); return r; } catch (e) { aviso('No se pudo: ' + e.message); return null; } }
 
   /* ---------- añadir / buscar ---------- */
   function pista() {
@@ -224,7 +225,7 @@ function init(ov, ctx) {
     if (k === 'devolver-no') { det.querySelector('.tv-devolver').hidden = true; return; }
     if (k === 'devolver-ok') { const n = det.querySelector('#tvdNota').value.trim(); if (!n) { det.querySelector('#tvdNota').focus(); return; } return hacer(() => datos.accion.devolver(id, n), `Devuelta: ${nombre} se rehace con tu nota.`); }
     if (k === 'detener') return hacer(() => datos.accion.detener(id), `Detenida: ${nombre}.`);
-    if (k === 'repetir') return hacer(() => datos.accion.repetir(id), r => `Otra vez: «${r.title}» entra en la cola.`, r => datos.accion.borrar(r.id));
+    if (k === 'repetir') return hacer(() => datos.accion.repetir(id), r => dichoAlReintentar(r) || `Otra vez: «${r.title}» entra en la cola.`, r => datos.accion.borrar(r.id));
     if (k === 'archivar') { const r = await hacer(() => datos.accion.archivar(id, true), `Archivada: ${nombre}.`, () => datos.accion.archivar(id, false)); if (r) cerrarDetalle(); return; }
     if (k === 'comentar') { const i = det.querySelector('[data-comentar]'); const txt = i.value.trim(); if (!txt) return i.focus(); i.value = ''; return hacer(() => datos.accion.comentar(id, txt)); }
     if (k === 'oficina') return ctx.abrirEnOficina?.(id);
@@ -392,7 +393,7 @@ function init(ov, ctx) {
     if (m.accion === 'devolver') { if (!esDelDueno(t)) return hacer(() => datos.accion.persona(t.id, null), `${n} vuelve a los agentes.`, () => datos.accion.persona(t.id, t.person)); const o = c.agente(agenteDeOrigen(t) || t.agent); if (!o) return; return hacer(() => datos.mias.delegar(t.id, { a: 'agente', dept: o.dept, agente: o.id }), `${n} vuelve a ${o.name}.`, () => datos.mias.tomar(t.id, { deshacer: true, deAgente: o.id })); }
     if (m.accion === 'ya') { const prev = t.dueAt; return hacer(() => datos.editar(t.id, { at: null }), `${n} arranca ya.`, prev > Date.now() ? () => datos.editar(t.id, { at: prev }) : null); }
     if (m.accion === 'aprobar') return hacer(() => datos.accion.aprobar(t.id), `Aprobada: ${n}. El agente la envía.`, () => datos.accion.deshacerAprobar(t.id));
-    if (m.accion === 'repetir') return hacer(() => datos.accion.repetir(t.id), r => `Otra vez: «${r.title}».`, r => datos.accion.borrar(r.id));
+    if (m.accion === 'repetir') return hacer(() => datos.accion.repetir(t.id), r => dichoAlReintentar(r) || `Otra vez: «${r.title}».`, r => datos.accion.borrar(r.id));
     if (m.accion === 'departamento') { const lead = ctx.AGENTS.find(a => a.dept === z.dataset.dept && a.lead), prev = t.agent; return hacer(() => datos.editar(t.id, { agent: lead.id, reroute: false }), `${n} pasa a ${ctx.DEPTS[z.dataset.dept].name}: la toma ${lead.name}.`, () => datos.editar(t.id, { agent: prev, reroute: false })); }
   });
 

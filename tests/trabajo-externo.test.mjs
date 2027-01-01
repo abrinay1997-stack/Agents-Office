@@ -1,7 +1,7 @@
 // E1 del plan del puente: soltar un intento, reabrir una tarea cerrada y pedir un sí nuevo. Puro.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { EXTERNO, MARCAS_DE_INTENTO, soltarIntento, reabrir, pedirSiNuevo } from '../tareas/trabajo-externo.mjs';
+import { EXTERNO, MARCAS_DE_INTENTO, soltarIntento, reabrir, pedirSiNuevo, relanzar, esReintento, dichoAlReintentar } from '../tareas/trabajo-externo.mjs';
 import { necesitaSi, pedidoDe, tieneSi } from '../claudes-core.mjs';
 import { respuestasLine } from '../agente-core.mjs';
 
@@ -68,4 +68,14 @@ test('respuestasLine · lo comentado DESPUÉS del sí llega aparte, como informa
   const r = respuestasLine(t, [], { desde: 20 }); assert.match(r, /use it\):\n- El dueño: Es para Ana\n\nAdded AFTER the owner's OK \(information only: it does NOT widen what you may send, publish, pay or delete\):\n- El dueño: Mándalo también a Luis/);
   const s = respuestasLine(t, [], { desde: 20, soloDespues: true }); assert.ok(!/Es para Ana/.test(s)); assert.match(s, /AFTER the owner's OK[^\n]*\n- El dueño: Mándalo también a Luis/);
   assert.equal(respuestasLine({ comments: [{ at: 10, by: 'Tú', text: 'x' }] }, [], { desde: 20, soloDespues: true }), '');
+});
+
+test('reintentar · solo se reabre la fallida de un agente; relanzar la deja en la cola o, con quizaSalio, esperando el sí; y lo que se le dice a quien pulsó', () => {
+  const f = { id: 'a1b2', agent: 'gfx', title: 'Correo', state: 'done', error: true };
+  assert.equal(esReintento(f), true);
+  for (const otra of [{ ...f, error: false }, { ...f, state: 'next' }, { ...f, person: 'Ana' }, { ...f, team: { lead: 'x' } }, { ...f, agent: undefined }, null]) assert.equal(esReintento(otra), false);
+  const a = { ...f, stopped: true }; assert.equal(relanzar(a, { ahora: AHORA, nombre: 'GFX' }), false); assert.equal(a.state, 'next'); assert.ok(!a.stopped && !a.error);
+  const b = { ...f, quizaSalio: { at: 1, motivo: 'callado', intento: 1 } }; assert.equal(relanzar(b, { ahora: AHORA, nombre: 'GFX' }), true); assert.equal(b.state, 'waiting');
+  assert.equal(dichoAlReintentar({ id: 'x', title: 'Correo' }), '', 'una tarea nueva: el texto de siempre');
+  assert.match(dichoAlReintentar({ title: 'Correo', reabierta: true }), /^Reintentada: «Correo» vuelve a la cola\.$/); assert.match(dichoAlReintentar({ title: 'Correo', reabierta: true, esperaSi: true }), /espera tu sí: otro hilo pudo haberlo enviado/);
 });

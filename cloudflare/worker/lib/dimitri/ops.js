@@ -103,7 +103,7 @@ export function crearEjecutor({ env, db, usuario, modulos }) {
       await office(`/api/tareas/${encodeURIComponent(o.id)}/organizar`, { ...(o.prioridad ? { prioridad: o.prioridad } : {}), ...(o.limite !== undefined ? { limite: o.limite } : {}) });
       o.undo = { prioridad: o.antes?.prioridad || 'media', limite: o.antes?.limite ?? null }; return;
     }
-    if (o.type === 'tarea_repetir') { const t = await office(`/api/tasks/${encodeURIComponent(o.id)}/repeat`, {}); o.task = t.id; o.undo = { task: t.id }; return; }
+    if (o.type === 'tarea_repetir') { const t = await office(`/api/tasks/${encodeURIComponent(o.id)}/repeat`, {}); o.task = t.id; if (!t.reabierta) o.undo = { task: t.id }; return; } // reabierta: es la misma tarea; deshacer la borraría
     if (o.type === 'mia_delegar') {
       const r = await office(`/api/tareas/${encodeURIComponent(o.id)}/delegar`, o.persona // a una persona del equipo (queda en su lista; tú la sigues en Delegadas)
         ? { a: 'persona', persona: o.persona, ...(o.nota ? { nota: o.nota } : {}) }

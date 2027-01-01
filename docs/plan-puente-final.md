@@ -30,6 +30,8 @@ No hay pantallas nuevas ni cambios de diseño. No cambia quién aprueba ni la re
 - **Antes de E1, cinco cifras de la oficina en vivo** (solo lectura, con el sí del dueño): si `agentes.claudes` está encendido; cuántos agentes comparten cuenta; tareas hechas con `repetir` y sin sucesora; tareas bloqueadas por una fallida; qué lecturas usan hoy las conexiones «trabajar».
 
 ## E1 · El sí y el intento que se suelta
+**Hecha el 1 ene 2027** (rama `obra-a`). Diferencias con lo escrito abajo: `reabrir` también quita `approving`; las puertas comparten `relanzar`; el porqué de un fallo con resultado bueno
+queda en `lastError`, el aviso y la bitácora (la pantalla sigue enseñando el resultado); la detención de la oficina local no cambió (allí no hay hilos externos).
 **Problema.** Un hilo con permiso que se calla deja la tarea «fallida» con el sí intacto (`okClaude`): `run`, `repeat` y `POST /api/tareas/:id/estado` la relanzan y el envío
 puede salir dos veces, también con cuenta de editor. Detener con el sí dado, o un agente con «Pedirme el sí» apagado, no dejan rastro de que el hilo PUDO actuar.
 `vigilar` pisa el resultado bueno con el motivo. «Reintentar» crea otra tarea que pierde pedido, camino y `deTarea`, y quien esperaba a la vieja sigue bloqueado.

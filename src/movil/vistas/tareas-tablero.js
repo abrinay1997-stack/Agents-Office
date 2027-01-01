@@ -4,6 +4,7 @@
 import { ordenCola } from '../../../tareas/cola.mjs';
 import { esDelDueno, agenteDeOrigen } from '../../../tareas/dueno.mjs';
 import { visible } from '../../../tareas/estados.mjs';
+import { dichoAlReintentar } from '../../../tareas/trabajo-externo.mjs';
 import { COLUMNAS, columnaDe, destinos } from '../tareas-puro.js';
 import { esc, svg, vacio, limiteTexto } from '../ui.js';
 import { ficha } from '../placa.js';
@@ -63,7 +64,7 @@ export function montarTablero(cont, ctx, { abrir, alCambiar }) {
       }
       case 'ya': { const prev = t.dueAt; return hy(() => ctx.api(`/api/tasks/${id}`, { method: 'PATCH', body: { at: null } }), { aviso: `${n} arranca ya.`, deshacer: prev > Date.now() ? () => ctx.api(`/api/tasks/${id}`, { method: 'PATCH', body: { at: prev } }) : null }); }
       case 'aprobar': return ctx.navegar('aprobaciones', { id });
-      case 'repetir': return hy(() => ctx.api(`/api/tasks/${id}/repeat`, { method: 'POST', body: {} }), { aviso: x => `Otra vez: «${recorte(x.title)}».`, deshacer: x => ctx.api(`/api/tasks/${x.id}`, { method: 'DELETE' }) });
+      case 'repetir': return hy(() => ctx.api(`/api/tasks/${id}/repeat`, { method: 'POST', body: {} }), { aviso: x => dichoAlReintentar(x, recorte(x.title)) || `Otra vez: «${recorte(x.title)}».`, deshacer: x => ctx.api(`/api/tasks/${x.id}`, { method: 'DELETE' }) });
     }
   }
   return { pintar };
