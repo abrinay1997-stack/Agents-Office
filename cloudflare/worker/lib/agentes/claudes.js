@@ -10,7 +10,7 @@ import { RECHAZO, direccionDe, necesitaSi, pedidoDe, rehace, tieneSi, tokenValid
 import { guessNeedsOk } from '../../../../routines-core.mjs';
 import { overLimit } from '../../../../approvals.mjs';
 import { planear, sinEntrar } from '../../../../tareas/cola.mjs';
-import { EXTERNO, TRABAJO, hiloVivo, pedirSiNuevo, refDe, soltarIntento } from '../../../../tareas/trabajo-externo.mjs';
+import { EXTERNO, TRABAJO, hiloVivo, intentoVale, pedirSiNuevo, porQueNoVale, refDe, soltarIntento } from '../../../../tareas/trabajo-externo.mjs';
 import { cifrar, descifrar } from '../cifrado.js';
 import { limitesDe } from '../limites.js';
 import { conSesion, TOCADAS } from '../tareas/sesion.js';
@@ -277,13 +277,26 @@ export const quienLaPidio = (t) => (t.trigger ? ORIGEN.trigger : t.routine ? ORI
 
 /** «Un trabajo a la vez», mirado dentro del lote que guarda (sesion.exigir): da una fila si ese agente ya tiene OTRO en marcha. Parámetros: el agente y TOCADAS (lo que esta sesión escribe no cuenta: su estado bueno es el de memoria). */
 const OTRA_EN_MARCHA = "select 1 from filas where coleccion = 'tareas' and json_extract(json,'$.agent') = ? and json_extract(json,'$.state') = 'doing' and id not in (select value from json_each(?))";
-/** Aparta la tarea para este hilo. → { tarea } | { error } */
-export async function tomar({ db, C, id, agente, ficha, conexion, ahora }) {
+/** Aparta la tarea para este hilo. `n`: el intento que dice su referencia (null si vino el id pelado). → { tarea } | { error } */
+export async function tomar({ db, C, id, agente, ficha, conexion, ahora, n = null }) {
   let r = null;
   await conSesion(db, {}, async (s) => {
     r = null; const lista = s.alm.load(), t = lista.find((x) => x.id === id);
     if (!t || t.agent !== agente) { r = { error: 'Ese trabajo no es de este agente o ya no existe.' }; return; }
-    if (t.externo?.estado === EXTERNO.TRABAJANDO && t.state === 'doing') { r = { error: 'Ese trabajo ya lo tomó un hilo: no lo hagas otra vez. Si fuiste tú y no te llegó, usa la accion «leer».' }; return; }
+    if (t.externo?.estado === EXTERNO.TRABAJANDO && t.state === 'doing') {
+      // En su ronda, si la respuesta de «tomar» se perdió, el hilo solo tiene el id pelado y desde el segundo intento «leer» ya no le sirve: la MISMA conexión lo toma otra vez, con un intento nuevo que anula el anterior.
+      // Solo si no hay nada hecho ni permiso para actuar: con el sí (o sin «Pedirme el sí»), otro hilo puede estar enviando.
+      const e = t.externo, perdida = n == null && (t.intento || 1) > 1 && e.forma === 'ronda' && e.conexion === conexion.id, actua = !!e.podia || tieneSi(t);
+      if (!perdida || actua || [...(t.notas || []), ...(t.entregables || [])].some((x) => x.at >= e.at)) {
+        const dicho = `Un hilo de ${C.nombreAgente(agente)} pidió tomarlo otra vez «${t.title}», que ya tiene otro hilo con permiso para enviar, publicar, pagar o borrar. No se lo di: mira en su IA qué pasó antes de reintentarlo.`;
+        if (perdida && actua) s.avisar('claude-retomar', dicho, { level: 'warn', task: id, key: `retomar-${id}-${t.intento}`, dedupeMs: 24 * 3600e3 });
+        r = { error: 'Ese trabajo ya lo tomó un hilo: no lo hagas otra vez. Si fuiste tú y no te llegó, usa la accion «leer».' }; return;
+      }
+      s.alm.cambiar(id, (x) => { Object.assign(x, { intento: x.intento + 1, externo: { ...x.externo, at: ahora, visto: ahora } }); r = { tarea: structuredClone(x) }; }, { por: 'agente:' + agente });
+      s.alm.anotar([{ t: ahora, tarea: id, por: 'oficina', tipo: 'intento', n: t.intento, cuenta: e.cuenta || '', url: e.url || '', min: Math.max(0, Math.round((ahora - e.at) / 60_000)), motivo: 'retomado', podia: false }]);
+      return;
+    }
+    if (t.state === 'doing' && !intentoVale(t, n ?? (t.intento || 1))) { r = { error: porQueNoVale(t, n) || 'Ese trabajo no se puede tomar ahora.' }; return; } // un disparo viejo no toma el intento nuevo (de la cola sí: ahí siempre se abre uno)
     if (!pendientesDe(lista, agente, ficha, ahora, C).some((x) => x.id === id)) { r = { error: pideAntes(t, ficha, C) && t.state === 'next' || t.state === 'waiting' ? 'Ese trabajo espera el sí del dueño.' : t.state === 'done' ? 'Ese trabajo ya está cerrado.' : 'Ese trabajo no se puede tomar ahora.' }; return; }
     if (t.state === 'next' && lista.some((x) => x.agent === agente && x.state === 'doing')) { r = { error: 'Este agente ya tiene un trabajo en marcha: entrégalo antes de tomar otro.' }; return; }
     if (t.state === 'next') s.exigir(OTRA_EN_MARCHA, [agente, TOCADAS]); // dos hilos que toman trabajos DISTINTOS a la vez no chocan por versión: la regla va en el lote
@@ -308,6 +321,12 @@ export async function avisarDimitri(db, t, nombre) {
 }
 
 /** ¿La tiene este hilo? La entrega tardía de una que se dio por callada también vale, aunque ya espere un sí nuevo por si había salido (`quizaSalio`). */
-export const esSuya = (t, agente, conexion) => !!t && t.agent === agente && !t.stopped && !t.archived && t.externo?.conexion === conexion.id
+const laTiene = (t, agente, conexion) => !!t && t.agent === agente && !t.stopped && !t.archived && t.externo?.conexion === conexion.id
   && ((t.state === 'doing' && t.externo.estado === EXTERNO.TRABAJANDO) || (t.externo.estado === EXTERNO.CALLADO && (t.state === 'done' || (t.state === 'waiting' && !!t.quizaSalio))));
+/** …y con ESTE intento (`n`, lo que trajo su referencia): el hilo viejo de la misma conexión no escribe encima del nuevo. Se mira dentro del cambio que guarda, junto a la versión. */
+export const esSuya = (t, agente, conexion, n = null) => laTiene(t, agente, conexion) && intentoVale(t, n);
+/** Por qué no, dicho al hilo, cuando es cosa del intento ('' si no lo es: quien llama dice lo de siempre). */
+export const porQueNo = (t, agente, conexion, n) => (t?.agent !== agente || (n == null && !laTiene(t, agente, conexion)) ? '' : porQueNoVale(t, n));
+/** ¿Es la entrega de un intento que ya no es el vigente? Se guarda aparte: no toca el estado ni el resultado. */
+export const esTardia = (t, agente, n) => !!t && t.agent === agente && n != null && n < (t.intento || 1);
 

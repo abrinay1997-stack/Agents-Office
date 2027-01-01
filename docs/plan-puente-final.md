@@ -154,6 +154,16 @@ rechazados; presupuesto de `mi_trabajo` sin tocar su tope. En `claudes-agentes` 
 **Al publicar.** Cola externa vacía (consulta de arriba). Un hilo en vuelo con tarea sin `intento` vale con el id pelado. **Piloto real aquí:** un agente, trabajos sin envío, para ver que la IA copia la referencia; si no la copia, falla hacia lo seguro (no escribe) pero suben los callados.
 **Deshacer.** Cola externa vacía, luego revert. Queda `intento` en las tareas: el código anterior lo ignora. Un hilo con `abc-2` recibiría «no lo tiene este hilo»: por eso la cola vacía.
 
+**Hecha (1 ene 2027), en dos commits: (a) se emite y se acepta la referencia, (b) se exige.** Lo que se decidió al construirla: (1) «tomar» con el id pelado vale siempre (así lo
+lista «pendientes»); con una referencia, un trabajo ya llamado solo lo toma la del intento vigente. De la cola se toma con cualquier referencia: ahí siempre se abre un intento nuevo.
+(2) Retomar en ronda solo se ofrece cuando hace falta: id pelado y más de un intento (en el primero basta «leer» con el id, como antes). Se niega también si el hilo podía actuar por
+su ficha (`externo.podia`), no solo con el sí; en los dos casos avisa al dueño una vez (`retomar-<id>-<n>`). Deja una línea `tipo:'intento'` con motivo `retomado`.
+(3) La entrega tardía se guarda ENTERA como archivo `Entrega tardía del intento N.md` (un comprobante corta a 4.000 letras); otra del mismo intento reemplaza a la anterior.
+Solo con referencia y número menor que el vigente: con el id pelado no se sabe de qué intento es y no se guarda nada. (4) El billete de subida lleva el intento que lo pidió
+(`intento` en la ficha del entregable): el de uno anterior contesta 409. (5) `lib/agentes/entrega-ia.js` no cambió: su guarda ya era el `vale` que recibe.
+(6) En las pruebas, el Claude de mentira copia la referencia que le dio «tomar» (`claudes-ayudas.mjs`; `yo.pelado` manda el id tal cual): ninguna aserción de E1–E3 cambió.
+Queda igual, a propósito: entre «Reintentar» y el disparo siguiente el intento aún no subió, así que lo que entregue ahí el hilo callado recibe «no lo tiene este hilo», como antes.
+
 ## E5 · Lo que recibe el agente
 **Problema.** Lo que entregó otro llega «por casualidad» (si la búsqueda lo encuentra), no por la dependencia. El pedido se corta a 400 letras en silencio. Por API no se ve quién
 lo pidió. Un pedido con una orden escondida se descubre después de apartar o disparar. El hilo recibe nombres de herramientas internas y la Biblioteca entera.

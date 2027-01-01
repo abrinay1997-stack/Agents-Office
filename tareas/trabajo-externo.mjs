@@ -38,6 +38,13 @@ export function partirRef(ref) {
   const r = String(ref ?? '').trim(), m = /^([a-z0-9]+)-([1-9]\d{0,3})$/i.exec(r);
   return m ? { id: m[1], n: +m[2] } : { id: r, n: null };
 }
+/** ¿Ese número es el del intento vigente? El id pelado (`n` null) solo vale mientras no haya habido más que un intento: así siguen sirviendo los hilos y las tareas de antes. */
+export const intentoVale = (t, n) => (n == null ? (t.intento || 1) <= 1 : n === (t.intento || 1));
+/** Por qué una referencia no vale, dicho al hilo; '' si no es cosa del intento. Nunca dice el número vigente: quien no lo tiene no es el hilo de ese intento. */
+export const porQueNoVale = (t, n) => (!t || intentoVale(t, n) ? '' : n == null
+  ? 'Este trabajo tiene un intento en marcha y el id solo no dice cuál. Pon en «tarea» la referencia completa que te dio «tomar» o el aviso que abrió este hilo: el id, un guion y su número. '
+    + 'Si no la tienes, prueba «tomar» con el id; si contesta que ya lo tomó un hilo, este no es el tuyo: termina.'
+  : n < (t.intento || 1) ? 'Esa referencia es de un intento anterior de este trabajo: ya no vale, ahora lo lleva otro hilo. No sigas con él. Si ya lo habías terminado, usa «entregar» con esa misma referencia: queda guardado aparte para el dueño.' : '');
 
 /* ---------- un intento que se suelta (plan del puente, E1) ---------- */
 /** Lo que es del INTENTO (quién la tiene y desde cuándo), no de la tarea: se quita al soltarlo. */

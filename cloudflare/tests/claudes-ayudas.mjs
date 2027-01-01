@@ -19,7 +19,13 @@ export async function oficina({ activo = true, responde = null, env = {} } = {})
   o.minuto = async (ms = 60_000) => { m.avanzar(ms); return cadaMinuto(m.env, { fetchFn, ahora: m.ahora }); };
   o.conectar = async (nombre = 'Claude 1', alcance = 'trabajar') => {
     const c = await m.conectar({ alcance, nombre }); let tok = c.tokens;
-    const yo = (a) => m.llamar(tok.access_token, 'mi_trabajo', { agente: 'gfx', ...a }).then((r) => ({ mal: r.j.result?.isError === true || !!r.j.error, t: r.j.result?.content?.[0]?.text || JSON.stringify(r.j.error) }));
+    const pelado = (a) => m.llamar(tok.access_token, 'mi_trabajo', { agente: 'gfx', ...a }).then((r) => ({ mal: r.j.result?.isError === true || !!r.j.error, t: r.j.result?.content?.[0]?.text || JSON.stringify(r.j.error) }));
+    // Como una IA que sigue sus instrucciones: copia la referencia que le dio «tomar» («abc-2») y la usa en todo lo demás de ese trabajo. `yo.pelado` manda lo que se le pasa, sin tocarlo.
+    const refs = new Map(), yo = async (a) => {
+      const r = await pelado(a.accion === 'tomar' || !refs.has(a.tarea) ? a : { ...a, tarea: refs.get(a.tarea) }), ref = a.accion === 'tomar' && !r.mal && /TRABAJO (\S+) ·/.exec(r.t)?.[1];
+      if (ref) refs.set(ref.split('-')[0], ref); return r;
+    };
+    yo.pelado = pelado;
     yo.renovar = async () => { tok = (await m.token({ grant_type: 'refresh_token', refresh_token: tok.refresh_token, client_id: c.cli })).j; }; // el acceso vale una hora: la MISMA conexión sigue tras un rato largo
     return yo;
   };
