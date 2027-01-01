@@ -96,7 +96,9 @@
     .sg-gr, .sg-gr:first-child { flex: none; padding: 0 4px 0 14px; white-space: nowrap; }
     .sg-sep { width: 0; height: 20px; margin: 0 8px; border-top: 0; border-left: 1px solid var(--hairline); }
     .sg-res { flex: none; max-height: 46vh; padding: 0 8px 8px; }
-    .sg-pane { padding-top: 20px; } .sg-f :is(input[type=number], input[type=time]) { width: 100%; } .sg-person { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; margin: 0; padding: 12px 0; border-bottom: 1px solid var(--hairline); > :is(input, select) { min-width: 0; width: 100%; box-sizing: border-box; } }
+    .sg-pane { padding-top: 20px; } .sg-f :is(input[type=number], input[type=time]) { width: 100%; }
+    .sg-person { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; margin: 0; padding: 12px 0; border-bottom: 1px solid var(--hairline);
+      > :is(input, select) { min-width: 0; width: 100%; box-sizing: border-box; } }
     .sg-people + .sg-btn { margin-top: 14px; }
     /* Cifras: cada una es un bloque (nombre · valor y unidad · nota), no una tabla de cuatro columnas apretadas */
     .sg-cif { display: block; thead { position: absolute; clip-path: inset(50%); } tbody { display: block; }
