@@ -10,7 +10,7 @@ import { RECHAZO, direccionDe, necesitaSi, pedidoDe, rehace, tieneSi, tokenValid
 import { guessNeedsOk } from '../../../../routines-core.mjs';
 import { overLimit } from '../../../../approvals.mjs';
 import { planear } from '../../../../tareas/cola.mjs';
-import { EXTERNO, TRABAJO, hiloVivo } from '../../../../tareas/trabajo-externo.mjs';
+import { EXTERNO, TRABAJO, hiloVivo, pedirSiNuevo, soltarIntento } from '../../../../tareas/trabajo-externo.mjs';
 import { cifrar, descifrar } from '../cifrado.js';
 import { limitesDe } from '../limites.js';
 import { conSesion } from '../tareas/sesion.js';
@@ -59,7 +59,9 @@ export async function guardarFicha({ env, db, agente, cambios, ahora = Date.now(
 /** necesitaSi y, además, la regla de la oficina: un importe mayor que el tope espera el OK siempre, también con «Pedirme el sí» apagado. */
 const pideAntes = (t, f, C) => necesitaSi(t, f.pide_si !== 0) || (!tieneSi(t) && !rehace(t) && overLimit(`${t.title || ''} ${t.text || ''}`, C.aprobaciones.amountLimit).length > 0);
 /** Lo que se entrega, ¿espera el OK? Si lo dice su Claude, si rehízo algo devuelto o si alguien lo marcó así a mano; no si ya llevaba el sí. */
-export const esperaAlEntregar = (t, dice) => dice === true || rehace(t) || (!tieneSi(t) && t.needsOk === true && !t.okDeducido && t.by !== 'mcp');
+/** Un callado que tuvo permiso y entrega tarde ya pudo haber actuado: se cierra como hecho, nunca vuelve a pedir el sí. */
+const tardiaConPermiso = (t) => !!t.quizaSalio && t.externo?.estado === EXTERNO.CALLADO;
+export const esperaAlEntregar = (t, dice) => !tardiaConPermiso(t) && (dice === true || rehace(t) || (!tieneSi(t) && t.needsOk === true && !t.okDeducido && t.by !== 'mcp'));
 
 /* ---------- el disparo ---------- */
 /** Dispara la tarea programada de un agente. → { ok, url } | { no: motivo, estado } (seguro que no arrancó) | { duda: motivo } (puede haber arrancado). No lanza nunca y no escribe el token en ningún sitio. */
@@ -102,7 +104,8 @@ export async function probar({ env, db, agente, fetchFn, ahora = Date.now() }) {
 export const contestoPrueba = async (db, agente, ahora) => ((await db.prepare('update agente_claude set probada_at = ? where agente = ?').bind(ahora, agente).run()).meta?.changes ?? 0) > 0;
 
 /* ---------- el reloj ---------- */
-const enCola = (t, extra = {}) => { delete t.corrida; delete t.tomadaPor; delete t.approving; delete t.externo; delete t.startedAt; Object.assign(t, { state: 'next', ...extra }); };
+/** Vuelve a la cola sin gastar nada: una orden que se desvía, o un disparo que Claude rechazó. → la línea de bitácora del intento. */
+const enCola = (t, motivo, ahora, extra = {}) => { const { linea } = soltarIntento(t, { motivo, ahora }); Object.assign(t, extra); return linea; };
 
 /** Una orden de correr (aprobada, devuelta, «revise: …», o un reintento que la conservaba) de un agente con su Claude no va al ejecutor: vuelve a la cola con el sí o con lo que hay que corregir.
  *  Y al revés: un permiso para EMPEZAR («previa») de un agente que ya volvió a la API no es un borrador aprobado: trabaja en borrador y pide el OK como siempre. */
@@ -113,13 +116,13 @@ export function desviarOrdenes(s, fichas, ahora) {
     s.alm.cambiar(t.id, (x) => {
       if (!x.corrida || !['doing', 'next'].includes(x.state)) return false;
       const o = x.corrida, si = o.modo === 'approve', previa = !!x.previa, editado = previa && x.editedDraft ? String(x.draft || '').slice(0, TRABAJO.LETRAS_CORRECCION) : '';
-      enCola(x, { addedAt: x.addedAt || ahora });
+      enCola(x, 'orden', ahora, { addedAt: x.addedAt || ahora });
       if (previa) for (const k of ['previa', 'draft', 'preview', 'risk', 'editedDraft', ...(editado ? ['result'] : [])]) delete x[k]; // era el permiso para empezar, no un borrador
       if (si && previa) { if (editado) x.correccion = editado; } // lo que el dueño escribió en el permiso, o la nota de antes, viaja con el sí
       else if (si) delete x.correccion;
       else { if (o.feedback) x.correccion = String(o.feedback).slice(0, TRABAJO.LETRAS_CORRECCION); if (!previa) delete x.okDeducido; }
       delete x.okClaude;
-      if (fichas.has(x.agent)) { if (si) x.okClaude = { at: ahora, de: pedidoDe(x) }; }
+      if (fichas.has(x.agent)) { if (si) { x.okClaude = { at: ahora, de: pedidoDe(x) }; delete x.quizaSalio; } } // el sí nuevo borra la duda en el mismo cambio: da exactamente un disparo
       else { x.needsOk = true; if (x.correccion) Object.assign(x, { state: 'doing', startedAt: ahora, tomadaPor: 'agente:' + x.agent, corrida: { modo: 'draft', feedback: x.correccion } }); delete x.correccion; }
     }, { por: 'oficina' });
     n++;
@@ -131,11 +134,12 @@ const lineaAntes = (t, nombre) => `${nombre} necesita tu visto bueno antes de em
 function pedirSi(s, id, C, ahora) {
   s.alm.cambiar(id, (t) => {
     if (t.state !== 'next') return false;
+    if (pedirSiNuevo(t, { ahora, nombre: C.nombreAgente(t.agent) })) { draftFacts(t, C.aprobaciones); return; } // un hilo con permiso lo soltó: su borrador aprobado no se pisa
     Object.assign(t, { state: 'waiting', needsOk: true, previa: true, waitingAt: ahora, draft: lineaAntes(t, C.nombreAgente(t.agent)), ask: `«${t.title}» espera tu sí para empezar.` });
     draftFacts(t, C.aprobaciones);
   }, { por: 'oficina' });
   const t = s.alm.load().find((x) => x.id === id);
-  s.avisar('espera-ok', `«${t.title}» espera tu sí: ${C.nombreAgente(t.agent)} empieza cuando lo apruebes.`, { task: id });
+  s.avisar('espera-ok', t.quizaSalio ? t.ask : `«${t.title}» espera tu sí: ${C.nombreAgente(t.agent)} empieza cuando lo apruebes.`, { task: id, ...(t.quizaSalio ? { level: 'warn' } : {}) });
 }
 
 /** Hilos que se callaron: la tarea se cierra como fallida, con su botón de reintentar. Lo que entreguen tarde todavía vale. */
@@ -145,10 +149,13 @@ function vigilar(s, C, ahora, plazoMs) {
     const e = t.externo; if (t.state !== 'doing' || !hiloVivo(t)) continue;
     if (ahora - (e.visto || e.at) < (e.estado === EXTERNO.LLAMADO ? Math.min(plazoMs, TRABAJO.SIN_TOMAR_MS) : plazoMs)) continue;
     const nombre = C.nombreAgente(t.agent), motivo = e.estado === EXTERNO.LLAMADO ? `El Claude de ${nombre} no tomó este trabajo.` : `El Claude de ${nombre} empezó este trabajo y no me ha contestado.`;
+    let linea = null;
     s.alm.cambiar(t.id, (x) => {
       if (x.state !== 'doing' || !x.externo) return false;
-      delete x.tomadaPor; Object.assign(x, { state: 'done', doneAt: ahora, error: true, lastError: motivo, result: `${motivo}\n${x.externo.url ? `Míralo en ${x.externo.url} ` : 'Míralo en Claude '}antes de intentarlo otra vez: puede que ya lo haya hecho.`, externo: { ...x.externo, estado: EXTERNO.CALLADO } });
+      ({ linea } = soltarIntento(x, { motivo: 'callado', ahora, texto: `${motivo}\n${x.externo.url ? `Míralo en ${x.externo.url} ` : 'Míralo en Claude '}antes de intentarlo otra vez: puede que ya lo haya hecho.` }));
     }, { por: 'oficina' });
+    if (!linea) continue;
+    s.alm.anotar([linea]);
     s.avisar('claude-callado', `${motivo} «${t.title}»: revísalo antes de intentarlo otra vez.`, { level: 'warn', task: t.id, key: `claude-callado-${t.id}-${e.at}` });
     n++;
   }
@@ -176,7 +183,7 @@ export async function reloj({ env, db, C, fichas, fetchFn, ahora = Date.now() })
       ocupados.add(t.agent);
       s.alm.cambiar(t.id, (x) => {
         delete x.ask; delete x.error; delete x.lastError; delete x.doneAt;
-        Object.assign(x, { state: 'doing', startedAt: ahora, tomadaPor: 'claude:' + (f.cuenta || t.agent), externo: { forma: 'momento', estado: EXTERNO.LLAMADO, at: ahora, cuenta: f.cuenta || '' } });
+        Object.assign(x, { state: 'doing', startedAt: ahora, intento: (x.intento || 0) + 1, tomadaPor: 'claude:' + (f.cuenta || t.agent), externo: { forma: 'momento', estado: EXTERNO.LLAMADO, at: ahora, cuenta: f.cuenta || '' } });
       }, { por: 'oficina' });
       out.push({ id: t.id, agente: t.agent });
     }
@@ -189,7 +196,9 @@ export async function reloj({ env, db, C, fichas, fetchFn, ahora = Date.now() })
     if (r.no) {
       await db.prepare('update agente_claude set rechazo = ?, espera_hasta = ? where agente = ?').bind(r.esperar ? null : r.no, r.esperar ? ahora + r.esperar : 0, agente).run();
       await conSesion(db, {}, async (s) => {
-        s.alm.cambiar(id, (x) => { if (x.state !== 'doing' || x.externo?.estado !== EXTERNO.LLAMADO) return false; enCola(x); }, { por: 'oficina' });
+        let linea = null; // un rechazo no gasta el sí: nadie abrió un hilo
+        s.alm.cambiar(id, (x) => { if (x.state !== 'doing' || x.externo?.estado !== EXTERNO.LLAMADO) return false; linea = enCola(x, 'rechazo', ahora); }, { por: 'oficina' });
+        if (linea) s.alm.anotar([linea]);
         s.avisar('claude-rechazo', `No pude despertar al Claude de ${C.nombreAgente(agente)}. ${r.no} El trabajo sigue en la cola.`, { level: 'warn', task: id, key: `claude-rechazo-${agente}-${r.estado}` });
       });
     } else if (r.url) await conSesion(db, {}, async (s) => { s.alm.cambiar(id, (x) => { if (!x.externo) return false; x.externo.url = r.url; }, { por: 'oficina' }); });
@@ -257,7 +266,10 @@ export async function tomar({ db, C, id, agente, ficha, conexion, ahora }) {
     if (t.state === 'next' && lista.some((x) => x.agent === agente && x.state === 'doing')) { r = { error: 'Este agente ya tiene un trabajo en marcha: entrégalo antes de tomar otro.' }; return; }
     s.alm.cambiar(id, (x) => {
       delete x.ask; delete x.error; delete x.lastError; delete x.doneAt; delete x.corrida;
-      Object.assign(x, { state: 'doing', startedAt: x.state === 'doing' ? x.startedAt : ahora, tomadaPor: 'claude:' + conexion.nombre, externo: { forma: ficha.forma, ...(hiloVivo(x) && x.externo.url ? { url: x.externo.url } : {}), estado: EXTERNO.TRABAJANDO, at: ahora, visto: ahora, cuenta: conexion.nombre, conexion: conexion.id } });
+      if (x.state === 'next') x.intento = (x.intento || 0) + 1; // en su ronda el intento empieza aquí; al momento ya lo contó el reloj
+      const podia = tieneSi(x) || (ficha.pide_si === 0 && !rehace(x)); // ¿este hilo puede enviar, publicar, pagar o borrar? Si luego se calla, el sí se da por gastado (soltarIntento)
+      Object.assign(x, { state: 'doing', startedAt: x.state === 'doing' ? x.startedAt : ahora, tomadaPor: 'claude:' + conexion.nombre,
+        externo: { forma: ficha.forma, ...(hiloVivo(x) && x.externo.url ? { url: x.externo.url } : {}), estado: EXTERNO.TRABAJANDO, at: ahora, visto: ahora, cuenta: conexion.nombre, conexion: conexion.id, podia } });
       r = { tarea: structuredClone(x) };
     }, { por: 'agente:' + agente });
   });
@@ -272,7 +284,7 @@ export async function avisarDimitri(db, t, nombre) {
   } catch (e) { console.warn('[claudes] aviso de Dimitri:', e?.message ?? e); }
 }
 
-/** ¿La tiene este hilo? La entrega tardía de una que se dio por callada también vale. */
+/** ¿La tiene este hilo? La entrega tardía de una que se dio por callada también vale, aunque ya espere un sí nuevo por si había salido (`quizaSalio`). */
 export const esSuya = (t, agente, conexion) => !!t && t.agent === agente && !t.stopped && !t.archived && t.externo?.conexion === conexion.id
-  && ((t.state === 'doing' && t.externo.estado === EXTERNO.TRABAJANDO) || (t.state === 'done' && t.externo.estado === EXTERNO.CALLADO));
+  && ((t.state === 'doing' && t.externo.estado === EXTERNO.TRABAJANDO) || (t.externo.estado === EXTERNO.CALLADO && (t.state === 'done' || (t.state === 'waiting' && !!t.quizaSalio))));
 

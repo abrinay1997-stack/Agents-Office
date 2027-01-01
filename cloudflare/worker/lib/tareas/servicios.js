@@ -10,6 +10,7 @@ import { siguiente as siguienteRepeticion } from '../../../../tareas/ritmo.mjs';
 import { DUENO } from '../../../../tareas/dueno.mjs';
 import * as approvals from '../../../../approvals.mjs';
 import { guessNeedsOk } from '../../../../routines-core.mjs';
+import { esReintento, relanzar } from '../../../../tareas/trabajo-externo.mjs';
 import { crearEnrutador } from './enrutar.js';
 
 if (typeof globalThis.setImmediate !== 'function') globalThis.setImmediate = (fn, ...a) => setTimeout(fn, 0, ...a); // las rutas piden "arranca la cola" con setImmediate(pump)
@@ -64,7 +65,12 @@ export function armarServicios(sesion, entorno, cuerpo = {}) {
     altaTarea(c, { por: 'oficina' });
   });
 
-  function repetirTarea(src, por = 'dueno') { // la misma tarea otra vez, como una nueva
+  function repetirTarea(src, por = 'dueno') { // la misma tarea otra vez: la que FALLÓ se reabre (quien la esperaba sigue enlazado); la que salió bien nace como una nueva
+    if (esReintento(src)) {
+      let espera = false; const r = alm.cambiar(src.id, t => { if (!esReintento(t)) return false; espera = relanzar(t, { ahora: Date.now(), nombre: nombre(t.agent) }); }, { por });
+      if (espera) avisar('espera-ok', r.tarea.ask, { task: src.id, level: 'warn' });
+      return { ...(r.tarea || src), reabierta: true, ...(espera ? { esperaSi: true } : {}) };
+    }
     if (src.person && !src.agent) return altaTarea({ person: src.person, dept: src.dept, deAgente: src.deAgente, title: src.title, text: src.text, by: 'you', repeatOf: src.id, prioridad: src.prioridad, etiquetas: src.etiquetas, proyecto: src.proyecto, estimacion: src.estimacion, pasos: (src.pasos || []).map(p => p.texto) }, { por, arrancar: false });
     const lead = C.lider(src.dept);
     return altaTarea({ dept: src.dept, agent: src.team ? lead.id : src.agent, title: src.title, text: src.text, plan: src.plan || [], eta: src.eta || 30, why: 'otra vez', by: 'you', model: src.model, effort: src.effort, needsOk: src.needsOk,

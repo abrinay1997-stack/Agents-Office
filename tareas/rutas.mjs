@@ -13,7 +13,7 @@ import { progresoProyecto } from './progreso.mjs';
 import { COLORES, ESTADOS_PROYECTO } from './catalogo-core.mjs'; // (la parte sin fs: el Worker de Cloudflare importa estas rutas)
 import { resumenTareas } from './resumen.mjs';
 import { iniciar as iniciarCrono, parar as pararCrono, activo as activoCrono } from './cronometro.mjs';
-import { TRABAJO } from './trabajo-externo.mjs';
+import { TRABAJO, pedirSiNuevo, reabrir } from './trabajo-externo.mjs';
 import { DUENO, esDelDueno, dia } from './dueno.mjs';
 import { miNombre } from './identidad.mjs';
 
@@ -56,7 +56,7 @@ export function crearRutasTareas({ alm, cat, json, body, yo = () => null, webhoo
   }
 
   function cambiarEstado(id, a, q) {
-    let antes = null;
+    let antes = null, espera = false;
     const r = alm.cambiar(id, t => {
       antes = t.state;
       const p = puede(t.state, a, q.rol === 'telegram' ? 'telegram' : q.rol); if (!p.ok) return { error: p.motivo, status: p.codigo === 'permiso' ? 403 : 409 };
@@ -65,8 +65,11 @@ export function crearRutasTareas({ alm, cat, json, body, yo = () => null, webhoo
       else if (a === 'done') Object.assign(t, { doneAt: ahora(), result: t.result || 'Marcada como hecha, sin ejecutarla.', manual: true });
       if (a === 'next') { t.addedAt = ahora(); delete t.dueAt; delete t.doneAt; delete t.error; if (t.hechaPor) { delete t.hechaPor; delete t.manual; if (t.result === 'Hecha por ti.') delete t.result; } }
       t.state = a;
+      // volver a «por hacer» una cerrada la REABRE (sin «detenida», «caducada» ni el fallo de antes); si un hilo con permiso la había soltado, no va a la cola: espera un sí nuevo
+      if (a === 'next') { if (antes === 'done') reabrir(t, { ahora: ahora() }); espera = pedirSiNuevo(t, { ahora: ahora(), nombre: nombre(t.agent) }); }
     }, { por: q.por });
     if (r.error) return { status: r.status || 400, error: r.error };
+    if (espera) { avisar('espera-ok', r.tarea.ask, { task: id, level: 'warn' }); return { tarea: r.tarea, antes, ok: true, state: 'waiting', esperaSi: true }; }
     if (a === 'next') setImmediate(pump);
     return { tarea: r.tarea, antes };
   }

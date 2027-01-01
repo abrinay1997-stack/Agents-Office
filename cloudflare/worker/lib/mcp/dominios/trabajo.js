@@ -4,6 +4,7 @@ import { registrarHerramienta } from '../registro.js';
 import { auditar } from '../auditoria.js';
 import { restringirRutas } from '../tareas/acceso.js';
 import { conIdempotencia } from '../capa1/idempotencia.js';
+import { soltarIntento } from '../../../../../tareas/trabajo-externo.mjs';
 
 /** Trabaja con lib/agentes/claudes.js y entrega-ia.js; la única ruta que usa es la de pedir un dato al dueño. */
 export const RUTAS = Object.freeze(['POST /api/tareas/:id/bloqueo']);
@@ -99,7 +100,7 @@ registrarHerramienta({ dominio: 'trabajo', nombre: 'mi_trabajo', titulo: 'Hacer 
       if (!a.resultado) return pide('Falta «resultado»: el trabajo terminado.');
       const { entregarTrabajo } = await import('../../agentes/entrega-ia.js');
       const r = await entregarTrabajo({ db, id: a.tarea, texto: a.resultado, quien: conexion.nombre, vale, pideOk: (t) => X.esperaAlEntregar(t, a.pide_ok), ahora: ms }); if (r.error) return pide(r.error);
-      if (r.estado === 'done') await conSesion(db, {}, async (z) => { z.avisar('claude-listo', `${ag.name} terminó «${r.tarea.title}».`, { task: a.tarea, key: `claude-listo-${a.tarea}-${ms}` }); });
+      if (r.estado === 'done') await conSesion(db, {}, async (z) => { z.avisar('claude-listo', r.tardia ? `${ag.name} entregó tarde «${r.tarea.title}»: lo habías dado por callado. Mira lo que hizo; ya no espera tu sí.` : `${ag.name} terminó «${r.tarea.title}».`, { task: a.tarea, key: `claude-listo-${a.tarea}-${ms}` }); });
       if (r.estado === 'done' && r.tarea.sub?.msg) await X.avisarDimitri(db, r.tarea, ag.name);
       await apunta('trabajo-entregado', { tarea: a.tarea, estado: r.estado });
       return { texto: r.estado === 'waiting' ? 'Entregado. Espera el sí del dueño; si lo da, el trabajo vuelve a ti.' : 'Entregado: la oficina ya avisó.' };
@@ -117,11 +118,11 @@ registrarHerramienta({ dominio: 'trabajo', nombre: 'mi_trabajo', titulo: 'Hacer 
       const office = restringirRutas(await crearOficinaMcp({ env: ctx.env, db, usuario: ctx.usuario, ahoraMs: ms }), RUTAS);
       try { await office(`/api/tareas/${t.id}/bloqueo`, { porque: a.texto, por: 'agente', agente: ag.id }, 'POST'); } catch (e) { return pide(`No se pudo dejar la pregunta: ${String(e?.message || e).slice(0, 200)}`); }
     }
-    await conSesion(db, {}, async (z) => { z.alm.cambiar(t.id, (x) => {
+    await conSesion(db, {}, async (z) => { let linea = null; z.alm.cambiar(t.id, (x) => {
       if (!vale(x) || x.state !== 'doing') return false;
-      if (a.accion === 'preguntar') { delete x.tomadaPor; delete x.externo; delete x.startedAt; x.state = 'next'; return; } // suelta el trabajo: cuando contesten, sigue la cola
+      if (a.accion === 'preguntar') { ({ linea } = soltarIntento(x, { motivo: 'pregunta', ahora: ms })); return; } // suelta el trabajo: cuando contesten, sigue la cola (si llevaba el sí, lo gasta: hará falta otro)
       x.externo = { ...x.externo, visto: ms }; (x.notas ||= []).push({ at: ms, por: 'agente:' + ag.id, texto: String(a.texto).trim() }); x.notas.splice(0, Math.max(0, x.notas.length - 60));
-    }, { por: 'agente:' + ag.id }); });
+    }, { por: 'agente:' + ag.id }); if (linea) z.alm.anotar([linea]); });
     await apunta(a.accion === 'preguntar' ? 'trabajo-pregunta' : 'trabajo-nota', { tarea: t.id });
     return { texto: a.accion === 'preguntar' ? 'Pregunta dejada al dueño. Cuando conteste, el trabajo vuelve a ti. Termina aquí.' : 'Anotado.' };
   } }),
