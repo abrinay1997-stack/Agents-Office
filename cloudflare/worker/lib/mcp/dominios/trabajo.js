@@ -2,13 +2,13 @@
 // solo toca trabajos de los agentes puestos en ESA conexión (lib/agentes/claudes.js → suAgente). El pedido viaja con las palabras de quien lo hizo: aquí nadie lo resume.
 import { registrarHerramienta } from '../registro.js';
 import { auditar } from '../auditoria.js';
-import { restringirRutas } from '../tareas/acceso.js';
+import { armarServicios, correrRuta } from '../../tareas/servicios.js';
 import { conIdempotencia } from '../capa1/idempotencia.js';
 import { TRABAJO, partirRef, refDe, soltarIntento } from '../../../../../tareas/trabajo-externo.mjs';
 import { puedeAbrir, parteDe, principio } from '../../../../../tareas/expediente.mjs';
 
 /** Trabaja con lib/agentes/claudes.js y entrega-ia.js; la única ruta que usa es la de pedir un dato al dueño. */
-export const RUTAS = Object.freeze(['POST /api/tareas/:id/bloqueo']);
+export const RUTAS = Object.freeze(['POST /api/tareas/:id/bloqueo']); // «preguntar» la corre dentro de su propia sesión (un solo lote con soltar el trabajo)
 const pide = (texto) => ({ esError: true, texto });
 /** Un «no» ANTES de tocar nada: la clave de idempotencia queda libre y la misma llamada, corregida, se puede repetir (capa1/idempotencia.js). */
 const nada = (texto) => ({ ...pide(texto), sinEfecto: true });
@@ -158,16 +158,21 @@ registrarHerramienta({ dominio: 'trabajo', nombre: 'mi_trabajo', titulo: 'Hacer 
       return { texto: `${r.ya ? 'Esa parte ya la tiene' : 'Pasado a'} ${C.nombreAgente(a.a)} (trabajo ${r.tarea.id}). ` + (r.espera.length ? 'Soltaste el trabajo hasta que cierren tus partes: vuelve a ti con lo que hizo cada una. Termina aquí.'
         : a.esperar === true ? 'No queda ninguna parte abierta que esperar: sigue con lo tuyo y entrégalo.' : 'Sigue con lo tuyo y entrégalo; cuando él termine, avisa a la oficina.') };
     }
-    if (a.accion === 'preguntar') {
-      const { crearOficinaMcp } = await import('../capa1/oficina.js');
-      const office = restringirRutas(await crearOficinaMcp({ env: ctx.env, db, usuario: ctx.usuario, ahoraMs: ms }), RUTAS);
-      try { await office(`/api/tareas/${t.id}/bloqueo`, { porque: a.texto, por: 'agente', agente: ag.id }, 'POST'); } catch (e) { return pide(`No se pudo dejar la pregunta: ${String(e?.message || e).slice(0, 200)}`); }
-    }
-    await conSesion(db, {}, async (z) => { let linea = null; z.alm.cambiar(t.id, (x) => {
-      if (!vale(x) || x.state !== 'doing') return false;
-      if (a.accion === 'preguntar') { ({ linea } = soltarIntento(x, { motivo: 'pregunta', ahora: ms })); return; } // suelta el trabajo: cuando contesten, sigue la cola (si llevaba el sí, lo gasta: hará falta otro)
-      (x.notas ||= []).push({ at: ms, por: 'agente:' + ag.id, texto: String(a.texto).trim() }); x.notas.splice(0, Math.max(0, x.notas.length - TRABAJO.NOTAS));
-    }, { por: 'agente:' + ag.id }); if (linea) z.alm.anotar([linea]); });
+    // UN lote (invariante 3 del plan del puente): la pregunta («Para ti», el bloqueo) y soltar el trabajo entran juntos. Antes eran dos, y un corte en medio dejaba al hilo «trabajando» con la pregunta ya hecha.
+    let mal = null;
+    await conSesion(db, {}, async (z) => {
+      mal = null; if (!vale(z.alm.load().find((x) => x.id === t.id))) return;
+      if (a.accion === 'preguntar') { // la misma ruta que usa un agente por API (tareas/rutas.mjs → bloqueo), dentro de esta sesión
+        const res = await correrRuta(armarServicios(z, { env: ctx.env, contexto: C, usuario: ctx.usuario }, { porque: a.texto, por: 'agente', agente: ag.id }).tareas, { metodo: 'POST', ruta: `/api/tareas/${t.id}/bloqueo` });
+        if (res?.estado !== 200) { mal = String(res?.objeto?.error || 'esa ruta no existe').slice(0, 200); return; }
+      }
+      let linea = null; z.alm.cambiar(t.id, (x) => {
+        if (!vale(x) || x.state !== 'doing') return false;
+        if (a.accion === 'preguntar') { ({ linea } = soltarIntento(x, { motivo: 'pregunta', ahora: ms })); return; } // suelta el trabajo: cuando contesten, sigue la cola (si llevaba el sí, lo gasta: hará falta otro)
+        (x.notas ||= []).push({ at: ms, por: 'agente:' + ag.id, texto: String(a.texto).trim() }); x.notas.splice(0, Math.max(0, x.notas.length - TRABAJO.NOTAS));
+      }, { por: 'agente:' + ag.id }); if (linea) z.alm.anotar([linea]);
+    });
+    if (mal) return pide(`No se pudo dejar la pregunta: ${mal}`);
     await apunta(a.accion === 'preguntar' ? 'trabajo-pregunta' : 'trabajo-nota', { tarea: t.id });
     return { texto: a.accion === 'preguntar' ? 'Pregunta dejada al dueño. Cuando conteste, el trabajo vuelve a ti. Termina aquí.' : 'Anotado.' };
   } }),
