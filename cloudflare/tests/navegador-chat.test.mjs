@@ -19,7 +19,7 @@ let nav;
 before(async () => { if (!SALTAR) nav = await chromium.launch().catch(() => null); });
 after(async () => { await nav?.close(); });
 const SHIM = (rol) => `window.AO_NUBE = { esc: (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])), yo: () => ({ rol: '${rol}' }), aviso() {}, estadoChat(e) { window.__chat = e; },
-  api: async (ruta, { metodo = 'GET', cuerpo } = {}) => { const r = await fetch(ruta, { method: metodo, headers: { 'content-type': 'application/json' }, body: cuerpo === undefined ? undefined : JSON.stringify(cuerpo) }); const d = await r.json().catch(() => ({})); if (!r.ok) throw new Error(d.error || 'falló'); return d; } };`;
+  api: async (ruta, { metodo = 'GET', cuerpo } = {}) => { const r = await fetch(ruta, { method: metodo, headers: { 'content-type': 'application/json' }, body: cuerpo === undefined ? undefined : JSON.stringify(cuerpo) }); const d = await r.json().catch(() => ({})); if (!r.ok) throw Object.assign(new Error(d.error || 'falló'), { estado: r.status }); return d; } };`;
 
 async function mundo() {
   const d1 = crearD1(), c = await sembrar(d1, { email: 'ana@panaclaw.test' }), env = envDePrueba(d1);
@@ -30,7 +30,7 @@ async function mundo() {
 async function pagina(o, quien, rol, opciones = {}) {
   const { ancho = 1280, activo = true, lento = 0, falla = false, reducido = false, cuerpo = '<main>oficina</main>', clase = '', oscuro = false, tactil = false } = opciones;
   if (activo) await guardarConfig(o.d1, { activo: true });
-  const cookie = `__Host-sesion=${await abrirSesion(o.d1, quien)}`, errores = [], peticiones = [], ajuste = { lento, falla, lentoGet: 0 };
+  const cookie = `__Host-sesion=${await abrirSesion(o.d1, quien)}`, errores = [], peticiones = [], ajuste = { lento, falla, lentoGet: 0, corta: false, sinGet: false, fallaEditar: false, tardaUna: 0, ...(opciones.ajuste || {}) };
   const ctx = await nav.newContext({ viewport: { width: ancho, height: 800 }, ...(reducido ? { reducedMotion: 'reduce' } : {}), ...(tactil ? { hasTouch: true, isMobile: true } : {}) }), p = await ctx.newPage();
   p.on('pageerror', (e) => errores.push(String(e)));
   const TEMA = oscuro ? '--ink:#F7F7F6;--cream:#1A1C1F;--hairline:#3A3D42;--grey:#A7ACB2;--focus:#F7F7F6' : '--ink:#111;--cream:#fff;--hairline:#ddd;--grey:#555;--focus:#06c';
@@ -46,7 +46,12 @@ async function pagina(o, quien, rol, opciones = {}) {
     if (ajuste.lentoGet && req.method() === 'GET' && esMensajes) await new Promise((r) => setTimeout(r, ajuste.lentoGet));
     peticiones.push(req.method() + ' ' + u.pathname);
     if (ajuste.falla && req.method() === 'POST' && esMensajes) return r.fulfill({ status: 500, headers: { 'content-type': 'application/json' }, body: JSON.stringify({ error: 'sin red de mentira' }) });
+    if (ajuste.fallaEditar && req.method() === 'PATCH') return r.fulfill({ status: 500, headers: { 'content-type': 'application/json' }, body: JSON.stringify({ error: 'no se pudo de mentira' }) });
+    if (ajuste.sinGet && req.method() === 'GET' && esMensajes) return r.abort();
     const resp = await manejar(new Request(u.href, { method: req.method(), headers: { 'content-type': 'application/json', cookie }, body: req.postData() || undefined }), o.env);
+    if (ajuste.corta && req.method() === 'POST' && esMensajes) return r.abort(); // el servidor SÍ lo guardó; la respuesta no llega
+    if (ajuste.tardaUna && req.method() === 'GET' && esMensajes) { const ms = ajuste.tardaUna, cuerpo = await resp.text(); ajuste.tardaUna = 0; await new Promise((ok) => setTimeout(ok, ms)); // una respuesta vieja que llega tarde
+      return r.fulfill({ status: resp.status, headers: { 'content-type': 'application/json' }, body: cuerpo }); }
     return r.fulfill({ status: resp.status, headers: { 'content-type': 'application/json' }, body: await resp.text() });
   });
   await p.goto('https://oficina.test/'); await p.addScriptTag({ url: '/shim.js' }); await p.addScriptTag({ url: '/nube-chat.js' });
@@ -407,4 +412,112 @@ test('C2 en vivo: el aviso (solo ids) refresca el hilo y la lista al instante; �
   const q = await pagina(o, o.carla, 'lectura', { reducido: true }); await q.p.waitForSelector('#nbChatBtn .ch-n');
   assert.equal(await q.p.evaluate(() => getComputedStyle(document.querySelector('.ch-n')).animationName), 'none', 'con «reducir movimiento» tampoco'); assert.ok((await q.p.textContent('.ch-n')).trim().length > 0, 'pero el número está');
   await q.ctx.close();
+});
+
+// ---------- la revisión del 1 ene 2027: el chat sobre una vista, el teclado, y lo que no se puede perder ni duplicar ----------
+const abrirGeneral = async (p) => { await p.click('#nbChatBtn'); await p.click('.ch-fila:has-text("#general")'); await p.waitForSelector('#ch-texto'); };
+const enviosDe = (peticiones) => peticiones.filter((x) => /^POST .*\/mensajes$/.test(x)).length;
+const cuenta = (o, cuerpo) => o.d1._db.prepare('select count(*) n from chat_mensajes where cuerpo = ?').get(cuerpo).n;
+
+test('sobre una vista el chat sigue vivo (data-modal-keep) y Tab da la vuelta DENTRO; al abrirse una ventana de verdad, se cierra', { skip: SALTAR }, async (t) => {
+  if (!nav) return t.skip('sin Chromium');
+  const o = await mundo(); const { p, ctx, errores } = await pagina(o, o.beto, 'editor', { cuerpo: DOCK });
+  // la trampa de foco de src/modal.js con una vista abierta: no conoce el chat y se lleva el Tab a la barra
+  await p.evaluate(() => document.addEventListener('keydown', (e) => { if (e.key === 'Tab') { e.preventDefault(); document.getElementById('topDimitri').focus(); } }, true));
+  await abrirGeneral(p); assert.equal(await p.getAttribute('#nbChat', 'data-modal-keep'), '', 'modal.js no lo deja inerte');
+  const foco = () => p.evaluate(() => { const a = document.activeElement; return (a.closest('#nbChat') ? 'chat:' : 'fuera:') + (a.id || a.dataset.a || a.className); });
+  await p.fill('#ch-texto', 'hola'); await p.keyboard.press('Tab'); assert.match(await foco(), /^chat:ch-enviar/, 'de la caja se llega a «Enviar»');
+  const vistos = new Set(); for (let i = 0; i < 14; i++) { await p.keyboard.press('Tab'); const f = await foco(); assert.match(f, /^chat:/, 'Tab no se sale: ' + f); vistos.add(f); }
+  assert.ok(vistos.has('chat:ch-texto') && vistos.has('chat:abrir'), 'la vuelta pasa por la lista y por la caja');
+  await p.focus('#nbChat .ch-fila'); await p.keyboard.press('Shift+Tab'); assert.match(await foco(), /^chat:/, 'Mayús+Tab tampoco');
+  await p.focus('#ch-texto'); await p.evaluate(() => { document.getElementById('topbar').inert = true; }); // se abrió Ajustes, Buscar…
+  await p.waitForSelector('#nbChat', { state: 'detached' });
+  await p.evaluate(() => { document.getElementById('topbar').inert = false; }); await abrirGeneral(p);
+  assert.equal(await p.inputValue('#ch-texto'), 'hola', 'lo escrito quedó en la memoria de la conversación'); assert.deepEqual(errores, []); await ctx.close();
+});
+
+test('un mensaje que SÍ llegó aunque se cortó la respuesta no queda dos veces: el hilo lo confirma; sin saberlo, «Reintentar» mira antes de mandar', { skip: SALTAR }, async (t) => {
+  if (!nav) return t.skip('sin Chromium');
+  const o = await mundo(); const { p, ctx, peticiones, ajuste } = await pagina(o, o.beto, 'editor'); await abrirGeneral(p);
+  ajuste.corta = true; await p.fill('#ch-texto', 'llegó pero se cortó'); await p.press('#ch-texto', 'Enter');
+  await p.waitForFunction(() => document.querySelectorAll('.ch-m.mio').length === 1 && !document.querySelector('.ch-pend, .ch-fallo'));
+  assert.equal(cuenta(o, 'llegó pero se cortó'), 1); assert.ok(await p.locator('.ch-m.mio [data-a=editar]').count(), 'es el mensaje real, con sus acciones');
+  ajuste.sinGet = true; await p.fill('#ch-texto', 'sin saber'); await p.press('#ch-texto', 'Enter'); await p.waitForSelector('.ch-m.ch-fallo'); // ni la respuesta ni el hilo
+  assert.match(await p.textContent('.ch-m.ch-fallo'), /No se sabe si salió/); assert.deepEqual(await p.$$eval('.ch-fallo .ch-acc button', (l) => l.map((b) => b.textContent)), ['Reintentar', 'Editar', 'Descartar']);
+  assert.equal(enviosDe(peticiones), 2); await p.click('[data-a=reintentar]'); await p.waitForFunction(() => /Sin conexión/.test(document.getElementById('ch-msg').textContent));
+  assert.equal(enviosDe(peticiones), 2, 'sin poder mirar el hilo no se manda otra vez'); assert.equal(await p.locator('.ch-fallo').count(), 1);
+  ajuste.sinGet = false; ajuste.corta = false; await p.click('[data-a=reintentar]'); await p.waitForFunction(() => document.querySelectorAll('.ch-m.mio').length === 2 && !document.querySelector('.ch-pend, .ch-fallo'));
+  assert.equal(enviosDe(peticiones), 2, 'ya había salido: no se repite'); assert.equal(cuenta(o, 'sin saber'), 1); await ctx.close();
+});
+
+test('lo escrito no se pierde: más de 4.000 letras no vacía la caja, «Editar» devuelve a la caja lo que no salió, y una edición que falla sigue abierta con su motivo', { skip: SALTAR }, async (t) => {
+  if (!nav) return t.skip('sin Chromium');
+  const o = await mundo(); const { p, ctx, peticiones, ajuste } = await pagina(o, o.beto, 'editor'); await abrirGeneral(p);
+  const largo = 'x '.repeat(2050) + 'FIN'; await p.fill('#ch-texto', largo); await p.press('#ch-texto', 'Enter');
+  await p.waitForFunction(() => /te sobran 103/.test(document.getElementById('ch-msg').textContent)); assert.equal(await p.inputValue('#ch-texto'), largo, 'se puede acortar');
+  assert.equal(enviosDe(peticiones), 0); assert.equal(await p.locator('.ch-m').count(), 0);
+  ajuste.falla = true; await p.fill('#ch-texto', 'no salió'); await p.press('#ch-texto', 'Enter'); await p.waitForSelector('.ch-m.ch-fallo'); await p.fill('#ch-texto', 'y esto después');
+  await p.click('[data-a=corregir]'); assert.equal(await p.inputValue('#ch-texto'), 'no salió\ny esto después'); assert.equal(await p.locator('.ch-fallo').count(), 0);
+  ajuste.falla = false; await p.fill('#ch-texto', 'el original'); await p.press('#ch-texto', 'Enter'); await p.waitForSelector('.ch-m.mio [data-a=editar]');
+  ajuste.fallaEditar = true; await p.press('#ch-texto', 'ArrowUp'); await p.fill('#ch-ed', 'la corrección que escribí'); await p.press('#ch-ed', 'Enter');
+  await p.waitForFunction(() => /No se guardó el cambio: no se pudo de mentira/.test(document.getElementById('ch-ed-msg')?.textContent || ''));
+  assert.equal(await p.inputValue('#ch-ed'), 'la corrección que escribí', 'la edición sigue abierta con lo escrito'); assert.equal(await p.evaluate(() => document.activeElement.id), 'ch-ed');
+  await p.waitForFunction(() => /No se guardó el cambio/.test(document.querySelector('[role=alert]').textContent)); assert.equal(cuenta(o, 'el original'), 1);
+  await p.fill('#ch-ed', 'y '.repeat(2040)); await p.click('.ch-edit [type=submit]'); assert.match(await p.textContent('#ch-ed-msg'), /te sobran 79/); assert.equal((await p.inputValue('#ch-ed')).length, 4080);
+  ajuste.fallaEditar = false; await p.fill('#ch-ed', 'ahora sí'); await p.press('#ch-ed', 'Enter'); await p.waitForFunction(() => !document.getElementById('ch-ed') && /ahora sí/.test(document.querySelector('.ch-m.mio').textContent));
+  assert.equal(cuenta(o, 'ahora sí'), 1); await ctx.close();
+});
+
+test('un envío que falla cuando ya estás en otra conversación se dice: alerta con el nombre y «No se envió» en su fila; una respuesta vieja no borra lo nuevo', { skip: SALTAR }, async (t) => {
+  if (!nav) return t.skip('sin Chromium');
+  const o = await mundo(); await guardarConfig(o.d1, { activo: true });
+  const dir = (await llamar(o, o.dani, '/api/chat/directo', 'POST', { con: o.beto })).j.id; await llamar(o, o.dani, `/api/chat/canales/${dir}/mensajes`, 'POST', { cuerpo: 'aparte' });
+  const { p, ctx, ajuste } = await pagina(o, o.beto, 'editor'); await abrirGeneral(p);
+  ajuste.falla = true; ajuste.lento = 500; await p.fill('#ch-texto', 'se queda atrás'); await p.press('#ch-texto', 'Enter'); await p.click('.ch-fila:has-text("Dani")');
+  await p.waitForFunction(() => /No se envió tu mensaje en #general/.test(document.querySelector('[role=alert]').textContent));
+  assert.match(await p.textContent('#ch-msg'), /en #general/, 'también a la vista, bajo la caja'); assert.equal(await p.textContent('.ch-fila:has-text("#general") .ch-prev.mal'), 'No se envió tu mensaje');
+  ajuste.falla = false; ajuste.lento = 0; await p.click('.ch-fila:has-text("#general")'); await p.click('[data-a=descartar]');
+  await p.waitForFunction(() => !document.querySelector('.ch-prev.mal'));
+  // carga 1 (vieja, llega a los 1,2 s) · llega un mensaje · carga 2 (lo trae) · la vieja no lo quita
+  ajuste.tardaUna = 1200; await p.evaluate(() => { const H = window.AO_NUBE.chatHilo; H.cargar(H.canal().id); }); await p.waitForTimeout(150);
+  await llamar(o, o.dani, '/api/chat/canales/general/mensajes', 'POST', { cuerpo: 'recién llegado' }); await p.evaluate(() => { const H = window.AO_NUBE.chatHilo; H.cargar(H.canal().id); });
+  await p.waitForFunction(() => /recién llegado/.test(document.getElementById('ch-hilo').textContent)); await p.waitForTimeout(1500);
+  assert.match(await p.textContent('#ch-hilo'), /recién llegado/); await ctx.close();
+});
+
+test('foco y vista: tras «Cargar anteriores» el foco queda en el hilo; la lista se reordena sin soltarlo; al editar lo último se ven «Guardar» y «Cancelar»', { skip: SALTAR }, async (t) => {
+  if (!nav) return t.skip('sin Chromium');
+  const o = await mundo(); await guardarConfig(o.d1, { activo: true }); sembrarViejos(o, 60, o.dani);
+  const priv = (await llamar(o, o.dani, '/api/chat/canales', 'POST', { nombre: 'Obra', privado: true, miembros: [o.beto] })).j.id; await llamar(o, o.dani, `/api/chat/canales/${priv}/mensajes`, 'POST', { cuerpo: 'uno' });
+  const { p, ctx } = await pagina(o, o.beto, 'editor'); await abrirGeneral(p); await p.waitForSelector('[data-a=viejos]');
+  await p.focus('[data-a=viejos]'); await p.keyboard.press('Enter'); await p.waitForFunction(() => document.querySelectorAll('.ch-m').length === 60 && !document.querySelector('[data-a=viejos]'));
+  assert.equal(await p.evaluate(() => document.activeElement.id), 'ch-hilo', 'el botón se fue: el foco queda en el hilo, no en la página');
+  await llamar(o, o.dani, '/api/chat/canales/general/mensajes', 'POST', { cuerpo: 'sube general' }); await p.evaluate(() => window.AO_NUBE.chat.recargar());
+  await p.waitForFunction(() => document.querySelector('#ch-canales .ch-fila').textContent.includes('#general'));
+  await p.focus('.ch-fila:has-text("#general")'); await llamar(o, o.dani, `/api/chat/canales/${priv}/mensajes`, 'POST', { cuerpo: 'sube la obra' }); await p.evaluate(() => window.AO_NUBE.chat.recargar());
+  await p.waitForFunction(() => document.querySelector('#ch-canales .ch-fila').textContent.includes('#Obra'));
+  assert.match(await p.evaluate(() => document.activeElement.textContent), /#general/, 'la fila se movió y conserva el foco');
+  await p.fill('#ch-texto', 'lo último'); await p.press('#ch-texto', 'Enter'); await p.waitForSelector('.ch-m.mio [data-a=editar]'); await p.press('#ch-texto', 'ArrowUp'); await p.waitForSelector('#ch-ed');
+  const cabe = () => p.evaluate(() => { const h = document.getElementById('ch-hilo').getBoundingClientRect(); return [...document.querySelectorAll('.ch-editando button, .ch-conf button')].every((b) => { const r = b.getBoundingClientRect(); return r.top >= h.top && r.bottom <= h.bottom + 1; }); });
+  assert.equal(await cabe(), true, '«Guardar» y «Cancelar» dentro del hilo'); await p.keyboard.press('Escape'); await p.waitForSelector('#ch-ed', { state: 'detached' });
+  await p.focus('.ch-m.mio [data-a=borrar]'); await p.keyboard.press('Enter'); await p.waitForSelector('[data-a=borrar-si]'); assert.equal(await cabe(), true, 'la confirmación de borrar también'); await ctx.close();
+});
+
+test('ventana angosta con ratón: «Editar» y «Borrar» de un mensaje largo caben en la pantalla; en el teléfono no queda un hueco bajo la caja', { skip: SALTAR }, async (t) => {
+  if (!nav) return t.skip('sin Chromium');
+  const o = await mundo(); const { p, ctx } = await pagina(o, o.beto, 'editor', { ancho: 500 }); await p.click('#nbChatBtn'); await p.click('.ch-fila'); await p.waitForSelector('#ch-texto');
+  await p.fill('#ch-texto', 'un mensaje largo de varias líneas '.repeat(8)); await p.click('.ch-enviar'); await p.waitForSelector('.ch-m.mio [data-a=editar]'); await p.hover('.ch-m.mio .ch-txt');
+  const cajas = await p.$$eval('.ch-m.mio .ch-acc button', (l) => l.map((b) => { const r = b.getBoundingClientRect(); return [Math.round(r.left), Math.round(r.right)]; }));
+  assert.equal(cajas.length, 2); for (const [izq, der] of cajas) assert.ok(izq >= 0 && der <= 500, `dentro de la ventana: ${izq}–${der}`);
+  assert.equal(await sinDesborde(p), true); await ctx.close();
+  const m = await pagina(o, o.beto, 'editor', { ancho: 390, clase: 'movil', tactil: true, cuerpo: '<style>body { --mv-bot: 84px; }</style><main>oficina</main>' });
+  await m.p.tap('#nbChatBtn'); await m.p.tap('.ch-fila'); await m.p.waitForSelector('#ch-texto');
+  const hueco = await m.p.evaluate(() => { const c = document.getElementById('nbChat'); return [getComputedStyle(c).paddingBottom, Math.round(c.getBoundingClientRect().bottom - document.getElementById('ch-msg').getBoundingClientRect().bottom)]; });
+  assert.equal(hueco[0], '0px'); assert.ok(hueco[1] <= 12, `bajo la caja quedan ${hueco[1]} px`); await m.ctx.close();
+  // a 320 px, «No se sabe si salió» y sus tres botones caben (bajan de línea) y miden 44 px
+  const c = await pagina(o, o.beto, 'editor', { ancho: 320, clase: 'movil', tactil: true, ajuste: { corta: true, sinGet: true } });
+  await c.p.tap('#nbChatBtn'); await c.p.tap('.ch-fila'); await c.p.waitForSelector('#ch-texto'); await c.p.fill('#ch-texto', 'a 320'); await c.p.tap('.ch-enviar'); await c.p.waitForSelector('.ch-fallo');
+  const bts = await c.p.$$eval('.ch-fallo .ch-acc button', (l) => l.map((b) => { const r = b.getBoundingClientRect(); return [Math.round(r.left), Math.round(r.right), Math.round(r.height)]; }));
+  assert.equal(bts.length, 3); for (const [izq, der, alto] of bts) assert.ok(izq >= 0 && der <= 320 && alto >= 44, `${izq}–${der}, ${alto} px`);
+  assert.equal(await sinDesborde(c.p), true); await c.ctx.close();
 });
