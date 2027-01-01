@@ -60,17 +60,18 @@ export async function hacer(ctx, boton, fn, o = {}) {
   const r = await conEstado(boton, fn, { ocupado: o.ocupado || 'Un momento…', hecho: o.hecho || 'Hecho', ms: o.ms ?? 1200 });
   if (r.ok) {
     const texto = typeof o.aviso === 'function' ? o.aviso(r.valor) : o.aviso;
-    if (texto) ctx.toast(texto, o.deshacer ? { accion: 'Deshacer', alAccion: async () => { try { await o.deshacer(r.valor); ctx.toast('Deshecho.'); } catch (e) { ctx.toast('No se pudo deshacer: ' + e.message); } o.despues?.(); } } : {});
+    if (texto) ctx.toast(texto, o.deshacer && !r.valor?.reabierta ? { accion: 'Deshacer', alAccion: async () => { try { await o.deshacer(r.valor); ctx.toast('Deshecho.'); } catch (e) { ctx.toast('No se pudo deshacer: ' + e.message); } o.despues?.(); } } : {});
     o.despues?.(r.valor);
   }
   return r;
 }
+// Una tarea REABIERTA (reintentar una fallida) no ofrece «Deshacer»: borraría la original con su historia.
 /** Lo mismo sin botón (un gesto, una fila): hace, avisa con DESHACER y dice el motivo si falla. */
 export async function hacerYa(ctx, fn, o = {}) {
   try {
     const v = await fn();
     const texto = typeof o.aviso === 'function' ? o.aviso(v) : o.aviso;
-    if (texto) ctx.toast(texto, o.deshacer ? { accion: 'Deshacer', alAccion: async () => { try { await o.deshacer(v); ctx.toast('Deshecho.'); } catch (e) { ctx.toast('No se pudo deshacer: ' + e.message); } o.despues?.(); } } : {});
+    if (texto) ctx.toast(texto, o.deshacer && !v?.reabierta ? { accion: 'Deshacer', alAccion: async () => { try { await o.deshacer(v); ctx.toast('Deshecho.'); } catch (e) { ctx.toast('No se pudo deshacer: ' + e.message); } o.despues?.(); } } : {});
     o.despues?.(v);
     return { ok: true, valor: v };
   } catch (e) { ctx.toast('No se pudo: ' + e.message, o.reintentar ? { accion: 'Reintentar', alAccion: () => hacerYa(ctx, fn, o) } : {}); return { ok: false, error: e.message }; }

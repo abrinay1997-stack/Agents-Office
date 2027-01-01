@@ -3,6 +3,7 @@
 // estimación, repetir, tiempo), los pasos, lo que la bloquea, el pedido y el resultado, los comentarios y la bitácora. Se guarda SOLO,
 // medio segundo después de dejar de escribir, y la franja de arriba lo dice siempre: «Guardando…», «Guardado ✓» o el motivo con «Reintentar».
 import { visible } from '../../../tareas/estados.mjs';
+import { dichoAlReintentar } from '../../../tareas/trabajo-externo.mjs';
 import { esDelDueno, delegadaPorMi, agenteDeOrigen, puedeTomar } from '../../../tareas/dueno.mjs';
 import { NOMBRE_CADA, proximas, baseDe } from '../../../tareas/ritmo.mjs';
 import { total, textoDuracion } from '../../../tareas/cronometro.mjs';
@@ -168,7 +169,7 @@ export function abrirDetalle(ctx, id, { alCambiar = () => {}, alCerrar = () => {
       case 'devolver-no': devolviendo = false; pintar(true); return;
       case 'devolver-ok': { const n = raiz.querySelector('#mvDev').value.trim(); if (!n) { raiz.querySelector('#mvDev').focus(); ctx.toast('Di qué debe cambiar.'); return; } return hd(() => ctx.api(`/api/tasks/${id}/reject`, { method: 'POST', body: { feedback: n } }), { aviso: `Devuelta: ${nombre()} se rehace con tu nota.`, ocupado: 'Devolviendo…', despues: () => { devolviendo = false; luego(); } }); }
       case 'detener': return hd(() => ctx.api(`/api/tasks/${id}/stop`, { method: 'POST', body: {} }), { aviso: `Detenida: ${nombre()}.`, ocupado: 'Deteniendo…' });
-      case 'repetir': return hd(() => ctx.api(`/api/tasks/${id}/repeat`, { method: 'POST', body: {} }), { aviso: x => `Otra vez: «${recorte(x.title)}» entra en la cola.`, deshacer: x => ctx.api(`/api/tasks/${x.id}`, { method: 'DELETE' }) });
+      case 'repetir': return hd(() => ctx.api(`/api/tasks/${id}/repeat`, { method: 'POST', body: {} }), { aviso: x => dichoAlReintentar(x, recorte(x.title)) || `Otra vez: «${recorte(x.title)}» entra en la cola.`, deshacer: x => ctx.api(`/api/tasks/${x.id}`, { method: 'DELETE' }) });
       case 'archivar': return hd(() => ctx.api(`/api/tasks/${id}/archive`, { method: 'POST', body: { archived: true } }), { aviso: `Archivada: ${nombre()}.`, deshacer: () => ctx.api(`/api/tasks/${id}/archive`, { method: 'POST', body: { archived: false } }), cierra: true });
       case 'aceptar': return hd(() => estado('next'), { aviso: `Aceptada: ${nombre()} está en tu lista.`, deshacer: () => estado('idea') });
       case 'descartar': return accion('borrar', b);

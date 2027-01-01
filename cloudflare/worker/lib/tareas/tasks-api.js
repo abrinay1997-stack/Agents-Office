@@ -14,6 +14,7 @@ import { mutarDoc } from '../almacen.js';
 import { draftFacts as draftFactsAp, decidirBorrador, deshacerAprobacion, editarBorrador } from '../agentes/aprobaciones.js';
 import { registrarLeccion } from '../agentes/lecciones.js';
 import { sha256 } from '../ids.js';
+import { relanzar, soltarIntento } from '../../../../tareas/trabajo-externo.mjs';
 
 // `creadaPorAdmin` es una marca interna (quién creó la tarea): nunca sale en una respuesta, para que las formas sean las de la oficina local.
 export const sinMarca = o => (Array.isArray(o) ? o.map(sinMarca) : o && typeof o === 'object' ? Object.fromEntries(Object.entries(o).filter(([k]) => k !== 'textoAdmin' && k !== 'okDeducido').map(([k, v]) => [k, sinMarca(v)])) : o);
@@ -132,7 +133,10 @@ export async function manejarTasks({ req, url, ruta, usuario, db, s, serv, b }) 
     const t = alm.load().find(x => x.id === id); if (!t) return dePaso(404, { error: 'esa tarea ya no existe' });
     if (t.state !== 'doing') return dePaso(409, { error: 'no está en curso' });
     await db.prepare('delete from corridas where tarea = ?').bind(id).run();
-    alm.cambiar(id, x => { Object.assign(x, { state: 'done', doneAt: ahora(), result: x.externo ? 'Detenida por ti. Su hilo de Claude puede seguir abierto: ciérralo allá si no lo quieres. Lo que entregue ya no cuenta.' : 'Detenida por ti antes de terminar.', error: true, stopped: true }); delete x.tomadaPor; delete x.corrida; delete x.approving; }, { por: 'dueno' });
+    // si su hilo llevaba permiso para enviar, el sí se gasta aquí (soltarIntento): pudo haber salido antes de detenerlo
+    const DETENIDA = t.externo ? 'Detenida por ti. Su hilo de Claude puede seguir abierto: ciérralo allá si no lo quieres. Lo que entregue ya no cuenta.' : 'Detenida por ti antes de terminar.';
+    let linea = null; alm.cambiar(id, x => { if (x.state !== 'doing') return false; ({ linea } = soltarIntento(x, { motivo: 'detenido', ahora: ahora(), texto: DETENIDA })); }, { por: 'dueno' });
+    if (linea) alm.anotar([linea]);
     return dePaso(200, { ok: true, killed: 1 });
   }
   if ((accion === 'approve' || accion === 'reject') && metodo === 'POST') { // D1: el visto bueno del dueño sobre el borrador
@@ -164,7 +168,13 @@ export async function manejarTasks({ req, url, ruta, usuario, db, s, serv, b }) 
     if (t.state === 'doing') return dePaso(409, { error: 'ya está en curso' });
     if (t.state === 'scheduled') return dePaso(409, { error: 'está programada: corre sola a su hora' });
     if (!C.agents.some(a => a.id === t.agent) || t.person) return dePaso(409, { error: t.person === DUENO ? 'es tuya: delégala a un agente para que la haga' : 'la tiene una persona: devuélvela a los agentes primero' });
-    if (t.state !== 'next') alm.cambiar(id, x => { x.state = 'next'; x.addedAt = ahora(); delete x.approving; }, { por: 'dueno' });
+    let espera = false; // una cerrada se REABRE (sin «detenida» ni el fallo de antes); si un hilo con permiso la soltó, no sale sin un sí nuevo
+    if (t.state !== 'next' || t.quizaSalio) alm.cambiar(id, x => {
+      if (x.state === 'waiting' && x.quizaSalio) { espera = true; return false; } // ya espera ese sí
+      if (!['done', 'next'].includes(x.state)) { x.state = 'next'; x.addedAt = ahora(); delete x.approving; }
+      espera = relanzar(x, { ahora: ahora(), nombre: C.nombreAgente(x.agent) }); if (espera) draftFacts(x, C.aprobaciones);
+    }, { por: 'dueno' });
+    if (espera) { const x = alm.load().find(y => y.id === id); s.avisar('espera-ok', x.ask, { task: id, level: 'warn' }); return dePaso(200, { ok: true, id, state: 'waiting', esperaSi: true }); }
     return dePaso(200, { ok: true, id, state: 'next' });
   }
   if (accion === 'revise' && metodo === 'POST') { // «revise: …» — el agente rehace su trabajo con lo que pediste y aprende de la corrección

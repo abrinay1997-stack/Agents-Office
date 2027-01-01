@@ -359,7 +359,8 @@ export async function archivarViejas(db, ahora = Date.now()) {
  *  `max`: cuántos procesos a la vez (la local: cfg.concurrency, 3); `sinPresupuesto`: no arranca nada (el tope del mes);
  *  `frenados`: quién se pasó de SU tope (VAN-06, agentes/costos.js → frenos): esas tareas esperan y las demás siguen. */
 export async function tomarSiguiente(db, { max = 3, ahora = Date.now(), sinPresupuesto = false, frenados = null, externos = null } = {}) {
-  if (!(await db.prepare("select 1 x from filas where coleccion = 'tareas' and json_extract(json,'$.state') = 'next' limit 1").first())) return []; // nada en cola: ni se carga la lista
+  // nada en cola: ni se carga la lista. Lo de una persona no cuenta (la cola nunca lo arranca: tareas/cola.mjs). Sin mirar `archived`: una restaurada queda archived:false y tiene que arrancar
+  if (!(await db.prepare("select 1 x from filas where coleccion = 'tareas' and json_extract(json,'$.state') = 'next' and coalesce(json_extract(json,'$.person'),'') = '' limit 1").first())) return [];
   return conSesion(db, async s => {
     const { arrancar } = planear(s.alm.load(), { enVuelo: 0, max, ahora, sinPresupuesto, frenados, externos });
     for (const id of arrancar) s.alm.cambiar(id, t => { t.state = 'doing'; t.startedAt = ahora; t.tomadaPor = 'agente:' + t.agent; delete t.ask; delete t.externo; }, { por: 'oficina' });

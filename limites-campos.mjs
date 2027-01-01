@@ -22,6 +22,7 @@ const L = {
   tareasMinuto: ['Tareas que avanzan cada minuto', 3, 1, 10, 'Más avanza antes, pero Cloudflare corta una vuelta con demasiado trabajo: si algo se queda a medias, bájalo.'],
   hilosDia: ['Hilos de Claude por agente al día', 20, 1, 100, 'Solo «Claude al momento». Cada hilo gasta de tu membresía; Claude acepta como mucho 100 por hora y cuenta.'],
   esperaClaude: ['Minutos que se espera a un hilo de Claude', 120, 15, 1440, 'Si no entrega en ese tiempo, la oficina te avisa y tú decides si lo intenta otra vez.'],
+  esperaSinEntrar: ['Horas que un trabajo espera a una IA que no entra', 6, 1, 72, 'Solo «Cada agente con su Claude». Pasado ese tiempo la oficina te avisa, una vez al día por agente, y Estado lo marca.'],
   vueltasTarea: ['Pasos de un agente en una tarea', 30, 5, 150, 'Cada paso es una llamada a la IA. Al llegar aquí entrega lo que tenga.'],
   // lo que consulta cada agente
   busquedasTarea: ['Búsquedas en internet por tarea', 6, 1, 50, 'Cada búsqueda cuesta alrededor de US$0,01.'],

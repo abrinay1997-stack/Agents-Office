@@ -9,6 +9,7 @@ import { llamar, pedirComo } from '../total/puente.js';
 import { huellaDe } from '../../agentes/aprobaciones.js';
 import { entrega, dequien } from '../tareas/formato.js';
 import * as approvals from '../../../../../approvals.mjs';
+import { dichoAlReintentar } from '../../../../../tareas/trabajo-externo.mjs';
 
 export const RUTAS = Object.freeze([
   'POST /api/tasks/:id/approve', 'POST /api/tasks/approve-batch', 'POST /api/tasks/:id/reject', 'POST /api/tasks/:id/revise', 'POST /api/tasks/:id/draft', 'POST /api/tasks/:id/undo', 'POST /api/tareas/:id/estado',
@@ -132,9 +133,9 @@ herramienta({ nombre: 'tareas_total', titulo: 'Manejar cualquier tarea',
       const mia = Object.keys(c).every((k) => ['prioridad', 'limite', 'proyecto', 'etiquetas', 'bloqueadaPor'].includes(k)); // organizar vale en cualquier estado; lo demás, solo antes de empezar
       return { metodo: mia ? 'POST' : 'PATCH', ruta: mia ? `${TA(a)}/organizar` : T(a), cuerpo: c, que: `cambiar «${una(t.title)}»`, detalle: Object.keys(c).join(', '), hecho: () => `Cambiada «${una(t.title)}»: ${Object.keys(c).join(', ')}.` };
     },
-    correr: (a) => ({ metodo: 'POST', ruta: `${T(a)}/run`, cuerpo: {}, hecho: () => 'En la cola: arranca en cuanto el agente esté libre.' }),
+    correr: (a) => ({ metodo: 'POST', ruta: `${T(a)}/run`, cuerpo: {}, hecho: (j) => (j?.esperaSi ? 'No se relanzó: otro hilo pudo haberlo enviado. Espera un sí nuevo del dueño.' : 'En la cola: arranca en cuanto el agente esté libre.') }),
     detener: (a) => ({ metodo: 'POST', ruta: `${T(a)}/stop`, cuerpo: {}, hecho: () => 'Detenida. Si la hacía un hilo de Claude, ciérralo allá: lo que entregue ya no cuenta.' }),
-    repetir: (a) => ({ metodo: 'POST', ruta: `${T(a)}/repeat`, cuerpo: {}, hecho: (j) => `Creada otra igual${j.id || j.task?.id ? `: ${j.id || j.task.id}` : ''}.` }),
+    repetir: (a) => ({ metodo: 'POST', ruta: `${T(a)}/repeat`, cuerpo: {}, hecho: (j) => dichoAlReintentar(j, una(j.title)) || `Creada otra igual${j.id || j.task?.id ? `: ${j.id || j.task.id}` : ''}.` }),
     cerrar: (a) => ({ metodo: 'POST', ruta: `${TA(a)}/estado`, cuerpo: { a: 'done' }, hecho: () => 'Marcada como hecha. No se envió nada.' }),
     a_ideas: (a) => ({ metodo: 'POST', ruta: `${TA(a)}/estado`, cuerpo: { a: 'idea' }, hecho: () => 'Volvió a ideas.' }),
     pedir_idea: (a) => ({ metodo: 'POST', ruta: `${TA(a)}/estado`, cuerpo: { a: 'next' }, hecho: () => 'Pedida: está en la cola.' }),

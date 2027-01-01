@@ -72,6 +72,18 @@ test('lo que escribe una LLEGA a la otra: un cambio de tareas por la API real ap
   assert.ok(JSON.stringify(lista).includes('Cerrar el mes'));
 });
 
+test('GUARDAR ENTERO O NADA en la D1 de verdad: seis notas a la vez en la misma tarea chocan, se repiten y queda cada una UNA vez (la guardia deshace el lote entero)', { skip: SALTAR }, async () => {
+  // E2 del plan del puente. El doble de D1 de las demás pruebas es node:sqlite; esto comprueba en workerd que el CHECK de la guardia falla, que D1 deshace también la bitácora
+  // del lote y que ese error se lee como un choque (no como un 500). Sin la guardia, la bitácora de una nota que chocó quedaba escrita y al repetir salía dos veces.
+  const alta = await (await api(cAna, '/api/tareas/mias', { metodo: 'POST', cuerpo: { title: 'La de las notas' } })).json(), id = alta.tarea?.id || alta.id;
+  assert.match(String(id), /^[a-z0-9]{4,24}$/, JSON.stringify(alta).slice(0, 300));
+  const rs = await Promise.all(Array.from({ length: 6 }, (_, i) => api(cAna, `/api/tareas/${id}/nota`, { metodo: 'POST', cuerpo: { texto: 'nota ' + i } })));
+  assert.deepEqual(rs.map((r) => r.status), Array(6).fill(200));
+  const det = await (await api(cAna, `/api/tareas/${id}`)).json(), bit = await (await api(cAna, `/api/tareas/${id}/bitacora`)).json();
+  assert.deepEqual(det.tarea.notas.map((n) => n.texto).sort(), Array.from({ length: 6 }, (_, i) => 'nota ' + i));
+  assert.equal(bit.lineas.filter((l) => l.tipo === 'nota').length, 6, 'una línea por nota, ninguna doble');
+});
+
 test('una lectura o un fallo no difunden nada; un editor sin permiso tampoco', { skip: SALTAR }, async () => {
   const n = sBruno.recibidos.length;
   await api(cAna, '/api/tasks'); await api(cAna, '/api/tareas/mias', { metodo: 'POST', cuerpo: {} });

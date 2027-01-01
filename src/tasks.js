@@ -729,17 +729,19 @@ export function initTasks(ctx) {
     el.querySelectorAll('.tp-act button').forEach(b => b.addEventListener('click', e => { e.stopPropagation(); rtActAsk(b.closest('[data-rid]').dataset.rid, b.dataset.act, b); }));
   }
   /* ---------- V3.5 live: the page keeps up with a server that runs things on its own ---------- */
-  let pollN = 0, usageDue = true, lastTasksText = '', sameN = 0;
+  let pollN = 0, usageDue = true, lastTasksText = '', sameN = 0, sinLista = false, lista0 = null; // sinLista: en el teléfono la primera lista se pide al verse algo de escritorio · lista0: la que acaba de llegar en la primera carga (el primer sondeo la usa: no se pide dos veces)
+  // Entrega R (1 ene 2027): en el teléfono este panel está escondido y la versión móvil ya pide lo suyo (src/movil/datos.js): aquí no se pregunta hasta que se vea una vista de escritorio (mv-esc) o se salga del teléfono
+  const soloTelefono = () => { const b = document.body.classList; return (b.contains('movil') || document.documentElement.classList.contains('mv-tel')) && !b.contains('mv-esc'); };
   async function pollUsage(force) { // V3.6: the plan's gauge — every 30 s, and after every run
     try { const u = await fetch(API + '/usage' + (force ? '?refresh=1' : '')).then(r => r.json()); if (onUsage) onUsage(u); } catch {}
   }
   async function poll() {
-    if (!live || polling) return; polling = true; renombrar();
+    if (!live || polling || sinLista) return; polling = true; renombrar();
     if (usageDue || ++pollN % 5 === 0) { usageDue = false; pollUsage(); }
     try {
       // Auditoría 1 oct 2026 (INF-04): the light list (archived tasks without their work), revalidated by ETag — when nothing
       // changed the browser gets a 304 and the same text, and the page skips the whole reconcile
-      const [rl, tt] = await Promise.all([fetch(API + '/routines').then(r => r.json()), fetch(API + '/tasks?light=1').then(r => { if (!r.ok) throw new Error('tasks ' + r.status); return r.text(); })]);
+      const [rl, tt] = await Promise.all([fetch(API + '/routines').then(r => r.json()), lista0 !== null ? [lista0, lista0 = null][0] : fetch(API + '/tasks?light=1').then(r => { if (!r.ok) throw new Error('tasks ' + r.status); return r.text(); })]);
       if (Array.isArray(rl.routines)) setRoutines(rl.routines);
       const same = tt === lastTasksText && ++sameN % 5 !== 0; lastTasksText = tt; if (!same) sameN = 0; // still a full pass every 30 s
       const tl = same ? null : JSON.parse(tt);
@@ -877,7 +879,9 @@ export function initTasks(ctx) {
       const mode = panel.querySelector('.tp-mode');
       if (mode) { mode.hidden = false; mode.textContent = mode.dataset.on = 'LIVE · ' + (h.backend === 'anthropic-sdk' ? 'CLAUDE API' : 'CLAUDE'); mode.classList.add('live'); mode.title = `${h.name} · ${h.backend} · ${modelName(h.model)} by default · brain: ${h.brain}`; }
       if (brain) { try { brain.setGraph(await (await fetch(API + '/brain')).json()); } catch {} }
-      const list = await (await fetch(API + '/tasks')).json();
+      // la primera carga pide la lista LIGERA (antes: la entera y enseguida la ligera): de lo archivado el panel solo enseña título, agente y cuándo; su trabajo llega al devolverlo a la lista (unarchive)
+      const primera = async () => { polling = true; try { const tt = await (await fetch(API + '/tasks?light=1')).text(); sembrar(JSON.parse(tt)); lista0 = tt; } finally { polling = false; } };
+      const sembrar = list => {
       for (const st of list) {
         if (!agentOf(st.agent)) continue;
         if (st.archived) { archived.push({ t: fromServer(st), at: st.archivedAt || st.doneAt || st.addedAt || 0 }); continue; } // out of the list and the chats (it used to come back on every load): in ARCHIVADAS
@@ -892,8 +896,14 @@ export function initTasks(ctx) {
       }
       archived.sort((a, b) => b.at - a.at);
       dirty = true;
+      };
+      sinLista = soloTelefono(); if (!sinLista) await primera();
       if (onLive) onLive(h);
-      await poll(); setInterval(() => { if (!document.hidden) poll(); }, 6000); addEventListener('visibilitychange', () => { if (!document.hidden) poll(); }); addEventListener('ao:cambio', e => { if (!document.hidden && e.detail?.area === 'tareas') poll(); }); // en la nube otra persona cambió tareas o rutinas: el aviso adelanta el sondeo (nube.js); local, nunca llega // a hidden tab stops asking; back in view it catches up at once // V3.5: routines fire on the server's clock — the page keeps up
+      await poll();
+      const sondear = async () => { if (document.hidden || soloTelefono()) return; if (!sinLista) return poll(); if (polling) return; try { await primera(); sinLista = false; await poll(); } catch (e) { console.warn('office poll:', e.message); } };
+      // se abre una vista de escritorio en el teléfono, o la ventana crece: se pone al día en el acto
+      let tel = soloTelefono(); new MutationObserver(() => { const t = soloTelefono(); if (t !== tel) { tel = t; sondear(); } }).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+      setInterval(sondear, 6000); addEventListener('visibilitychange', sondear); addEventListener('ao:cambio', e => { if (e.detail?.area === 'tareas') sondear(); }); // en la nube otra persona cambió tareas o rutinas: el aviso adelanta el sondeo (nube.js); local, nunca llega // a hidden tab stops asking; back in view it catches up at once // V3.5: routines fire on the server's clock — the page keeps up
     } catch (e) { console.warn('office server not reachable — running offline:', e.message); }
   }
   connect();
@@ -919,8 +929,10 @@ export function initTasks(ctx) {
     return tasks.filter(t => (!f || f === 'brain' || t.dept === f) && (!q || fold(t.title + ' ' + (t.text || '') + ' ' + (agentOf(t.agent)?.name || '')).includes(q)));
   }
   function scopedRoutines() { const f = getFocused(); return (f && f !== 'brain') ? deptRoutines(f) : routines.slice(); }
+  let pedidosArch = false; // la lista ligera no trae el pedido de lo archivado: se pide UNA vez, al buscar en ARCHIVADAS
   function scopedArchived() {
     const f = getFocused(), fold = x => String(x || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''), q = fold(query);
+    if (q && live && filter === 'archived' && !pedidosArch) { pedidosArch = true; fetch(API + '/tasks').then(r => r.json()).then(l => { const m = new Map(l.map(s => [s.id, s.text])); for (const e of archived) if (e.t.sid && !e.t.text) e.t.text = m.get(e.t.sid); render(true); }).catch(() => { pedidosArch = false; }); }
     return archived.filter(e => (!f || f === 'brain' || e.t.dept === f) && (!q || fold(e.t.title + ' ' + (e.t.text || '') + ' ' + (agentOf(e.t.agent)?.name || '')).includes(q)));
   }
   function rowHTMLx(e) { // an ARCHIVED row: what it was, who, when it left the list, and the way back
@@ -1461,7 +1473,8 @@ export function initTasks(ctx) {
       const e = archived.find(x => x.t === t);
       try {
         if (live && t.live && t.sid) {
-          await req('POST', `/tasks/${t.sid}/archive`, { archived: false });
+          const j = await req('POST', `/tasks/${t.sid}/archive`, { archived: false });
+          if (j.task && t.result === undefined) { copyResult(t, j.task); Object.assign(t, extraOf(j.task), { text: j.task.text, plan: j.task.plan, routine: j.task.routine, when: j.task.when, due: j.task.due, late: !!j.task.late }); } // llegó en la lista ligera (sin su trabajo): aquí viene entera
           if (e && e.trashed) { try { const j = await req('POST', '/note/restore', { file: e.trashed }); if (j.graph && brain) brain.setGraph(j.graph); } catch {} }
         }
         if (e) archived.splice(archived.indexOf(e), 1);

@@ -6,18 +6,19 @@
 import { leerCampos, normalizarPasos, limiteValido, PRIORIDADES } from './modelo.mjs';
 import { puede, visible } from './estados.mjs';
 import { revisar, puedeMarcarPaso } from './permisos.mjs';
-import { ciclo, limpiar, desbloqueadas, pendientes, siguientes } from './dependencias.mjs';
+import { ciclo, limpiar, pendientes, siguientes } from './dependencias.mjs';
+import { aplicarEfectos } from './efectos.mjs';
 import { colocar } from './orden.mjs';
 import { agenda, agendaTexto } from './agenda.mjs';
 import { progresoProyecto } from './progreso.mjs';
 import { COLORES, ESTADOS_PROYECTO } from './catalogo-core.mjs'; // (la parte sin fs: el Worker de Cloudflare importa estas rutas)
 import { resumenTareas } from './resumen.mjs';
 import { iniciar as iniciarCrono, parar as pararCrono, activo as activoCrono } from './cronometro.mjs';
+import { TRABAJO, pedirSiNuevo, reabrir } from './trabajo-externo.mjs';
 import { DUENO, esDelDueno, dia } from './dueno.mjs';
 import { miNombre } from './identidad.mjs';
 
 const ID = /^[a-z0-9]{4,24}$/i;
-const MAX_NOTAS = 60;
 
 export function crearRutasTareas({ alm, cat, json, body, yo = () => null, webhooks = null, pump = () => {}, agentes = [], depts = {}, leadOf = () => null, avisar = () => {}, altaTarea, nombre = id => id, ahora = () => Date.now() }) {
   const agente = id => agentes.find(a => a.id === id);
@@ -56,7 +57,7 @@ export function crearRutasTareas({ alm, cat, json, body, yo = () => null, webhoo
   }
 
   function cambiarEstado(id, a, q) {
-    let antes = null;
+    let antes = null, espera = false;
     const r = alm.cambiar(id, t => {
       antes = t.state;
       const p = puede(t.state, a, q.rol === 'telegram' ? 'telegram' : q.rol); if (!p.ok) return { error: p.motivo, status: p.codigo === 'permiso' ? 403 : 409 };
@@ -65,8 +66,11 @@ export function crearRutasTareas({ alm, cat, json, body, yo = () => null, webhoo
       else if (a === 'done') Object.assign(t, { doneAt: ahora(), result: t.result || 'Marcada como hecha, sin ejecutarla.', manual: true });
       if (a === 'next') { t.addedAt = ahora(); delete t.dueAt; delete t.doneAt; delete t.error; if (t.hechaPor) { delete t.hechaPor; delete t.manual; if (t.result === 'Hecha por ti.') delete t.result; } }
       t.state = a;
+      // volver a «por hacer» una cerrada la REABRE (sin «detenida», «caducada» ni el fallo de antes); si un hilo con permiso la había soltado, no va a la cola: espera un sí nuevo
+      if (a === 'next') { if (antes === 'done') reabrir(t, { ahora: ahora() }); espera = pedirSiNuevo(t, { ahora: ahora(), nombre: nombre(t.agent) }); }
     }, { por: q.por });
     if (r.error) return { status: r.status || 400, error: r.error };
+    if (espera) { avisar('espera-ok', r.tarea.ask, { task: id, level: 'warn' }); return { tarea: r.tarea, antes, ok: true, state: 'waiting', esperaSi: true }; }
     if (a === 'next') setImmediate(pump);
     return { tarea: r.tarea, antes };
   }
@@ -197,19 +201,19 @@ export function crearRutasTareas({ alm, cat, json, body, yo = () => null, webhoo
           if (q.rol === 'agente' && !puedeMarcarPaso(t, q.id)) return { error: 'solo marcas los pasos de la tarea que tienes en curso', status: 403 };
           const s = (t.pasos || []).find(x => x.id === b.paso || x.texto === b.paso); if (!s) return { error: 'ese paso no está en la tarea', status: 404 };
           s.hecho = b.hecho !== false; s.por = q.por; if (s.hecho) s.at = ahora(); else delete s.at;
-          if (b.nota) (t.notas ||= []).push({ at: ahora(), por: q.por, texto: String(b.nota).slice(0, 600) }), t.notas.splice(0, Math.max(0, t.notas.length - MAX_NOTAS));
+          if (b.nota) (t.notas ||= []).push({ at: ahora(), por: q.por, texto: String(b.nota).slice(0, 600) }), t.notas.splice(0, Math.max(0, t.notas.length - TRABAJO.NOTAS));
         }, { por: q.por });
         return json(res, r.error ? r.status || 400 : 200, r.error ? r : { ok: true, pasos: r.tarea.pasos }), true;
       }
       if (accion === 'nota') { // la bitácora de trabajo: «encontré X», «esperé por Y». Solo se añade
         const texto = String(b.texto || '').trim().slice(0, 600); if (!texto) return json(res, 400, { error: 'la nota está vacía' }), true;
-        const r = alm.cambiar(id, t => { if (q.rol === 'agente' && !puedeMarcarPaso(t, q.id)) return { error: 'solo anotas en la tarea que tienes en curso', status: 403 }; (t.notas ||= []).push({ at: ahora(), por: q.por, texto }); t.notas.splice(0, Math.max(0, t.notas.length - MAX_NOTAS)); }, { por: q.por });
+        const r = alm.cambiar(id, t => { if (q.rol === 'agente' && !puedeMarcarPaso(t, q.id)) return { error: 'solo anotas en la tarea que tienes en curso', status: 403 }; (t.notas ||= []).push({ at: ahora(), por: q.por, texto }); t.notas.splice(0, Math.max(0, t.notas.length - TRABAJO.NOTAS)); }, { por: q.por });
         return json(res, r.error ? r.status || 400 : 200, r.error ? r : { ok: true }), true;
       }
       if (accion === 'bloqueo') { // pedir_bloqueo: «no puedo seguir sin X». Con una tarea que existe, se bloquea por ella; con un texto, nace una tarea PARA EL DUEÑO
         const l0 = alm.load(), t0 = l0.find(x => x.id === id); if (!t0) return json(res, 404, { error: 'esa tarea ya no existe' }), true;
         if (q.rol === 'agente' && !puedeMarcarPaso(t0, q.id)) return json(res, 403, { error: 'solo pides un bloqueo en la tarea que tienes en curso' }), true;
-        const porque = String(b.porque || b.texto || '').trim().slice(0, 400); if (!porque) return json(res, 400, { error: 'di qué te falta' }), true;
+        const porque = String(b.porque || b.texto || '').trim().slice(0, TRABAJO.LETRAS_TEXTO); if (!porque) return json(res, 400, { error: 'di qué te falta' }), true;
         let dep = b.tarea ? l0.find(x => x.id === String(b.tarea)) : null;
         if (b.tarea && !dep) return json(res, 404, { error: 'esa tarea no existe: usa ver_tareas para el id, o describe lo que falta' }), true;
         if (dep && ciclo(l0, id, [dep.id])) return json(res, 409, { error: 'esa tarea ya espera a esta: sería un círculo' }), true;
@@ -223,14 +227,12 @@ export function crearRutasTareas({ alm, cat, json, body, yo = () => null, webhoo
   };
 }
 
-// el despachador de dependencias (§5.D): al terminar bien una tarea, las que la esperaban y ya no esperan a nadie siguen solas
-export function despachadorDependencias({ bus, alm, pump, avisar = () => {}, nombre = id => id }) {
-  bus.on('tarea.estado', ({ tarea, a }) => {
-    if (a !== 'done') return;
-    const l = alm.load(), libres = desbloqueadas(l, tarea.id);
-    if (!libres.length) return;
-    alm.anotar(libres.map(t => ({ t: Date.now(), tarea: t.id, por: 'oficina', tipo: 'desbloqueada', por_tarea: tarea.id })));
-    for (const t of libres) if (t.state === 'next' && !t.person) avisar('desbloqueada', `«${t.title}» ya no espera a nadie: ${nombre(t.agent)} la empieza.`, { task: t.id });
-    setImmediate(pump);
+// lo que pasa AL TERMINAR una tarea (§5.D y E2 del plan del puente): la siguiente si se repite, las que la esperaban siguen solas y, si falló algo que otra espera, un aviso.
+// La regla es tareas/efectos.mjs (la misma de la nube, que la aplica antes de guardar); aquí se aplica al oír el bus. Sin `altaTarea` no se repite nada.
+export function despachadorDependencias({ bus, alm, pump, avisar = () => {}, nombre = id => id, altaTarea = null }) {
+  bus.on('tarea.estado', ev => {
+    if (!String(ev.a).startsWith('done')) return;
+    const r = aplicarEfectos({ alm, altaTarea, avisar, nombre, ahora: Date.now() }, ev);
+    if (r?.desbloqueadas.length) setImmediate(pump);
   });
 }

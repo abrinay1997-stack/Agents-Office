@@ -33,6 +33,7 @@ import { anotar as anotarCosto, estadoDelMes } from './costos.js';
 import { draftFacts, huellaDe, registrar as registrarAprobacion } from './aprobaciones.js';
 import { registrarLeccion } from './lecciones.js';
 import { sha256 } from '../ids.js';
+import { hiloVivo } from '../../../../tareas/trabajo-externo.mjs';
 import { internetEncendido, herramientasInternet, SIN_INTERNET, textoConInternet, leerInternet, juntarFuentes, pieDeFuentes, revisarInternet, MAX_PAUSAS } from './internet.js';
 import { ALIAS_BUSCAR, herramientaBuscar, buscarConMeta } from './internet-meta.js';
 import { leerFreno, proveedorDe, NOMBRE as NOMBRE_PROVEEDOR } from './saldo.js';
@@ -398,7 +399,7 @@ async function finalizar(deps, { fila, token, datos, task, C, agente, aj, apr, m
   const ahora = reloj(), out = { result: texto + (datos.avisoModelo && !aprobar ? `\n\n---\n${datos.avisoModelo}` : ''), usd: datos.usd, read: datos.leidas, tools: [...new Set(datos.usadas.map(n => n.split('__')[1]).filter(Boolean))], used: datos.usadas, skills: [], modelUsed: datos.modelo.pick?.model, modelFrom: datos.modelo.pick?.from, modelId: datos.modelo.id };
   const base = datos.base, mio = clonar(task); mio.startedAt = mio.startedAt || ahora;
   let resultado;
-  await conSesion(db, {}, async s => {
+  await conSesion(db, { contexto: C }, async s => {
     const enDisco = s.alm.load().find(t => t.id === task.id);
     const m = clonar(mio);
     const costo = () => { m.cost = Math.round(((m.cost || 0) + (out.usd || 0)) * 1e6) / 1e6; };
@@ -498,7 +499,7 @@ async function fallar(deps, { fila, token, datos, task, error }) {
   const envios = Array.isArray(datos.envios) ? datos.envios : [];
   const esOrden = fila.modo === 'approve' || !!fila.feedback; // la mandó el dueño: su OK o su corrección no se pierden por un fallo
   let estado;
-  await conSesion(db, {}, async s => {
+  await conSesion(db, { contexto: C }, async s => {
     delete m.tomadaPor; delete m.corrida; delete m.approving;
     if (envios.length) { // A3: ya salió algo (un envío, un gasto) con el OK del dueño: nada se reintenta ni vuelve a pedir otro OK; se cierra diciendo qué salió y qué falló después
       const lista = [...new Set(envios.map(n => n.split('__').pop() || n))].join(', ');
@@ -543,7 +544,8 @@ async function fallar(deps, { fila, token, datos, task, error }) {
 /** Las tareas `doing` con una orden de correr (`corrida`: aprobada, devuelta con correcciones) o que se quedaron sin corrida → su corrida. */
 export async function crearCorridasPendientes(db, ahora = Date.now(), { sinPresupuesto = false } = {}) {
   const nuevas = [];
-  const lista = (await db.prepare("select json from filas where coleccion = 'tareas' and json_extract(json,'$.state') = 'doing' order by orden, id").all()).results.map(r => JSON.parse(r.json)); // solo lo que está en marcha
+  // solo lo que está en marcha. «+orden»: el mismo orden, pero deja a SQLite entrar por el índice del estado (migración 0405) y no por filas_orden
+  const lista = (await db.prepare("select json from filas where coleccion = 'tareas' and json_extract(json,'$.state') = 'doing' order by +orden, id").all()).results.map(r => JSON.parse(r.json));
   if (sinPresupuesto) { // B8/BAJO-11: con «detener al llegar al presupuesto» y el tope cruzado, nada nuevo arranca; lo aprobado o devuelto vuelve a esperar (no se queda semanas «en curso») y el dueño decide cuando haya presupuesto
     const vivasP = new Set((await corridasVivas(db)).map(c => c.tarea));
     const quedan = lista.filter(t => t.state === 'doing' && t.corrida && (t.draft || t.result) && !vivasP.has(t.id));
@@ -564,7 +566,7 @@ export async function crearCorridasPendientes(db, ahora = Date.now(), { sinPresu
   }
   const vivas = new Set((await corridasVivas(db)).map(c => c.tarea));
   for (const t of lista) {
-    if (['llamado', 'trabajando'].includes(t.externo?.estado)) continue; // la hace un hilo de su Claude: nunca a la vez por API
+    if (hiloVivo(t)) continue; // la hace un hilo de su Claude: nunca a la vez por API
     if (t.state !== 'doing' || vivas.has(t.id) || !t.agent || t.person) continue;
     const orden = t.corrida;
     if (!orden && !(String(t.tomadaPor || '').startsWith('agente:') && ahora - (t.startedAt || 0) > 3 * 60_000)) continue; // una recién tomada la crea quien la tomó

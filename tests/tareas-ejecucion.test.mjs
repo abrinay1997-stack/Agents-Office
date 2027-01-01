@@ -15,13 +15,14 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const listen = srv => new Promise(r => srv.listen(0, '127.0.0.1', () => r(srv.address().port)));
 const espera = ms => new Promise(r => setTimeout(r, ms));
 
-async function office(t, { lento = 0 } = {}) {
+async function office(t, { lento = 0, roto = null } = {}) { // `roto.si`: el modelo rechaza el trabajo (un fallo que no se reintenta solo)
   const claude = http.createServer((rq, rs) => {
     let b = ''; rq.on('data', d => { b += d; }); rq.on('end', async () => {
       const body = JSON.parse(b || '{}'); const sys = typeof body.system === 'string' ? body.system : JSON.stringify(body.system || '');
       const router = /You are the router for/.test(sys);
       const text = router ? JSON.stringify({ agent: '', title: 'Tarea de prueba', plan: ['Leer', 'Escribir'], eta: 10, why: 'prueba', needsOk: false }) : 'ENTREGA LISTA\nFuentes: —';
       if (!router && lento) await espera(lento);
+      if (!router && roto?.si) { rs.writeHead(400, { 'content-type': 'application/json' }); return rs.end(JSON.stringify({ type: 'error', error: { type: 'invalid_request_error', message: 'prueba: pedido rechazado' } })); }
       rs.writeHead(200, { 'content-type': 'application/json' });
       rs.end(JSON.stringify({ id: 'msg_1', type: 'message', role: 'assistant', model: 'claude-sonnet-4-5', stop_reason: 'end_turn', content: [{ type: 'text', text }], usage: { input_tokens: 10, output_tokens: 10 } }));
     });
@@ -78,4 +79,20 @@ test('server: la cola espera a la bloqueada y arranca la de prioridad alta prime
   const ta = await o.tarea(a.id), tb = await o.tarea(b.id); assert.ok(tb.startedAt >= ta.doneAt, 'empezó después de que la otra terminara');
   const det = (await o.call(`/api/tareas/${b.id}`)).j; assert.ok(det.bitacora.some(x => x.tipo === 'desbloqueada'));
   const circ = await o.call(`/api/tasks/${a.id}`, { bloqueadaPor: [b.id] }, 'PATCH'); assert.ok([400, 409].includes(circ.status));
+});
+
+test('server: «Reintentar» una fallida reabre LA MISMA tarea (con su pedido, su camino y quien la esperaba); repetir una que salió bien crea otra', { timeout: 60000 }, async t => {
+  const roto = { si: true }, o = await office(t, { roto });
+  const a = (await o.call('/api/tasks', { dept: 'sales', text: 'Primero las fotos' })).j, b = (await o.call('/api/tasks', { dept: 'sales', text: 'Luego el post', bloqueadaPor: [a.id] })).j;
+  const mal = await o.hasta(async () => { const x = await o.tarea(a.id); return x?.state === 'done' ? x : null; }); assert.equal(mal.error, true, JSON.stringify(mal).slice(0, 300));
+  assert.equal((await o.tarea(b.id)).state, 'next', 'la que espera no arranca con una fallida');
+  // por Dimitri o por una IA conectada es lo mismo, y SIN «deshacer»: deshacer borraría la tarea original con su historia
+  const op = await o.call('/api/oficina/accion', { op: { type: 'tarea_repetir', id: a.id } }); assert.equal(op.status, 200, JSON.stringify(op.j)); assert.equal(op.j.op.task, a.id); assert.ok(!op.j.deshacer); assert.match(op.j.aviso, /no se puede deshacer/);
+  await o.hasta(async () => { const x = await o.tarea(a.id); return x?.state === 'done' && x.error && x.doneAt > mal.doneAt ? x : null; });
+  roto.si = false;
+  const r = await o.call(`/api/tasks/${a.id}/repeat`, {}); assert.equal(r.status, 200, JSON.stringify(r.j)); assert.equal(r.j.id, a.id, 'la misma tarea, no una nueva'); assert.equal(r.j.reabierta, true); assert.equal(r.j.title, a.title);
+  const bien = await o.hasta(async () => { const x = await o.tarea(a.id); return x?.state === 'done' && !x.error ? x : null; }); assert.match(bien.result, /ENTREGA LISTA/); assert.equal(bien.text, 'Primero las fotos');
+  const fin = await o.hasta(async () => { const x = await o.tarea(b.id); return x?.state === 'done' ? x : null; }); assert.ok(!fin.error, 'quien la esperaba siguió enlazada y arrancó');
+  assert.equal((await o.call('/api/tasks')).j.filter(x => x.text === 'Primero las fotos').length, 1, 'no nació ninguna copia');
+  const otra = await o.call(`/api/tasks/${a.id}/repeat`, {}); assert.notEqual(otra.j.id, a.id, 'una que salió bien se repite como tarea nueva'); assert.ok(!otra.j.reabierta); assert.equal(otra.j.repeatOf, a.id);
 });

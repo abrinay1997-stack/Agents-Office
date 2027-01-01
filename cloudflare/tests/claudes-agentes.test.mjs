@@ -2,28 +2,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { SALTAR } from './d1-memoria.mjs';
-import { mundo } from './mcp-ayudas.mjs';
 import { guardarDoc } from '../worker/lib/almacen.js';
 import { cargarTareas } from '../worker/lib/tareas/sesion.js';
-import { altaTareaDb } from '../worker/modulos/tareas.js';
-import { cadaMinuto } from '../worker/modulos/agentes.js';
 import { podar } from '../worker/lib/mantenimiento.js';
 
-const TRIG = 'trig_01ABCdefGHIjk', TOKEN = 'sk-ant-' + 'oat01-' + 'Z'.repeat(40), URL_ = `https://api.anthropic.com/v1/claude_code/routines/${TRIG}/fire`, HILO = 'https://claude.ai/code/session_01X';
-async function oficina({ activo = true, responde = null, env = {} } = {}) {
-  const disparos = [], modelo = [];
-  const o = { disparos, modelo, responde: responde || (() => new Response(JSON.stringify({ claude_code_session_id: 's', claude_code_session_url: HILO }), { status: 200 })) };
-  const fetchFn = async (u, init) => { if (String(u).includes('/claude_code/routines/')) { disparos.push({ url: String(u), init, texto: JSON.parse(init.body).text }); return o.responde(); } modelo.push(String(u)); return new Response('{}', { status: 500 }); };
-  const m = o.m = await mundo({ extraEnv: { AO_CLAVE_CIFRADO: 'c'.repeat(40), ANTHROPIC_API_KEY: 'k', AGENTES_MAX_CONSULTAS: '5000', AGENTES_MAX_LLAMADAS: '500', __pruebas: { fetch: fetchFn }, ...env } });
-  if (activo) await guardarDoc(m.d1, 'ajustes', { agentes: { claudes: true } });
-  o.guardar = (b, id = 'gfx') => m.admin('PUT', `/api/claudes/${id}`, b);
-  o.momento = (b = {}) => o.guardar({ forma: 'momento', cuenta: 'Claude 1', direccion: URL_, token: TOKEN, ...b });
-  o.tarea = (c = {}) => altaTareaDb(m.env, { dept: 'marketing', agent: 'gfx', title: 'Diseño del viernes', text: 'Hazme un diseño en Canva con el logo grande, TAL CUAL.', by: 'you', ...c }, { por: 'dueno' });
-  o.ver = async (id) => (await cargarTareas(m.d1)).find((t) => t.id === id);
-  o.minuto = async (ms = 60_000) => { m.avanzar(ms); return cadaMinuto(m.env, { fetchFn, ahora: m.ahora }); };
-  o.conectar = async (nombre = 'Claude 1', alcance = 'trabajar') => { const c = await m.conectar({ alcance, nombre }); return (a) => m.llamar(c.tokens.access_token, 'mi_trabajo', { agente: 'gfx', ...a }).then((r) => ({ mal: r.j.result?.isError === true || !!r.j.error, t: r.j.result?.content?.[0]?.text || JSON.stringify(r.j.error) })); };
-  return o;
-}
+import { TOKEN, URL_, HILO, oficina } from './claudes-ayudas.mjs';
 const O = { skip: SALTAR };
 
 test('LA FICHA: solo un administrador; el token se cifra y no vuelve a salir por ningún lado', O, async () => {

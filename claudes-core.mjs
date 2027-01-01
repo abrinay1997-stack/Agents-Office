@@ -52,6 +52,7 @@ export const rehace = (t) => !!(t.correccion && t.result) && !tieneSi(t);
  *  Lo que entra por el conector (`by: 'mcp'`) nace siempre pidiendo el OK: aquí se mira qué pide de verdad, porque su Claude trabaja sin permiso para enviar. */
 export function necesitaSi(t, pideSi) {
   if (tieneSi(t) || rehace(t)) return false;
+  if (t.quizaSalio) return true; // un hilo que podía actuar lo soltó a medias (tareas/trabajo-externo.mjs → soltarIntento): ni el interruptor lo suelta sin un sí nuevo
   if (t.trigger && t.needsOk === true) return true; // lo escribió alguien de fuera: el interruptor no lo suelta
   if (!pideSi) return false;
   if (t.needsOk === true && !t.okDeducido && t.by !== 'mcp') return true;

@@ -117,9 +117,9 @@ export async function estado(env, db) {
   const rs = (await RT.rutinasConEstado(db, C.agents)).list, falladas = rs.filter(r => { const t = lista.find(x => x.id === r.lastTaskId); return t && t.error; });
   add('rutinas', 'Rutinas', falladas.length ? 'warn' : 'ok', rs.length ? (falladas.length ? `La última ejecución falló en: ${falladas.map(r => '«' + r.title + '»').join(', ')}.` : `${rs.length} en el horario; ninguna falló la última vez.`) : 'No hay rutinas.');
   const vivas = (await corridasVivas(db)).length, ajC = C.ajustes;
-  const ex = explicarCola(lista, { enVuelo: 0, max: Math.max(1, Math.min(8, +ajC.concurrency || 3)), ahora: now, sinPresupuesto: await costos.sinPresupuesto(db, ajC.costs, now), sinLlave: !hayLlave(env), externos: C.externas });
+  const ex = explicarCola(lista, { enVuelo: 0, max: Math.max(1, Math.min(8, +ajC.concurrency || 3)), ahora: now, sinPresupuesto: await costos.sinPresupuesto(db, ajC.costs, now), sinLlave: !hayLlave(env), externos: C.externas, esperaSinEntrarMs: limitesDe(ajC).esperaSinEntrar * 3600e3 });
   // «esperando» = lo que la cola sí arrancaría; lo tuyo, lo de personas y lo bloqueado se cuenta aparte y se explica (punto 17)
-  add('cola', 'Cola de trabajo', ex.esperando && ex.masViejaMs > 3600e3 ? 'warn' : 'ok', ex.total ? `${ex.esperando} esperando a la oficina; ${vivas} en marcha. ${ex.texto}` : `Nada esperando; ${vivas} en marcha.${ex.okPendiente ? ' ' + ex.texto : ''}`);
+  add('cola', 'Cola de trabajo', (ex.esperando && ex.masViejaMs > 3600e3) || ex.sinEntrar ? 'warn' : 'ok', ex.total ? `${ex.esperando} esperando a la oficina; ${vivas} en marcha. ${ex.texto}` : `Nada esperando; ${vivas} en marcha.${ex.okPendiente ? ' ' + ex.texto : ''}`);
   const ap = lista.filter(t => t.state === 'waiting' && !t.archived), viejas = ap.filter(t => now - (t.waitingAt || now) > day);
   add('aprobaciones', 'Aprobaciones', viejas.length ? 'warn' : 'ok', ap.length ? `${ap.length} esperan tu visto bueno${viejas.length ? `, ${viejas.length} desde hace más de un día` : ''}.` : 'Nada espera tu visto bueno.');
   const errs = lista.filter(t => t.error && !t.stopped && now - (t.doneAt || 0) < day);
@@ -143,10 +143,13 @@ export async function cadaMinuto(env, opciones = {}) {
   const resumen = { aprobaciones: null, tomadas: [], avanzadas: [] };
   const C = await leerContexto(db), aj = C.ajustes, apr = approvals.config(aj.approvals);
   // 1) lo aprobado cuya ventana de «deshacer» pasó sale; recordatorios y caducidad
-  const esperan = (await db.prepare("select json from filas where coleccion = 'tareas' and (json_extract(json,'$.state') = 'waiting' or json_extract(json,'$.approving') is not null)").all()).results.map(r => JSON.parse(r.json));
+  // dos igualdades, una por índice parcial (migración 0405): con «or» o «is not null» SQLite recorría todas las tareas. `approving` es siempre un objeto (aprobaciones.js)
+  const DE_TAREAS = "select json from filas where coleccion = 'tareas' and ";
+  const esperan = (await db.prepare(`${DE_TAREAS}json_extract(json,'$.state') = 'waiting' union all ${DE_TAREAS}json_type(json,'$.approving') = 'object' and json_extract(json,'$.state') is not 'waiting'`).all())
+    .results.map(r => JSON.parse(r.json));
   const venc = approvals.due(esperan, apr, ahoraFn()); // la sesión entera solo se abre si hay algo que mover
   if (!esperan.some(t => t.approving && t.approving.sendAt <= ahoraFn()) && !venc.remind.length && !venc.expire.length) resumen.aprobaciones = { salieron: 0, recordados: 0, caducados: 0 };
-  else resumen.aprobaciones = await conSesion(db, {}, async s => tickAprobaciones({ s, db, apr, ahora: ahoraFn() }));
+  else resumen.aprobaciones = await conSesion(db, { contexto: C }, async s => tickAprobaciones({ s, db, apr, ahora: ahoraFn() }));
   // 1b) los agentes que trabajan con su propio Claude (lib/agentes/claudes.js): desvía lo aprobado o devuelto, pide el sí, dispara y vigila los hilos. No gasta la API: el presupuesto del mes no lo frena
   resumen.claudes = await claudes.reloj({ env, db, C, fichas: C.externas, fetchFn, ahora: ahoraFn() });
   // 2) las órdenes de correr (aprobada, devuelta) y las que se quedaron sin corrida → corridas
