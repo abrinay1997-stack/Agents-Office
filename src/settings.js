@@ -11,16 +11,23 @@ import { modal } from './modal.js';
 import { listaDeptos } from './deptos-nombre.js';
 import { unaTeclaOn, setUnaTecla } from './teclas1.js'; // IMG-26 (6 Oct 2026)
 import { conEstado, pedir, enviar } from './accion.js'; // 25 oct 2026: Guardar y las demás acciones dicen qué pasa
+import { buscarAjustes } from './ajustes-buscar.js'; // 1 ene 2027: Ajustes es una pantalla, con buscador
 
 export function initSettings({ served, esc, keys = [], runKey, theme, health = null }) {
   const btn = document.getElementById('topSettings');
   const el = document.createElement('div'); el.id = 'setOv'; el.hidden = true;
   el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-labelledby', 'setT');
-  el.innerHTML = `<div class="sg-box"><div class="sg-head"><h2 id="setT">Ajustes</h2><span class="sp"></span><button type="button" class="sg-x" aria-label="Cerrar" title="Cerrar (Esc)">✕</button></div>
-    <div class="sg-wrap"><div class="sg-tabs" role="tablist" aria-label="Secciones"></div><div class="sg-pane" role="tabpanel" tabindex="-1"></div></div>
-    <div class="sg-foot"><span class="sg-msg" role="status" aria-live="polite"></span><span class="sg-st"></span><span class="sp"></span><button type="button" class="sg-btn pri ac" data-a="save">Guardar</button></div></div>`;
+  // 1 ene 2027 (pedido del dueño): no una ventana sino una PANTALLA. «Volver» a la izquierda, Guardar arriba, el buscador sobre la lista.
+  const ICO = d => `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="${d}"/></svg>`;
+  const ICO_X = ICO('M6 6l12 12M18 6L6 18'), FAN = '<div class="sg-fan" aria-hidden="true"><i></i><i></i><i></i></div>', LEE = FAN + '<p class="sr" role="status">Cargando…</p>';
+  el.innerHTML = `<div class="sg-box"><div class="sg-head"><button type="button" class="sg-x" aria-label="Volver: cerrar Ajustes" title="Cerrar (Esc)">${ICO('M15 5l-7 7 7 7')}<span>Volver</span></button>
+      <h2 id="setT">Ajustes</h2><span class="sp"></span><span class="sg-st"></span><button type="button" class="sg-btn pri ac" data-a="save">Guardar</button></div>
+    <div class="sg-wrap"><div class="sg-lado"><input type="search" class="sg-busca" placeholder="Buscar un ajuste" aria-label="Buscar un ajuste (tecla /)" autocomplete="off" spellcheck="false">
+      <div class="sg-tabs" role="tablist" aria-label="Secciones"></div><div class="sg-res" role="group" aria-label="Resultados" hidden></div></div>
+      <div class="sg-pane" role="tabpanel" tabindex="-1"></div></div>
+    <div class="sg-foot"><span class="sg-msg" role="status" aria-live="polite"></span></div></div>`;
   document.body.appendChild(el);
-  let data = null, sinAjustes = false, loadErr = '', extraSucia = false, tab = served ? 'general' : 'apariencia', opener = null, dirty = {}, cifras = null, voice = null;
+  let data = null, sinAjustes = false, loadErr = '', extraSucia = false, tab = served ? 'general' : 'apariencia', opener = null, dirty = {}, cifras = null, voice = null, extraEn = '';
   const EXTRA = [['cifras', 'Cifras de la empresa'], ['voz', 'Voz de marca'], ['empresa', 'Preparar desde mi web']];
   const LOCAL = ['estado', 'apariencia', 'atajos'], NO_SAVE = ['empresa', ...LOCAL];
   const ESTADO = health ? [['estado', 'Estado']] : [];
@@ -29,12 +36,13 @@ export function initSettings({ served, esc, keys = [], runKey, theme, health = n
   const accion = k => ajeno().find(t => t.key === k)?.accion; // «Chat» y «Salir» no son secciones: hacen algo y cierran Ajustes
   // La lista tenía veintitantas secciones seguidas: se leen en cinco grupos. Una sección nueva sin grupo cae en «La oficina».
   const GRUPOS = [
-    ['', ['nube-perfil', 'nube-equipo', 'nube-chat', 'estado', 'apariencia', 'atajos']],
+    ['Tu cuenta', ['nube-perfil', 'nube-equipo', 'nube-chat']],
     ['La oficina', ['general', 'cifras', 'voz', 'empresa', 'revisar-web']],
     ['Agentes y control', ['nube-claudes', 'seguridad', 'aprobaciones', 'calidad', 'costos', 'limites', 'nube-modelos', 'nube-funciones']],
     ['Contenido', ['estudio', 'nube-series', 'contenido', 'anuncios']],
     ['Conexiones', ['conectores', 'nube-conectores', 'nube-conectar-claude', 'ia', 'avisos']],
     ['Personas y respaldo', ['equipo', 'restablecer']],
+    ['Esta oficina', ['estado', 'apariencia', 'atajos']], // lo de este navegador y la salud de la oficina, al final (1 ene 2027)
     [' ', ['nube-salir']], // siempre lo último (Abrinay, 28 dic 2026)
   ];
   const grupoDe = k => { const i = GRUPOS.findIndex(g => g[1].includes(k)); return i < 0 ? 1 : i; };
@@ -57,11 +65,15 @@ export function initSettings({ served, esc, keys = [], runKey, theme, health = n
   const msg = (t, bad) => { const m = el.querySelector('.sg-msg'); m.textContent = t || ''; m.classList.toggle('bad', !!bad); };
   const pendientes = () => { if (!served || el.hidden) return 0; if (tab === 'cifras' || tab === 'voz') return extraSucia ? 1 : 0; if (data && !NO_SAVE.includes(tab)) collect(); return Object.keys(dirty).length + (extraSucia ? 1 : 0); }; // lo editado y aún sin guardar
   const estado = (t, cls) => { const s = el.querySelector('.sg-st'); s.textContent = t || ''; s.className = 'sg-st' + (cls ? ' ' + cls : ''); };
-  const marcar = () => { const n = pendientes(); estado(n ? 'Sin guardar' : '', n ? 'sin' : ''); if (n) msg(''); };
+  const marcar = () => { const n = pendientes(); estado(n ? 'Sin guardar' : '', n ? 'sin' : ''); if (n) msg(''); sucias(); };
+  function sucias() { // la sección con cambios sin guardar lleva un punto junto a su nombre
+    const g = new Set(Object.keys(dirty).map(p => data?.fields.find(f => f.path === p)?.group)); if (extraSucia) g.add(extraEn);
+    for (const b of el.querySelectorAll('.sg-tabs [data-tab]')) { const s = g.has(b.dataset.tab); b.toggleAttribute('data-sucia', s); if (s) b.title = 'Con cambios sin guardar'; else if (!b.dataset.luz) b.removeAttribute('title'); }
+  }
   const val = p => (p in dirty ? dirty[p] : data.values[p]);
   function field(f) {
     const id = 'sg-' + f.path.replace(/\W/g, '-'), v = val(f.path), help = f.help ? `<small id="${id}-h">${esc(f.help)}</small>` : '', desc = f.help ? ` aria-describedby="${id}-h"` : '';
-    const lab = `<label for="${id}">${esc(f.label)}${f.restart ? ' <i title="Se aplica al reiniciar la oficina">↻</i>' : ''}</label>`;
+    const lab = `<label for="${id}">${esc(f.label)}${f.restart ? ' <i class="sg-re">se aplica al reiniciar</i>' : ''}</label>`;
     if (f.type === 'bool') return `<div class="sg-f sg-bool"><input type="checkbox" role="switch" id="${id}" data-p="${f.path}"${v ? ' checked' : ''}${desc}>${lab}${help}</div>`;
     if (f.type === 'select') return `<div class="sg-f">${lab}<select id="${id}" data-p="${f.path}"${desc}>${f.options.map(([k, t]) => `<option value="${k}"${v === k ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select>${help}</div>`;
     if (f.type === 'number') return `<div class="sg-f">${lab}<input type="number" inputmode="decimal" id="${id}" data-p="${f.path}" value="${v ?? ''}"${f.default !== undefined ? ` placeholder="${f.default} (por defecto)"` : ''} min="${f.min}" max="${f.max}" step="${f.step || 1}"${desc}>${help}</div>`;
@@ -72,45 +84,97 @@ export function initSettings({ served, esc, keys = [], runKey, theme, health = n
     if (f.type === 'people') return `<div class="sg-f"><span class="sg-l">${esc(f.label)}</span>${help}<div class="sg-people" data-p="${f.path}">${(v || []).map((p, i) => personRow(p, i)).join('')}</div><button type="button" class="sg-btn" data-a="add-person">+ Añadir una persona</button></div>`;
     return `<div class="sg-f">${lab}<input type="text" id="${id}" data-p="${f.path}" value="${esc(v ?? '')}" maxlength="${f.max || 200}"${f.placeholder ? ` placeholder="${esc(f.placeholder)}"` : ''}${desc}>${help}</div>`;
   }
-  const personRow = (p, i) => `<div class="sg-person"><input aria-label="Nombre" placeholder="Nombre" value="${esc(p.name || '')}" data-k="name"><input aria-label="Id de Telegram (opcional)" placeholder="Id de Telegram (opcional)" value="${esc(p.telegram || '')}" data-k="telegram" inputmode="numeric"><select aria-label="Departamento" data-k="dept"><option value="">Toda la oficina</option>${listaDeptos().map(([k, t]) => `<option value="${k}"${(p.depts || [])[0] === k ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select><button type="button" class="sg-del" data-a="del-person" aria-label="Quitar a ${esc(p.name || 'esta persona')}">✕</button></div>`;
+  const personRow = p => `<div class="sg-person"><input aria-label="Nombre" placeholder="Nombre" value="${esc(p.name || '')}" data-k="name">
+    <input aria-label="Id de Telegram (opcional)" placeholder="Id de Telegram (opcional)" value="${esc(p.telegram || '')}" data-k="telegram" inputmode="numeric">
+    <select aria-label="Departamento" data-k="dept"><option value="">Toda la oficina</option>${listaDeptos().map(([k, t]) => `<option value="${k}"${(p.depts || [])[0] === k ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select>
+    <button type="button" class="sg-del" data-a="del-person" aria-label="Quitar a ${esc(p.name || 'esta persona')}">${ICO_X}</button></div>`;
   function readPeople() { return [...el.querySelectorAll('.sg-person')].map(r => ({ name: r.querySelector('[data-k=name]').value.trim(), telegram: r.querySelector('[data-k=telegram]').value.trim(), depts: r.querySelector('[data-k=dept]').value ? [r.querySelector('[data-k=dept]').value] : [] })).filter(p => p.name); }
-  let tabVista = '';
+  let tabVista = '', firmaTabs = '';
+  const nombreDe = k => tabList().find(([x]) => x === k)?.[1] || '';
+  const conTit = h => `<h3 class="sg-tit">${esc(nombreDe(tab))}</h3>${h}`;
+  const sinDatos = k => LOCAL.includes(k) || ajeno().some(t => t.key === k); // secciones que no salen de /api/settings
+  function luces() { // la luz de Estado, junto a su nombre (ámbar o rojo, y dicho en el título)
+    const e = el.querySelector('#sgt-estado'), s = health?.needsAttention() ? btn?.dataset.state : ''; if (!e) return;
+    if (s === 'warn' || s === 'bad') { e.dataset.luz = s; e.title = 'Algo necesita tu atención'; } else if (e.dataset.luz) { delete e.dataset.luz; e.removeAttribute('title'); }
+  }
+  function pintaTabs(all) { // la lista se pinta UNA vez; al cambiar de sección solo se mueven la elegida y el tabindex
+    const tabs = el.querySelector('.sg-tabs'), firma = JSON.stringify(all);
+    if (firma !== firmaTabs) { // solo si cambia la lista o una etiqueta («Chat · 1 sin leer»)
+      const arriba = tabs.scrollTop; firmaTabs = firma;
+      const titulo = (k, i) => { const g = GRUPOS[grupoDe(k)][0]; return g && (!i || grupoDe(all[i - 1][0]) !== grupoDe(k)) ? `<span class="sg-gr${g.trim() ? '' : ' sg-sep'}" role="presentation">${g}</span>` : ''; };
+      tabs.innerHTML = all.map(([k, t], i) => `${titulo(k, i)}<button type="button" role="tab" id="sgt-${k}" aria-controls="sgp" data-tab="${k}"${accion(k) ? ' data-acc' : ''}>${esc(t)}</button>`).join('');
+      tabs.scrollTop = arriba; sucias();
+    }
+    for (const b of tabs.children) if (b.dataset.tab) { const s = b.dataset.tab === tab; b.setAttribute('aria-selected', s); b.tabIndex = s || b.hasAttribute('data-acc') ? 0 : -1; }
+    luces();
+  }
+  const ESPERA = /^(Cargando|Abriendo|Leyendo)[^.]{0,48}…$/;
+  function cuida() { // las secciones de la nube pintan ellas el panel: se les repone el título y su «Cargando…» se ve como líneas, sin saltos
+    const pane = el.querySelector('.sg-pane'); if (el.hidden || !ajeno().some(t => t.key === tab)) return;
+    if (!pane.querySelector(':scope > .sg-tit')) pane.insertAdjacentHTML('afterbegin', conTit(''));
+    const esp = ESPERA.test([...pane.childNodes].filter(n => !n.classList?.contains('sg-tit') && !n.classList?.contains('sg-fan')).map(n => n.textContent).join('').trim());
+    if (esp && !pane.querySelector(':scope > .sg-fan')) pane.insertAdjacentHTML('beforeend', FAN); else if (!esp) pane.querySelector(':scope > .sg-fan')?.remove();
+    pane.classList.toggle('sg-esp', esp);
+  }
+  new MutationObserver(cuida).observe(el.querySelector('.sg-pane'), { childList: true, subtree: true }); // subtree: algunas cambian el texto de una caja suya
   function render() {
-    const tabs = el.querySelector('.sg-tabs'), pane = el.querySelector('.sg-pane');
+    const pane = el.querySelector('.sg-pane');
     const all = tabList();
     if ((!served || data || sinAjustes) && !all.some(([k]) => k === tab)) tab = served && all.some(([k]) => k === 'general') ? 'general' : all[0][0]; // sinAjustes: el servidor no tiene /api/settings (la nube hasta la fase 6): no se queda esperando para siempre
-    const arriba = tabs.scrollTop;
-    const titulo = (k, i) => { const g = GRUPOS[grupoDe(k)][0]; return g && (!i || grupoDe(all[i - 1][0]) !== grupoDe(k)) ? `<span class="sg-gr" role="presentation">${g}</span>` : ''; };
-    tabs.innerHTML = all.map(([k, t], i) => `${titulo(k, i)}<button type="button" role="tab" id="sgt-${k}" aria-selected="${tab === k}" aria-controls="sgp" data-tab="${k}"${accion(k) ? ' data-acc' : ''} tabindex="${tab === k || accion(k) ? 0 : -1}">${esc(t)}</button>`).join('');
-    tabs.scrollTop = arriba; // repintar no mueve la lista; al cambiar de sección, la elegida queda a la vista
-    if (tabVista !== tab) { tabVista = tab; tabs.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }
-    pane.id = 'sgp'; pane.setAttribute('aria-labelledby', 'sgt-' + tab); delete pane.dataset.nube;
+    pintaTabs(all);
+    const cambio = tabVista !== tab, pinta = h => { pane.innerHTML = conTit(h); if (cambio) pane.scrollTop = 0; };
+    if (cambio) { tabVista = tab; el.querySelector('.sg-tabs [aria-selected="true"]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }
+    pane.id = 'sgp'; pane.setAttribute('aria-labelledby', 'sgt-' + tab); delete pane.dataset.nube; pane.classList.remove('sg-esp');
     el.querySelector('[data-a="save"]').hidden = NO_SAVE.includes(tab) || !served || ajeno().some(t => t.key === tab);
-    const otra = ajeno().find(t => t.key === tab); if (otra) { pane.innerHTML = ''; otra.render(pane); return; }
-    if (tab === 'estado') { pane.innerHTML = health.html(); return; }
-    if (tab === 'apariencia') { pane.innerHTML = themeHTML(); return; }
-    if (tab === 'atajos') { pane.innerHTML = keysHTML(); return; }
-    if (!served) { pane.innerHTML = '<p class="sg-lead">Esta es la demo: el resto de los ajustes se cambia en la oficina real (<code>npm start</code>).</p>'; return; }
-    if (!data) { pane.innerHTML = loadErr ? `<p class="sg-lead" role="alert">${esc(loadErr)}</p><button type="button" class="sg-btn pri ac" data-a="reload">Reintentar</button>` : '<p class="sg-lead">Leyendo…</p>'; return; }
-    if (tab === 'cifras') { pane.innerHTML = `<p class="sg-lead">Precios, comisiones, metas, horarios: los agentes los leen antes de cada trabajo y los usan tal cual, en vez de adivinarlos. Se guardan en el cerebro de esta máquina.</p>${cifras === null ? '<p>Leyendo…</p>' : `<div class="sg-tw"><table class="sg-cif"><thead><tr><th>Nombre</th><th>Valor</th><th>Unidad</th><th>Nota</th><th><span class="sr">Quitar</span></th></tr></thead><tbody>${cifras.map((c, i) => `<tr><td><input aria-label="Nombre" value="${esc(c.name)}" data-c="name"></td><td><input aria-label="Valor" value="${esc(c.value)}" data-c="value"></td><td><input aria-label="Unidad" value="${esc(c.unit || '')}" data-c="unit"></td><td><input aria-label="Nota" value="${esc(c.note || '')}" data-c="note"></td><td><button type="button" class="sg-del" data-a="del-cifra" aria-label="Quitar ${esc(c.name)}">✕</button></td></tr>`).join('')}</tbody></table></div><button type="button" class="sg-btn" data-a="add-cifra">+ Añadir una cifra</button>`}`; return; }
-    if (tab === 'voz') { pane.innerHTML = `<p class="sg-lead">Cómo habla tu marca: el tono, las palabras que usa y las que nunca, cómo firma. Todos los agentes la leen. Se guarda como la nota «voice» del Cerebro.</p>${voice === null ? '<p>Leyendo…</p>' : `<label for="sgVoice" class="sg-l">Voz de marca</label><textarea id="sgVoice" rows="16">${esc(voice)}</textarea>`}`; return; }
-    if (tab === 'empresa') { pane.innerHTML = `<p class="sg-lead">Dame tu web y la oficina la lee: escribe en el Cerebro el perfil de tu empresa, tu oferta y precios, tu voz y las preguntas frecuentes; da instrucciones a cada jefe que aún no las tenga y propone cifras para confirmar. Tarda unos minutos; te aviso al terminar.</p>
+    const otra = ajeno().find(t => t.key === tab); if (otra) { pinta(''); otra.render(pane); cuida(); return; }
+    if (tab === 'estado') return pinta(health.html());
+    if (tab === 'apariencia') return pinta(themeHTML());
+    if (tab === 'atajos') return pinta(keysHTML());
+    if (!served) return pinta('<p class="sg-lead">Esta es la demo: el resto de los ajustes se cambia en la oficina real (<code>npm start</code>).</p>');
+    if (!data) return pinta(loadErr ? `<p class="sg-lead" role="alert">${esc(loadErr)}</p><button type="button" class="sg-btn pri ac" data-a="reload">Reintentar</button>` : LEE);
+    if (tab === 'cifras') {
+      const fila = c => `<tr>${[['name', 'Nombre'], ['value', 'Valor'], ['unit', 'Unidad'], ['note', 'Nota']].map(([k, t]) => `<td><input aria-label="${t}" value="${esc(c[k] || '')}" data-c="${k}"></td>`).join('')}
+        <td><button type="button" class="sg-del" data-a="del-cifra" aria-label="Quitar ${esc(c.name)}">${ICO_X}</button></td></tr>`;
+      const tabla = () => `<div class="sg-tw"><table class="sg-cif"><thead><tr><th>Nombre</th><th>Valor</th><th>Unidad</th><th>Nota</th><th><span class="sr">Quitar</span></th></tr></thead>
+        <tbody>${cifras.map(fila).join('')}</tbody></table></div><button type="button" class="sg-btn" data-a="add-cifra">+ Añadir una cifra</button>`;
+      return pinta(`<p class="sg-lead">Precios, comisiones, metas, horarios: los agentes los leen antes de cada trabajo y los usan tal cual, en vez de adivinarlos. Se guardan en el cerebro de esta máquina.</p>${cifras === null ? LEE : tabla()}`);
+    }
+    if (tab === 'voz') return pinta(`<p class="sg-lead">Cómo habla tu marca: el tono, las palabras que usa y las que nunca, cómo firma. Todos los agentes la leen. Se guarda como la nota «voice» del Cerebro.</p>${voice === null ? LEE : `<label for="sgVoice" class="sg-l">Voz de marca</label><textarea id="sgVoice" rows="16">${esc(voice)}</textarea>`}`);
+    if (tab === 'empresa') return pinta(`<p class="sg-lead">Dame tu web y la oficina la lee: escribe en el Cerebro el perfil de tu empresa, tu oferta y precios, tu voz y las preguntas frecuentes; da instrucciones a cada jefe que aún no las tenga y propone cifras para confirmar. Tarda unos minutos; te aviso al terminar.</p>
       <div class="sg-f"><label for="sgUrl">Tu web</label><input id="sgUrl" type="url" placeholder="https://tuempresa.com" inputmode="url"></div>
       <div class="sg-f"><label for="sgAbout">Lo que la web no dice (opcional)</label><textarea id="sgAbout" rows="4" placeholder="A quién le vendes, qué te diferencia, qué nunca prometes…"></textarea></div>
-      <button type="button" class="sg-btn pri" data-a="bootstrap">Leer mi web y preparar la oficina</button>`; return; }
+      <button type="button" class="sg-btn pri" data-a="bootstrap">Leer mi web y preparar la oficina</button>`);
     const fs = data.fields.filter(f => f.group === tab);
     const extra = tab === 'anuncios' ? `<p class="sg-lead">Nada que gaste dinero ocurre sin tus dos clics ni por encima de estos topes, y todo se crea en pausa. Los agentes y tu asistente por MCP nunca gastan. El token y el secreto de Meta van solo en ${globalThis.AO_NUBE ? 'secretos del repositorio en GitHub' : 'variables de Windows'} (<code>META_ACCESS_TOKEN</code>, <code>META_APP_SECRET</code>), nunca aquí.</p>` : tab === 'avisos' ? `<p class="sg-lead">Telegram: ${data.telegram.on ? `encendido (${data.telegram.owners} dueño${data.telegram.owners === 1 ? '' : 's'})` : 'apagado — se enciende con dos variables de entorno; mira docs/telegram.md'}. Webhooks: ${data.hookToken ? 'con clave' : 'sin clave AO_HOOK_TOKEN'}.</p>` : tab === 'general' ? `<p class="sg-lead">${globalThis.AO_NUBE ? 'Estos ajustes valen para toda la oficina.' : `Estos ajustes se guardan en <code>${esc(data.localFile)}</code>: son de esta máquina y ganan sobre los del equipo.`} ${data.embeddings ? 'Búsqueda por significado: ' + esc(data.embeddings) + '.' : globalThis.AO_NUBE ? '' : 'Búsqueda por significado: apagada (se enciende sola si hay GEMINI_API_KEY, OPENAI_API_KEY o VOYAGE_API_KEY).'}</p>` : '';
-    pane.innerHTML = extra + fs.map(field).join('');
+    pinta(extra + fs.map(field).join(''));
   }
-  async function load() {
-    if (!served) return render();
-    loadErr = '';
-    try { const r = await fetch('/api/settings'), j = await r.json(); if (r.ok && Array.isArray(j.groups)) data = j; else { sinAjustes = true; msg('Los demás ajustes todavía no están en esta oficina de la nube: se cambian en la de tu computadora.', true); } } catch { loadErr = 'No pude cargar los ajustes: sin conexión con la oficina.'; }
-    render();
+  const AVISO_NUBE = 'Los demás ajustes todavía no están en esta oficina de la nube: se cambian en la de tu computadora.';
+  // Rapidez (1 ene 2027): los ajustes se piden una vez en reposo y se guardan; abrir pinta de memoria y la red solo revalida detrás.
+  let pide = null, ver = 0, pCif = null, pVoz = null; // ver sube al guardar: lo que se pidió antes ya no vale
+  const trae = async () => { try { const r = await fetch('/api/settings'), j = await r.json(); return r.ok && Array.isArray(j.groups) ? j : null; } catch { return undefined; } };
+  function repinta() { // sin tocar la sección que no depende de estos datos, y sin quitarle el foco a quien escribe
+    if (tabVista === tab && sinDatos(tab) && tabList().some(([k]) => k === tab)) return pintaTabs(tabList());
+    const a = document.activeElement, id = el.querySelector('.sg-pane').contains(a) ? a.id : ''; render(); if (id) document.getElementById(id)?.focus({ preventScroll: true });
   }
+  function load() {
+    if (!served) return Promise.resolve(render());
+    return pide ||= (async () => {
+      let j, v; loadErr = '';
+      do { v = ver; j = await trae(); } while (v !== ver);
+      const primera = !data;
+      if (j === undefined && primera) loadErr = 'No pude cargar los ajustes: sin conexión con la oficina.';
+      if (j === null) { sinAjustes = true; if (!el.hidden) msg(AVISO_NUBE, true); }
+      if (j && (primera || (!pendientes() && JSON.stringify(j) !== JSON.stringify(data)))) { data = j; sinAjustes = false; } else if (!primera) return; // igual, o a medio editar: no se toca
+      if (!el.hidden) repinta();
+    })().finally(() => { pide = null; });
+  }
+  const traeCifras = () => pCif ||= pedir('/api/cifras').then(j => { cifras ??= j.items; }).finally(() => { pCif = null; });
+  const traeVoz = () => pVoz ||= pedir('/api/voice').then(j => { voice ??= j.text; }).finally(() => { pVoz = null; });
+  const llego = k => { if (tab === k && !el.hidden && el.querySelector('.sg-pane > .sg-fan')) render(); }; // solo si el panel sigue en sus líneas de espera
+  function extras() { if (!served) return; if (cifras === null) traeCifras().then(() => llego('cifras'), () => {}); if (voice === null) traeVoz().then(() => llego('voz'), () => {}); } // Cifras y Voz, a la vez, al abrir
   async function loadTab() {
-    if (tab === 'cifras' && cifras === null) { try { cifras = (await pedir('/api/cifras')).items; } catch (e) { cifras = []; msg('No pude leer las cifras: ' + e.message, true); } render(); }
-    if (tab === 'voz' && voice === null) { try { voice = (await pedir('/api/voice')).text; } catch (e) { voice = ''; msg('No pude leer la voz de marca: ' + e.message, true); } render(); }
+    if (tab === 'cifras' && cifras === null) { try { await traeCifras(); } catch (e) { cifras = []; msg('No pude leer las cifras: ' + e.message, true); } llego('cifras'); }
+    if (tab === 'voz' && voice === null) { try { await traeVoz(); } catch (e) { voice = ''; msg('No pude leer la voz de marca: ' + e.message, true); } llego('voz'); }
   }
   function collect() {
     for (const i of el.querySelectorAll('.sg-pane [data-p]')) {
@@ -140,18 +204,24 @@ export function initSettings({ served, esc, keys = [], runKey, theme, health = n
     collect(); if (!Object.keys(dirty).length) return { hecho: 'No hay cambios que guardar.' };
     const j = await enviar('/api/settings', { changes: dirty });
     if (j.errors?.length) throw new Error(j.errors.join(' · '));
-    dirty = {}; extraSucia = false; await load();
-    return { hecho: j.restart ? 'Guardado. Algunos cambios (↻) se aplican al reiniciar la oficina.' : 'Guardado y aplicado.' };
+    for (const [p, v] of Object.entries(dirty)) data.values[p] = data.fields.find(f => f.path === p)?.type === 'number' ? +v : v; // se confirma con la respuesta: lo guardado ya está en memoria
+    dirty = {}; extraSucia = false; ver++; render(); load(); // la red revalida detrás, sin esperarla
+    return { hecho: j.restart ? 'Guardado. Algunos cambios se aplican al reiniciar la oficina.' : 'Guardado y aplicado.' };
   }
   async function save(b = el.querySelector('[data-a="save"]')) {
     if (b.getAttribute('aria-busy') === 'true') return false; // un segundo clic mientras guarda no hace nada
     msg(''); estado('Guardando…');
     const r = await conEstado(b, guardar, { ocupado: 'Guardando…', hecho: 'Guardado' });
     if (r.ok) { msg(r.valor.hecho); estado(r.valor.hecho.startsWith('No hay') ? '' : 'Guardado ✓', 'ok'); setTimeout(() => { if (el.querySelector('.sg-st.ok')) estado(''); }, 4000); } else { msg(r.error, true); estado('Sin guardar', 'sin'); }
-    return r.ok;
+    sucias(); return r.ok;
   }
   function showTab(t) { if (t === tab) return; if (tab === 'cifras' && cifras) cifras = readCifras(); if (tab === 'voz' && voice !== null) voice = el.querySelector('#sgVoice')?.value ?? voice; /* lo escrito se queda al cambiar de pestaña */ if (data) collect(); tab = t; render(); loadTab(); marcar(); el.querySelector(`[data-tab="${tab}"]`)?.focus(); }
-  function open(at) { if (!el.hidden) { if (at) showTab(at); return; } opener = document.activeElement; if (at) tab = at; el.hidden = false; modal.open(el); btn?.setAttribute('aria-expanded', 'true'); msg(''); estado(''); render(); /* 8 oct 2026: at once, not after /api/settings — the tab it was on showed for a moment */ load().then(loadTab); if (tab === 'estado' && health) health.refresh(); requestAnimationFrame(() => el.classList.add('on')); el.querySelector('.sg-x').focus({ preventScroll: true }); }
+  function open(at) {
+    if (!el.hidden) { if (at) showTab(at); return; }
+    opener = document.activeElement; if (at) tab = at; el.hidden = false; modal.open(el); btn?.setAttribute('aria-expanded', 'true'); msg(sinAjustes ? AVISO_NUBE : '', sinAjustes); estado('');
+    render(); load().then(loadTab); extras(); // de memoria y al instante (8 oct 2026: la pestaña anterior asomaba un momento); la red revalida detrás
+    if (tab === 'estado' && health) health.refresh(); requestAnimationFrame(() => el.classList.add('on')); el.querySelector('.sg-x').focus({ preventScroll: true });
+  }
   let alCerrar = null;
   function close(fuerza) {
     if (el.hidden) return;
@@ -161,9 +231,31 @@ export function initSettings({ served, esc, keys = [], runKey, theme, health = n
       w.innerHTML = '<span>Tienes cambios sin guardar.</span><button type="button" class="sg-btn pri ac" data-a="warn-save">Guardar y cerrar</button><button type="button" class="sg-btn" data-a="warn-drop">Descartar</button><button type="button" class="sg-btn" data-a="warn-stay">Seguir editando</button>';
       el.querySelector('.sg-box').appendChild(w); w.querySelector('button').focus(); return;
     }
-    el.querySelector('.sg-warn')?.remove(); extraSucia = false; estado(''); if (el.contains(document.activeElement)) document.activeElement.blur(); modal.close(el); el.classList.remove('on'); el.hidden = true; btn?.setAttribute('aria-expanded', 'false'); dirty = {}; if (opener && document.contains(opener) && opener.focus) opener.focus({ preventScroll: true }); const ac = alCerrar; alCerrar = null; ac?.(); }
+    el.querySelector('.sg-warn')?.remove(); extraSucia = false; estado(''); if (el.contains(document.activeElement)) document.activeElement.blur(); modal.close(el); el.classList.remove('on'); el.hidden = true; btn?.setAttribute('aria-expanded', 'false'); dirty = {}; busca.value = ''; pintaRes(); sucias(); if (opener && document.contains(opener) && opener.focus) opener.focus({ preventScroll: true }); const ac = alCerrar; alCerrar = null; ac?.(); }
+  // El buscador (src/ajustes-buscar.js): con texto, la lista se cambia por «Campo — Sección»; Enter o un clic abre la sección y enfoca el campo.
+  const busca = el.querySelector('.sg-busca'), res = el.querySelector('.sg-res');
+  function pintaRes() {
+    const q = busca.value.trim(); res.hidden = !q; el.querySelector('.sg-tabs').hidden = !!q; if (!q) return;
+    const l = buscarAjustes(q, { secciones: tabList(), fields: data?.fields || [] });
+    const uno = r => `<button type="button" data-ir="${esc(r.tab)}" data-campo="${esc(r.path)}">${r.campo ? `<span>${esc(r.campo)}</span><small>${esc(r.seccion)}</small>` : `<span>${esc(r.seccion)}</span>`}</button>`;
+    res.innerHTML = l.length ? l.map(uno).join('') : '<p>Nada con ese nombre.</p>';
+  }
+  function ir(b) {
+    const k = b.dataset.ir, campo = b.dataset.campo; busca.value = ''; pintaRes();
+    const ac = accion(k); if (ac) { alCerrar = ac; close(); return; }
+    showTab(k); if (!campo) return el.querySelector(`.sg-tabs [data-tab="${k}"]`)?.focus();
+    const c = el.querySelector('#sg-' + campo.replace(/\W/g, '-')) || el.querySelector(`.sg-pane [data-p="${campo}"]`); if (!c) return;
+    c.focus(); c.scrollIntoView({ block: 'center' }); const f = c.closest('.sg-f'); f.classList.add('sg-hi'); setTimeout(() => f.classList.remove('sg-hi'), 1200);
+  }
+  busca.addEventListener('input', pintaRes);
+  busca.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && busca.value) { e.stopPropagation(); busca.value = ''; pintaRes(); } // Esc vacía el buscador; no cierra Ajustes
+    else if (e.key === 'Enter' && !res.hidden) { const b = res.querySelector('button'); if (b) ir(b); }
+    else if (e.key === 'ArrowDown' && !res.hidden) { e.preventDefault(); res.querySelector('button')?.focus(); }
+  });
   el.addEventListener('click', async e => {
     if (e.target === el || e.target.closest('.sg-x')) return close();
+    const r = e.target.closest('[data-ir]'); if (r) return ir(r);
     const ac = accion(e.target.closest('[data-acc]')?.dataset.tab); if (ac) { alCerrar = ac; close(); return; } // con cambios sin guardar pregunta antes
     const t = e.target.closest('[data-tab]'); if (t) { showTab(t.dataset.tab); return; }
     const kr = e.target.closest('.ks-row[data-key]'); if (kr) { close(); if (runKey) runKey(kr.dataset.key); return; } // a shortcut pressed from the list does what the key does
@@ -176,16 +268,21 @@ export function initSettings({ served, esc, keys = [], runKey, theme, health = n
     if ((a === 'probe' || a === 'read' || a === 'retry') && health) { await health.act(a, e.target.closest('button')); return; } // Estado: it repaints itself (onData)
     if (a === 'add-person') { collect(); const p = data.fields.find(f => f.type === 'people').path; dirty[p] = [...readPeople(), { name: '', telegram: '', depts: [] }]; render(); const rows = el.querySelectorAll('.sg-person [data-k=name]'); rows[rows.length - 1]?.focus(); return; }
     if (a === 'del-person') { e.target.closest('.sg-person').remove(); marcar(); return; }
-    if (a === 'add-cifra') { cifras = [...readCifras(), { name: '', value: '', unit: '', note: '' }]; extraSucia = true; render(); marcar(); const r = el.querySelectorAll('.sg-cif [data-c=name]'); r[r.length - 1]?.focus(); return; }
-    if (a === 'del-cifra') { e.target.closest('tr').remove(); extraSucia = true; marcar(); return; }
+    if (a === 'add-cifra') { cifras = [...readCifras(), { name: '', value: '', unit: '', note: '' }]; extraSucia = true; extraEn = tab; render(); marcar(); const r = el.querySelectorAll('.sg-cif [data-c=name]'); r[r.length - 1]?.focus(); return; }
+    if (a === 'del-cifra') { e.target.closest('tr').remove(); extraSucia = true; extraEn = tab; marcar(); return; }
     if (a === 'bootstrap') { const b = e.target.closest('button'); b.classList.add('ac'); const r = await conEstado(b, () => enviar('/api/onboard/company', { url: el.querySelector('#sgUrl').value.trim(), about: el.querySelector('#sgAbout').value.trim() }), { ocupado: 'Enviando…', hecho: 'En marcha' }); msg(r.ok ? 'En marcha: te aviso en el semáforo (y por Telegram) cuando termine.' : r.error, !r.ok); }
   });
+  document.addEventListener('keydown', e => { // «/» lleva al buscador desde cualquier punto de Ajustes (también con el foco en la página), sin escribir la barra
+    if (el.hidden || el.inert || e.key !== '/' || e.ctrlKey || e.metaKey || e.target.closest?.('input, textarea, select, [contenteditable]')) return;
+    e.preventDefault(); e.stopPropagation(); busca.focus();
+  }, true);
   el.addEventListener('keydown', e => {
     if (e.key === 'Escape') { e.stopPropagation(); close(); return; }
+    const rb = e.target.closest('.sg-res button'); if (rb && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) { e.preventDefault(); ((e.key === 'ArrowDown' ? rb.nextElementSibling : rb.previousElementSibling) || busca).focus(); }
     const t = e.target.closest('[role=tab]'); if (t && (e.key === 'ArrowRight' || e.key === 'ArrowLeft' || e.key === 'ArrowDown' || e.key === 'ArrowUp')) { e.preventDefault(); const l = [...el.querySelectorAll('[role=tab]:not([data-acc])')], i = l.indexOf(t), n = l[(i + (e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : -1) + l.length) % l.length]; n.click(); }
     if ((e.ctrlKey || e.metaKey) && e.key === 's') { e.preventDefault(); save(); }
   });
-  el.addEventListener('input', e => { if (e.target.closest('.sg-pane') && (e.target.closest('#sgVoice, .sg-cif, .sg-person'))) extraSucia = true; if (e.target.closest('.sg-pane')) marcar(); });
+  el.addEventListener('input', e => { if (e.target.closest('.sg-pane') && (e.target.closest('#sgVoice, .sg-cif, .sg-person'))) { extraSucia = true; extraEn = tab; } if (e.target.closest('.sg-pane')) marcar(); });
   el.addEventListener('change', e => { if (e.target.closest('.sg-pane') && !e.target.classList?.contains('sg-k1c') && e.target.name !== 'sgTheme') marcar(); });
   el.addEventListener('change', e => { if (e.target.classList?.contains('sg-k1c')) { setUnaTecla(e.target.checked); msg(e.target.checked ? 'Atajos de una tecla encendidos.' : 'Atajos de una tecla apagados: solo Ctrl + K, Esc y las flechas.'); return; } }); // IMG-26
   el.addEventListener('change', e => { // Apariencia: the theme applies at once, remembered in this browser
@@ -194,10 +291,13 @@ export function initSettings({ served, esc, keys = [], runKey, theme, health = n
     theme.set(e.target.value); msg(`Tema: ${THEME_NAME[e.target.value] || e.target.value}. Se recuerda en este navegador.`);
   });
   if (health) health.onData(() => { // a fresh reading repaints the Estado tab if it is the one showing; the keyboard stays on its button
+    luces();
     if (el.hidden || tab !== 'estado' || el.querySelector('.sg-pane .ac-busy, .sg-pane .ac-ok, .sg-pane .ac-bad')) return; // mientras el botón muestra su ✓, no se repinta
     const pane = el.querySelector('.sg-pane'), was = pane.contains(document.activeElement) ? document.activeElement.dataset.a : null;
-    pane.innerHTML = health.html(); if (was) (pane.querySelector(`[data-a="${was}"]`) || pane).focus({ preventScroll: true });
+    pane.innerHTML = conTit(health.html()); if (was) (pane.querySelector(`[data-a="${was}"]`) || pane).focus({ preventScroll: true });
   });
+  // Una vez, en reposo tras arrancar (no en el teléfono: su Ajustes pide lo suyo): así la primera apertura tampoco espera a la red.
+  if (served && !document.documentElement.classList.contains('mv-tel')) (window.requestIdleCallback || (f => setTimeout(f, 1500)))(() => { if (!data && el.hidden) load(); }, { timeout: 6000 });
   btn?.addEventListener('click', () => (el.hidden ? open(health && health.needsAttention() ? 'estado' : undefined) : close())); // amber or red on the gear: it opens on what needs you
   return { open, close, toggle: () => (el.hidden ? open() : close()), isOpen: () => !el.hidden, tab: () => tab };
 }
