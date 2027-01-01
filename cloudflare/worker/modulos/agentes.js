@@ -117,9 +117,9 @@ export async function estado(env, db) {
   const rs = (await RT.rutinasConEstado(db, C.agents)).list, falladas = rs.filter(r => { const t = lista.find(x => x.id === r.lastTaskId); return t && t.error; });
   add('rutinas', 'Rutinas', falladas.length ? 'warn' : 'ok', rs.length ? (falladas.length ? `La última ejecución falló en: ${falladas.map(r => '«' + r.title + '»').join(', ')}.` : `${rs.length} en el horario; ninguna falló la última vez.`) : 'No hay rutinas.');
   const vivas = (await corridasVivas(db)).length, ajC = C.ajustes;
-  const ex = explicarCola(lista, { enVuelo: 0, max: Math.max(1, Math.min(8, +ajC.concurrency || 3)), ahora: now, sinPresupuesto: await costos.sinPresupuesto(db, ajC.costs, now), sinLlave: !hayLlave(env), externos: C.externas });
+  const ex = explicarCola(lista, { enVuelo: 0, max: Math.max(1, Math.min(8, +ajC.concurrency || 3)), ahora: now, sinPresupuesto: await costos.sinPresupuesto(db, ajC.costs, now), sinLlave: !hayLlave(env), externos: C.externas, esperaSinEntrarMs: limitesDe(ajC).esperaSinEntrar * 3600e3 });
   // «esperando» = lo que la cola sí arrancaría; lo tuyo, lo de personas y lo bloqueado se cuenta aparte y se explica (punto 17)
-  add('cola', 'Cola de trabajo', ex.esperando && ex.masViejaMs > 3600e3 ? 'warn' : 'ok', ex.total ? `${ex.esperando} esperando a la oficina; ${vivas} en marcha. ${ex.texto}` : `Nada esperando; ${vivas} en marcha.${ex.okPendiente ? ' ' + ex.texto : ''}`);
+  add('cola', 'Cola de trabajo', (ex.esperando && ex.masViejaMs > 3600e3) || ex.sinEntrar ? 'warn' : 'ok', ex.total ? `${ex.esperando} esperando a la oficina; ${vivas} en marcha. ${ex.texto}` : `Nada esperando; ${vivas} en marcha.${ex.okPendiente ? ' ' + ex.texto : ''}`);
   const ap = lista.filter(t => t.state === 'waiting' && !t.archived), viejas = ap.filter(t => now - (t.waitingAt || now) > day);
   add('aprobaciones', 'Aprobaciones', viejas.length ? 'warn' : 'ok', ap.length ? `${ap.length} esperan tu visto bueno${viejas.length ? `, ${viejas.length} desde hace más de un día` : ''}.` : 'Nada espera tu visto bueno.');
   const errs = lista.filter(t => t.error && !t.stopped && now - (t.doneAt || 0) < day);

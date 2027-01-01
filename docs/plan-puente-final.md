@@ -119,6 +119,13 @@ quien lo esperaba sigue bloqueado y sale el aviso `dep-fallo`; (4) quien ya tien
 **Al publicar.** Las claves guardadas hoy (sin huella) siguen valiendo. El primer aviso puede salir enseguida para lo que ya lleva más de 6 h: es correcto.
 **Deshacer.** Revert. Quedan `huella` y `esError` en `docs` (`mcp.idem:*`, se podan a los 2 días) y el valor del límite en Ajustes: nadie los lee.
 
+**Hecha (1 ene 2027).** Lo que se decidió al construirla: (1) lo que una herramienta LANZA sigue soltando la clave (así dicen «no» los demás dominios, y sus pruebas lo exigen); solo
+un estado 5xx lanzado se recuerda como error. Lo que DEVUELVE como error se recuerda siempre, salvo `sinEfecto: true`. Solo `mi_trabajo` pasa sus argumentos (huella). (2) «Uno por
+agente y día» necesitaba una ventana propia: un aviso puede llevar `dedupeMs` (`lib/avisos.js`); el resto sigue en 6 horas. (3) La espera no cuenta desde `addedAt` a secas
+(`sinEntrar` en `tareas/cola.mjs`): cuenta desde lo último de entrar en la cola, soltarse su bloqueo o la última señal de esa IA en cualquier trabajo del agente (lo tomó, dio
+señal, lo entregó). Que la oficina la llame no es señal suya. Al agente que se llama en esa misma vuelta no se le avisa. (4) «anotar» ya no renueva `visto` por su cuenta: lo hace
+el sitio único (cada 5 minutos como mucho); «entregar» y «preguntar» no lo renuevan porque cierran o sueltan el intento.
+
 ## E4 · Número de intento en la referencia
 **Problema.** `esSuya` solo compara conexión: el hilo viejo de la misma cuenta entrega encima del nuevo. Sin historia de intentos no se sabe qué hilo hizo qué.
 **Diseño.**

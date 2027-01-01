@@ -9,7 +9,7 @@
 import { RECHAZO, direccionDe, necesitaSi, pedidoDe, rehace, tieneSi, tokenValido } from '../../../../claudes-core.mjs';
 import { guessNeedsOk } from '../../../../routines-core.mjs';
 import { overLimit } from '../../../../approvals.mjs';
-import { planear } from '../../../../tareas/cola.mjs';
+import { planear, sinEntrar } from '../../../../tareas/cola.mjs';
 import { EXTERNO, TRABAJO, hiloVivo, pedirSiNuevo, soltarIntento } from '../../../../tareas/trabajo-externo.mjs';
 import { cifrar, descifrar } from '../cifrado.js';
 import { limitesDe } from '../limites.js';
@@ -162,6 +162,13 @@ function vigilar(s, C, ahora, plazoMs) {
   return n;
 }
 
+/** La causa que se sepa de que un trabajo siga esperando a su IA. */
+const porQueNoEntra = (f, lim, ahora) => (f.forma !== 'momento' ? 'no ha entrado en su ronda.'
+  : f.rechazo ? `La última vez que lo llamé, Claude dijo que no: ${f.rechazo}`
+    : !f.trig || !f.token_cifrado ? 'le falta la dirección o el token en su ficha.'
+      : f.espera_hasta > ahora ? 'Claude pidió esperar antes de llamarlo otra vez.'
+        : !cupo(f, lim.hilosDia, ahora) ? `llegó a sus ${lim.hilosDia} hilos de hoy.` : 'no ha entrado.');
+
 /** Cada minuto, antes de la cola: desvía órdenes, vigila hilos, pide el sí y dispara. → resumen | null si no había nada que hacer. */
 export async function reloj({ env, db, C, fichas, fetchFn, ahora = Date.now() }) {
   const hay = await db.prepare(`select 1 x from filas where coleccion = 'tareas' and (json_extract(json,'$.externo') is not null and json_extract(json,'$.state') = 'doing' or json_extract(json,'$.previa') = 1 and json_extract(json,'$.corrida') is not null${fichas.size ? " or json_extract(json,'$.state') in ('next','doing')" : ''}) limit 1`).first();
@@ -174,9 +181,11 @@ export async function reloj({ env, db, C, fichas, fetchFn, ahora = Date.now() })
     const mias = s.alm.load().filter((t) => t.state === 'next' && !t.archived && !t.person && fichas.has(t.agent));
     if (!mias.length) return out;
     const { puestos } = planear(s.alm.load(), { max: 99, ahora, externos: new Set(fichas.keys()) }), ocupados = new Set();
+    const lentos = sinEntrar(s.alm.load(), puestos, { ahora, ms: lim.esperaSinEntrar * 3600e3 }), enEspera = new Set(); // «nadie viene a buscarlo»: se dice abajo, con la causa
     for (const t of mias.filter((x) => puestos[x.id]?.why === 'claude').sort((a, b) => puestos[a.id].pos - puestos[b.id].pos)) {
       const f = fichas.get(t.agent);
       if (pideAntes(t, f, C)) { pedirSi(s, t.id, C, ahora); resumen.pedidos++; continue; }
+      if (lentos.get(t.agent)?.some((x) => x.id === t.id)) enEspera.add(t.agent);
       if (f.forma !== 'momento' || ocupados.has(t.agent) || out.length >= TRABAJO.DISPAROS_POR_VUELTA) continue;
       if (f.rechazo || f.espera_hasta > ahora || !f.trig || !f.token_cifrado) continue;
       if (!cupo(f, lim.hilosDia, ahora)) { s.avisar('claude-tope', `${C.nombreAgente(t.agent)} llegó a sus ${lim.hilosDia} hilos de hoy. Lo que falta sale mañana, o súbelo en Ajustes → Límites.`, { level: 'warn', key: `claude-tope-${t.agent}-${dia(ahora)}` }); ocupados.add(t.agent); continue; }
@@ -186,6 +195,12 @@ export async function reloj({ env, db, C, fichas, fetchFn, ahora = Date.now() })
         Object.assign(x, { state: 'doing', startedAt: ahora, intento: (x.intento || 0) + 1, tomadaPor: 'claude:' + (f.cuenta || t.agent), externo: { forma: 'momento', estado: EXTERNO.LLAMADO, at: ahora, cuenta: f.cuenta || '' } });
       }, { por: 'oficina' });
       out.push({ id: t.id, agente: t.agent });
+    }
+    for (const agente of enEspera) { // un aviso por agente y día; al que se llama en esta misma vuelta no se le acusa
+      if (out.some((x) => x.agente === agente)) continue;
+      const f = fichas.get(agente), n = lentos.get(agente).length;
+      s.avisar('claude-no-entra', `${C.nombreAgente(agente)} tiene ${n === 1 ? '1 trabajo' : n + ' trabajos'} esperando desde hace más de ${lim.esperaSinEntrar} horas y su IA no viene a buscarlo: ${porQueNoEntra(f, lim, ahora)} Mira su ficha y la cuenta de esa IA.`,
+        { level: 'warn', task: lentos.get(agente)[0].id, key: `claude-no-entra-${agente}-${dia(ahora)}`, dedupeMs: 24 * 3600e3 });
     }
     for (const x of out) s.exigir(OTRA_EN_MARCHA, [x.agente, TOCADAS]); // «un trabajo a la vez», también contra un hilo que tome otro en este mismo instante
     return out;

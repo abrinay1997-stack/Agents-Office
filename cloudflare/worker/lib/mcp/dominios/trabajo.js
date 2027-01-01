@@ -9,6 +9,9 @@ import { soltarIntento } from '../../../../../tareas/trabajo-externo.mjs';
 /** Trabaja con lib/agentes/claudes.js y entrega-ia.js; la única ruta que usa es la de pedir un dato al dueño. */
 export const RUTAS = Object.freeze(['POST /api/tareas/:id/bloqueo']);
 const pide = (texto) => ({ esError: true, texto });
+/** Un «no» ANTES de tocar nada: la clave de idempotencia queda libre y la misma llamada, corregida, se puede repetir (capa1/idempotencia.js). */
+const nada = (texto) => ({ ...pide(texto), sinEfecto: true });
+const SENAL_MS = 5 * 60_000; // cada cuánto, como mucho, una llamada renueva «visto»
 
 const PAGINA = 15_000; // el conector corta en 20.000 letras: un trabajo largo se lee por páginas, nunca cortado
 async function preparado({ ctx, X, C, t, a, ficha, pagina = 1 }) {
@@ -76,41 +79,43 @@ registrarHerramienta({ dominio: 'trabajo', nombre: 'mi_trabajo', titulo: 'Hacer 
     pide_ok: { type: 'boolean', description: 'entregar: true si falta enviar, publicar, pagar o borrar algo.' },
   } },
   soloMira: (a) => ['pendientes', 'leer'].includes(a.accion),
-  ejecutar: (ctx, a) => conIdempotencia(ctx.db, { conexionId: ctx.conexion.id, herramienta: 'mi_trabajo', clave: ctx.claveIdempotencia, ms: ctx.ahoraMs, fn: async () => {
+  ejecutar: (ctx, a) => conIdempotencia(ctx.db, { conexionId: ctx.conexion.id, herramienta: 'mi_trabajo', clave: ctx.claveIdempotencia, ms: ctx.ahoraMs, args: a, fn: async () => {
     const X = await import('../../agentes/claudes.js'), { leerContexto } = await import('../../tareas/contexto.js'), { conSesion, cargarTareas } = await import('../../tareas/sesion.js');
     const { db, conexion, ahoraMs: ms } = ctx, C = await leerContexto(db);
     const vale = (t) => X.esSuya(t, a.agente, conexion), suya = a.tarea && !['tomar', 'pendientes', 'probar'].includes(a.accion) ? (await cargarTareas(db)).find((x) => x.id === a.tarea) : null;
     // quien ya tiene un trabajo lo termina, aunque entre medias cambien la ficha, el nombre de la cuenta o el interruptor: si no, lo hecho se perdería
     const s = vale(suya) ? { agente: C.agents.find((x) => x.id === a.agente), ficha: (await X.leerFichas(db)).get(a.agente) || {} } : await X.suAgente({ db, C, agente: a.agente, conexion });
-    if (s.error || !s.agente) return pide(s.error || 'No existe un agente con ese id.');
+    if (s.error || !s.agente) return nada(s.error || 'No existe un agente con ese id.');
+    // señal de vida, en UN solo sitio: toda llamada válida de quien tiene el trabajo renueva «visto» (como mucho cada 5 minutos), también «leer» o dejar un archivo. Sin esto, un hilo que trabaja callado parecía muerto.
+    if (vale(suya) && suya.state === 'doing' && !['entregar', 'preguntar'].includes(a.accion) && ms - (suya.externo.visto || 0) > SENAL_MS) await conSesion(db, { contexto: C }, async (z) => { z.alm.cambiar(suya.id, (x) => { if (!vale(x) || x.state !== 'doing') return false; x.externo = { ...x.externo, visto: ms }; }, { por: 'agente:' + a.agente }); });
     const ag = s.agente, apunta = (evento, extra = {}) => auditar(db, ms, ctx.usuario.email, { evento, conexion: conexion.id, agente: ag.id, ...extra });
     if (a.accion === 'probar') { await X.contestoPrueba(db, ag.id, ms); await apunta('trabajo-prueba'); return { texto: `Conectado: la oficina ya sabe que este hilo es de ${ag.name}. No hay nada más que hacer: termina.` }; }
     if (a.accion === 'pendientes') {
       const l = X.pendientesDe(await cargarTareas(db), ag.id, s.ficha, ms, C);
       return { texto: l.length ? `${l.length} ${l.length === 1 ? 'trabajo' : 'trabajos'} de ${ag.name}:\n${l.slice(0, 20).map((t) => `- ${t.id} · ${t.title}${t.limite ? ` · para el ${t.limite}` : ''}`).join('\n')}${l.length > 20 ? '\n(hay más: aparecen al ir entregando)' : ''}` : `${ag.name} no tiene trabajos pendientes. Termina.` };
     }
-    if (!a.tarea) return pide('Falta «tarea»: el id del trabajo.');
+    if (!a.tarea) return nada('Falta «tarea»: el id del trabajo.');
     if (a.accion === 'tomar') {
-      const r = await X.tomar({ db, C, id: a.tarea, agente: ag.id, ficha: s.ficha, conexion, ahora: ms }); if (r.error) return pide(r.error);
+      const r = await X.tomar({ db, C, id: a.tarea, agente: ag.id, ficha: s.ficha, conexion, ahora: ms }); if (r.error) return nada(r.error);
       await apunta('trabajo-tomado', { tarea: a.tarea });
       return preparado({ ctx, X, C, t: r.tarea, a: ag, ficha: s.ficha });
     }
-    if (a.accion === 'leer') return vale(suya) && suya.state === 'doing' ? preparado({ ctx, X, C, t: suya, a: ag, ficha: s.ficha, pagina: a.pagina || 1 }) : pide('Ese trabajo no lo tiene este hilo.');
+    if (a.accion === 'leer') return vale(suya) && suya.state === 'doing' ? preparado({ ctx, X, C, t: suya, a: ag, ficha: s.ficha, pagina: a.pagina || 1 }) : nada('Ese trabajo no lo tiene este hilo.');
     if (a.accion === 'entregar') {
-      if (!a.resultado) return pide('Falta «resultado»: el trabajo terminado.');
+      if (!a.resultado) return nada('Falta «resultado»: el trabajo terminado.');
       const { entregarTrabajo } = await import('../../agentes/entrega-ia.js');
-      const r = await entregarTrabajo({ db, id: a.tarea, texto: a.resultado, quien: conexion.nombre, vale, pideOk: (t) => X.esperaAlEntregar(t, a.pide_ok), ahora: ms }); if (r.error) return pide(r.error);
+      const r = await entregarTrabajo({ db, id: a.tarea, texto: a.resultado, quien: conexion.nombre, vale, pideOk: (t) => X.esperaAlEntregar(t, a.pide_ok), ahora: ms }); if (r.error) return nada(r.error);
       const listo = r.tardia ? `${ag.name} entregó tarde «${r.tarea.title}»: lo habías dado por callado. Mira lo que hizo; ya no espera tu sí.` : `${ag.name} terminó «${r.tarea.title}».`;
       if (r.estado === 'done') await conSesion(db, {}, async (z) => { z.avisar('claude-listo', listo, { task: a.tarea, key: `claude-listo-${a.tarea}-${ms}` }); });
       if (r.estado === 'done' && r.tarea.sub?.msg) await X.avisarDimitri(db, r.tarea, ag.name);
       await apunta('trabajo-entregado', { tarea: a.tarea, estado: r.estado });
       return { texto: r.estado === 'waiting' ? 'Entregado. Espera el sí del dueño; si lo da, el trabajo vuelve a ti.' : 'Entregado: la oficina ya avisó.' };
     }
-    if (!['archivo', 'enlace'].includes(a.accion) && !String(a.texto || '').trim()) return pide('Falta «texto».');
-    const t = (await cargarTareas(db)).find((x) => x.id === a.tarea); if (!vale(t) || t.state !== 'doing') return pide('Ese trabajo no lo tiene este hilo: tómalo antes, o ya se cerró.');
+    if (!['archivo', 'enlace'].includes(a.accion) && !String(a.texto || '').trim()) return nada('Falta «texto».');
+    const t = (await cargarTareas(db)).find((x) => x.id === a.tarea); if (!vale(t) || t.state !== 'doing') return nada('Ese trabajo no lo tiene este hilo: tómalo antes, o ya se cerró.');
     if (['archivo', 'enlace', 'comprobante'].includes(a.accion)) return dejar({ ctx, a, t, agente: ag.id, vale, apunta });
     if (a.accion === 'pasar') {
-      const r = await X.pasar({ db, C, de: ag, a: a.a || '', texto: String(a.texto).trim(), origen: t, ahora: ms }); if (r.error) return pide(r.error + (a.a ? '' : ` Puedes usar: ${X.puedePasarA(ag, C).join(', ')}.`));
+      const r = await X.pasar({ db, C, de: ag, a: a.a || '', texto: String(a.texto).trim(), origen: t, ahora: ms }); if (r.error) return nada(r.error + (a.a ? '' : ` Puedes usar: ${X.puedePasarA(ag, C).join(', ')}.`));
       await apunta('trabajo-pasado', { tarea: t.id, a: a.a, nueva: r.tarea.id });
       return { texto: `Pasado a ${C.nombreAgente(a.a)} (trabajo ${r.tarea.id}). Sigue con lo tuyo y entrégalo; cuando él termine, avisa a la oficina.` };
     }
@@ -122,7 +127,7 @@ registrarHerramienta({ dominio: 'trabajo', nombre: 'mi_trabajo', titulo: 'Hacer 
     await conSesion(db, {}, async (z) => { let linea = null; z.alm.cambiar(t.id, (x) => {
       if (!vale(x) || x.state !== 'doing') return false;
       if (a.accion === 'preguntar') { ({ linea } = soltarIntento(x, { motivo: 'pregunta', ahora: ms })); return; } // suelta el trabajo: cuando contesten, sigue la cola (si llevaba el sí, lo gasta: hará falta otro)
-      x.externo = { ...x.externo, visto: ms }; (x.notas ||= []).push({ at: ms, por: 'agente:' + ag.id, texto: String(a.texto).trim() }); x.notas.splice(0, Math.max(0, x.notas.length - 60));
+      (x.notas ||= []).push({ at: ms, por: 'agente:' + ag.id, texto: String(a.texto).trim() }); x.notas.splice(0, Math.max(0, x.notas.length - 60));
     }, { por: 'agente:' + ag.id }); if (linea) z.alm.anotar([linea]); });
     await apunta(a.accion === 'preguntar' ? 'trabajo-pregunta' : 'trabajo-nota', { tarea: t.id });
     return { texto: a.accion === 'preguntar' ? 'Pregunta dejada al dueño. Cuando conteste, el trabajo vuelve a ti. Termina aquí.' : 'Anotado.' };

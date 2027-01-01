@@ -70,12 +70,27 @@ const FRASE = {
   claude: n => `${n} ${n === 1 ? 'espera' : 'esperan'} a que se conecte el Claude de su agente`,
   turno: n => `${n} ${n === 1 ? 'arranca' : 'arrancan'} en el próximo minuto`,
 };
+/** Trabajos que esperan a la IA de su agente (razón «claude») desde hace más de `ms`. → Map agente → [tareas]. La espera cuenta desde lo ÚLTIMO de: cuándo entró en la cola,
+ * cuándo terminó lo que la bloqueaba, y la última señal de esa IA en cualquier trabajo del agente (lo tomó, dio señal o lo entregó): si acaba de entregar otro, sí entra.
+ * Que la oficina la llame no es una señal suya. */
+export function sinEntrar(tareas, puestos, { ahora = Date.now(), ms }) {
+  const por = new Map(); if (!(ms > 0)) return por;
+  const porId = new Map(tareas.map(t => [t.id, t])), ultima = new Map();
+  for (const t of tareas) { const u = Math.max(t.error ? 0 : t.doneAt || 0, t.externo?.visto || 0); if (u > (ultima.get(t.agent) || 0)) ultima.set(t.agent, u); }
+  for (const t of tareas) {
+    if (t.state !== 'next' || t.archived || puestos[t.id]?.why !== 'claude') continue;
+    const desde = Math.max(t.addedAt || ahora, ultima.get(t.agent) || 0, ...(t.bloqueadaPor || []).map(id => porId.get(id)?.doneAt || 0));
+    if (ahora - desde > ms) por.set(t.agent, [...(por.get(t.agent) || []), t]);
+  }
+  return por;
+}
 /**
  * → { total, razones: { persona, bloqueada, reintento, agente, oficina, presupuesto, tope, llave, turno }, esperando (las que sí esperan a la
- * oficina: todas menos persona y bloqueada), okPendiente (esperan tu OK), masViejaMs (de las que esperan a la oficina), texto }.
+ * oficina: todas menos persona y bloqueada), okPendiente (esperan tu OK), masViejaMs (de las que esperan a la oficina), sinEntrar (con `esperaSinEntrarMs`: cuántas llevan
+ * más que eso esperando a una IA que no entra; el límite «esperaSinEntrar» de la nube), texto }.
  * `texto` es null si no hay nada en la lista.
  */
-export function explicarCola(tareas, { enVuelo = 0, max = 3, ahora = Date.now(), sinPresupuesto = false, sinLlave = false, frenados = null, externos = null } = {}) {
+export function explicarCola(tareas, { enVuelo = 0, max = 3, ahora = Date.now(), sinPresupuesto = false, sinLlave = false, frenados = null, externos = null, esperaSinEntrarMs = 0 } = {}) {
   const { puestos } = planear(tareas, { enVuelo, max, ahora, sinPresupuesto, frenados, externos });
   const razones = Object.fromEntries(RAZONES.map(r => [r, 0])); let masViejaMs = 0, total = 0;
   for (const t of tareas) {
@@ -89,6 +104,8 @@ export function explicarCola(tareas, { enVuelo = 0, max = 3, ahora = Date.now(),
   const esperando = REAL.reduce((n, r) => n + razones[r], 0);
   const okPendiente = tareas.filter(t => t.state === 'waiting' && !t.archived).length;
   const partes = RAZONES.filter(r => razones[r]).map(r => FRASE[r](razones[r], { max }));
+  const lentas = [...sinEntrar(tareas, puestos, { ahora, ms: esperaSinEntrarMs }).values()].reduce((n, l) => n + l.length, 0);
+  if (lentas) partes.push(`${lentas} ${lentas === 1 ? 'lleva' : 'llevan'} más de ${Math.round(esperaSinEntrarMs / 3600e3)} horas esperando a una IA que no entra`);
   const texto = total || okPendiente ? [total ? `${total} en la lista${partes.length ? ': ' + partes.join('; ') : ''}` : '', okPendiente ? `${okPendiente} ${okPendiente === 1 ? 'espera' : 'esperan'} tu OK` : ''].filter(Boolean).join('. ') + '.' : null;
-  return { total, razones, esperando, okPendiente, masViejaMs, texto };
+  return { total, razones, esperando, okPendiente, masViejaMs, sinEntrar: lentas, texto };
 }

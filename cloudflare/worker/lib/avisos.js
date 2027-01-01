@@ -2,7 +2,7 @@
 // Hay dos almacenes, que el semáforo y Dimitri leen juntos (`salud.avisosTodos`):
 //   · filas('avisos')  — tareas, agentes, disparadores, restablecer, resumen semanal: el destino por defecto;
 //   · doc `notices`    — Contenido y Anuncios (la misma forma que data/notices.json: los últimos 200).
-// Lo mismo dicho dos veces en 6 horas (misma `key`) se dice una. La futura tabla `notificaciones` será una proyección ADICIONAL (por persona) que cuelgue de
+// Lo mismo dicho dos veces en 6 horas (misma `key`) se dice una (un aviso puede pedir otra ventana con `dedupeMs`: «uno al día»). La futura tabla `notificaciones` será una proyección ADICIONAL (por persona) que cuelgue de
 // emitirAvisos(); no reemplaza a estos dos: el `read` global y los ids siguen donde estaban.
 import { leerDoc, mutarDoc } from './almacen.js';
 import { proyectar } from './notificaciones.js';
@@ -34,15 +34,15 @@ export async function emitirAvisos(db, avisos, { ahora = Date.now(), destino = '
 }
 
 async function emitirEnFilas(db, lista, t) {
-  const claves = [...new Set(lista.map((a) => a.key).filter(Boolean))], recientes = new Set();
+  const claves = [...new Set(lista.map((a) => a.key).filter(Boolean))], recientes = new Map(), ventana = Math.max(VENTANA_DEDUPE_MS, ...lista.map((a) => a.dedupeMs || 0));
   for (let i = 0; i < claves.length; i += LOTE_CLAVES) { // una consulta por tanda de claves, no una por aviso
     const trozo = claves.slice(i, i + LOTE_CLAVES);
-    const { results } = await db.prepare(`select distinct json_extract(json,'$.key') k from filas where coleccion = 'avisos' and orden > ? and json_extract(json,'$.key') in (${trozo.map(() => '?').join(',')})`).bind(t - VENTANA_DEDUPE_MS, ...trozo).all();
-    for (const r of results) recientes.add(r.k);
+    const { results } = await db.prepare(`select json_extract(json,'$.key') k, max(orden) o from filas where coleccion = 'avisos' and orden > ? and json_extract(json,'$.key') in (${trozo.map(() => '?').join(',')}) group by 1`).bind(t - ventana, ...trozo).all();
+    for (const r of results) recientes.set(r.k, r.o);
   }
   const nuevos = [];
-  for (const a of lista) {
-    if (a.key && (recientes.has(a.key) || nuevos.some((x) => x.key === a.key))) continue;
+  for (const { dedupeMs, ...a } of lista) { // `dedupeMs`: la ventana propia de ese aviso (no se guarda)
+    if (a.key && (recientes.get(a.key) > t - (dedupeMs || VENTANA_DEDUPE_MS) || nuevos.some((x) => x.key === a.key))) continue;
     const id = idAviso(t, nuevos.length ? nuevos.length : '');
     nuevos.push({ id, t, read: false, ...a });
   }
