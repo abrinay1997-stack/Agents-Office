@@ -211,6 +211,13 @@ Cubre el traspaso a persona, «borrador + AFTER YOUR OK + reporte» con `approve
 **Pruebas primero.** `cloudflare/tests/cierre-paridad.test.mjs`: la misma tarea y el mismo texto por API y por IA propia dan el mismo estado final en 8 casos (hecha, espera, persona,
 revisar, con sí, rehecha, delicada, con corrección). Aprobar un «revisar» sin nada que enviar → hecha, 0 disparos, 0 llamadas al modelo.
 **Al publicar.** Lo que ya espera el OK sigue igual. **Deshacer.** Revert; sin datos nuevos (`revisions` y lecciones son los de siempre).
+**Cómo quedó (1 ene 2027).** (1) `cerrarEntrega(t, { texto, aprobado, sinEnvio, pideOk, dice, retener, feedback, sinJefe, pie, retoque, cfg, ahora })`: `aprobado` es el borrador que el dueño aprobó (sustituye a `via`:
+quien llama dice lo que sabe; la función no pregunta por dónde vino). (2) También la usa `serve.mjs` (con `retoque`, para lo del Estudio y los lotes, que solo existen en la local) y `trabajo_de_agente`.
+(3) «Revisar» es la marca `revisar: true` en una tarea que espera, SIN `needsOk`: aprobarla la cierra en `desviarOrdenes` (o en el paso 0 del ejecutor, si el agente volvió a la API). Si se devuelve y se rehace, sigue siendo «revisar».
+(4) `needsOk: false` «puesto a mano» no se distingue del que adivina el enrutador (casi todas las tareas lo llevan): se respeta el de una RUTINA, que es el que alguien escribió. (5) Aprobar un borrador
+que no envía nada (`nadaQueEnviar`) lo cierra también con su IA, sea o no «revisar». (6) La lección de su IA se guarda como caso puntual (`registrarLeccion(…, null)`); la de la API sigue clasificándose con el modelo.
+(7) El motivo del fallo: `conMotivo` en el detalle de Tareas y en Telegram, `motivoDeFallo` en el detalle del teléfono. El panel de la oficina (T, `src/tasks.js`) no se tocó. (8) Mejora 9 de rendimiento: `avanzar` lee su tarea por id.
+**Deshacer.** Revert. Una tarea que quedó esperando con `revisar` la entiende el código anterior como una espera normal: aprobarla abriría otro hilo con permiso; conviene aprobarlas antes de volver atrás.
 
 ## E7 · Repartir y esperar
 **Problema.** El reparto vive en `claudes.js`: solo sirve al conector y la parte pierde prioridad, fecha límite, refs y proyecto. No hay forma de esperar a las partes. Una parte fallida deja al líder colgado. Nadie decide si se retoma con otra cuenta.

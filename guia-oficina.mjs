@@ -181,6 +181,7 @@ export const GUIA = [
     palabras: ['tarea programada', 'token de claude', 'apis y tokens', 'despertar a claude', 'hilo', 'membresia', 'conectar un agente', 'chatgpt', 'grok', 'ronda', 'al momento'],
     texto: 'Cada agente trabaja de una de tres formas: por API (Anthropic o Meta, de inmediato y con saldo), en su ronda (su Claude, ChatGPT o Grok se conecta y recoge lo pendiente) o Claude al momento (la oficina despierta su tarea programada y abre un hilo). Conversar va siempre por API. «Pedirme el sí» hace que lo que envía, publica, paga o borra espere tu OK antes de empezar. Al terminar, el agente avisa. Si su Claude no contesta, la tarea lo dice y tú decides si se intenta otra vez. '
       + 'Un pedido que trae lo que parece una orden escondida no se le da a su IA: espera tu OK con el texto a la vista.'
+      + ' Lo delicado (dinero, contratos, propuestas) que hace su IA no lo revisa ningún jefe: queda en Aprobaciones «sin revisión del jefe» y aprobarlo lo cierra, sin enviar nada.'
       + ' Se enciende en Ajustes → Funciones nuevas.' },
   { id: 'modelos', tema: 'oficina', titulo: 'Qué IA usa cada cosa', donde: 'Ajustes (,) → Modelos (en la nube)', vistas: ['settings'],
     palabras: ['modelo', 'modelos', 'que ia usas', 'que inteligencia artificial', 'cambiar de modelo', 'claude', 'sonnet', 'opus', 'haiku', 'meta muse', 'cambiar la ia', 'comparar modelos'],
