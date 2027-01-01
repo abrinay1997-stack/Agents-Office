@@ -99,7 +99,8 @@ test('R9 · un paso de una corrida lee SU tarea, no la lista: la entera se carga
   const f = crearFetch({ guion: [...Array.from({ length: 17 }, () => usar(['mcp__gmail__search_threads', { query: 'x' }])), texto('Listo.\nFuentes: hilo.')], herramientasMcp: { search_threads: { salida: 'hilo' } } });
   d1._db.prepare("update filas set json = json_set(json,'$.state','doing','$.tomadaPor','agente:elead','$.startedAt',1) where id = ?").run(t.id);
   assert.ok(await crearCorrida(d1, await tareaEnDisco(d1, t.id), { modo: 'routine' }, Date.now()));
-  const paso = async () => { const a = contando(d1); const r = await avanzar({ env: { ...env, DB: a.db }, db: a.db, presupuesto: crearPresupuesto({ CONTENIDO_MAX_LLAMADAS: '500', CONTENIDO_MAX_CONSULTAS: '5000' }), modulos: [TAREAS], fetchFn: f.fetchFn }, t.id); return { r, enteras: a.c.enteras }; };
+  const P = { CONTENIDO_MAX_LLAMADAS: '500', CONTENIDO_MAX_CONSULTAS: '5000' };
+  const paso = async () => { const a = contando(d1); const r = await avanzar({ env: { ...env, DB: a.db }, db: a.db, presupuesto: crearPresupuesto(P), modulos: [TAREAS], fetchFn: f.fetchFn }, t.id); return { r, enteras: a.c.enteras }; };
   const cero = await paso(); assert.equal(cero.r.estado, 'pausada', JSON.stringify(cero.r)); assert.equal(cero.enteras, 1, 'el paso 0 la lee una vez, para armar el pedido');
   const uno = await paso(); assert.equal(uno.r.estado, 'pausada', JSON.stringify(uno.r)); assert.equal(uno.enteras, 0, 'un paso de en medio no carga la lista (antes: 8 MB con 1.000 tareas, para mirar una)');
   const fin = await paso(); assert.equal(fin.r.estado, 'hecha', JSON.stringify(fin.r));

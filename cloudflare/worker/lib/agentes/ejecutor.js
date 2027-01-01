@@ -232,7 +232,7 @@ async function trabajar(deps, { fila, token, datos, task }) {
       const h = await huellaDe(task);
       if (!datos.huella || datos.huella !== h || task.approving) return anularAprobacion(deps, { task, datos, fila });
       datos.aprobado = String(task.draft || task.result || '');
-      if (nadaQueEnviar(datos.aprobado)) { // el propio borrador dice que no sale nada: aprobarlo es cerrarlo, sin llamar al modelo ni gastar
+      if (task.revisar || nadaQueEnviar(datos.aprobado)) { // el propio borrador dice que no sale nada, o solo esperaba a que el dueño lo leyera (tareas/cierre.mjs → revisar): aprobarlo es cerrarlo, sin llamar al modelo ni gastar
         Object.assign(datos, { base: clonar(task), sinEnvio: true, texto: datos.aprobado, usd: 0, usadas: [], leidas: task.read || [], modelo: { id: task.modelId, pick: { model: task.modelUsed, from: task.modelFrom } } });
         return finalizar(deps, { fila, token, datos, task, C, agente, aj, apr, modo, pol });
       }

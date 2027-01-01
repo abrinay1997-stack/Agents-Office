@@ -140,12 +140,13 @@ registrarHerramienta({ dominio: 'trabajo', nombre: 'mi_trabajo', titulo: 'Hacer 
       if (!vale(suya) && X.esTardia(suya, ag.id, n)) return tardia({ ctx, t: suya, n: n ?? 1, ag, texto: a.resultado, apunta });
       if (!vale(suya) && X.porQueNo(suya, ag.id, conexion, n)) return noVale(suya);
       const { entregarTrabajo } = await import('../../agentes/entrega-ia.js');
-      const r = await entregarTrabajo({ db, id: a.tarea, texto: a.resultado, quien: conexion.nombre, vale, pideOk: (t) => X.esperaAlEntregar(t, a.pide_ok), ahora: ms }); if (r.error) return nada(r.error);
+      const r = await entregarTrabajo({ db, id: a.tarea, texto: a.resultado, quien: conexion.nombre, vale, como: (t) => X.alEntregar(t, a.pide_ok), ahora: ms }); if (r.error) return nada(r.error);
       const listo = r.tardia ? `${ag.name} entregó tarde «${r.tarea.title}»: lo habías dado por callado. Mira lo que hizo; ya no espera tu sí.` : `${ag.name} terminó «${r.tarea.title}».`;
       if (r.estado === 'done') await conSesion(db, {}, async (z) => { z.avisar('claude-listo', listo, { task: a.tarea, key: `claude-listo-${a.tarea}-${ms}` }); });
       if (r.estado === 'done' && r.tarea.sub?.msg) await X.avisarDimitri(db, r.tarea, ag.name);
       await apunta('trabajo-entregado', { tarea: a.tarea, estado: r.estado });
-      return { texto: r.estado === 'waiting' ? 'Entregado. Espera el sí del dueño; si lo da, el trabajo vuelve a ti.' : 'Entregado: la oficina ya avisó.' };
+      return { texto: r.cierre === 'persona' ? `Anotado: lo hará una persona (${r.tarea.person}), con lo que dejaste. No sigas con él.` : r.cierre === 'revisar' ? 'Entregado. Es un trabajo delicado y lo lee el dueño antes de darlo por cerrado: no tienes que hacer nada más.'
+        : r.estado === 'waiting' ? 'Entregado. Espera el sí del dueño; si lo da, el trabajo vuelve a ti.' : 'Entregado: la oficina ya avisó.' };
     }
     if (!['archivo', 'enlace'].includes(a.accion) && !String(a.texto || '').trim()) return nada('Falta «texto».');
     const t = (await cargarTareas(db)).find((x) => x.id === a.tarea); if (!vale(t) || t.state !== 'doing') return noVale(t, 'Ese trabajo no lo tiene este hilo: tómalo antes, o ya se cerró.');

@@ -52,7 +52,9 @@ registrarHerramienta({ dominio: 'total', nombre: 'trabajo_de_agente', titulo: 'H
       if (!a.tarea || !a.resultado) return pide('Para «entregar» hacen falta «tarea» y «resultado».');
       const r = await entregarTrabajo({ db, id: a.tarea, texto: a.resultado, quien: ctx.conexion.nombre, ahora: ahoraMs }); if (r.error) return pide(r.error);
       await auditar(db, ahoraMs, ctx.usuario.email, { evento: 'total-entrega', conexion: ctx.conexion.id, tarea: a.tarea, agente: r.agente.id, estado: r.estado });
-      return { texto: r.estado === 'waiting' ? `Entregada en nombre de ${r.agente.name}. Pide el OK del dueño: está en Aprobaciones.` : `Entregada en nombre de ${r.agente.name}: quedó hecha y con su nota en el Cerebro.` };
+      return { texto: r.cierre === 'persona' ? `Entregada en nombre de ${r.agente.name}: no se pudo hacer y pasa a una persona (${r.tarea.person}).`
+        : r.cierre === 'revisar' ? `Entregada en nombre de ${r.agente.name}. Es delicada y ningún jefe la revisó: está en Aprobaciones; aprobarla la cierra, no envía nada.`
+        : r.estado === 'waiting' ? `Entregada en nombre de ${r.agente.name}. Pide el OK del dueño: está en Aprobaciones.` : `Entregada en nombre de ${r.agente.name}: quedó hecha y con su nota en el Cerebro.` };
     }
     let id = a.tarea;
     if (!id) {

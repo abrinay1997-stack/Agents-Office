@@ -10,11 +10,15 @@ import { RECHAZO, direccionDe, necesitaSi, pedidoDe, rehace, tieneSi, tokenValid
 import { guessNeedsOk } from '../../../../routines-core.mjs';
 import { overLimit } from '../../../../approvals.mjs';
 import { planear, sinEntrar } from '../../../../tareas/cola.mjs';
-import { EXTERNO, TRABAJO, hiloVivo, intentoVale, pedirSiNuevo, porQueNoVale, refDe, soltarIntento } from '../../../../tareas/trabajo-externo.mjs';
+import { EXTERNO, TRABAJO, MARCAS_DE_INTENTO, hiloVivo, intentoVale, pedirSiNuevo, porQueNoVale, refDe, soltarIntento } from '../../../../tareas/trabajo-externo.mjs';
+import { cerrarEntrega } from '../../../../tareas/cierre.mjs';
+import { nadaQueEnviar } from '../../../../agente-core.mjs';
 import { pedidoSospechoso } from '../../../../tareas/expediente.mjs';
 import { cifrar, descifrar } from '../cifrado.js';
 import { limitesDe } from '../limites.js';
-import { conSesion, TOCADAS } from '../tareas/sesion.js';
+import { conSesion, TOCADAS, TAREAS } from '../tareas/sesion.js';
+import { leerFila } from '../almacen.js';
+import { escribirNota, aprender } from './ejecutor.js';
 import { draftFacts } from './aprobaciones.js';
 
 export { tieneSi };
@@ -64,6 +68,11 @@ const pideAntes = (t, f, C) => necesitaSi(t, f.pide_si !== 0) || (!tieneSi(t) &&
  *  Cuenta el permiso de ESE hilo (`externo.podia`): `quizaSalio` puede venir de un intento anterior, y el que rehízo sin permiso algo devuelto sí tiene que pedir el OK. */
 const tardiaConPermiso = (t) => !!t.quizaSalio && t.externo?.estado === EXTERNO.CALLADO && t.externo.podia === true;
 export const esperaAlEntregar = (t, dice) => !tardiaConPermiso(t) && (dice === true || rehace(t) || (!tieneSi(t) && t.needsOk === true && !t.okDeducido && t.by !== 'mcp'));
+/** Lo que el cierre (tareas/cierre.mjs) necesita saber de lo que entrega su IA: si espera el OK, si era el envío de un borrador aprobado, qué corrección rehízo, y si trabajó sin permiso y sin jefe. */
+export function alEntregar(t, dice) {
+  const si = tieneSi(t), pideOk = esperaAlEntregar(t, dice);
+  return { pideOk, dice: pideOk && dice === true, aprobado: si && !pideOk && t.draft ? String(t.draft) : '', feedback: !si && t.correccion ? String(t.correccion) : null, sinJefe: !si && !tardiaConPermiso(t) };
+}
 
 /* ---------- el disparo ---------- */
 /** Dispara la tarea programada de un agente. → { ok, url } | { no: motivo, estado } (seguro que no arrancó) | { duda: motivo } (puede haber arrancado). No lanza nunca y no escribe el token en ningún sitio. */
@@ -111,7 +120,7 @@ const enCola = (t, motivo, ahora, extra = {}) => { const { linea } = soltarInten
 
 /** Una orden de correr (aprobada, devuelta, «revise: …», o un reintento que la conservaba) de un agente con su Claude no va al ejecutor: vuelve a la cola con el sí o con lo que hay que corregir.
  *  Y al revés: un permiso para EMPEZAR («previa») de un agente que ya volvió a la API no es un borrador aprobado: trabaja en borrador y pide el OK como siempre. */
-export function desviarOrdenes(s, fichas, ahora) {
+export function desviarOrdenes(s, fichas, ahora, cerradas = []) {
   let n = 0;
   for (const t of s.alm.load()) {
     if (t.person || !t.corrida || !['doing', 'next'].includes(t.state) || !(fichas.has(t.agent) || t.previa)) continue;
@@ -119,6 +128,12 @@ export function desviarOrdenes(s, fichas, ahora) {
       if (!x.corrida || !['doing', 'next'].includes(x.state)) return false;
       const o = x.corrida, si = o.modo === 'approve', previa = !!x.previa, editado = previa && x.editedDraft ? String(x.draft || '') : '';
       const soloVisto = si && previa && !!x.pedidoVisto && !x.pedidoVisto.ok; // lo que aprobó era el TEXTO de un pedido con una orden escondida: puede seguir, pero no es un sí para enviar
+      if (si && !previa && fichas.has(x.agent) && (x.revisar || nadaQueEnviar(x.draft || x.result))) { // aprobar era CERRAR: no hay nada que enviar. Ni otro hilo ni un permiso que nadie pidió
+        const c = cerrarEntrega(x, { aprobado: String(x.draft || x.result || ''), sinEnvio: true, ahora });
+        for (const k of [...MARCAS_DE_INTENTO, 'okClaude', 'correccion', 'quizaSalio', 'enColaAt']) delete x[k];
+        Object.assign(x, c.campos); for (const k of c.quitar) delete x[k];
+        cerradas.push(x.id); return;
+      }
       enCola(x, 'orden', ahora, { addedAt: x.addedAt || ahora, enColaAt: ahora }); // `enColaAt`: desde aquí se cuenta «su IA no viene a buscarlo» (lo que tardó el dueño no es de la IA)
       if (previa) for (const k of ['previa', 'draft', 'preview', 'risk', 'editedDraft', ...(editado ? ['result'] : [])]) delete x[k]; // era el permiso para empezar, no un borrador
       if (si && previa) { if (editado) x.correccion = editado; } // lo que el dueño escribió en el permiso, o la nota de antes, viaja con el sí
@@ -196,8 +211,10 @@ export async function reloj({ env, db, C, fichas, fetchFn, ahora = Date.now() })
   const hay = await db.prepare(`select 1 x from filas where coleccion = 'tareas' and (json_extract(json,'$.externo') is not null and json_extract(json,'$.state') = 'doing' or json_extract(json,'$.previa') = 1 and json_extract(json,'$.corrida') is not null${fichas.size ? " or json_extract(json,'$.state') in ('next','doing')" : ''}) limit 1`).first();
   if (!hay) return null;
   const lim = limitesDe(C.ajustes), resumen = { desviadas: 0, callados: 0, pedidos: 0, disparados: [] };
+  const cerradas = [];
   const aparte = await conSesion(db, { contexto: C }, async (s) => { // si otro guarda a la vez, se repite entera desde cero: por eso devuelve lo que ESTA vuelta apartó
-    Object.assign(resumen, { desviadas: desviarOrdenes(s, fichas, ahora), callados: vigilar(s, C, ahora, lim.esperaClaude * 60_000), pedidos: 0 });
+    cerradas.length = 0; // si otro guarda a la vez, esto se repite entero
+    Object.assign(resumen, { desviadas: desviarOrdenes(s, fichas, ahora, cerradas), callados: vigilar(s, C, ahora, lim.esperaClaude * 60_000), pedidos: 0 });
     const out = [];
     if (!fichas.size) return out;
     const mias = s.alm.load().filter((t) => t.state === 'next' && !t.archived && !t.person && fichas.has(t.agent));
@@ -230,6 +247,12 @@ export async function reloj({ env, db, C, fichas, fetchFn, ahora = Date.now() })
     for (const x of out) s.exigir(OTRA_EN_MARCHA, [x.agente, TOCADAS]); // «un trabajo a la vez», también contra un hilo que tome otro en este mismo instante
     return out;
   });
+  for (const id of cerradas) { // lo que se hace con toda tarea terminada: su nota en el Cerebro y lo que aprende la memoria
+    try {
+      const f = await leerFila(db, TAREAS, id), nota = f && await escribirNota(db, f, C, ahora);
+      if (nota) { await conSesion(db, {}, async (s) => { s.alm.cambiar(id, (t) => { t.note = nota; }, { por: 'oficina' }); }); await aprender(db, { ...f, note: nota }); }
+    } catch (e) { console.error('[claudes] nota:', e?.message); }
+  }
   for (const { id, agente, ref } of aparte) {
     const f = fichas.get(agente); await apuntarDisparo(db, agente, ahora);
     const r = await disparar({ env, ficha: f, texto: `tarea ${ref} · agente ${agente}`, fetchFn });
