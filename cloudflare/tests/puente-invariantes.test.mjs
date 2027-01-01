@@ -112,7 +112,8 @@ test('3 · LOTE ENTERO: un corte ANTES de cada lote no deja nada escrito y uno D
   assert.equal(madre.state, 'done'); assert.equal(madre.result, 'CAMPAÑA LISTA'); assert.equal(fin.disparos, 2, 'el líder despertó una vez'); assert.equal(fin.fallos, 1); assert.equal(fin.f.filter((x) => / \| Campaña \| /.test(x)).length, 3, 'tres partes, ni una más');
   for (const cuando of ['antes', 'despues']) {
     const r = await recorrer(cuando, sin.fotos);
-    console.log(`LOTE ENTERO · ${cuando}: ${r.cortes} cortes, ${r.enteros} con el lote dentro`); assert.ok(r.cortes >= 12, `${cuando}: se cortaron ${r.cortes} de ${PASOS.length} pasos`); if (cuando === 'despues') assert.ok(r.enteros >= 10, `solo ${r.enteros} cortes cayeron después de un lote que escribía`);
+    console.log(`LOTE ENTERO · ${cuando}: ${r.cortes} cortes, ${r.enteros} con el lote dentro`); assert.ok(r.cortes >= 12, `${cuando}: se cortaron ${r.cortes} de ${PASOS.length} pasos`);
+    if (cuando === 'despues') assert.ok(r.enteros >= 10, `solo ${r.enteros} cortes cayeron después de un lote que escribía`);
   }
   // un CHOQUE: seis veces la misma parte a la vez, mientras el dueño comenta la tarea: una parte, la madre esperándola a ella y el comentario dentro
   const o = await oficina(), E = await equipo(o), j = await o.tarea({ agent: E.lider.id, title: 'Campaña', text: PEDIDO, needsOk: false }); await o.minuto(); await E.L({ accion: 'tomar', tarea: j.id });
