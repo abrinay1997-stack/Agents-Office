@@ -620,6 +620,7 @@ else {
     });
     await step('smoke: approval flow reaches the panel', async () => {
       await page.evaluate(() => { const all = document.querySelector('.tp-chip[data-f="all"]'); if (all) all.click(); }); // an earlier step leaves the panel on SCHEDULED
+      await page.mouse.move(600, 420); // con el ratón sobre la lista, la lista espera 6 s antes de moverse (V4.1)
       await page.evaluate(() => window.CC.requestApproval('ada'));
       await page.waitForFunction(() => document.querySelectorAll('.tp-row.waiting').length > 0, null, { timeout: 4000 }).catch(() => {}); // the panel renders on the next frame; headless WebGL frames can be slow
       const w = await page.evaluate(() => document.querySelectorAll('.tp-row.waiting').length); if (!w) throw new Error('no waiting row (ada: ' + (await page.evaluate(() => window.CC.R.ada.state)) + ')');
@@ -657,6 +658,7 @@ else {
           const e = document.activeElement, en = id => document.getElementById(id).contains(e); if (en('studioOv')) return 'v'; if (en('topbar')) return 'b'; if (!en('tpanel')) return '';
           const r = document.getElementById('tpanel').getBoundingClientRect(), x = document.elementFromPoint(r.left + r.width / 2, r.top + 20); return !document.body.classList.contains('tpMin') && document.getElementById('tpanel').contains(x) ? 'p' : '';
         }); if (!w) out++; if (w === 'b') bar++; if (w === 'p') lado++; }
+      await page.evaluate(() => document.getElementById('topStudio').focus()); // con el foco en el panel, Esc lo plegaría a él (tests/panel-vistas-navegador); aquí se cierra el Estudio
       for (let i = 0; i < 3 && await page.evaluate(() => document.body.classList.contains('studioOpen')); i++) { await page.keyboard.press('Escape'); await page.waitForTimeout(300); } // Esc closes an open menu first, then the Estudio
       if (out) throw new Error(`Tab left the Estudio, its top bar and the visible task panel ${out} times`);
       if (!bar) throw new Error('Tab never reached the top bar over the Estudio');

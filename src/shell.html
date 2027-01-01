@@ -1568,6 +1568,7 @@ h.classList.add('mv-pronto','mv-tel');document.querySelector('meta[name="theme-c
   .cv-said b { color: var(--ink); font-weight: 700; }
   /* B8: work under way, a strip above the month and the agenda */
   .cv-live { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; padding: 10px 0 2px; } .cv-live[hidden] { display: none; }
+  #calOv .cv-live { flex: none; max-height: 118px; overflow-y: auto; } /* muchas sin terminar no empujan el mes fuera de la pantalla: la franja baja sola */
   .cv-live-h { font-size: 10.5px; letter-spacing: .14em; font-weight: 700; color: var(--grey); margin-right: 4px; } .cv-live-h b { font-family: var(--serif); font-weight: 400; font-size: 15px; color: var(--ink); letter-spacing: 0; }
   .cv-live .cv-ev.line { max-width: 280px; }
   /* B10: the legend */

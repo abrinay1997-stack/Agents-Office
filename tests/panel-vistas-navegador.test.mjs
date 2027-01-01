@@ -121,8 +121,8 @@ test('el panel no tapa lo que la vista abre (editor grande, ventanita del día, 
       assert.ok(fila2 < 6, `${tema}: «Agregar» va en la misma fila que Repetir y Equipo (${fila2})`);
       await page.focus('#tpanel .tp-in');
       assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector('#tpanel .tp-in')).outlineStyle), 'none', `${tema}: la caja de escribir no lleva recuadro al foco, solo su línea`);
-      await page.addStyleTag({ content: '#calOv .cv-live { display: none !important; }' }); // la demo trae 53 «sin terminar» que dejan el mes fuera de la pantalla
       await page.click('#topCal'); await page.waitForFunction(() => document.body.classList.contains('calOpen')); await page.waitForTimeout(500);
+      assert.ok(await page.evaluate(() => document.querySelector('#calOv .cv-live')?.offsetHeight || 0) <= 118, '«Sin terminar» no empuja el mes fuera de la pantalla');
       await page.evaluate(() => [...document.querySelectorAll('#cvGrid .cv-day')].filter(d => d.getBoundingClientRect().right > innerWidth - 560).pop().scrollIntoView({ block: 'center' }));
       const dia = await page.evaluate(() => { const r = [...document.querySelectorAll('#cvGrid .cv-day')].filter(d => d.getBoundingClientRect().right > innerWidth - 560).pop().getBoundingClientRect(); return { x: r.right - 12, y: r.bottom - 10 }; });
       await page.mouse.click(dia.x, dia.y); await page.waitForSelector('#cvPop:not([hidden])'); await page.waitForTimeout(200);
@@ -163,5 +163,17 @@ test('el panel no tapa lo que la vista abre (editor grande, ventanita del día, 
       }
       await c.close();
     }
+  } finally { await browser.close(); }
+});
+
+test('lo que agregas se ve al instante aunque el ratón esté quieto sobre la lista', { skip: !hay && 'no hay navegador', timeout: 60000 }, async () => {
+  const browser = await abrir();
+  try {
+    const { page, tecla, errores, cerrar } = await pagina(browser, 1512, 900, 'light');
+    await tecla('t'); await page.waitForTimeout(400);
+    await page.hover('#tpanel .tp-row >> nth=2'); await page.focus('#tpanel .tp-in'); await page.keyboard.type('revisar el afiche de prueba');
+    await page.mouse.move(1300, 620); await page.keyboard.press('Enter'); // el ratón acaba de moverse sobre la lista: antes la sujetaba 6 s
+    await page.waitForFunction(() => [...document.querySelectorAll('#tpanel .tp-row .tp-t')].some(e => /afiche de prueba/i.test(e.textContent)), null, { timeout: 2500 });
+    assert.deepEqual(errores, []); await cerrar();
   } finally { await browser.close(); }
 });

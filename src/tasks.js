@@ -583,6 +583,7 @@ export function initTasks(ctx) {
     P_.input.blur(); poll();
   }
   async function submit() {
+    suyo = performance.now() + 2500; // lo que agregas se ve al instante aunque el ratón haya quedado sobre la lista
     let title = P_.input.value.trim().replace(/[.!]+$/, '');
     if (!title) return;
     big.classList.remove('on');
@@ -980,11 +981,11 @@ export function initTasks(ctx) {
   }
   // V4.1: the list holds still while the mouse is on it (moved in the last 6 s) — it used to reorder under the cursor and a click opened
   // another task. The owner's own actions still show at once, and a row with the keyboard focus keeps it across a redraw.
-  let hoverList = false, lastMove = 0, listStale = false, forceList = false;
+  let hoverList = false, lastMove = 0, listStale = false, forceList = false, suyo = 0;
   P_.rows.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') { hoverList = true; lastMove = performance.now(); } });
   P_.rows.addEventListener('pointermove', e => { if (e.pointerType === 'mouse') { hoverList = true; lastMove = performance.now(); } });
   P_.rows.addEventListener('pointerleave', () => { hoverList = false; });
-  const holdList = () => !forceList && hoverList && performance.now() - lastMove < 6000;
+  const holdList = () => !forceList && performance.now() > suyo && hoverList && performance.now() - lastMove < 6000;
   let batchArmed = false, batchTimer = 0;
   const retryWhy = m => /usage limit|limit reached|429|rate/i.test(m) ? 'límite de uso de Claude' : /took longer|timed? ?out/i.test(m) ? 'tardó demasiado; ahora con más tiempo' : /network|ECONN|ENOTFOUND|socket|fetch failed/i.test(m) ? 'fallo de red' : /overloaded|50\d|529/i.test(m) ? 'Claude estaba saturado' : 'fallo pasajero';
   function metaFor(t) {
