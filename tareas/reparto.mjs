@@ -1,7 +1,7 @@
 // Repartir un trabajo entre agentes (plan del puente, E7): quién puede pasarle una parte a quién, qué hereda la parte, y esperar a las partes. Puro, con test (tests/reparto.test.mjs).
 // UNA regla para los dos caminos: la ruta POST /api/tareas/:id/pasar (los agentes por API, en la nube y en la oficina local) y el conector («pasar» de mi_trabajo, lib/agentes/claudes.js).
 // Despertar a quien espera no vive aquí: sale del estado (tareas/dependencias.mjs → sueltaA).
-import { TRABAJO } from './trabajo-externo.mjs';
+import { TRABAJO, reabrir } from './trabajo-externo.mjs';
 
 const lista = (agentes) => (Array.isArray(agentes) ? agentes : agentes?.agents || []);
 const norma = (s) => String(s || '').toLowerCase().replace(/\s+/g, ' ').trim();
@@ -21,6 +21,8 @@ export function partePara(origen, { de, a, texto, agentes, tareas = [], lider = 
   const camino = recorrido(origen, de), consulta = camino.includes(a) && a === origen.agenteOrigen;
   const suyas = partesDe(tareas, origen, de), igual = suyas.find((x) => x.agent === a && x.state !== 'done' && norma(x.text) === norma(texto));
   if (igual) return { existente: igual };
+  const fallida = suyas.find((x) => x.agent === a && x.state === 'done' && x.error && norma(x.text) === norma(texto)); // la MISMA parte, que falló: se reabre esa, marcada para la cuenta de reserva
+  if (fallida) return fallida.quizaSalio ? { status: 409, error: 'Esa parte pudo haber enviado algo antes de fallar: solo el dueño decide si se reintenta (en la tarea, «Reintentar»).' } : { reabrir: fallida };
   if (consulta && origen.consultado) return { status: 409, error: 'Ya le consultaste una vez a quien te dio este trabajo: sigue con lo que te contestó, o pregunta al dueño.' };
   if ((camino.includes(a) && !consulta) || camino.length > TRABAJO.MANOS) return { status: 409, error: 'Ese trabajo ya pasó por ese agente o por demasiadas manos: entrégalo tú o pregunta al dueño.' };
   if (suyas.length >= TRABAJO.PARTES) return { status: 409, error: `Ya pasaste ${TRABAJO.PARTES} partes de este trabajo: entrega lo que tienes.` };
@@ -38,12 +40,13 @@ export function repartir({ alm, altaTarea, agentes, lider, adivinarOk, alCrear =
   const origen = alm.load().find((x) => x.id === id); if (!origen) return { status: 404, error: 'Ese trabajo ya no existe.' };
   const r = partePara(origen, { de, a, texto, agentes, tareas: alm.load(), lider, adivinarOk }); if (r.error) return r;
   const por = 'agente:' + de.id;
-  if (!r.existente) alCrear?.({ de: de.id, origen: id, a, texto });
-  const tarea = r.existente || altaTarea(r.campos, { por, ahora });
+  if (r.reabrir) alm.cambiar(r.reabrir.id, (x) => { reabrir(x, { ahora }); x.conReserva = { at: ahora, por }; }, { por });
+  else if (!r.existente) alCrear?.({ de: de.id, origen: id, a, texto });
+  const tarea = r.reabrir ? alm.load().find((x) => x.id === r.reabrir.id) : r.existente || altaTarea(r.campos, { por, ahora });
   const espera = esperar ? partesDe(alm.load(), origen, de).filter((x) => x.state !== 'done' && !x.archived).map((x) => x.id) : [];
   if ((r.consulta && !r.existente) || espera.length) alm.cambiar(id, (x) => {
     if (r.consulta) x.consultado = { at: ahora, a };
     if (espera.length) Object.assign(x, { bloqueadaPor: [...new Set([...(x.bloqueadaPor || []), ...espera])], pidioBloqueo: { at: ahora, por, porque: 'Espera a las partes que repartió.', tipo: 'partes' } });
   }, { por });
-  return { tarea, ya: !!r.existente, espera };
+  return { tarea, ya: !!r.existente, espera, ...(r.reabrir ? { reabierta: true } : {}) };
 }

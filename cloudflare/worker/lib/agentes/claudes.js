@@ -6,7 +6,7 @@
 // NUNCA SE REPITE UN DISPARO SOLO: Claude no tiene cómo saber que es el mismo y abriría otro hilo que haría el trabajo dos veces. Si se sabe que NO arrancó (400, 401, 403, 404, 429) la tarea vuelve a la cola;
 // si no se sabe (sin respuesta, 5xx), se da por arrancado y, si nadie entrega, el dueño decide.
 // Con el interruptor `agentes.claudes` apagado, todos trabajan por API como siempre.
-import { RECHAZO, direccionDe, necesitaSi, pedidoDe, rehace, tieneSi, tokenValido } from '../../../../claudes-core.mjs';
+import { RECHAZO, cuentasDe, direccionDe, necesitaSi, paraReserva, pedidoDe, rehace, tieneSi, tokenValido } from '../../../../claudes-core.mjs';
 import { guessNeedsOk } from '../../../../routines-core.mjs';
 import { overLimit } from '../../../../approvals.mjs';
 import { planear, sinEntrar } from '../../../../tareas/cola.mjs';
@@ -229,12 +229,13 @@ export async function reloj({ env, db, C, fichas, fetchFn, ahora = Date.now() })
       if (pideAntes(t, f, C)) { pedirSi(s, t.id, C, ahora); resumen.pedidos++; continue; }
       if (lentos.get(t.agent)?.some((x) => x.id === t.id)) enEspera.add(t.agent);
       if (f.forma !== 'momento' || ocupados.has(t.agent) || out.length >= TRABAJO.DISPAROS_POR_VUELTA) continue;
+      if (paraReserva(t) && cuentasDe(f.cuenta).reserva) continue; // la espera su cuenta de reserva, en su ronda: no se despierta otra vez a la que se calló
       if (f.rechazo || f.espera_hasta > ahora || !f.trig || !f.token_cifrado) continue;
       if (!cupo(f, lim.hilosDia, ahora)) { s.avisar('claude-tope', `${C.nombreAgente(t.agent)} llegó a sus ${lim.hilosDia} hilos de hoy. Lo que falta sale mañana, o súbelo en Ajustes → Límites.`, { level: 'warn', key: `claude-tope-${t.agent}-${dia(ahora)}` }); ocupados.add(t.agent); continue; }
       ocupados.add(t.agent); let ref = t.id;
       s.alm.cambiar(t.id, (x) => {
         delete x.ask; delete x.error; delete x.lastError; delete x.doneAt;
-        Object.assign(x, { state: 'doing', startedAt: ahora, intento: (x.intento || 0) + 1, tomadaPor: 'claude:' + (f.cuenta || t.agent), externo: { forma: 'momento', estado: EXTERNO.LLAMADO, at: ahora, cuenta: f.cuenta || '' } });
+        Object.assign(x, { state: 'doing', startedAt: ahora, intento: (x.intento || 0) + 1, tomadaPor: 'claude:' + (cuentasDe(f.cuenta).principal || t.agent), externo: { forma: 'momento', estado: EXTERNO.LLAMADO, at: ahora, cuenta: cuentasDe(f.cuenta).principal } });
         ref = refDe(x); // el número del intento viaja en el disparo: el hilo lo copia tal cual y uno viejo ya no puede pisar al nuevo
       }, { por: 'oficina' });
       out.push({ id: t.id, agente: t.agent, ref });
@@ -279,12 +280,14 @@ export async function suAgente({ db, C, agente, conexion }) {
   if (!encendido(C.ajustes)) return { error: 'La oficina tiene apagado «Cada agente con su Claude» (Ajustes → Funciones nuevas).' };
   const f = (await leerFichas(db)).get(agente);
   if (!f || f.forma === 'api') return { error: `${a.name} trabaja por API: no hay nada que hacer desde aquí. Se cambia en su ficha.` };
-  if (f.cuenta && !igual(f.cuenta, conexion.nombre)) return { error: `Los trabajos de ${a.name} son de la conexión «${f.cuenta}» y esta se llama «${conexion.nombre}». El dueño lo corrige en la ficha de ${a.name}.` };
-  return { ficha: f, agente: a };
+  const q = cuentasDe(f.cuenta), reserva = !!q.reserva && igual(q.reserva, conexion.nombre); // la cuenta de reserva solo retoma lo que el líder o el dueño le pasan (paraReserva)
+  if (f.cuenta && !reserva && !igual(q.principal, conexion.nombre)) return { error: `Los trabajos de ${a.name} son de la conexión «${q.principal}» y esta se llama «${conexion.nombre}». El dueño lo corrige en la ficha de ${a.name}.` };
+  return { ficha: f, agente: a, reserva };
 }
 
 /** Los trabajos que ese agente puede tomar ahora, en el orden de la cola. */
-export function pendientesDe(lista, agente, ficha, ahora, C) {
+export function pendientesDe(lista, agente, ficha, ahora, C, { reserva = false } = {}) {
+  if (reserva) lista = lista.filter((t) => t.agent !== agente || paraReserva(t)); // la reserva: solo lo que le pasaron
   const { puestos } = planear(lista.filter((t) => t.state !== 'doing' || t.agent !== agente), { max: 99, ahora, externos: new Set([agente]) });
   const suya = (t) => t.agent === agente && !t.person && !t.archived;
   const llamadas = lista.filter((t) => suya(t) && t.state === 'doing' && t.externo?.estado === EXTERNO.LLAMADO);
@@ -316,11 +319,12 @@ export async function pasar({ db, C, de, a, texto, origen, ahora, esperar = fals
 /** «Un trabajo a la vez», mirado dentro del lote que guarda (sesion.exigir): da una fila si ese agente ya tiene OTRO en marcha. Parámetros: el agente y TOCADAS (lo que esta sesión escribe no cuenta: su estado bueno es el de memoria). */
 const OTRA_EN_MARCHA = "select 1 from filas where coleccion = 'tareas' and json_extract(json,'$.agent') = ? and json_extract(json,'$.state') = 'doing' and id not in (select value from json_each(?))";
 /** Aparta la tarea para este hilo. `n`: el intento que dice su referencia (null si vino el id pelado). → { tarea } | { error } */
-export async function tomar({ db, C, id, agente, ficha, conexion, ahora, n = null }) {
+export async function tomar({ db, C, id, agente, ficha, conexion, ahora, n = null, reserva = false }) {
   let r = null;
   await conSesion(db, {}, async (s) => {
     r = null; const lista = s.alm.load(), t = lista.find((x) => x.id === id);
     if (!t || t.agent !== agente) { r = { error: 'Ese trabajo no es de este agente o ya no existe.' }; return; }
+    if (reserva && !paraReserva(t) && !(t.state === 'doing' && t.externo?.conexion === conexion.id)) { r = { error: 'Esta conexión es la cuenta de reserva de ese agente: solo retoma lo que su líder o el dueño le pasan. Este trabajo es de su cuenta principal.' }; return; }
     if (t.externo?.estado === EXTERNO.TRABAJANDO && t.state === 'doing') {
       // En su ronda, si la respuesta de «tomar» se perdió, el hilo solo tiene el id pelado y desde el segundo intento «leer» ya no le sirve: la MISMA conexión lo toma otra vez, con un intento nuevo que anula el anterior.
       // Solo si no hay nada hecho ni permiso para actuar: con el sí (o sin «Pedirme el sí»), otro hilo puede estar enviando.

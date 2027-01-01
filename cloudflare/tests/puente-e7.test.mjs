@@ -101,3 +101,46 @@ test('POR API: «pasar_parte» con esperar para la corrida con lo que lleva; el 
   assert.match(visto, /«Dime qué lleva la pieza 2»: NO SE PUDO/); assert.match(visto, /LISTO-UNO/);
   m = await API.tareaEnDisco(d1, j.id); assert.equal(m.state, 'done'); assert.match(m.result, /sin la pieza 2/);
 });
+
+/* ---------- retomar con otra cuenta: la de reserva («principal | reserva» en la ficha). La decide el líder o el dueño; nunca si pudo haber salido algo ---------- */
+const callar = async (o, ...conexiones) => { await o.minuto(50 * 60_000); await o.minuto(80 * 60_000); for (const c of conexiones) await c.renovar(); };
+
+test('RESERVA · EL LÍDER: la cuenta de reserva no ve nada hasta que el líder vuelve a pasar la MISMA parte que falló; entonces la toma ella, entrega y el líder sigue', O, async () => {
+  const o = await oficina(), E = await equipo(o), [uno] = E.suyos; await o.guardar({ forma: 'ronda', cuenta: 'Claude 1 | Claude 2' }, uno.id);
+  const res = await o.conectar('Claude 2'), R = (a) => res({ agente: uno.id, ...a }), P = E.de(uno);
+  const suelta = await o.tarea({ agent: uno.id, title: 'Otra cosa', text: 'Ordena los archivos.', needsOk: false });
+  assert.match((await R({ accion: 'pendientes' })).t, /no tiene trabajos pendientes/, 'lo normal no lo ve la reserva'); const no = await R({ accion: 'tomar', tarea: suelta.id }); assert.equal(no.mal, true); assert.match(no.t, /reserva/);
+  assert.equal((await res({ agente: E.suyos[1].id, accion: 'pendientes' })).mal, true, 'y de un agente que no la tiene de reserva, nada');
+  assert.match((await P({ accion: 'pendientes' })).t, /Otra cosa/, 'la principal sigue como siempre'); assert.equal((await P({ accion: 'tomar', tarea: suelta.id })).mal, false); await P({ accion: 'entregar', tarea: suelta.id, resultado: 'Ordenado.' });
+  const j = await o.tarea({ agent: E.lider.id, title: 'Campaña', text: PEDIDO, needsOk: false }); await o.minuto(); await E.L({ accion: 'tomar', tarea: j.id });
+  assert.equal((await E.L({ accion: 'pasar', tarea: j.id, a: uno.id, texto: 'Prepara la pieza 1', esperar: true })).mal, false); const [p] = await E.partes(j.id);
+  assert.equal((await P({ accion: 'tomar', tarea: p.id })).mal, false); await callar(o, E.yo, res); // la principal se calla (sin permiso para enviar: no hay duda de que saliera nada)
+  let x = await o.ver(p.id); assert.equal(x.error, true); assert.ok(!x.quizaSalio); assert.match((await R({ accion: 'pendientes' })).t, /no tiene trabajos pendientes/, 'fallar no basta: alguien lo decide');
+  await o.minuto(); assert.equal(o.disparos.length, 2, 'el líder despierta con lo que falló'); assert.match((await E.L({ accion: 'tomar', tarea: j.id })).t, /«Prepara la pieza 1»: NO SE PUDO/);
+  const otra = await E.L({ accion: 'pasar', tarea: j.id, a: uno.id, texto: 'Prepara la pieza 1', esperar: true }); assert.equal(otra.mal, false, otra.t); assert.match(otra.t, /otra vez/);
+  assert.equal((await E.partes(j.id)).length, 1, 'la misma parte, no otra'); x = await o.ver(p.id); assert.equal(x.state, 'next'); assert.equal(x.conReserva.por, 'agente:' + E.lider.id);
+  assert.match((await R({ accion: 'pendientes' })).t, new RegExp(p.id)); const t = await R({ accion: 'tomar', tarea: p.id }); assert.equal(t.mal, false, t.t); assert.match(t.t, /Prepara la pieza 1/);
+  assert.equal((await P({ accion: 'entregar', tarea: p.id, resultado: 'de la principal' })).mal, true, 'ya no la lleva la principal'); assert.equal((await R({ accion: 'entregar', tarea: p.id, resultado: 'PIEZA 1, POR LA RESERVA' })).mal, false);
+  x = await o.ver(p.id); assert.equal(x.state, 'done'); assert.ok(!x.error); assert.equal(x.externo.cuenta, 'Claude 2');
+  await o.minuto(); assert.equal(o.disparos.length, 3); assert.match((await E.L({ accion: 'tomar', tarea: j.id })).t, /PIEZA 1, POR LA RESERVA/);
+});
+
+test('RESERVA · EL DUEÑO: reintentar una callada la deja para la reserva (y el reloj no vuelve a despertar a la principal); con «pudo haber salido», la reserva no la ve ni con el sí nuevo', O, async () => {
+  const o = await oficina(), yo = await o.conectar(), res = await o.conectar('Claude 2'), R = (a) => res({ agente: 'gfx', ...a }); await o.momento({ cuenta: 'Claude 1 | Claude 2' });
+  const t = await o.tarea({ needsOk: false }); await o.minuto(); assert.equal(o.disparos.length, 1); assert.equal((await yo({ accion: 'tomar', tarea: t.id })).mal, false); await callar(o, yo, res);
+  let x = await o.ver(t.id); assert.equal(x.error, true); assert.ok(!x.quizaSalio); assert.equal((await R({ accion: 'tomar', tarea: t.id })).mal, true, 'callada, pero nadie lo ha decidido');
+  const r = await o.m.admin('POST', `/api/tasks/${t.id}/repeat`, {}); assert.equal(r.status, 200, JSON.stringify(r.j)); assert.equal(r.j.reabierta, true);
+  x = await o.ver(t.id); assert.equal(x.state, 'next'); assert.equal(x.conReserva.por, 'dueno'); for (let k = 0; k < 3; k++) await o.minuto();
+  assert.equal(o.disparos.length, 1, 'no se despierta otra vez a la cuenta que se calló'); assert.equal((await o.ver(t.id)).state, 'next'); assert.match((await R({ accion: 'pendientes' })).t, new RegExp(t.id));
+  const tom = await R({ accion: 'tomar', tarea: t.id }); assert.equal(tom.mal, false, tom.t); assert.equal((await R({ accion: 'entregar', tarea: t.id, resultado: 'Hecho por la reserva.' })).mal, false);
+  x = await o.ver(t.id); assert.equal(x.state, 'done'); assert.ok(!x.error); assert.equal(x.result, 'Hecho por la reserva.');
+  // con permiso para enviar: al callarse queda la duda, y la reserva no entra nunca
+  const c = await o.tarea({ title: 'Correo', text: 'Envía el correo a Ana con el diseño.' }); await o.minuto(); await aprobar(o, c.id); assert.match((await yo({ accion: 'tomar', tarea: c.id })).t, /TIENES EL SÍ DEL DUEÑO/); await callar(o, yo, res);
+  x = await o.ver(c.id); assert.ok(x.quizaSalio); const antes = o.disparos.length; const rr = await o.m.admin('POST', `/api/tasks/${c.id}/repeat`, {}); assert.equal(rr.j.esperaSi, true);
+  await o.m.d1.prepare("update filas set json = json_set(json,'$.waitingAt',?) where id = ?").bind(o.m.ahora(), c.id).run();
+  x = await o.ver(c.id); assert.ok(!x.conReserva); assert.equal((await R({ accion: 'tomar', tarea: c.id })).mal, true); assert.doesNotMatch((await R({ accion: 'pendientes' })).t, new RegExp(c.id));
+  await aprobar(o, c.id); assert.equal(o.disparos.length, antes + 1, 'con el sí nuevo vuelve a SU cuenta, no a la reserva'); assert.equal((await R({ accion: 'tomar', tarea: c.id })).mal, true);
+  // la ficha dice qué falta conectar, también si es la reserva
+  await o.momento({ cuenta: 'Claude 1 | Claude 9' }); assert.match(JSON.stringify((await o.m.admin('GET', '/api/claudes/gfx')).j), /Falta conectar «Claude 9»/);
+  assert.equal((await o.guardar({ cuenta: 'Claude 1 | Claude 1' })).status, 422);
+});

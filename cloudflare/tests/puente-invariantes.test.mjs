@@ -71,7 +71,7 @@ test('2 · UN INTENTO ESCRIBE: solo el hilo del intento vigente cambia la tarea;
   await E.yo.pelado({ agente: E.lider.id, accion: 'entregar', tarea: viejo, resultado: 'VIEJO, después' }); x = await o.ver(t.id); assert.equal(x.result, 'NUEVO', 'ni con la tarea cerrada'); assert.equal(x.state, 'done');
 });
 
-test('3 · LOTE ENTERO: un corte ANTES de cada lote no deja nada escrito y uno DESPUÉS lo deja todo; repetir el paso lleva al mismo sitio que sin cortes (líder, 3 partes, 1 fallida, 1 pregunta)', O, async () => {
+test('3 · LOTE ENTERO: un corte ANTES de cada lote no deja nada escrito y uno DESPUÉS lo deja todo; repetir el paso lleva al mismo sitio que sin cortes (líder, 3 partes, 1 fallida, 1 pregunta, 1 cambio de cuenta)', O, async () => {
   const PASOS = [ // cada paso es UNA cosa que alguien hace; c = { o, E, j, p, dep }
     ['el líder toma', async (c) => { await c.E.L({ accion: 'tomar', tarea: c.j.id }); }],
     ...[0, 1, 2].map((i) => [`el líder reparte la parte ${i + 1}${i === 2 ? ' y espera' : ''}`, async (c) => { await c.E.L({ accion: 'pasar', tarea: c.j.id, a: c.E.suyos[i].id, texto: `Prepara la pieza ${i + 1}`, ...(i === 2 ? { esperar: true } : {}) }); }]),
@@ -84,13 +84,18 @@ test('3 · LOTE ENTERO: un corte ANTES de cada lote no deja nada escrito y uno D
     ['el segundo entrega', async (c) => { await c.E.de(c.E.suyos[1])({ accion: 'entregar', tarea: c.parte(1).id, resultado: 'PIEZA 2 LISTA' }); }],
     ['el tercero toma su parte', async (c) => { await c.E.de(c.E.suyos[2])({ accion: 'tomar', tarea: c.parte(2).id }); }],
     ['el dueño detiene la tercera', async (c) => { await c.o.m.admin('POST', `/api/tasks/${c.parte(2).id}/stop`, {}); }],
+    // un cambio de cuenta: el líder pasa otra vez la parte que falló y la retoma la cuenta de RESERVA de ese agente
+    ['el líder despierta y vuelve a pasar la tercera', async (c) => { await c.E.yo.pelado({ agente: c.E.lider.id, accion: 'tomar', tarea: c.ref() }); await c.E.yo.pelado({ agente: c.E.lider.id, accion: 'pasar', tarea: c.ref(), a: c.E.suyos[2].id, texto: 'Prepara la pieza 3', esperar: true }); }],
+    ['la reserva toma la tercera', async (c) => { await c.res({ agente: c.E.suyos[2].id, accion: 'tomar', tarea: c.parte(2).id }); }],
+    ['la reserva entrega', async (c) => { await c.res({ agente: c.E.suyos[2].id, accion: 'entregar', tarea: c.parte(2).id, resultado: 'PIEZA 3, POR LA RESERVA' }); }],
     ['el líder la retoma, con todo cerrado', async (c) => { await c.E.yo.pelado({ agente: c.E.lider.id, accion: 'tomar', tarea: c.ref() }); }], // como un hilo de verdad: con la referencia que le llegó en el disparo
     ['el líder entrega', async (c) => { await c.E.yo.pelado({ agente: c.E.lider.id, accion: 'entregar', tarea: c.ref(), resultado: 'CAMPAÑA LISTA' }); }],
   ];
   const sinN = (f) => f.map((x) => x.split(' | ').map((v, i) => (i === 10 ? '' : v)).join(' | ')); // el número de intento no cuenta: quien repite «tomar» porque no supo que entró abre otro intento, y es el mismo hilo
   const recorrer = async (cuando, bueno) => {
     const o = await oficina({ env: { MEDIA: crearR2() } }), E = await equipo(o), j = await o.tarea({ agent: E.lider.id, title: 'Campaña', text: PEDIDO, needsOk: false });
-    const fotos = [], c = { o, E, j, p: [], parte: (i) => c.p.find((x) => x.agent === E.suyos[i].id), ref: () => /tarea (\S+) ·/.exec(o.disparos.at(-1).texto)[1] };
+    await o.guardar({ forma: 'ronda', cuenta: 'Claude 1 | Claude 2' }, E.suyos[2].id); const res = await o.conectar('Claude 2');
+    const fotos = [], c = { o, E, j, res, p: [], parte: (i) => c.p.find((x) => x.agent === E.suyos[i].id), ref: () => /tarea (\S+) ·/.exec(o.disparos.at(-1).texto)[1] };
     await o.minuto(); let cortes = 0, enteros = 0;
     for (const [nombre, paso] of PASOS) {
       const previa = await foto(o);
@@ -109,11 +114,11 @@ test('3 · LOTE ENTERO: un corte ANTES de cada lote no deja nada escrito y uno D
     return { fotos, cortes, enteros, o, j };
   };
   const sin = await recorrer(null), fin = sin.fotos.at(-1), madre = await sin.o.ver(sin.j.id);
-  assert.equal(madre.state, 'done'); assert.equal(madre.result, 'CAMPAÑA LISTA'); assert.equal(fin.disparos, 2, 'el líder despertó una vez'); assert.equal(fin.fallos, 1); assert.equal(fin.f.filter((x) => / \| Campaña \| /.test(x)).length, 3, 'tres partes, ni una más');
+  assert.equal(madre.state, 'done'); assert.equal(madre.result, 'CAMPAÑA LISTA'); assert.equal(fin.disparos, 3, 'el líder despertó una vez por cada espera'); assert.equal(fin.fallos, 1); assert.equal(fin.f.filter((x) => / \| Campaña \| /.test(x)).length, 3, 'tres partes, ni una más');
   for (const cuando of ['antes', 'despues']) {
     const r = await recorrer(cuando, sin.fotos);
-    console.log(`LOTE ENTERO · ${cuando}: ${r.cortes} cortes, ${r.enteros} con el lote dentro`); assert.ok(r.cortes >= 12, `${cuando}: se cortaron ${r.cortes} de ${PASOS.length} pasos`);
-    if (cuando === 'despues') assert.ok(r.enteros >= 10, `solo ${r.enteros} cortes cayeron después de un lote que escribía`);
+    console.log(`LOTE ENTERO · ${cuando}: ${r.cortes} cortes, ${r.enteros} con el lote dentro`); assert.ok(r.cortes >= 15, `${cuando}: se cortaron ${r.cortes} de ${PASOS.length} pasos`);
+    if (cuando === 'despues') assert.ok(r.enteros >= 13, `solo ${r.enteros} cortes cayeron después de un lote que escribía`);
   }
   // un CHOQUE: seis veces la misma parte a la vez, mientras el dueño comenta la tarea: una parte, la madre esperándola a ella y el comentario dentro
   const o = await oficina(), E = await equipo(o), j = await o.tarea({ agent: E.lider.id, title: 'Campaña', text: PEDIDO, needsOk: false }); await o.minuto(); await E.L({ accion: 'tomar', tarea: j.id });

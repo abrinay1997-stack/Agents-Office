@@ -126,3 +126,35 @@ test('POR API: «pasar_parte» llama a la misma ruta, con quién pide; y al desp
   assert.match(reanudaLine({ partial: 'llevo esto', pidioBloqueo: { porque: 'x', tipo: 'partes' } }), /NO SE PUDO/);
   assert.match(reanudaLine({ partial: 'llevo esto', pidioBloqueo: { porque: 'el precio' } }), /You paused this task earlier because: el precio\. That is resolved now/);
 });
+
+/* ---------- retomar con otra cuenta (la de reserva): lo decide el líder o el dueño, nunca si pudo haber salido algo ---------- */
+import { relanzar, reabrir } from '../tareas/trabajo-externo.mjs';
+import { cuentasDe, paraReserva, validarFicha } from '../claudes-core.mjs';
+
+test('RESERVA · el líder vuelve a pasar la MISMA parte que falló: se reabre esa (no nace otra) marcada para la cuenta de reserva; si pudo haber salido algo, no', () => {
+  const o = oficina([T('madre1', { extra: { state: 'doing' } })]), a = o.pasa({ a: UNO.id, texto: 'Prepara la imagen' });
+  o.alm.cambiar(a.tarea.id, (x) => { Object.assign(x, { state: 'done', error: true, doneAt: AHORA, result: 'No pude.' }); });
+  const b = o.pasa({ a: UNO.id, texto: ' prepara la IMAGEN ', esperar: true }); assert.equal(b.error, undefined); assert.equal(b.tarea.id, a.tarea.id, 'la misma parte'); assert.equal(b.reabierta, true); assert.equal(b.ya, false);
+  const p = o.ver(a.tarea.id); assert.equal(p.state, 'next'); assert.ok(!p.error && !p.doneAt); assert.deepEqual(p.conReserva, { at: AHORA, por: 'agente:' + LIDER.id });
+  assert.equal(o.alm.load().filter((x) => x.deTarea === 'madre1').length, 1); assert.deepEqual(b.espera, [p.id]); assert.deepEqual(o.ver('madre1').bloqueadaPor, [p.id], 'y con esperar, la madre la espera otra vez');
+  assert.equal(paraReserva(p), true);
+  o.alm.cambiar(p.id, (x) => { Object.assign(x, { state: 'done', error: true, quizaSalio: { at: AHORA, motivo: 'callado' } }); });
+  const c = o.pasa({ a: UNO.id, texto: 'Prepara la imagen' }); assert.equal(c.status, 409); assert.match(c.error, /pudo haber enviado algo.*solo el dueño/); assert.equal(o.ver(p.id).state, 'done'); assert.equal(o.alm.load().length, 2, 'ni se reabre ni nace una copia sin la duda');
+  o.alm.cambiar(p.id, (x) => { delete x.quizaSalio; delete x.error; }); assert.equal(o.pasa({ a: UNO.id, texto: 'Prepara la imagen' }).reabierta, undefined, 'la que salió BIEN se pide otra vez como parte nueva, como siempre');
+});
+
+test('RESERVA · el dueño reintenta una CALLADA: queda marcada para la reserva; una detenida, una que falló por otra cosa o una con «pudo haber salido», no; reabrir borra la marca anterior', () => {
+  const base = (c) => ({ id: 't1', agent: 'gfx', title: 'Diseño', text: 'Haz el diseño', state: 'done', error: true, doneAt: AHORA - 5, ...c });
+  const callada = base({ externo: { forma: 'momento', estado: EXTERNO.CALLADO, cuenta: 'Claude 1' } }); assert.equal(relanzar(callada, { ahora: AHORA, nombre: 'GFX' }), false);
+  assert.equal(callada.state, 'next'); assert.deepEqual(callada.conReserva, { at: AHORA, por: 'dueno' }); assert.equal(paraReserva(callada), true);
+  const dudosa = base({ externo: { estado: EXTERNO.CALLADO }, quizaSalio: { at: 1, motivo: 'callado' } }); assert.equal(relanzar(dudosa, { ahora: AHORA, nombre: 'GFX' }), true);
+  assert.ok(!dudosa.conReserva); assert.equal(paraReserva({ ...dudosa, conReserva: { at: 1, por: 'x' } }), false, 'con la duda abierta, ni aunque lleve la marca');
+  for (const t of [base({ stopped: true }), base({}), base({ conReserva: { at: 1, por: 'dueno' } })]) { relanzar(t, { ahora: AHORA, nombre: 'GFX' }); assert.ok(!t.conReserva, JSON.stringify(t)); }
+  const vieja = base({ conReserva: { at: 1, por: 'dueno' } }); reabrir(vieja, { ahora: AHORA }); assert.ok(!vieja.conReserva);
+});
+
+test('RESERVA · la ficha: «principal | reserva» en el campo de la cuenta que ya había; una sola cuenta es lo de siempre', () => {
+  assert.deepEqual(cuentasDe('Claude 1'), { principal: 'Claude 1', reserva: '' }); assert.deepEqual(cuentasDe(' Claude 1 |  Grok 2 '), { principal: 'Claude 1', reserva: 'Grok 2' }); assert.deepEqual(cuentasDe(''), { principal: '', reserva: '' });
+  assert.equal(validarFicha({ cuenta: 'Claude 1 | Grok 2' }).cambios.cuenta, 'Claude 1 | Grok 2'); assert.equal(validarFicha({ cuenta: 'Claude 1' }).cambios.cuenta, 'Claude 1');
+  for (const mala of ['Claude 1 | claude 1', 'A | B | C', '| B', 'A |']) assert.match(validarFicha({ cuenta: mala }).error, /principal \| reserva/, mala);
+});

@@ -81,7 +81,7 @@ export const conMotivo = (t) => [motivoDeFallo(t), String(t?.result || '')].filt
  *  Vuelve como un intento nuevo: a la vista (una archivada en la cola no la arranca nadie) y con sus reintentos automáticos enteros. */
 export function reabrir(t, { ahora }) {
   if (t.lastError && String(t.result || '').startsWith(t.lastError)) delete t.result; // ese «resultado» solo era el porqué del fallo
-  for (const k of ['error', 'errorKind', 'doneAt', 'stopped', 'expired', 'approving', 'archived', 'archivedAt', 'attempts', 'timeoutMul', 'lastErrorKind', 'retryAt']) delete t[k];
+  for (const k of ['error', 'errorKind', 'doneAt', 'stopped', 'expired', 'approving', 'archived', 'archivedAt', 'attempts', 'timeoutMul', 'lastErrorKind', 'retryAt', 'conReserva']) delete t[k]; // `conReserva`: cada vez se decide de nuevo
   Object.assign(t, { state: 'next', addedAt: ahora });
 }
 const COMO = { callado: 'su hilo dejó de contestar', detenido: 'lo detuviste', pregunta: 'paró a preguntar', espera: 'paró a esperar a las partes que repartió', tardia: 'entregó tarde, cuando ya no lo llevaba: lo que mandó está en los archivos de este trabajo' };
@@ -108,7 +108,10 @@ export const dichoAlReintentar = (r, titulo = r?.title) => (r?.esperaSi ? `«${t
 /** Las puertas que relanzan una tarea (ejecutar ya, reintentar, volver a «por hacer»): si estaba cerrada se reabre y, si un hilo con permiso la había soltado, queda esperando un sí nuevo.
  *  Muta `t`. → true si quedó esperando el sí (la puerta contesta `esperaSi` y avisa con `t.ask`). */
 export function relanzar(t, { ahora, nombre }) {
-  if (t.state === 'done') reabrir(t, { ahora });
+  if (t.state === 'done') {
+    const callada = !!t.error && !t.stopped && !t.quizaSalio && t.externo?.estado === EXTERNO.CALLADO; // su IA se calló sin poder enviar nada: quien la reintenta deja que la retome la cuenta de reserva, si el agente tiene
+    reabrir(t, { ahora }); if (callada) t.conReserva = { at: ahora, por: 'dueno' };
+  }
   return pedirSiNuevo(t, { ahora, nombre });
 }
 /** «Reintentar» sobre una tarea que pasa esReintento. Cerrada: se relanza. Abierta (solo llega aquí con `quizaSalio`): no se toca; si ya espera el sí, se dice. Muta `t`.

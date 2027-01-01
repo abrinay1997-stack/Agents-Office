@@ -1155,6 +1155,9 @@ Pedido del dueño: que la oficina sea el control remoto de varios Claudes. Decis
   (`pidioBloqueo.tipo = 'partes'`) y sigue sola UNA vez cuando cierran todas: una parte que FALLÓ también la suelta (`dependencias.mjs → sueltaA`) y llega como «NO SE PUDO»; una dependencia normal
   que falla sigue sin soltar a nadie. Esperar con permiso para actuar gasta el sí. **Los 8 invariantes del puente** están en `cloudflare/tests/puente-invariantes.test.mjs`: si uno se pone rojo,
   se arregla el cambio, no la prueba. Pruebas: `tests/reparto.test.mjs`, `cloudflare/tests/puente-e7.test.mjs`.
+- **Cuenta de reserva (1 ene 2027, E7):** el campo «Cuenta» de la ficha admite `principal | reserva` (dos conexiones distintas; sin pantalla nueva). La reserva NO ve el trabajo normal: solo lo marcado
+  `conReserva { at, por }`, que pone el líder al volver a pasar la MISMA parte que falló (se reabre esa, no nace otra) o el dueño al reintentar una callada (`relanzar`). **Nunca con `quizaSalio`**
+  (`claudes-core.mjs → paraReserva`): lo que pudo haber salido vuelve a su cuenta, con un sí nuevo. Con la marca, el reloj no despierta otra vez a la cuenta que se calló. `reabrir` borra la marca: cada vez se decide de nuevo.
 - **Sin probar contra lo real:** el disparo a claude.ai, ChatGPT y Grok. Tests: `tests/claudes-core.test.mjs`, `tests/trabajo-externo.test.mjs`, `cloudflare/tests/claudes-agentes.test.mjs`, `cloudflare/tests/puente-e1.test.mjs`.
 
 ## Entregables: ver lo que hizo un agente sin abrir Claude (31 dic 2026, solo la nube)

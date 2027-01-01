@@ -119,14 +119,14 @@ registrarHerramienta({ dominio: 'trabajo', nombre: 'mi_trabajo', titulo: 'Hacer 
     const ag = s.agente, apunta = (evento, extra = {}) => auditar(db, ms, ctx.usuario.email, { evento, conexion: conexion.id, agente: ag.id, ...extra });
     if (a.accion === 'probar') { await X.contestoPrueba(db, ag.id, ms); await apunta('trabajo-prueba'); return { texto: `Conectado: la oficina ya sabe que este hilo es de ${ag.name}. No hay nada más que hacer: termina.` }; }
     if (a.accion === 'pendientes') {
-      const l = X.pendientesDe(await cargarTareas(db), ag.id, s.ficha, ms, C);
+      const l = X.pendientesDe(await cargarTareas(db), ag.id, s.ficha, ms, C, { reserva: !!s.reserva });
       if (!l.length) return { texto: `${ag.name} no tiene trabajos pendientes. Termina.` };
       const filas = l.slice(0, TRABAJO.PENDIENTES).map((t) => `- ${t.id} · ${t.title}${t.limite ? ` · para el ${t.limite}` : ''}`).join('\n');
       return { texto: `${l.length} ${l.length === 1 ? 'trabajo' : 'trabajos'} de ${ag.name}:\n${filas}${l.length > TRABAJO.PENDIENTES ? '\n(hay más: aparecen al ir entregando)' : ''}` };
     }
     if (!a.tarea) return nada('Falta «tarea»: el id del trabajo.');
     if (a.accion === 'tomar') {
-      const r = await X.tomar({ db, C, id: a.tarea, agente: ag.id, ficha: s.ficha, conexion, ahora: ms, n }); if (r.error) return nada(r.error);
+      const r = await X.tomar({ db, C, id: a.tarea, agente: ag.id, ficha: s.ficha, conexion, ahora: ms, n, reserva: !!s.reserva }); if (r.error) return nada(r.error);
       await apunta('trabajo-tomado', { tarea: a.tarea, intento: r.tarea.intento });
       return preparado({ ctx, X, C, t: r.tarea, a: ag, ficha: s.ficha, vale: (x) => X.esSuya(x, ag.id, conexion, r.tarea.intento) });
     }
@@ -155,7 +155,7 @@ registrarHerramienta({ dominio: 'trabajo', nombre: 'mi_trabajo', titulo: 'Hacer 
     if (a.accion === 'pasar') {
       const r = await X.pasar({ db, C, de: ag, a: a.a || '', texto: String(a.texto).trim(), origen: t, ahora: ms, esperar: a.esperar === true, vale }); if (r.error) return nada(r.error + (a.a ? '' : ` Puedes usar: ${X.puedePasarA(ag, C).join(', ')}.`));
       await apunta('trabajo-pasado', { tarea: t.id, a: a.a, nueva: r.tarea.id, ...(r.espera.length ? { espera: r.espera.length } : {}) });
-      return { texto: `${r.ya ? 'Esa parte ya la tiene' : 'Pasado a'} ${C.nombreAgente(a.a)} (trabajo ${r.tarea.id}). ` + (r.espera.length ? 'Soltaste el trabajo hasta que cierren tus partes: vuelve a ti con lo que hizo cada una. Termina aquí.'
+      return { texto: `${r.ya ? 'Esa parte ya la tiene' : r.reabierta ? 'Pasado otra vez a' : 'Pasado a'} ${C.nombreAgente(a.a)} (trabajo ${r.tarea.id}). ` + (r.espera.length ? 'Soltaste el trabajo hasta que cierren tus partes: vuelve a ti con lo que hizo cada una. Termina aquí.'
         : a.esperar === true ? 'No queda ninguna parte abierta que esperar: sigue con lo tuyo y entrégalo.' : 'Sigue con lo tuyo y entrégalo; cuando él termine, avisa a la oficina.') };
     }
     // UN lote (invariante 3 del plan del puente): la pregunta («Para ti», el bloqueo) y soltar el trabajo entran juntos. Antes eran dos, y un corte en medio dejaba al hilo «trabajando» con la pregunta ya hecha.

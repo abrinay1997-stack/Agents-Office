@@ -225,6 +225,8 @@ la usa dentro de SU lote (`claudes.js → pasar`), para que mirar que el hilo si
 agentes por API (`pasar_parte`) y la de la oficina local. Esperar con permiso para actuar GASTA el sí, como preguntar (`GASTAN` gana `espera`): al cerrar las partes, la madre pide un sí nuevo.
 El aviso de una parte que falla es el de siempre (`dep-fallo`, uno), con otras palabras; la parte que llega tarde avisa con `parte-tardia`. «Consultar a quien te lo dio» usa el `agenteOrigen` de la tarea.
 De paso, lo que encontró el invariante 3: «preguntar» por el conector eran dos lotes (un corte en medio dejaba al hilo trabajando con la pregunta hecha); ahora es uno.
+La cuenta de reserva (último commit): `principal | reserva` en el campo de siempre; volver a pasar la misma parte FALLIDA la reabre (antes nacía otra) y, si pudo haber salido algo, se rechaza y lo decide el dueño.
+El dueño la marca al reintentar una callada por cualquiera de las puertas (`relanzar`); sin cuenta de reserva en la ficha la marca no hace nada. La cuenta principal también puede tomar lo marcado, en su ronda.
 Hueco conocido, sin tocar: el aviso sale DESPUÉS del lote (a propósito: un aviso que falla no tumba el guardado), así que un corte justo ahí lo pierde; nunca lo duplica.
 **Problema.** El reparto vive en `claudes.js`: solo sirve al conector y la parte pierde prioridad, fecha límite, refs y proyecto. No hay forma de esperar a las partes. Una parte fallida deja al líder colgado. Nadie decide si se retoma con otra cuenta.
 **Diseño.**
