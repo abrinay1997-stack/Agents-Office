@@ -29,7 +29,7 @@ after(async () => { await nav?.close(); srv?.kill(); if (dir) fs.rmSync(dir, { r
 
 /** Una página con la oficina arrancada y los ajustes ya pedidos en reposo (lo hace sola); `gets` cuenta los GET /api/settings. */
 async function pagina(ancho, tema = 'light') {
-  const ctx = await nav.newContext({ viewport: { width: ancho, height: ancho > 600 ? 900 : 844 }, colorScheme: tema }), p = await ctx.newPage(); p.setDefaultTimeout(120000);
+  const ctx = await nav.newContext({ viewport: { width: ancho, height: ancho > 600 ? 900 : 844 }, colorScheme: tema }), p = await ctx.newPage(); p.setDefaultTimeout(+process.env.AO_ESPERA || 120000);
   await p.addInitScript(t => { try { localStorage.setItem('ao.movil', 'escritorio'); localStorage.setItem('ao.theme', t); } catch { /* sin almacenamiento */ } }, tema);
   const cuenta = { gets: 0, errores: [] }; p.on('pageerror', e => cuenta.errores.push(e.message));
   p.on('request', r => { if (r.method() === 'GET' && new URL(r.url()).pathname === '/api/settings') cuenta.gets++; });
@@ -59,7 +59,7 @@ for (const ancho of [1512, 1024, 390]) for (const tema of ['light', 'dark']) {
     assert.deepEqual(m.rotulo.slice(0, 2), ['none', 'normal'], 'los rótulos de grupo van en caja normal'); assert.ok(m.rotulo[2] >= 12);
     assert.equal(m.titulo, 'General'); assert.equal(m.volver, 'Volver');
     for (const k of ['general', 'costos', 'seguridad', 'estudio', 'equipo', 'apariencia', 'atajos', 'cifras']) {
-      await p.click(`#setOv .sg-tabs [data-tab="${k}"]`); if (k === 'cifras') await p.waitForSelector('#sgp .sg-cif, #sgp .sg-btn');
+      await p.click(`#setOv .sg-tabs [data-tab="${k}"]`); if (k === 'cifras') await p.waitForSelector('#sgp [data-a="add-cifra"]');
       const s = await p.evaluate(() => {
         const ov = document.getElementById('setOv'), pane = ov.querySelector('.sg-pane'), ancho = e => Math.round(e.getBoundingClientRect().width);
         const chicos = [...pane.querySelectorAll('button, input, select, textarea')].filter(e => e.offsetParent).map(e => (e.closest('.sg-depts label, .sg-k1, .sg-th') || e).getBoundingClientRect())
@@ -149,4 +149,80 @@ test('Guardar confirma con la respuesta del POST, antes de que acabe la revalida
     return { izq: Math.round(a.left - f.left), abajo: innerHeight - a.bottom, botones: [...document.querySelectorAll('#setOv .sg-warn [data-a]')].map(b => b.dataset.a) }; });
   assert.deepEqual(w.botones, ['warn-save', 'warn-drop', 'warn-stay']); assert.equal(w.izq, 0, 'alineada con la columna de lectura'); assert.ok(w.abajo >= 8 && w.abajo <= 40, JSON.stringify(w));
   await p.click('[data-a="warn-drop"]'); await p.waitForFunction(() => document.getElementById('setOv').hidden); assert.deepEqual(cuenta.errores, []); await ctx.close();
+});
+
+// ── Lo que halló el revisor (1 ene 2027) ──
+const api = async (ruta, cuerpo) => (await fetch(base + ruta, cuerpo ? { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(cuerpo) } : undefined)).json();
+const ir = (p, k) => p.click(`#setOv .sg-tabs [data-tab="${k}"]`);
+
+test('Cifras y Voz no se quedan viejas: lo que cambió en el servidor con Ajustes abierto se ve al entrar, y Guardar no lo borra', { skip: SALTAR }, async (t) => {
+  if (!nav) return t.skip('sin Chromium'); await api('/api/cifras', { items: [] }); await api('/api/voice', { text: 'voz de antes' });
+  const { p, ctx, cuenta } = await pagina(1512); await abrir(p); await p.waitForTimeout(400); // Ajustes ya leyó cifras y voz: las de antes
+  await api('/api/cifras', { items: [{ name: 'Combo', value: '25', unit: 'US$', note: '' }, { name: 'Horario', value: '9 a 5', unit: '', note: '' }] }); await api('/api/voice', { text: 'VOZ NUEVA' });
+  await ir(p, 'cifras'); await p.waitForFunction(() => document.querySelectorAll('#sgp .sg-cif tbody tr').length === 2);
+  assert.deepEqual(await p.$$eval('#sgp [data-c="name"]', l => l.map(i => i.value)), ['Combo', 'Horario'], 'la pantalla enseña lo que hay AHORA en el servidor');
+  await p.click('#sgp [data-a="add-cifra"]'); await p.keyboard.type('Nueva'); await p.keyboard.press('Tab'); await p.keyboard.type('3'); await p.click('#setOv [data-a="save"]'); await p.waitForFunction(() => /Guardad/.test(document.querySelector('#setOv .sg-st').textContent));
+  assert.deepEqual((await api('/api/cifras')).items.map(c => c.name), ['Combo', 'Horario', 'Nueva'], 'no se perdió ninguna cifra');
+  await ir(p, 'voz'); await p.waitForFunction(() => document.querySelector('#sgVoice')?.value.trim() === 'VOZ NUEVA');
+  // cerrar y volver a abrir también vuelve a leer (otra pantalla pudo cambiarlas)
+  await p.keyboard.press('Escape'); await p.waitForFunction(() => document.getElementById('setOv').hidden);
+  await api('/api/voice', { text: 'OTRA VOZ' }); await abrir(p); await p.waitForFunction(() => document.querySelector('#sgVoice')?.value.trim() === 'OTRA VOZ');
+  // lo que se está escribiendo no lo pisa una lectura que llega tarde
+  await p.fill('#sgVoice', 'la mía'); await api('/api/voice', { text: 'DE OTRO' }); await ir(p, 'general'); await ir(p, 'voz'); await p.waitForTimeout(500);
+  assert.equal(await p.inputValue('#sgVoice'), 'la mía'); assert.equal(await p.$eval('#sgt-voz', b => b.hasAttribute('data-sucia')), true);
+  await p.keyboard.press('Escape'); await p.click('[data-a="warn-drop"]'); await p.waitForFunction(() => document.getElementById('setOv').hidden);
+  assert.deepEqual(cuenta.errores, []); await ctx.close(); await api('/api/cifras', { items: [] });
+});
+
+test('un 503 de paso no deja pegado el aviso «todavía no están en esta oficina de la nube»', { skip: SALTAR }, async (t) => {
+  if (!nav) return t.skip('sin Chromium'); const { p, ctx, cuenta } = await pagina(1512);
+  let malo = 0; await p.route('**/api/settings', r => (malo-- > 0 && r.request().method() === 'GET' ? r.fulfill({ status: 503, contentType: 'application/json', body: '{"error":"despliegue"}' }) : r.continue()));
+  const aviso = () => p.$eval('#setOv .sg-msg', e => /todavía no están/.test(e.textContent));
+  const vuelta = async () => { const r = p.waitForResponse(x => new URL(x.url()).pathname === '/api/settings'); await abrir(p); await r; await p.waitForTimeout(150); const a = await aviso(), n = await p.$$eval('#sgp .sg-f', l => l.length);
+    await p.keyboard.press('Escape'); await p.waitForFunction(() => document.getElementById('setOv').hidden); return [a, n > 0]; };
+  malo = 1; assert.deepEqual(await vuelta(), [false, true], 'con los ajustes ya en memoria, un 503 no es «aquí no existen»');
+  assert.deepEqual(await vuelta(), [false, true]); assert.deepEqual(cuenta.errores, []); await ctx.close();
+  // y si lo que falla es la PRIMERA lectura, la siguiente buena quita el aviso
+  const c2 = await nav.newContext({ viewport: { width: 1512, height: 900 } }), q = await c2.newPage(); await q.addInitScript(() => localStorage.setItem('ao.movil', 'escritorio'));
+  let n = 0; await q.route('**/api/settings', r => (r.request().method() === 'GET' && n++ === 0 ? r.fulfill({ status: 503, contentType: 'application/json', body: '{}' }) : r.continue()));
+  const una = q.waitForResponse(x => new URL(x.url()).pathname === '/api/settings'); await q.goto(base + '/'); await q.waitForSelector('#topbar'); await una; await q.waitForTimeout(200);
+  await q.keyboard.press(','); await q.waitForSelector('#sgt-general'); await q.waitForTimeout(150); // la lista se completa sin sacar a nadie de donde está
+  assert.equal(await q.$eval('#setOv .sg-msg', e => e.textContent), '', 'la lectura buena borra el aviso'); await c2.close();
+});
+
+test('guardar una sección guarda también las cifras pendientes; y lo escrito mientras se guarda ni se borra ni se da por guardado', { skip: SALTAR }, async (t) => {
+  if (!nav) return t.skip('sin Chromium'); await api('/api/cifras', { items: [{ name: 'Combo', value: '25', unit: '', note: '' }] });
+  const { p, ctx, cuenta } = await pagina(1512); await abrir(p); await ir(p, 'cifras'); await p.waitForSelector('#sgp [data-c="value"]');
+  await p.fill('#sgp [data-c="value"]', '777'); await ir(p, 'costos'); assert.equal(await p.$eval('#sgt-cifras', b => b.hasAttribute('data-sucia')), true);
+  await p.fill('#sg-costs-monthlyBudget', '61'); await p.click('#setOv [data-a="save"]'); await p.waitForFunction(() => /Guardado/.test(document.querySelector('#setOv .sg-st').textContent));
+  assert.equal(await p.$eval('#sgt-cifras', b => b.hasAttribute('data-sucia')), false); assert.match(await p.$eval('#setOv .sg-msg', e => e.textContent), /las cifras y los ajustes/);
+  assert.equal((await api('/api/cifras')).items[0].value, '777', 'el punto se apaga porque las cifras SÍ se guardaron'); assert.equal((await api('/api/settings')).values['costs.monthlyBudget'], 61);
+  // el POST tarda: lo que se escribe entretanto sigue en pantalla y queda «Sin guardar»
+  await p.waitForTimeout(500); let lento = true;
+  await p.route('**/api/settings', async r => { if (lento && r.request().method() === 'POST') await new Promise(x => setTimeout(x, 1200)); r.continue().catch(() => {}); });
+  await p.fill('#sg-costs-monthlyBudget', '62'); await p.click('#setOv [data-a="save"]'); await p.waitForSelector('#setOv [data-a="save"][aria-busy="true"]'); await p.fill('#sg-costs-hourlyRate', '12');
+  await p.waitForFunction(() => document.querySelector('#setOv [data-a="save"]').getAttribute('aria-busy') !== 'true'); await p.waitForTimeout(150);
+  assert.equal(await p.inputValue('#sg-costs-hourlyRate'), '12', 'lo escrito mientras guardaba sigue ahí'); assert.match(await p.$eval('#setOv .sg-st', e => e.textContent), /Sin guardar/);
+  assert.equal(await p.$eval('#sgt-costos', b => b.hasAttribute('data-sucia')), true); const v = (await api('/api/settings')).values; assert.equal(v['costs.monthlyBudget'], 62); assert.notEqual(v['costs.hourlyRate'], 12);
+  lento = false; await p.click('#setOv [data-a="save"]'); await p.waitForFunction(() => /Guardado/.test(document.querySelector('#setOv .sg-st').textContent)); assert.equal((await api('/api/settings')).values['costs.hourlyRate'], 12);
+  await p.keyboard.press('Escape'); await p.waitForFunction(() => document.getElementById('setOv').hidden); assert.deepEqual(cuenta.errores, []); await ctx.close(); await api('/api/cifras', { items: [] });
+});
+
+test('colocación: la etiqueta de Voz va encima de su campo a 1512; a 390 las personas y las cifras caben; en oscuro los controles nativos son oscuros', { skip: SALTAR }, async (t) => {
+  if (!nav) return t.skip('sin Chromium'); await api('/api/cifras', { items: [{ name: 'Combo de apertura', value: '25', unit: 'US$', note: 'con envío' }] });
+  await api('/api/settings', { changes: { 'team.people': [{ name: 'Beto', telegram: '123456789', depts: [] }] } });
+  { const { p, ctx } = await pagina(1512, 'dark'); await abrir(p); await ir(p, 'voz'); await p.waitForSelector('#sgVoice');
+    const m = await p.evaluate(() => { const l = document.querySelector('label[for=sgVoice]').getBoundingClientRect(), c = document.querySelector('#sgVoice').getBoundingClientRect(), t = document.querySelector('#setOv .sg-tit').getBoundingClientRect();
+      return { encima: l.bottom <= c.top, izq: [Math.round(l.left - t.left), Math.round(c.left - t.left)], ancho: c.width, esquema: getComputedStyle(document.getElementById('setOv')).colorScheme }; });
+    assert.equal(m.encima, true, 'la etiqueta queda encima del cuadro'); assert.deepEqual(m.izq, [0, 0], 'alineados con el título'); assert.ok(m.ancho <= 680); assert.equal(m.esquema, 'dark');
+    await p.keyboard.press('Tab'); await ir(p, 'atajos'); await p.keyboard.press('ArrowUp'); // el anillo de foco de la lista va por dentro: no lo recorta la lista
+    assert.equal(await p.$eval('#setOv [role=tab][aria-selected=true]', b => parseFloat(getComputedStyle(b).outlineOffset)), -2); await ctx.close(); }
+  { const { p, ctx } = await pagina(390); await abrir(p);
+    const fuera = () => p.evaluate(() => [...document.querySelectorAll('#sgp input, #sgp select, #sgp button')].filter(e => e.offsetParent).map(e => e.getBoundingClientRect()).filter(r => r.right > innerWidth + 1 || r.left < -1).length);
+    await ir(p, 'equipo'); await p.waitForSelector('#sgp .sg-person'); assert.equal(await fuera(), 0, 'Personas para tareas: nada se sale a 390');
+    await ir(p, 'cifras'); await p.waitForSelector('#sgp [data-c="name"]'); assert.equal(await fuera(), 0, 'Cifras: nada se sale a 390');
+    assert.ok(await p.$eval('#sgp [data-c="name"]', i => i.getBoundingClientRect().width) >= 240, 'cada cifra es un bloque: el nombre ocupa su fila');
+    const g = await p.evaluate(() => { const r = [...document.querySelectorAll('#setOv .sg-tabs > *')].slice(0, 6).map(e => { const x = e.getBoundingClientRect(); return Math.round(x.top + x.height / 2); }); return Math.max(...r) - Math.min(...r); });
+    assert.ok(g <= 1, `los rótulos de grupo y las secciones van a la misma altura en la franja (${g} px)`); await ctx.close(); }
+  await api('/api/cifras', { items: [] }); await api('/api/settings', { changes: { 'team.people': [] } });
 });

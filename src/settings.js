@@ -27,7 +27,8 @@ export function initSettings({ served, esc, keys = [], runKey, theme, health = n
       <div class="sg-pane" role="tabpanel" tabindex="-1"></div></div>
     <div class="sg-foot"><span class="sg-msg" role="status" aria-live="polite"></span></div></div>`;
   document.body.appendChild(el);
-  let data = null, sinAjustes = false, loadErr = '', extraSucia = false, tab = served ? 'general' : 'apariencia', opener = null, dirty = {}, cifras = null, voice = null, extraEn = '';
+  let data = null, sinAjustes = false, loadErr = '', tab = served ? 'general' : 'apariencia', opener = null, dirty = {}, cifras = null, voice = null;
+  const tocadas = new Set(), errX = {}; // tocadas: secciones con lo suyo sin guardar (Cifras, Voz y una persona a medio escribir)
   const EXTRA = [['cifras', 'Cifras de la empresa'], ['voz', 'Voz de marca'], ['empresa', 'Preparar desde mi web']];
   const LOCAL = ['estado', 'apariencia', 'atajos'], NO_SAVE = ['empresa', ...LOCAL];
   const ESTADO = health ? [['estado', 'Estado']] : [];
@@ -63,11 +64,11 @@ export function initSettings({ served, esc, keys = [], runKey, theme, health = n
       ? `<button type="button" class="ks-row" data-key="${esc(key)}"><kbd>${esc(k)}</kbd><span>${esc(t)}</span></button>`
       : `<div class="ks-row"><kbd>${esc(k)}</kbd><span>${esc(t)}</span></div>`).join('')}</section>`).join('')}</div></div>`;
   const msg = (t, bad) => { const m = el.querySelector('.sg-msg'); m.textContent = t || ''; m.classList.toggle('bad', !!bad); };
-  const pendientes = () => { if (!served || el.hidden) return 0; if (tab === 'cifras' || tab === 'voz') return extraSucia ? 1 : 0; if (data && !NO_SAVE.includes(tab)) collect(); return Object.keys(dirty).length + (extraSucia ? 1 : 0); }; // lo editado y aún sin guardar
+  const pendientes = () => { if (!served || el.hidden) return 0; if (data && !NO_SAVE.includes(tab) && !sinDatos(tab)) collect(); return Object.keys(dirty).length + tocadas.size; }; // lo editado y aún sin guardar, de TODAS las secciones
   const estado = (t, cls) => { const s = el.querySelector('.sg-st'); s.textContent = t || ''; s.className = 'sg-st' + (cls ? ' ' + cls : ''); };
   const marcar = () => { const n = pendientes(); estado(n ? 'Sin guardar' : '', n ? 'sin' : ''); if (n) msg(''); sucias(); };
   function sucias() { // la sección con cambios sin guardar lleva un punto junto a su nombre
-    const g = new Set(Object.keys(dirty).map(p => data?.fields.find(f => f.path === p)?.group)); if (extraSucia) g.add(extraEn);
+    const g = new Set([...Object.keys(dirty).map(p => data?.fields.find(f => f.path === p)?.group), ...tocadas]);
     for (const b of el.querySelectorAll('.sg-tabs [data-tab]')) { const s = g.has(b.dataset.tab); b.toggleAttribute('data-sucia', s); if (s) b.title = 'Con cambios sin guardar'; else if (!b.dataset.luz) b.removeAttribute('title'); }
   }
   const val = p => (p in dirty ? dirty[p] : data.values[p]);
@@ -132,14 +133,15 @@ export function initSettings({ served, esc, keys = [], runKey, theme, health = n
     if (tab === 'atajos') return pinta(keysHTML());
     if (!served) return pinta('<p class="sg-lead">Esta es la demo: el resto de los ajustes se cambia en la oficina real (<code>npm start</code>).</p>');
     if (!data) return pinta(loadErr ? `<p class="sg-lead" role="alert">${esc(loadErr)}</p><button type="button" class="sg-btn pri ac" data-a="reload">Reintentar</button>` : LEE);
+    const espX = k => (errX[k] ? `<p class="sg-lead" role="alert">${esc(errX[k])}</p><button type="button" class="sg-btn pri ac" data-a="reload-x">Reintentar</button>` : LEE);
     if (tab === 'cifras') {
-      const fila = c => `<tr>${[['name', 'Nombre'], ['value', 'Valor'], ['unit', 'Unidad'], ['note', 'Nota']].map(([k, t]) => `<td><input aria-label="${t}" value="${esc(c[k] || '')}" data-c="${k}"></td>`).join('')}
+      const fila = c => `<tr>${[['name', 'Nombre'], ['value', 'Valor'], ['unit', 'Unidad'], ['note', 'Nota']].map(([k, t]) => `<td><input aria-label="${t}" placeholder="${t}" value="${esc(c[k] || '')}" data-c="${k}"></td>`).join('')}
         <td><button type="button" class="sg-del" data-a="del-cifra" aria-label="Quitar ${esc(c.name)}">${ICO_X}</button></td></tr>`;
       const tabla = () => `<div class="sg-tw"><table class="sg-cif"><thead><tr><th>Nombre</th><th>Valor</th><th>Unidad</th><th>Nota</th><th><span class="sr">Quitar</span></th></tr></thead>
         <tbody>${cifras.map(fila).join('')}</tbody></table></div><button type="button" class="sg-btn" data-a="add-cifra">+ Añadir una cifra</button>`;
-      return pinta(`<p class="sg-lead">Precios, comisiones, metas, horarios: los agentes los leen antes de cada trabajo y los usan tal cual, en vez de adivinarlos. Se guardan en el cerebro de esta máquina.</p>${cifras === null ? LEE : tabla()}`);
+      return pinta(`<p class="sg-lead">Precios, comisiones, metas, horarios: los agentes los leen antes de cada trabajo y los usan tal cual, en vez de adivinarlos. Se guardan en el cerebro de esta máquina.</p>${cifras === null ? espX('cifras') : tabla()}`);
     }
-    if (tab === 'voz') return pinta(`<p class="sg-lead">Cómo habla tu marca: el tono, las palabras que usa y las que nunca, cómo firma. Todos los agentes la leen. Se guarda como la nota «voice» del Cerebro.</p>${voice === null ? LEE : `<label for="sgVoice" class="sg-l">Voz de marca</label><textarea id="sgVoice" rows="16">${esc(voice)}</textarea>`}`);
+    if (tab === 'voz') return pinta(`<p class="sg-lead">Cómo habla tu marca: el tono, las palabras que usa y las que nunca, cómo firma. Todos los agentes la leen. Se guarda como la nota «voice» del Cerebro.</p>${voice === null ? espX('voz') : `<label for="sgVoice" class="sg-l">Voz de marca</label><textarea id="sgVoice" rows="16">${esc(voice)}</textarea>`}`);
     if (tab === 'empresa') return pinta(`<p class="sg-lead">Dame tu web y la oficina la lee: escribe en el Cerebro el perfil de tu empresa, tu oferta y precios, tu voz y las preguntas frecuentes; da instrucciones a cada jefe que aún no las tenga y propone cifras para confirmar. Tarda unos minutos; te aviso al terminar.</p>
       <div class="sg-f"><label for="sgUrl">Tu web</label><input id="sgUrl" type="url" placeholder="https://tuempresa.com" inputmode="url"></div>
       <div class="sg-f"><label for="sgAbout">Lo que la web no dice (opcional)</label><textarea id="sgAbout" rows="4" placeholder="A quién le vendes, qué te diferencia, qué nunca prometes…"></textarea></div>
@@ -150,7 +152,7 @@ export function initSettings({ served, esc, keys = [], runKey, theme, health = n
   }
   const AVISO_NUBE = 'Los demás ajustes todavía no están en esta oficina de la nube: se cambian en la de tu computadora.';
   // Rapidez (1 ene 2027): los ajustes se piden una vez en reposo y se guardan; abrir pinta de memoria y la red solo revalida detrás.
-  let pide = null, ver = 0, pCif = null, pVoz = null; // ver sube al guardar: lo que se pidió antes ya no vale
+  let pide = null, ver = 0; // ver sube al guardar: lo que se pidió antes ya no vale
   const trae = async () => { try { const r = await fetch('/api/settings'), j = await r.json(); return r.ok && Array.isArray(j.groups) ? j : null; } catch { return undefined; } };
   function repinta() { // sin tocar la sección que no depende de estos datos, y sin quitarle el foco a quien escribe
     if (tabVista === tab && sinDatos(tab) && tabList().some(([k]) => k === tab)) return pintaTabs(tabList());
@@ -163,19 +165,23 @@ export function initSettings({ served, esc, keys = [], runKey, theme, health = n
       do { v = ver; j = await trae(); } while (v !== ver);
       const primera = !data;
       if (j === undefined && primera) loadErr = 'No pude cargar los ajustes: sin conexión con la oficina.';
-      if (j === null) { sinAjustes = true; if (!el.hidden) msg(AVISO_NUBE, true); }
-      if (j && (primera || (!pendientes() && JSON.stringify(j) !== JSON.stringify(data)))) { data = j; sinAjustes = false; } else if (!primera) return; // igual, o a medio editar: no se toca
+      if (j === null && primera) { sinAjustes = true; if (!el.hidden) msg(AVISO_NUBE, true); } // con datos en memoria, un 503 de paso no es «aquí no existen»
+      if (j && sinAjustes) { sinAjustes = false; if (el.querySelector('.sg-msg').textContent === AVISO_NUBE) msg(''); } // cualquier respuesta buena quita el aviso
+      if (j && (primera || (!pendientes() && JSON.stringify(j) !== JSON.stringify(data)))) data = j; else if (!primera) return; // igual, o a medio editar: no se toca
       if (!el.hidden) repinta();
     })().finally(() => { pide = null; });
   }
-  const traeCifras = () => pCif ||= pedir('/api/cifras').then(j => { cifras ??= j.items; }).finally(() => { pCif = null; });
-  const traeVoz = () => pVoz ||= pedir('/api/voice').then(j => { voice ??= j.text; }).finally(() => { pVoz = null; });
-  const llego = k => { if (tab === k && !el.hidden && el.querySelector('.sg-pane > .sg-fan')) render(); }; // solo si el panel sigue en sus líneas de espera
-  function extras() { if (!served) return; if (cifras === null) traeCifras().then(() => llego('cifras'), () => {}); if (voice === null) traeVoz().then(() => llego('voz'), () => {}); } // Cifras y Voz, a la vez, al abrir
-  async function loadTab() {
-    if (tab === 'cifras' && cifras === null) { try { await traeCifras(); } catch (e) { cifras = []; msg('No pude leer las cifras: ' + e.message, true); } llego('cifras'); }
-    if (tab === 'voz' && voice === null) { try { await traeVoz(); } catch (e) { voice = ''; msg('No pude leer la voz de marca: ' + e.message, true); } llego('voz'); }
-  }
+  // Cifras y Voz: lo que hay en memoria solo sirve para pintar al instante. Se vuelven a pedir al abrir Ajustes y al entrar en su
+  // sección (otra pantalla, «Revisar lo que leí» o un compañero pueden haberlas cambiado): guardar una lista vieja borraba lo nuevo.
+  const verX = { cifras: 0, voz: 0 }, pX = {}, hayX = k => (k === 'cifras' ? cifras : voice), ponX = (k, v) => { if (k === 'cifras') cifras = v; else voice = v; };
+  const traeX = k => pX[k] ||= (async () => {
+    const v = verX[k], j = await pedir(k === 'cifras' ? '/api/cifras' : '/api/voice'), n = k === 'cifras' ? j.items : j.text; errX[k] = '';
+    if (v !== verX[k] || tocadas.has(k)) return; // se guardó mientras tanto, o se está editando: lo que llega ya no manda
+    const igual = JSON.stringify(n) === JSON.stringify(hayX(k)); ponX(k, n); if (!igual && tab === k && !el.hidden) repinta();
+  })().finally(() => { pX[k] = null; });
+  const pideX = k => traeX(k).catch(e => { if (hayX(k) !== null) return; errX[k] = `No pude leer ${k === 'cifras' ? 'las cifras' : 'la voz de marca'}: ${e.message}`; if (tab === k && !el.hidden) render(); });
+  function extras() { if (served) { pideX('cifras'); pideX('voz'); } } // las dos a la vez, al abrir
+  function loadTab() { if (served && (tab === 'cifras' || tab === 'voz')) return pideX(tab); }
   function collect() {
     for (const i of el.querySelectorAll('.sg-pane [data-p]')) {
       const p = i.dataset.p, f = data.fields.find(x => x.path === p); if (!f) continue;
@@ -198,28 +204,51 @@ export function initSettings({ served, esc, keys = [], runKey, theme, health = n
   }
   const readCifras = () => [...el.querySelectorAll('.sg-cif tbody tr')].map(tr => Object.fromEntries([...tr.querySelectorAll('[data-c]')].map(i => [i.dataset.c, i.value.trim()])));
   // Guardar devuelve el texto de lo hecho o lanza el motivo; conEstado lo muestra en el botón y lo anuncia (src/accion.js)
-  async function guardar() {
-    if (tab === 'cifras') { const j = await enviar('/api/cifras', { items: readCifras() }); cifras = j.items; extraSucia = false; render(); return { hecho: `Guardadas ${j.items.length} cifras. Los agentes las usan desde su próxima tarea.` }; }
-    if (tab === 'voz') { await enviar('/api/voice', { text: el.querySelector('#sgVoice').value }); extraSucia = false; return { hecho: 'Guardada. Los agentes hablan así desde su próxima tarea.' }; }
-    collect(); if (!Object.keys(dirty).length) return { hecho: 'No hay cambios que guardar.' };
-    const j = await enviar('/api/settings', { changes: dirty });
-    if (j.errors?.length) throw new Error(j.errors.join(' · '));
-    for (const [p, v] of Object.entries(dirty)) data.values[p] = data.fields.find(f => f.path === p)?.type === 'number' ? +v : v; // se confirma con la respuesta: lo guardado ya está en memoria
-    dirty = {}; extraSucia = false; ver++; render(); load(); // la red revalida detrás, sin esperarla
-    return { hecho: j.restart ? 'Guardado. Algunos cambios se aplican al reiniciar la oficina.' : 'Guardado y aplicado.' };
+  async function guardar() { // guarda TODO lo pendiente: los ajustes de cualquier sección, y las cifras y la voz si se tocaron
+    const que = []; let reinicio = false, solo = '';
+    for (const k of ['cifras', 'voz']) if (!tocadas.has(k) && pX[k]) await pX[k].catch(() => {}); // lo que no se tocó se guarda como está AHORA en el servidor, no como estaba al abrir
+    if (tab === 'cifras' && cifras) cifras = readCifras(); if (tab === 'voz' && voice !== null) voice = el.querySelector('#sgVoice')?.value ?? voice;
+    if (cifras && (tab === 'cifras' || tocadas.has('cifras'))) {
+      const env = JSON.stringify(cifras), j = await enviar('/api/cifras', { items: cifras }); verX.cifras++;
+      // lo escrito mientras se guardaba se queda en pantalla y sigue «sin guardar»
+      if (JSON.stringify(tab === 'cifras' ? readCifras() : cifras) === env) { cifras = j.items; tocadas.delete('cifras'); if (tab === 'cifras') render(); }
+      que.push('las cifras'); solo = `Guardadas ${j.items.length} cifras. Los agentes las usan desde su próxima tarea.`;
+    }
+    if (voice !== null && (tab === 'voz' || tocadas.has('voz'))) {
+      const env = voice; await enviar('/api/voice', { text: env }); verX.voz++;
+      if ((tab === 'voz' ? el.querySelector('#sgVoice')?.value ?? env : voice) === env) tocadas.delete('voz');
+      que.push('la voz de marca'); solo = 'Guardada. Los agentes hablan así desde su próxima tarea.';
+    }
+    if (data && !sinDatos(tab)) collect();
+    const env = { ...dirty }; // lo que se manda: lo que cambie mientras viaja no se da por guardado
+    if (Object.keys(env).length) {
+      const j = await enviar('/api/settings', { changes: env });
+      if (j.errors?.length) throw new Error(j.errors.join(' · '));
+      for (const [p, v] of Object.entries(env)) { // se confirma con la respuesta: lo guardado ya está en memoria
+        data.values[p] = data.fields.find(f => f.path === p)?.type === 'number' ? +v : v; if (JSON.stringify(dirty[p]) === JSON.stringify(v)) delete dirty[p];
+      }
+      for (const k of [...tocadas]) if (k !== 'cifras' && k !== 'voz') tocadas.delete(k);
+      if (!sinDatos(tab)) collect(); ver++; if (!Object.keys(dirty).length && tab !== 'cifras') render(); load(); // la red revalida detrás, sin esperarla
+      reinicio = !!j.restart; que.push('los ajustes'); solo = reinicio ? 'Guardado. Algunos cambios se aplican al reiniciar la oficina.' : 'Guardado y aplicado.';
+    }
+    if (!que.length) return { hecho: 'No hay cambios que guardar.' };
+    return { hecho: que.length === 1 ? solo : `Guardado: ${que.slice(0, -1).join(', ')} y ${que.at(-1)}.${reinicio ? ' Algunos cambios se aplican al reiniciar la oficina.' : ''}` };
   }
   async function save(b = el.querySelector('[data-a="save"]')) {
     if (b.getAttribute('aria-busy') === 'true') return false; // un segundo clic mientras guarda no hace nada
     msg(''); estado('Guardando…');
     const r = await conEstado(b, guardar, { ocupado: 'Guardando…', hecho: 'Guardado' });
-    if (r.ok) { msg(r.valor.hecho); estado(r.valor.hecho.startsWith('No hay') ? '' : 'Guardado ✓', 'ok'); setTimeout(() => { if (el.querySelector('.sg-st.ok')) estado(''); }, 4000); } else { msg(r.error, true); estado('Sin guardar', 'sin'); }
-    sucias(); return r.ok;
+    if (!r.ok) { msg(r.error, true); estado('Sin guardar', 'sin'); sucias(); return false; }
+    msg(r.valor.hecho);
+    if (pendientes()) estado('Sin guardar', 'sin'); // se escribió algo mientras se guardaba: eso sigue pendiente
+    else { estado(r.valor.hecho.startsWith('No hay') ? '' : 'Guardado ✓', 'ok'); setTimeout(() => { if (el.querySelector('.sg-st.ok')) estado(''); }, 4000); }
+    sucias(); return true;
   }
   function showTab(t) { if (t === tab) return; if (tab === 'cifras' && cifras) cifras = readCifras(); if (tab === 'voz' && voice !== null) voice = el.querySelector('#sgVoice')?.value ?? voice; /* lo escrito se queda al cambiar de pestaña */ if (data) collect(); tab = t; render(); loadTab(); marcar(); el.querySelector(`[data-tab="${tab}"]`)?.focus(); }
   function open(at) {
     if (!el.hidden) { if (at) showTab(at); return; }
     opener = document.activeElement; if (at) tab = at; el.hidden = false; modal.open(el); btn?.setAttribute('aria-expanded', 'true'); msg(sinAjustes ? AVISO_NUBE : '', sinAjustes); estado('');
-    render(); load().then(loadTab); extras(); // de memoria y al instante (8 oct 2026: la pestaña anterior asomaba un momento); la red revalida detrás
+    render(); load(); extras(); // de memoria y al instante (8 oct 2026: la pestaña anterior asomaba un momento); la red revalida detrás
     if (tab === 'estado' && health) health.refresh(); requestAnimationFrame(() => el.classList.add('on')); el.querySelector('.sg-x').focus({ preventScroll: true });
   }
   let alCerrar = null;
@@ -231,7 +260,7 @@ export function initSettings({ served, esc, keys = [], runKey, theme, health = n
       w.innerHTML = '<span>Tienes cambios sin guardar.</span><button type="button" class="sg-btn pri ac" data-a="warn-save">Guardar y cerrar</button><button type="button" class="sg-btn" data-a="warn-drop">Descartar</button><button type="button" class="sg-btn" data-a="warn-stay">Seguir editando</button>';
       el.querySelector('.sg-box').appendChild(w); w.querySelector('button').focus(); return;
     }
-    el.querySelector('.sg-warn')?.remove(); extraSucia = false; estado(''); if (el.contains(document.activeElement)) document.activeElement.blur(); modal.close(el); el.classList.remove('on'); el.hidden = true; btn?.setAttribute('aria-expanded', 'false'); dirty = {}; busca.value = ''; pintaRes(); sucias(); if (opener && document.contains(opener) && opener.focus) opener.focus({ preventScroll: true }); const ac = alCerrar; alCerrar = null; ac?.(); }
+    el.querySelector('.sg-warn')?.remove(); for (const k of ['cifras', 'voz']) if (tocadas.has(k)) ponX(k, null); /* lo descartado no se queda en memoria */ tocadas.clear(); estado(''); if (el.contains(document.activeElement)) document.activeElement.blur(); modal.close(el); el.classList.remove('on'); el.hidden = true; btn?.setAttribute('aria-expanded', 'false'); dirty = {}; busca.value = ''; pintaRes(); sucias(); if (opener && document.contains(opener) && opener.focus) opener.focus({ preventScroll: true }); const ac = alCerrar; alCerrar = null; ac?.(); }
   // El buscador (src/ajustes-buscar.js): con texto, la lista se cambia por «Campo — Sección»; Enter o un clic abre la sección y enfoca el campo.
   const busca = el.querySelector('.sg-busca'), res = el.querySelector('.sg-res');
   function pintaRes() {
@@ -261,15 +290,16 @@ export function initSettings({ served, esc, keys = [], runKey, theme, health = n
     const kr = e.target.closest('.ks-row[data-key]'); if (kr) { close(); if (runKey) runKey(kr.dataset.key); return; } // a shortcut pressed from the list does what the key does
     const a = e.target.closest('[data-a]')?.dataset.a; if (!a) return;
     if (a === 'save') return save();
+    if (a === 'reload-x') { const b = e.target.closest('button'), k = tab; await conEstado(b, async () => { await pideX(k); if (errX[k]) throw new Error(errX[k]); }, { ocupado: 'Cargando…', hecho: 'Listo' }); if (!errX[k] && tab === k) render(); return; }
     if (a === 'reload') { const b = e.target.closest('button'); await conEstado(b, async () => { await load(); if (!data && !sinAjustes) throw new Error(loadErr); }, { ocupado: 'Cargando…', hecho: 'Listo' }); return; }
     if (a === 'warn-stay') { alCerrar = null; el.querySelector('.sg-warn')?.remove(); return; }
     if (a === 'warn-drop') { dirty = {}; return close(true); }
-    if (a === 'warn-save') { if (await save(e.target.closest('button'))) { el.querySelector('.sg-warn')?.remove(); close(true); } return; }
+    if (a === 'warn-save') { if (await save(e.target.closest('button'))) { el.querySelector('.sg-warn')?.remove(); close(); } return; } // si quedó algo escrito mientras guardaba, vuelve a preguntar
     if ((a === 'probe' || a === 'read' || a === 'retry') && health) { await health.act(a, e.target.closest('button')); return; } // Estado: it repaints itself (onData)
     if (a === 'add-person') { collect(); const p = data.fields.find(f => f.type === 'people').path; dirty[p] = [...readPeople(), { name: '', telegram: '', depts: [] }]; render(); const rows = el.querySelectorAll('.sg-person [data-k=name]'); rows[rows.length - 1]?.focus(); return; }
     if (a === 'del-person') { e.target.closest('.sg-person').remove(); marcar(); return; }
-    if (a === 'add-cifra') { cifras = [...readCifras(), { name: '', value: '', unit: '', note: '' }]; extraSucia = true; extraEn = tab; render(); marcar(); const r = el.querySelectorAll('.sg-cif [data-c=name]'); r[r.length - 1]?.focus(); return; }
-    if (a === 'del-cifra') { e.target.closest('tr').remove(); extraSucia = true; extraEn = tab; marcar(); return; }
+    if (a === 'add-cifra') { cifras = [...readCifras(), { name: '', value: '', unit: '', note: '' }]; tocadas.add(tab); render(); marcar(); const r = el.querySelectorAll('.sg-cif [data-c=name]'); r[r.length - 1]?.focus(); return; }
+    if (a === 'del-cifra') { e.target.closest('tr').remove(); tocadas.add(tab); marcar(); return; }
     if (a === 'bootstrap') { const b = e.target.closest('button'); b.classList.add('ac'); const r = await conEstado(b, () => enviar('/api/onboard/company', { url: el.querySelector('#sgUrl').value.trim(), about: el.querySelector('#sgAbout').value.trim() }), { ocupado: 'Enviando…', hecho: 'En marcha' }); msg(r.ok ? 'En marcha: te aviso en el semáforo (y por Telegram) cuando termine.' : r.error, !r.ok); }
   });
   document.addEventListener('keydown', e => { // «/» lleva al buscador desde cualquier punto de Ajustes (también con el foco en la página), sin escribir la barra
@@ -282,7 +312,7 @@ export function initSettings({ served, esc, keys = [], runKey, theme, health = n
     const t = e.target.closest('[role=tab]'); if (t && (e.key === 'ArrowRight' || e.key === 'ArrowLeft' || e.key === 'ArrowDown' || e.key === 'ArrowUp')) { e.preventDefault(); const l = [...el.querySelectorAll('[role=tab]:not([data-acc])')], i = l.indexOf(t), n = l[(i + (e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : -1) + l.length) % l.length]; n.click(); }
     if ((e.ctrlKey || e.metaKey) && e.key === 's') { e.preventDefault(); save(); }
   });
-  el.addEventListener('input', e => { if (e.target.closest('.sg-pane') && (e.target.closest('#sgVoice, .sg-cif, .sg-person'))) { extraSucia = true; extraEn = tab; } if (e.target.closest('.sg-pane')) marcar(); });
+  el.addEventListener('input', e => { if (e.target.closest('.sg-pane') && (e.target.closest('#sgVoice, .sg-cif, .sg-person'))) tocadas.add(tab); if (e.target.closest('.sg-pane')) marcar(); });
   el.addEventListener('change', e => { if (e.target.closest('.sg-pane') && !e.target.classList?.contains('sg-k1c') && e.target.name !== 'sgTheme') marcar(); });
   el.addEventListener('change', e => { if (e.target.classList?.contains('sg-k1c')) { setUnaTecla(e.target.checked); msg(e.target.checked ? 'Atajos de una tecla encendidos.' : 'Atajos de una tecla apagados: solo Ctrl + K, Esc y las flechas.'); return; } }); // IMG-26
   el.addEventListener('change', e => { // Apariencia: the theme applies at once, remembered in this browser
