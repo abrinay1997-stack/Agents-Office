@@ -71,3 +71,12 @@ test('R5 · el reloj de cada minuto: sus preguntas sobre las tareas van por los 
   assert.deepEqual(ids(esperan.replace(/select json/g, 'select id')), ids(`select id ${T} and (json_extract(json,'$.state') = 'waiting' or json_extract(json,'$.approving') is not null)`));
   assert.deepEqual(o.d1._db.prepare(enMarcha.replace('select json', 'select id')).all().map((r) => r.id), o.d1._db.prepare(`select id ${T} and json_extract(json,'$.state') = 'doing' order by orden, id`).all().map((r) => r.id), 'mismo orden');
 });
+
+test('R3 · la lista ligera dice si una archivada falló (el panel lo rotula «con error») y sigue sin traer su trabajo, en la nube y en la local', { skip: SALTAR }, async () => {
+  const { lightTasks } = await import('../../tareas/ligera.mjs');
+  const vieja = { id: 'arch1', state: 'done', agent: 'piper', title: 'Cobro', archived: true, archivedAt: 7, error: true, result: 'y'.repeat(5000), text: 'largo' };
+  assert.deepEqual(lightTasks([vieja])[0], { id: 'arch1', archived: true, archivedAt: 7, agent: 'piper', state: 'done', title: 'Cobro', error: true });
+  const d1 = crearD1(); poner(d1, vieja, 1); poner(d1, { id: 'arch2', state: 'done', agent: 'piper', archived: true, result: 'z' }, 2);
+  const [a, b] = await cargarTareas(d1, { ligera: true });
+  assert.ok(a.error && !('result' in a) && !('text' in a)); assert.ok(!b.error && !('result' in b));
+});
