@@ -9,7 +9,7 @@ import { llamar, pedirComo } from '../total/puente.js';
 import { huellaDe } from '../../agentes/aprobaciones.js';
 import { entrega, dequien } from '../tareas/formato.js';
 import * as approvals from '../../../../../approvals.mjs';
-import { dichoAlReintentar } from '../../../../../tareas/trabajo-externo.mjs';
+import { dichoAlReintentar, TRABAJO, sobra } from '../../../../../tareas/trabajo-externo.mjs';
 
 export const RUTAS = Object.freeze([
   'POST /api/tasks/:id/approve', 'POST /api/tasks/approve-batch', 'POST /api/tasks/:id/reject', 'POST /api/tasks/:id/revise', 'POST /api/tasks/:id/draft', 'POST /api/tasks/:id/undo', 'POST /api/tareas/:id/estado',
@@ -105,7 +105,7 @@ herramienta({ nombre: 'aprobaciones', titulo: 'Aprobar, devolver y responder',
     editar: (a) => ({ metodo: 'POST', ruta: `/api/tasks/${id(a)}/draft`, cuerpo: { draft: txt(a, 'el borrador nuevo, entero') }, que: 'cambiar el borrador', hecho: () => 'Borrador cambiado. Sigue esperando el OK.' }),
     deshacer: (a) => ({ metodo: 'POST', ruta: `/api/tasks/${id(a)}/undo`, cuerpo: {}, que: 'deshacer la aprobación', hecho: () => 'Deshecho: no sale nada y vuelve a esperar el OK.' }),
     responder: async (a, ctx) => {
-      const texto = txt(a, 'la respuesta'); if (texto.length > 2000) falta('La respuesta puede tener hasta 2.000 letras.');
+      const texto = txt(a, 'la respuesta'); { const largo = sobra(texto, TRABAJO.LETRAS_COMENTARIO, 'La respuesta'); if (largo) falta(largo); }
       const p = await preguntaDe(ctx, id(a)); if (!p) falta('Esa tarea no tiene una pregunta abierta. Para dejarle un comentario: «tareas_cambiar» · comentar.');
       const c = await llamar(ctx, { metodo: 'POST', ruta: `/api/tasks/${p.id}/comment`, cuerpo: { text: texto }, hecho: () => 'ok' }); if (c.esError) return c;
       return { metodo: 'POST', ruta: `/api/tareas/${p.id}/estado`, cuerpo: { a: 'done' }, que: 'contestar la pregunta', hecho: () => `Contestada «${una(p.title)}». El trabajo que la esperaba sigue solo, con tu respuesta.` };

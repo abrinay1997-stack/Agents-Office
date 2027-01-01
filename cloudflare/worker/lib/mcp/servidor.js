@@ -2,6 +2,7 @@
 // Sin token → 401 con WWW-Authenticate (el cliente descubre el OAuth por ahí). Cada tools/call recorre permisos.js EN ORDEN (alcance → rol → interruptor → topes), valida los argumentos contra el
 // esquema, ejecuta, pasa lo que devuelve por safety.injectionIn, corta lo muy largo (Ajustes → Límites) y deja una fila de auditoría (nunca con un testigo ni con el contenido de lo pedido).
 import * as safety from '../../../../safety.mjs';
+import { sobra } from '../../../../tareas/trabajo-externo.mjs';
 import { tasa, tasaDia, ipDe } from '../equipo.js';
 import { leerLimites } from '../limites.js';
 import { origenMcp, VERSION_SERVIDOR, TOPE_SALIDA, TOPE_CUERPO_MCP, TOPE_CUERPO_TOTAL, ahoraMs as reloj, conCors, mcpActivo } from './config.js';
@@ -51,7 +52,7 @@ export function validarArgumentos(esquema, args, ruta = '') {
   const tipo = esquema?.type;
   if (tipo === 'string') {
     if (typeof args !== 'string') return `«${ruta}» debe ser texto`;
-    if (esquema.maxLength && args.length > esquema.maxLength) return `«${ruta}» pasa de ${esquema.maxLength} letras`;
+    if (esquema.maxLength && args.length > esquema.maxLength) return sobra(args, esquema.maxLength, `«${ruta}»`); // «te sobran N»: nada se corta en silencio (tareas/trabajo-externo.mjs)
     if (esquema.pattern && !new RegExp(esquema.pattern).test(args)) return `«${ruta}» no tiene el formato pedido`;
   }
   else if (tipo === 'integer') { if (!Number.isInteger(args)) return `«${ruta}» debe ser un entero`; }

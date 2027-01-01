@@ -9,9 +9,9 @@ import { limpiar as limpiarBloqueos, ciclo as cicloBloqueos } from '../../../../
 import { DUENO } from '../../../../tareas/dueno.mjs';
 import * as approvals from '../../../../approvals.mjs';
 import { guessNeedsOk } from '../../../../routines-core.mjs';
-import { esReintento, reintentar } from '../../../../tareas/trabajo-externo.mjs';
+import { TRABAJO, esReintento, reintentar } from '../../../../tareas/trabajo-externo.mjs';
 import { crearEnrutador } from './enrutar.js';
-import { altaCon } from './sesion.js';
+import { altaCon, guardasDeReparto } from './sesion.js';
 
 if (typeof globalThis.setImmediate !== 'function') globalThis.setImmediate = (fn, ...a) => setTimeout(fn, 0, ...a); // las rutas piden "arranca la cola" con setImmediate(pump)
 
@@ -44,7 +44,7 @@ export function armarServicios(sesion, entorno, cuerpo = {}) {
 
   const body = async () => cuerpo || {};
   const comunes = { alm, cat, json: jsonCapturado, body, yo, pump: () => {}, agentes: C.agents, depts: C.depts, leadOf: C.lider, avisar, altaTarea, nombre };
-  const tareas = crearRutasTareas({ ...comunes, webhooks: null });
+  const tareas = crearRutasTareas({ ...comunes, webhooks: null, alRepartir: guardasDeReparto(sesion, TRABAJO.PARTES) });
   const dueno = crearRutasDueno({ ...comunes, avisarPersona: (n, t) => avisar('persona', t, { persona: n }), personas: () => C.personas.map(p => p.name), enrutar, adivinarOk: guessNeedsOk, exigeOk: text => approvals.overLimit(text, C.aprobaciones.amountLimit).length > 0 });
 
   function repetirTarea(src, por = 'dueno') { // la misma tarea otra vez: la que FALLÓ o CADUCÓ se reabre (quien la esperaba sigue enlazado); la que salió bien nace como una nueva

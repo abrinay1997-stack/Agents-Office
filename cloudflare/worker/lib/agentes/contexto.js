@@ -7,7 +7,8 @@ import { textoInternet } from './internet.js';
 import { limitesDe } from '../limites.js';
 import * as knowledge from '../../../../knowledge.mjs';
 import * as memory from '../../../../memory.mjs';
-import { agentBrief, instruccionesBase, cifrasLine, TAREAS_TEXT, CONTENIDO_TEXT, modeLineFor, pasosLine, reanudaLine, respuestasLine } from '../../../../agente-core.mjs';
+import { agentBrief, instruccionesBase, cifrasLine, TAREAS_TEXT, CONTENIDO_TEXT, CONECTOR_TEXT, modeLineFor, pasosLine, reanudaLine, respuestasLine, origenLine } from '../../../../agente-core.mjs';
+import { expedienteLine } from '../../../../tareas/expediente.mjs';
 import { leerDoc, listarFilas, guardarDoc } from '../almacen.js';
 import { cargarBibliotecaNube, textoParaAgente, contextoMarketingTexto } from '../biblioteca.js';
 import { semanticaPara } from '../significado.js';
@@ -70,18 +71,24 @@ export function contextText(index, names, stale, budget = 9000) {
 const textoDeHerramientas = (a, { tieneContenido }) => TAREAS_TEXT + (tieneContenido ? CONTENIDO_TEXT : '');
 
 /**
- * El sistema y el pedido de UNA ejecución. `internet`: false · true (Claude) · 'meta' (Muse). → { sistema, usuario, leidas: [nombres de notas] }
- * `C`: leerContexto(db). `feedback`: lo que el dueño pidió cambiar (revise). `tareas`: la lista (para «mismo cliente»).
+ * El sistema y el pedido de UNA ejecución. `internet`: false · true (Claude) · 'meta' (Muse). → { sistema, usuario, leidas: [nombres de notas], origen, expediente }
+ * `C`: leerContexto(db). `feedback`: lo que el dueño pidió cambiar (revise). `tareas`: la lista (para «mismo cliente» y para el expediente).
+ * `via`: por dónde trabaja quien lo recibe, y lo dice quien llama. 'api' (el ejecutor y trabajo_de_agente): con las herramientas de la casa y el método de la Biblioteca entero.
+ * 'conector' (la IA propia del agente): sin nombres de herramientas de la casa, la Biblioteca como índice, y `usuario` sin el origen ni el expediente (los coloca quien llama, al principio).
  */
-export async function armarEjecucion({ db, env = null, C, agente: a, tarea: task, modo, feedback, tareas = [], tieneContenido = false, tieneEstudio = false, tieneVerImagen = false, tieneHabilidades = false, internet = false, limites = null, proyectoDe = () => null, ahora = Date.now() }) {
+export async function armarEjecucion({ db, env = null, C, agente: a, tarea: task, modo, feedback, tareas = [], tieneContenido = false, tieneEstudio = false, tieneVerImagen = false, tieneHabilidades = false, internet = false, limites = null, proyectoDe = () => null, ahora = Date.now(),
+  via = 'api', abrir = undefined }) {
+  const conector = via === 'conector';
   const [skills, rules, cifras, ejemplos, mem, { index, stale }] = await Promise.all([skillsDe(db, a), leccionesDe(db, a.id).then(l => l.rules || []), cifrasDe(db), ejemplosDe(db, a.id), leerMemoria(db), indiceDeNotas(db)]);
   const leidas = notasRelevantes(index, a.department, task.title + ' ' + task.text, mem, 4, await semanticaPara({ db, env, texto: task.title + ' ' + task.text })); // con el significado encendido en Ajustes del Cerebro; si no, solo palabras
   const deptName = C.depts[a.department]?.name || a.department;
   // la Biblioteca (biblioteca-core.mjs): el índice de las habilidades de este puesto, la que encaja con la tarea entera y la nota contexto-marketing, base de todas
   let bibliotecaTexto = '', marketingTexto = '';
-  if (tieneHabilidades && env) { const lib = await cargarBibliotecaNube({ env, db, agentes: C.agents }); const t = await textoParaAgente(lib, a, task.title + ' ' + task.text); if (t) { bibliotecaTexto = '\n' + t; marketingTexto = contextoMarketingTexto(index.get('contexto-marketing')); } }
+  if (tieneHabilidades && env) {
+    const lib = await cargarBibliotecaNube({ env, db, agentes: C.agents }); const t = await textoParaAgente(lib, a, task.title + ' ' + task.text, { indice: conector }); if (t) { bibliotecaTexto = '\n' + t; marketingTexto = contextoMarketingTexto(index.get('contexto-marketing')); } }
   const sistema = `You are ${a.name}, ${a.role || 'an agent'}, in the ${deptName} department of ${C.nombre}. ${a.does}\n${agentBrief(a, { skills, rules })}` + instruccionesBase(260) +
-    textoDeHerramientas(a, { tieneContenido }) + (tieneEstudio ? `\n- ESTUDIO (mcp__estudio__*): generar_imagen crea imágenes REALES; buscar_en_galeria, estado_trabajo y estado_estudio las consultan.${tieneVerImagen ? ' ver_imagen te deja MIRAR una imagen de la galería (la foto de un producto, lo que el dueño pegó en la tarea): úsala antes de escribir sobre ella.' : ''} Pon en tu entregable, tal cual, las líneas que devuelve la herramienta. El gasto en motores de pago solo corre en la ejecución que sigue al OK del dueño; antes, deja el prompt listo.` : '') +
+    (conector ? CONECTOR_TEXT : textoDeHerramientas(a, { tieneContenido }))
+    + (tieneEstudio && !conector ? `\n- ESTUDIO (mcp__estudio__*): generar_imagen crea imágenes REALES; buscar_en_galeria, estado_trabajo y estado_estudio las consultan.${tieneVerImagen ? ' ver_imagen te deja MIRAR una imagen de la galería (la foto de un producto, lo que el dueño pegó en la tarea): úsala antes de escribir sobre ella.' : ''} Pon en tu entregable, tal cual, las líneas que devuelve la herramienta. El gasto en motores de pago solo corre en la ejecución que sigue al OK del dueño; antes, deja el prompt listo.` : '') +
     (internet ? textoInternet('tarea', internet === 'meta', limites || limitesDe(C.ajustes)) : '') + bibliotecaTexto + cifrasLine(cifras) + ejemplos + marketingTexto +
     `\n\nCOMPANY NOTES\n${businessContext(index)}\n\nNOTES YOU READ FOR THIS TASK\n${contextText(index, leidas, stale)}` +
     knowledge.sameClientText(knowledge.sameClient(tareas, task), id => C.nombreAgente(id), d => C.depts[d]?.name || d);
@@ -90,7 +97,9 @@ export async function armarEjecucion({ db, env = null, C, agente: a, tarea: task
     : task.dueAt ? `\nThis task was scheduled in advance and is running now; the owner is not at the keyboard${task.late ? ' and this run is late' : ''}. It is now ${hoy}. Do the work for now.` : `\nIt is now ${hoy} (the office's local time). Date anything you write from here.`;
   // con el sí dado, lo comentado DESPUÉS llega aparte: informa, no amplía el permiso. Al ejecutar un borrador aprobado solo viaja eso
   const dicho = respuestasLine(task, tareas, { desde: task.okClaude?.at || null, soloDespues: modo === 'approve' });
-  const usuario = `Task: ${task.title}\nOwner's request: ${task.text}` + pasosLine(task, proyectoDe) + reanudaLine(task) + dicho + (task.refs?.length ? `\nFiles from the Estudio to use: ${task.refs.join(', ')}${tieneVerImagen ? ' (you can look at the photos with ver_imagen)' : ''}` : '') + lineaDeCuando + modeLineFor(modo === 'approve' ? 'approve' : modo === 'draft' ? 'draft' : 'routine', task) +
+  // de dónde viene (quién lo pidió, qué parte escribió otro, el recorrido) y lo que hicieron otros agentes para este trabajo: llega por la dependencia, no por si la búsqueda lo encuentra
+  const origen = origenLine(task, id => C.nombreAgente(id)), expediente = expedienteLine(task, tareas, { nombre: id => C.nombreAgente(id), ...(abrir ? { abrir } : {}) });
+  const usuario = `Task: ${task.title}` + (conector ? '' : `\n${origen}\n`) + pasosLine(task, proyectoDe, { via }) + reanudaLine(task) + dicho + (conector ? '' : expediente) + (task.refs?.length ? `\nFiles from the Estudio to use: ${task.refs.join(', ')}${tieneVerImagen ? ' (you can look at the photos with ver_imagen)' : ''}` : '') + lineaDeCuando + modeLineFor(modo === 'approve' ? 'approve' : modo === 'draft' ? 'draft' : 'routine', task) +
     (feedback && modo !== 'approve' ? `\n\nThe owner reviewed your previous version and asked for changes: "${feedback}"\nPrevious version:\n${task.result}` : '');
-  return { sistema, usuario, leidas: [...leidas] };
+  return { sistema, usuario, leidas: [...leidas], origen, expediente };
 }

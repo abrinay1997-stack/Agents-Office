@@ -52,7 +52,9 @@ registrarHerramienta({ dominio: 'total', nombre: 'trabajo_de_agente', titulo: 'H
       if (!a.tarea || !a.resultado) return pide('Para «entregar» hacen falta «tarea» y «resultado».');
       const r = await entregarTrabajo({ db, id: a.tarea, texto: a.resultado, quien: ctx.conexion.nombre, ahora: ahoraMs }); if (r.error) return pide(r.error);
       await auditar(db, ahoraMs, ctx.usuario.email, { evento: 'total-entrega', conexion: ctx.conexion.id, tarea: a.tarea, agente: r.agente.id, estado: r.estado });
-      return { texto: r.estado === 'waiting' ? `Entregada en nombre de ${r.agente.name}. Pide el OK del dueño: está en Aprobaciones.` : `Entregada en nombre de ${r.agente.name}: quedó hecha y con su nota en el Cerebro.` };
+      return { texto: r.cierre === 'persona' ? `Entregada en nombre de ${r.agente.name}: no se pudo hacer y pasa a una persona (${r.tarea.person}).`
+        : r.cierre === 'revisar' ? `Entregada en nombre de ${r.agente.name}. Es delicada y ningún jefe la revisó: está en Aprobaciones; aprobarla la cierra, no envía nada.`
+        : r.estado === 'waiting' ? `Entregada en nombre de ${r.agente.name}. Pide el OK del dueño: está en Aprobaciones.` : `Entregada en nombre de ${r.agente.name}: quedó hecha y con su nota en el Cerebro.` };
     }
     let id = a.tarea;
     if (!id) {
@@ -63,7 +65,7 @@ registrarHerramienta({ dominio: 'total', nombre: 'trabajo_de_agente', titulo: 'H
       const r = await pedirComo(ctx, 'POST', '/api/tasks', { dept: ag.department, agent: ag.id, text: a.texto, idea: true }); id = r.j?.task?.id || r.j?.id;
       if (r.status >= 400 || !id) return pide(`No se pudo crear la tarea: ${String(r.j?.error || r.status).slice(0, 300)}`);
     }
-    const p = await prepararTrabajo({ env, db, id, ahora: ahoraMs }); if (p.error) return pide(p.error);
+    const p = await prepararTrabajo({ env, db, id, ahora: ahoraMs, abrir: (x) => `herramienta «tareas», accion «entrega», id «${x}»` }); if (p.error) return pide(p.error); // lo de otro agente se abre con lo que ESTA conexión tiene
     return { texto: `TAREA ${id} · la haces tú en nombre de ${p.agente.name}. Al terminar: accion «entregar» con tarea «${id}».\n`
       + `Las herramientas que se nombran abajo son las del agente: usa las equivalentes de este conector.\n\n=== INSTRUCCIONES DEL AGENTE ===\n${p.sistema}\n\n=== EL PEDIDO ===\n${p.usuario}` };
   }),

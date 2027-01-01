@@ -6,6 +6,9 @@ import * as TAREAS from '../worker/modulos/tareas.js';
 import { cargarTareas } from '../worker/lib/tareas/sesion.js';
 import { titulosRecientes } from '../worker/lib/agentes/chat.js';
 import { instalarZona } from '../worker/lib/zona.js';
+import { oficina, tarea, tareaEnDisco, crearFetch, usar, texto } from './agentes-ayudas.mjs';
+import { avanzar, crearCorrida } from '../worker/lib/agentes/ejecutor.js';
+import { crearPresupuesto } from '../worker/lib/contenido/presupuesto.js';
 
 /** Una D1 que cuenta cuántas veces se leyó la lista ENTERA de tareas (la carga de la sesión: con o sin `ligera`). */
 function contando(d1) {
@@ -89,4 +92,18 @@ test('R3 · la ejecución archivada de una rutina lleva `routine` y `due` en la 
   const d1 = crearD1(); poner(d1, corrida, 1);
   const [nube] = await cargarTareas(d1, { ligera: true });
   assert.deepEqual([nube.routine, nube.due, 'result' in nube, 'text' in nube], ['cobros', 1700000000000, false, false]);
+});
+
+test('R9 · un paso de una corrida lee SU tarea, no la lista: la entera se carga solo en el paso 0, que es quien la usa', { skip: SALTAR }, async () => {
+  const { d1, env } = await oficina(), t = await tarea(env);
+  const f = crearFetch({ guion: [...Array.from({ length: 17 }, () => usar(['mcp__gmail__search_threads', { query: 'x' }])), texto('Listo.\nFuentes: hilo.')], herramientasMcp: { search_threads: { salida: 'hilo' } } });
+  d1._db.prepare("update filas set json = json_set(json,'$.state','doing','$.tomadaPor','agente:elead','$.startedAt',1) where id = ?").run(t.id);
+  assert.ok(await crearCorrida(d1, await tareaEnDisco(d1, t.id), { modo: 'routine' }, Date.now()));
+  const P = { CONTENIDO_MAX_LLAMADAS: '500', CONTENIDO_MAX_CONSULTAS: '5000' };
+  const paso = async () => { const a = contando(d1); const r = await avanzar({ env: { ...env, DB: a.db }, db: a.db, presupuesto: crearPresupuesto(P), modulos: [TAREAS], fetchFn: f.fetchFn }, t.id); return { r, enteras: a.c.enteras }; };
+  const cero = await paso(); assert.equal(cero.r.estado, 'pausada', JSON.stringify(cero.r)); assert.equal(cero.enteras, 1, 'el paso 0 la lee una vez, para armar el pedido');
+  const uno = await paso(); assert.equal(uno.r.estado, 'pausada', JSON.stringify(uno.r)); assert.equal(uno.enteras, 0, 'un paso de en medio no carga la lista (antes: 8 MB con 1.000 tareas, para mirar una)');
+  const fin = await paso(); assert.equal(fin.r.estado, 'hecha', JSON.stringify(fin.r));
+  const dos = contando(d1); assert.equal((await avanzar({ env, db: dos.db, presupuesto: crearPresupuesto({}), modulos: [TAREAS], fetchFn: f.fetchFn }, t.id)).estado, 'sin-corrida'); assert.equal(dos.c.enteras, 0);
+  assert.equal((await tareaEnDisco(d1, t.id)).state, 'done');
 });

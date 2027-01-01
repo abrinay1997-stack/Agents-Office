@@ -79,7 +79,8 @@ import { sendJson, lightTasks } from './http-json.mjs';
 import { createCache } from './vault-cache.mjs';
 import { crearBus } from './tareas/eventos.mjs'; // plan T0 (6 oct 2026): el módulo de tareas — un solo modelo, una bitácora, un bus
 import { crearAlmacenTareas } from './tareas/almacen.mjs';
-import { esReintento, reintentar, relanzar } from './tareas/trabajo-externo.mjs';
+import { TRABAJO, esReintento, reintentar, relanzar, sobra } from './tareas/trabajo-externo.mjs';
+import { expedienteLine } from './tareas/expediente.mjs'; // lo que hicieron otros agentes para un trabajo (el mismo texto que en la nube)
 import { crearTarea, leerCampos as leerCamposTarea, normalizarPasos } from './tareas/modelo.mjs';
 import { crearCatalogo } from './tareas/catalogo.mjs';
 import { progresoProyecto } from './tareas/progreso.mjs';
@@ -91,7 +92,7 @@ import { crearRutasDueno } from './tareas/rutas-dueno.mjs'; // plan D (7 oct 202
 import { resumenDueno, DUENO, asignadaA } from './tareas/dueno.mjs';
 import { crearWebhooks } from './tareas/webhooks.mjs';
 import { revisar as revisarPermisos } from './tareas/permisos.mjs';
-import { limpiar as limpiarBloqueos, ciclo as cicloBloqueos, pendientes as bloqueosPendientes } from './tareas/dependencias.mjs';
+import { limpiar as limpiarBloqueos, ciclo as cicloBloqueos, pidioParar } from './tareas/dependencias.mjs';
 import { agenda as agendaTareas, agendaTexto } from './tareas/agenda.mjs';
 import { crearRutasOficina } from './oficina/rutas.mjs'; // 9 oct 2026: la oficina para un asistente conectado por MCP (oficina-mcp.mjs)
 import { opLabel } from './src/sub-ops.js';
@@ -146,7 +147,8 @@ import * as rel from './reliability.mjs';
 import * as telegram from './telegram.mjs';
 import * as triggers from './triggers.mjs';
 import * as costs from './costs.mjs';
-import { HANDOFF, modeLineFor, pasosLine as pasosLineCore, reanudaLine, respuestasLine, needsReview as needsReviewCore, reviewPrompt as reviewPromptCore, TAREAS_TEXT, CONTENIDO_TEXT } from './agente-core.mjs'; // lo puro de hablarle a un agente (también lo usa el Worker de Cloudflare)
+import { cerrarEntrega } from './tareas/cierre.mjs'; // E6: el mismo cierre que la nube
+import { modeLineFor, pasosLine as pasosLineCore, reanudaLine, respuestasLine, origenLine, needsReview as needsReviewCore, reviewPrompt as reviewPromptCore, TAREAS_TEXT, CONTENIDO_TEXT } from './agente-core.mjs'; // lo puro de hablarle a un agente (también lo usa el Worker de Cloudflare)
 import * as approvals from './approvals.mjs';
 import * as quality from './quality.mjs';
 import { lineasSemana } from './semana-core.mjs';
@@ -570,7 +572,7 @@ async function askX(system, user, { maxTokens = 4000, tools = true, timeout = RU
   if (!tools || iso) args.push('--strict-mcp-config'); // MCP-06: with `iso`, only this desk's servers (rebuilt exactly, same tool ids) + the office's own
   if (onText && partial) args.push('--include-partial-messages'); // DIM-14: the text as it is written (stream_event deltas)
   if (studio || conContenido || conTareas || conHabilidades || conAnuncios || iso) { // one --mcp-config, in a file (a server's env can carry a key: never on the command line): the Estudio and Contenido share who is asking
-    const who = { AO_OFFICE: `http://127.0.0.1:${cfg.port}`, AO_AGENT: agent.id, AO_TASK: taskId || '' };
+    const who = { AO_OFFICE: `http://127.0.0.1:${cfg.port}`, AO_AGENT: agent.id, AO_TASK: taskId || '', AO_MODO: runMode || '' };
     fs.writeFileSync(mcpFile, JSON.stringify({ mcpServers: { ...(iso || {}), ...(studio ? { estudio: { command: process.execPath, args: [STUDIO_MCP], env: who } } : {}), ...(conContenido ? { contenido: { command: process.execPath, args: [CONTENIDO_MCP], env: who } } : {}), ...(conTareas ? { tareas: { command: process.execPath, args: [TAREAS_MCP], env: who } } : {}), ...(conHabilidades ? { habilidades: { command: process.execPath, args: [HABILIDADES_MCP], env: who } } : {}), ...(conAnuncios ? { anuncios: { command: process.execPath, args: [ANUNCIOS_MCP], env: who } } : {}) } }));
     try { fs.chmodSync(mcpFile, 0o600); } catch {} args.push('--mcp-config', mcpFile); // its env can carry a key: only this user reads it, and a crash leaves none behind (swept at start)
   }
@@ -815,7 +817,8 @@ async function run(task, feedback, mode) { // mode: undefined (a task from the b
   const routineLine = task.routine ? `\nThis is a routine (${task.when}): it runs on the office's own clock and the owner is not at the keyboard. It is now ${new Date().toLocaleString([], { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}${task.late ? `; this run is late, it was due ${new Date(task.due).toLocaleString([], { weekday: 'short', hour: '2-digit', minute: '2-digit' })}` : ''}. Do the work for now.`
     : task.dueAt ? `\nThis task was scheduled in advance for ${new Date(task.dueAt).toLocaleString([], { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })} and is running now; the owner is not at the keyboard${task.late ? ' and this run is late' : ''}. Do the work for now.` : '';
   const modeLine = modeLineFor(mode, task);
-  const user = `Task: ${task.title}\nOwner's request: ${task.text}` + pasosLine(task) + reanudaLine(task) + (mode === 'approve' ? '' : respuestasLine(task, load())) + media.refsLine(task) + routineLine + modeLine + // V4.9: sent from the Estudio · T1/T3: its steps, and what it had if it stopped for a block
+  const user = `Task: ${task.title}\n${origenLine(task, agentName)}\n` + pasosLine(task) + reanudaLine(task) + (mode === 'approve' ? '' : respuestasLine(task, load()))
+    + expedienteLine(task, load(), { nombre: agentName }) + media.refsLine(task) + routineLine + modeLine + // E5: de dónde viene y lo que hicieron otros para este trabajo // V4.9: sent from the Estudio · T1/T3: its steps, and what it had if it stopped for a block
     (feedback && mode !== 'approve' ? `\n\nThe owner reviewed your previous version and asked for changes: "${feedback}"\nPrevious version:\n${task.result}` : '');
   const { pick, eff } = pickFor(task, a);
   const guard = {};
@@ -1674,8 +1677,8 @@ async function runServerTask(id, { feedback, approve } = {}) {
     }
     { // T3: the agent asked for a block during this run (pedir_bloqueo): it stops here and waits, with what it had — it resumes when the block is done
       const enDisco = load(), yo = enDisco.find(t => t.id === task.id);
-      if (!approve && yo?.pidioBloqueo?.at >= task.startedAt && bloqueosPendientes(enDisco, yo).length) {
-        Object.assign(task, { state: 'next', result: out.result, partial: out.result, bloqueadaPor: yo.bloqueadaPor, pidioBloqueo: yo.pidioBloqueo, addedAt: Date.now() });
+      if (!approve && pidioParar(yo, task.startedAt)) { // also when what it waited for closed while it ran: it comes back with that in view
+        Object.assign(task, { state: 'next', result: out.result, partial: out.result, bloqueadaPor: yo.bloqueadaPor, pidioBloqueo: { ...yo.pidioBloqueo, parada: Date.now() }, addedAt: Date.now() });
         task.cost = Math.round(((task.cost || 0) + (out.usd || 0)) * 1e6) / 1e6;
         Object.assign(task, { read: out.read, tools: out.tools, used: out.used, modelUsed: out.modelUsed });
         delete task.tomadaPor; guardarRun(task); basesRun.delete(task.id); stopping.delete(task.id);
@@ -1683,32 +1686,32 @@ async function runServerTask(id, { feedback, approve } = {}) {
         return task;
       }
     }
-    if (approve) { task.result = (task.draft || task.result) + '\n\n---\nAFTER YOUR OK\n' + out.result; task.approved = true; task.approvedAt = Date.now(); }
-    else task.result = out.result;
-    delete task.retryAt; delete task.lastError; delete task.partial; claudeLogin.ok = true;
+    claudeLogin.ok = true;
     { const ids = loadKpis().defs.map(d => d.id); for (const x of business.fromText(out.result, ids)) { recordKpi(x.id, x.value, `${agentName(task.agent)} · «${task.title.slice(0, 40)}»`); console.log(`  📈 KPI ${x.id} = ${x.value}`); } } // J1
-    if (!approve && HANDOFF.test(out.result || '')) { // V4.4 (I6): the agent asks for a person — the task goes to one, with everything it did
-      const who = PEOPLE().find(p => !p.depts?.length || p.depts.includes(task.dept))?.name || 'Tú';
-      task.handoff = { at: Date.now(), from: task.agent, why: out.result.replace(HANDOFF, '').split('\n').slice(0, 3).join(' ').slice(0, 300) };
-      task.person = who; task.result = out.result.replace(HANDOFF, ''); task.state = 'next'; task.needsOk = false; task.addedAt = Date.now(); task.deAgente = task.agent; // plan D: «Devolver a …» en la lista de quien la recibe
-      Object.assign(task, { read: out.read, tools: out.tools, used: out.used, modelUsed: out.modelUsed }); task.cost = Math.round(((task.cost || 0) + (out.usd || 0)) * 1e6) / 1e6;
-      delete task.tomadaPor; guardarRun(task); basesRun.delete(task.id);
-      notice('handoff', `${agentName(task.agent)} pasa «${task.title}» a ${who}: ${task.handoff.why}`, { task: task.id }); tellPerson(who, `👤 ${agentName(task.agent)} te pasa «${task.title}»: ${task.handoff.why}`);
-      console.log(`👤 ${task.id} handed to ${who}`); stopping.delete(task.id); return task;
-    }
+    // E6: el cierre es uno, el mismo que en la nube (tareas/cierre.mjs): pasar a una persona (I6), borrador + AFTER YOUR OK + reporte, las devoluciones (C4), lo retenido por intentar enviar (A3) y esperar el OK
+    const g = out.guard || {}, wanted = (g.blocked || []).some(b => b.code === 'no-writes' || b.code === 'amount');
+    const c = cerrarEntrega(task, { texto: out.result, aprobado: approve ? task.draft || task.result : '', feedback, ahora: Date.now(), cfg: { apr: APPR(), personas: PEOPLE(), nombre: agentName(task.agent) },
+      retener: wanted && !g.taint && safety.modeFor(cfg.safety, AGENTS.find(x => x.id === task.agent)?.department) !== 'nunca',
+      retoque: v => { // lo que hizo el Estudio durante la ejecución y un lote que espera tu OK (E8) entran antes de decidir si la tarea espera
+        task.result = v.result; if (v.pideOk) task.needsOk = true;
+        for (const j of media.jobs({ task: task.id })) if ((j.state === 'done' || j.state === 'failed') && !j.attached) { applyJob(task, j, ['result']); media.markAttached(j.id); }
+        if (!approve) esperaLotes(task);
+        return { result: task.result, pideOk: !!task.needsOk };
+      } });
+    Object.assign(task, c.campos); for (const k of c.quitar) delete task[k];
     task.cost = Math.round(((task.cost || 0) + (out.usd || 0)) * 1e6) / 1e6; // V4.4 (C1): US$, every run of this task (drafts, revisions, the send)
-    if (feedback) task.revisions = (task.revisions || 0) + 1; // V4.4 (C4, D): how often the owner sent it back
-    const g = out.guard || {};
+    if (c.estado === 'persona') { // V4.4 (I6): the agent asks for a person — the task goes to one, with everything it did
+      Object.assign(task, { read: out.read, tools: out.tools, used: out.used, modelUsed: out.modelUsed });
+      guardarRun(task); basesRun.delete(task.id);
+      for (const a of c.avisos) { notice(a.tipo, a.texto, { task: task.id }); tellPerson(a.persona, `👤 ${agentName(task.agent)} te pasa «${task.title}»: ${task.handoff.why}`); }
+      console.log(`👤 ${task.id} handed to ${task.person}`); stopping.delete(task.id); return task;
+    }
     if (g.blocked?.length || g.taint) task.guard = { blocked: (g.blocked || []).slice(0, 12), taint: g.taint || null, at: Date.now(), approve: !!approve };
     else if (!task.trigger) delete task.guard; // a trigger's warning (what arrived had hidden orders) stays on the task
-    // V4.4 (A3): under «aprobar» a task that tried to send without the OK is not lost — it waits for the OK with its draft
-    const wanted = (g.blocked || []).some(b => b.code === 'no-writes' || b.code === 'amount');
-    if (!approve && !task.needsOk && wanted && !g.taint && safety.modeFor(cfg.safety, AGENTS.find(x => x.id === task.agent)?.department) !== 'nunca') { task.needsOk = true; task.heldForOk = true; }
-    Object.assign(task, { read: out.read, tools: [...new Set([...(task.tools || []), ...out.tools])], used: [...new Set([...(task.used || []), ...out.used])], skills: out.skills, error: false, modelUsed: out.modelUsed, modelFrom: out.modelFrom, modelId: out.modelId, effortUsed: out.effortUsed, effortFrom: out.effortFrom, ...(out.team ? { team: out.team } : {}) });
-    for (const j of media.jobs({ task: task.id })) if ((j.state === 'done' || j.state === 'failed') && !j.attached) { applyJob(task, j, ['result']); media.markAttached(j.id); } // images an agent made during its run
-    if (!approve) esperaLotes(task); // E8: un lote de esta tarea que espera tu OK la pone a esperar, con «Lo que saldrá»
-    if (task.needsOk && !approve) { task.state = 'waiting'; task.draft = task.result; task.waitingAt = Date.now(); task.ask = routines.askLine(task); delete task.editedDraft; delete task.remindedAt; draftFacts(task); }
-    else { task.state = 'done'; task.doneAt = Date.now(); task.note = writeNote(task); learnFrom(task); await rebuildGraph(); }
+    Object.assign(task, { read: out.read, tools: [...new Set([...(task.tools || []), ...out.tools])], used: [...new Set([...(task.used || []), ...out.used])], skills: out.skills,
+      modelUsed: out.modelUsed, modelFrom: out.modelFrom, modelId: out.modelId, effortUsed: out.effortUsed, effortFrom: out.effortFrom, ...(out.team ? { team: out.team } : {}) });
+    if (c.estado === 'espera') draftFacts(task); // con «Lo que saldrá» de los lotes (E8)
+    else { task.note = writeNote(task); learnFrom(task); await rebuildGraph(); }
   } catch (e) {
     // V4.4 (B1, B4, B7): a passing failure is retried later on its own; a login problem stops and says how to fix it; what was written before a timeout is kept
     const step = rel.nextStep({ ...task, stopped: stopping.has(task.id) }, e.message, cfg.retries);
@@ -2885,7 +2888,8 @@ const server = http.createServer(async (req, res) => {
           return json(res, 200, { ok: true, text: `Guardado como ejemplo de ${agentName(t.agent)}: lo tendrá en cuenta en sus próximos trabajos.` });
         }
         if (xm[2] === 'comment') { // I4
-          const text = String(b.text || '').trim().slice(0, 2000); if (!text) return json(res, 400, { error: 'el comentario está vacío' });
+          const text = String(b.text || '').trim(); if (!text) return json(res, 400, { error: 'el comentario está vacío' });
+          if (sobra(text, TRABAJO.LETRAS_COMENTARIO)) return json(res, 400, { error: sobra(text, TRABAJO.LETRAS_COMENTARIO, 'El comentario') }); // entero o nada: antes se cortaba en silencio
           const by = whoFrom(req, b) === 'la página' ? 'Tú' : whoFrom(req, b); (t.comments ||= []).push({ at: Date.now(), by, text }); save(l);
           for (const p of PEOPLE()) if (new RegExp('@' + p.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\b', 'i').test(text)) { tellPerson(p.name, `💬 ${by} te menciona en «${t.title}»: ${text.slice(0, 300)}`); notice('mention', `${by} mencionó a ${p.name} en «${t.title}».`, { task: t.id }); }
           return json(res, 200, { ok: true, comments: t.comments });
@@ -2998,6 +3002,7 @@ const server = http.createServer(async (req, res) => {
     }
     if (m && req.method === 'POST' && (m[2] === 'approve' || m[2] === 'reject')) { // D1: the owner's tick on a routine's draft
       const b = await body(req).catch(() => ({})) || {};
+      if (m[2] === 'reject' && sobra(String(b.feedback || '').trim(), TRABAJO.LETRAS_CORRECCION)) return json(res, 400, { error: sobra(String(b.feedback).trim(), TRABAJO.LETRAS_CORRECCION, 'La corrección') });
       const r = decideDraft(m[1], m[2], String(b.feedback || '').trim(), whoFrom(req, b));
       return json(res, r.status || 200, r);
     }
@@ -3015,6 +3020,7 @@ const server = http.createServer(async (req, res) => {
       }
       const { feedback } = await body(req); const note = String(feedback || '').trim();
       if (!note) return json(res, 400, { error: 'di qué debe cambiar' });
+      if (sobra(note, TRABAJO.LETRAS_CORRECCION)) return json(res, 400, { error: sobra(note, TRABAJO.LETRAS_CORRECCION, 'La corrección') });
       startRun(task.id, { feedback: note }).then(t => { // learn from the correction once the rework is in
         if (!t || t.error) return;
         const a = AGENTS.find(x => x.id === t.agent);

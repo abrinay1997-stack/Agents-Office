@@ -96,3 +96,36 @@ test('server: «Reintentar» una fallida reabre LA MISMA tarea (con su pedido, s
   assert.equal((await o.call('/api/tasks')).j.filter(x => x.text === 'Primero las fotos').length, 1, 'no nació ninguna copia');
   const otra = await o.call(`/api/tasks/${a.id}/repeat`, {}); assert.notEqual(otra.j.id, a.id, 'una que salió bien se repite como tarea nueva'); assert.ok(!otra.j.reabierta); assert.equal(otra.j.repeatOf, a.id);
 });
+
+// E7 del plan del puente: en la oficina local, un agente reparte su tarea en curso por la misma ruta y con el mismo reparto (tareas/reparto.mjs) y, con `esperar`, se para hasta que cierren sus partes
+test('server: un agente le pasa una parte a otro y ESPERA: su corrida se para con lo que lleva, la parte hereda y, cerrada, la madre sigue sola y termina', { timeout: 60000 }, async t => {
+  const o = await office(t, { lento: 2500 }), AG = JSON.parse(fs.readFileSync(path.join(ROOT, 'office.agents.json'), 'utf8')).agents;
+  const c = (await o.call('/api/tasks', { dept: 'sales', text: 'Prepara la propuesta para Acme', prioridad: 'alta', limite: '2031-02-01' })).j, id = c.id;
+  await o.hasta(async () => (await o.tarea(id))?.state === 'doing');
+  const de = AG.find(a => a.id === (c.agent)), a = AG.find(x => x.department === 'sales' && x.id !== de.id && (de.lead || x.lead));
+  assert.equal((await o.call(`/api/tareas/${id}/pasar`, { a: a.id, texto: 'Dime qué fotos hay' })).status, 403, 'repartir es del agente que la tiene, no de la página');
+  const largo = await o.call(`/api/tareas/${id}/pasar`, { por: 'agente', agente: de.id, a: a.id, texto: 'x'.repeat(650) }); assert.equal(largo.status, 400); assert.match(largo.j.error, /te sobran 50\b/);
+  const fuera = await o.call(`/api/tareas/${id}/pasar`, { por: 'agente', agente: de.id, a: AG.find(x => x.department === 'fin').id, texto: 'Dime qué fotos hay' }); assert.equal(fuera.status, 403);
+  const r = await o.call(`/api/tareas/${id}/pasar`, { por: 'agente', agente: de.id, a: a.id, texto: 'Dime qué fotos hay', esperar: true });
+  assert.equal(r.status, 200, JSON.stringify(r.j)); assert.equal(r.j.ya, false); assert.deepEqual(r.j.espera, [r.j.tarea.id]);
+  const otra = await o.call(`/api/tareas/${id}/pasar`, { por: 'agente', agente: de.id, a: a.id, texto: ' dime qué FOTOS hay ' }); assert.equal(otra.j.ya, true); assert.equal(otra.j.tarea.id, r.j.tarea.id, 'la misma parte no nace dos veces');
+  const parte = await o.tarea(r.j.tarea.id); assert.deepEqual([parte.agent, parte.prioridad, parte.limite, parte.deTarea, parte.agenteOrigen, parte.pedido], [a.id, 'alta', '2031-02-01', id, de.id, 'Prepara la propuesta para Acme']);
+  // (la parte y la madre tardan casi lo mismo: la madre está «en cola» un instante. Lo que importa —que se paró y siguió DESPUÉS de su parte— lo dicen la bitácora y las horas, no mirar a tiempo)
+  const fin = await o.hasta(async () => { const x = await o.tarea(id); return x?.state === 'done' && x.doneAt > (x.pidioBloqueo?.at || 0) + 4000 ? x : null; }, 30000), hecha = await o.tarea(parte.id);
+  assert.equal(fin.pidioBloqueo.tipo, 'partes'); assert.deepEqual(fin.bloqueadaPor, [parte.id]);
+  const bit = (await o.call(`/api/tareas/${id}`)).j.bitacora; assert.ok(bit.some(x => x.tipo === 'estado' && x.de === 'doing' && x.a === 'next'), 'se paró con lo que lleva, no se cerró'); assert.ok(bit.some(x => x.tipo === 'desbloqueada' && x.por_tarea === parte.id));
+  assert.equal(hecha.state, 'done'); assert.ok(fin.startedAt >= hecha.doneAt, 'la madre siguió después de que cerrara su parte'); assert.ok(!fin.error);
+});
+
+// Auditoría de E7 (1 ene 2027): las partes corren a la vez que quien las repartió. Si la parte CIERRA antes de que termine la corrida del que espera, la madre no se cierra con «repartí y espero»
+test('server: la parte cierra ANTES de que termine la corrida del que espera: la madre vuelve a la cola con lo que lleva y corre otra vez (antes: doing → done, sin juntar nada)', { timeout: 60000 }, async t => {
+  const o = await office(t, { lento: 2500 }), AG = JSON.parse(fs.readFileSync(path.join(ROOT, 'office.agents.json'), 'utf8')).agents;
+  const c = (await o.call('/api/tasks', { dept: 'sales', text: 'Prepara la propuesta para Acme' })).j, id = c.id; await o.hasta(async () => (await o.tarea(id))?.state === 'doing');
+  const de = AG.find(a => a.id === c.agent), a = AG.find(x => x.department === 'sales' && x.id !== de.id && (de.lead || x.lead));
+  const r = await o.call(`/api/tareas/${id}/pasar`, { por: 'agente', agente: de.id, a: a.id, texto: 'Dime qué fotos hay', esperar: true }); assert.equal(r.status, 200, JSON.stringify(r.j));
+  await o.hasta(async () => (await o.tarea(r.j.tarea.id))?.state === 'doing'); assert.equal((await o.call(`/api/tasks/${r.j.tarea.id}/stop`, {})).status, 200); // la parte cierra (detenida) con la madre todavía corriendo
+  assert.equal((await o.tarea(id)).state, 'doing', 'la madre sigue en su primera corrida');
+  const fin = await o.hasta(async () => { const x = await o.tarea(id); return x?.state === 'done' ? x : null; }, 30000), bit = (await o.call(`/api/tareas/${id}`)).j.bitacora;
+  assert.ok(bit.some(x => x.tipo === 'estado' && x.de === 'doing' && x.a === 'next'), 'se paró con lo que lleva: ' + JSON.stringify(bit.filter(x => x.tipo === 'estado')));
+  assert.equal(bit.filter(x => x.tipo === 'estado' && x.a === 'done').length, 1, 'y cerró una vez, en la segunda corrida'); assert.ok(fin.pidioBloqueo.parada, 'esa petición ya paró una corrida: no para otra'); assert.ok(!fin.error);
+});

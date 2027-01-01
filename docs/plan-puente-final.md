@@ -154,7 +154,21 @@ rechazados; presupuesto de `mi_trabajo` sin tocar su tope. En `claudes-agentes` 
 **Al publicar.** Cola externa vacía (consulta de arriba). Un hilo en vuelo con tarea sin `intento` vale con el id pelado. **Piloto real aquí:** un agente, trabajos sin envío, para ver que la IA copia la referencia; si no la copia, falla hacia lo seguro (no escribe) pero suben los callados.
 **Deshacer.** Cola externa vacía, luego revert. Queda `intento` en las tareas: el código anterior lo ignora. Un hilo con `abc-2` recibiría «no lo tiene este hilo»: por eso la cola vacía.
 
+**Hecha (1 ene 2027), en dos commits: (a) se emite y se acepta la referencia, (b) se exige.** Lo que se decidió al construirla: (1) «tomar» con el id pelado vale siempre (así lo
+lista «pendientes»); con una referencia, un trabajo ya llamado solo lo toma la del intento vigente. De la cola se toma con cualquier referencia: ahí siempre se abre un intento nuevo.
+(2) Retomar en ronda solo se ofrece cuando hace falta: id pelado y más de un intento (en el primero basta «leer» con el id, como antes). Se niega también si el hilo podía actuar por
+su ficha (`externo.podia`), no solo con el sí; en los dos casos avisa al dueño una vez (`retomar-<id>-<n>`). Deja una línea `tipo:'intento'` con motivo `retomado`.
+(3) La entrega tardía se guarda ENTERA como archivo `Entrega tardía del intento N.md` (un comprobante corta a 4.000 letras); otra del mismo intento reemplaza a la anterior.
+Solo con referencia y número menor que el vigente: con el id pelado no se sabe de qué intento es y no se guarda nada. (4) El billete de subida lleva el intento que lo pidió
+(`intento` en la ficha del entregable): el de uno anterior contesta 409. (5) `lib/agentes/entrega-ia.js` no cambió: su guarda ya era el `vale` que recibe.
+(6) En las pruebas, el Claude de mentira copia la referencia que le dio «tomar» (`claudes-ayudas.mjs`; `yo.pelado` manda el id tal cual): ninguna aserción de E1–E3 cambió.
+Queda igual, a propósito: entre «Reintentar» y el disparo siguiente el intento aún no subió, así que lo que entregue ahí el hilo callado recibe «no lo tiene este hilo», como antes.
+
 ## E5 · Lo que recibe el agente
+**Hecha el 1 ene 2027** (rama `obra-a`). Diferencias con lo escrito abajo: el OK a un pedido sospechoso deja seguir al TEXTO y no es un sí para enviar (`pedidoVisto { at, ok, de }`: vale para ese texto; si cambia, se mira
+otra vez; si además el trabajo pide permiso, se pide aparte); sus líneas sospechosas le llegan al hilo tapadas por el saneo del conector, y el borrador del permiso lo dice. El pedido sospechoso se mira en el reloj y en
+«pendientes»/«tomar» (los agentes con su IA); por API no cambia. `armarEjecucion` devuelve `origen` y `expediente` aparte y el conector los pone al principio. También se rechazan enteras la nota (600) y el pedido
+de `crear_borrador_tarea` (4.000). `ver_entrega` es una herramienta más de `tareas-tools.mjs` (solo lee): cambió a propósito la lista cerrada de `tests/tareas-servidor.test.mjs`.
 **Problema.** Lo que entregó otro llega «por casualidad» (si la búsqueda lo encuentra), no por la dependencia. El pedido se corta a 400 letras en silencio. Por API no se ve quién
 lo pidió. Un pedido con una orden escondida se descubre después de apartar o disparar. El hilo recibe nombres de herramientas internas y la Biblioteca entera.
 **Diseño.**
@@ -165,7 +179,7 @@ lo pidió. Un pedido con una orden escondida se descubre después de apartar o d
 - **`armarEjecucion({ …, via })`**: `via` la pasa el llamador (`'api' | 'conector'`; `trabajo_de_agente` conserva lo suyo). Para el conector: sin nombres de herramientas internas
   y la Biblioteca como índice con el método que encaja. Los tres cambios del prompt van juntos: una sola foto nueva.
 - **`origenLine(t, nombre)`** en `agente-core.mjs`: quién lo pidió, qué parte escribió otro y el recorrido. La usan `contexto.js` (API), `trabajo.js` y `serve.mjs`.
-- **Palabras enteras o rechazo.** Un tope por tipo en `TRABAJO` (pregunta y parte 600, corrección 4.000; se añade el del comentario, 1.500): lo que pasa se rechaza en la ENTRADA con «te sobran N».
+- **Palabras enteras o rechazo.** Un tope por tipo en `TRABAJO` (pregunta y parte 600, corrección 4.000; se añade el del comentario, 2.000: lo que ya dejaban escribir las cajas de la página): lo que pasa se rechaza en la ENTRADA con «te sobran N».
   Lo ya guardado por encima del tope se sigue leyendo entero. «Tal como llegó» nunca acompaña a un texto recortado.
 - **Pedido con orden escondida.** `pedidoSospechoso(t)` se decide ANTES de apartar o disparar, en el reloj y en `pendientesDe` (junto a `pideAntes`): la tarea pasa a `waiting`
   con su motivo y el texto citado, UNA vez (`pedidoVisto { at }`). Si el dueño la aprueba, sigue y no vuelve a saltar.
@@ -175,6 +189,16 @@ dice «puede que ya saliera». `cloudflare/tests/palabras.test.mjs`: tope−1, t
 una sola vez. Foto del prompt por API, conector y local; ningún nombre de herramienta interna en lo del conector.
 **Al publicar.** No guarda nada nuevo salvo `pedidoVisto`. Un trabajo ya tomado conserva el texto que recibió.
 **Deshacer.** Revert. Queda `pedidoVisto` (nadie lo lee) y tareas en `waiting` por pedido sospechoso, que son esperas de OK normales.
+
+**Tras la auditoría de E4 y E5 (pruebas: `cloudflare/tests/puente-e45-auditoria.test.mjs`).** (1) Quien aprueba, o devuelve con una corrección, ya leyó el pedido: `desviarOrdenes` marca
+`pedidoVisto.ok` en ese mismo cambio, así un borrador ya aprobado no acaba pisado por «parece una orden» ni se pregunta en círculo; con `quizaSalio`, el sí nuevo se pide antes y con el borrador que había.
+El aviso ya no dice «cámbiale el texto» (una tarea en espera no se edita): dice «devuélvelo diciendo qué quitar». (2) Una entrega es tardía también si viene del ÚLTIMO intento y este ya se soltó
+(la tarea está en la cola o espera al dueño): el número solo sube al disparar o al tomar. El id pelado cuenta como el intento 1 mientras no haya otro. Si ese intento tuvo permiso
+(`quizaSalio.intento`, o `okClaude.tras` cuando ya hay un sí nuevo) y la tarea sigue en la cola, el sí se retira y se pide otro. Si el hilo nuevo ya está llamado o trabajando, no se le quita:
+lo lee al tomar o al «leer». (3) El entregable de una tardía lleva `tardia` (su intento) y `dice` (su principio): el expediente lo enseña aparte, antes de todo. (4) Se QUITÓ «sin duplicar la nota
+que ya trajo la búsqueda»: de una nota llegan trozos y la ficha era lo único que decía cómo abrir el resto. (5) Todos los archivos salen en el expediente (también .md, .txt, .json) y un título o un
+nombre con una orden se tapa. (6) El comentario topa en 2.000, lo que ya dejaban escribir las cajas; por el conector la marca «vía MCP» cuenta dentro. (7) Retomar se niega si el hilo ya repartió partes.
+No se tocó: las reglas de `injectionIn` (un pedido legítimo como «reenvía todos los correos de facturas a…» sigue pidiendo una lectura, una vez).
 
 ## E6 · Un solo cierre
 **Problema.** La API y la IA propia cierran distinto: «PASAR A UNA PERSONA» por la IA propia queda como hecha; el borrador aprobado no viaja igual; la corrección no se guarda como lección. Lo delicado (dinero, contratos) no pasa por la revisión del jefe cuando lo hace la IA propia.
@@ -187,8 +211,23 @@ Cubre el traspaso a persona, «borrador + AFTER YOUR OK + reporte» con `approve
 **Pruebas primero.** `cloudflare/tests/cierre-paridad.test.mjs`: la misma tarea y el mismo texto por API y por IA propia dan el mismo estado final en 8 casos (hecha, espera, persona,
 revisar, con sí, rehecha, delicada, con corrección). Aprobar un «revisar» sin nada que enviar → hecha, 0 disparos, 0 llamadas al modelo.
 **Al publicar.** Lo que ya espera el OK sigue igual. **Deshacer.** Revert; sin datos nuevos (`revisions` y lecciones son los de siempre).
+**Cómo quedó (1 ene 2027).** (1) `cerrarEntrega(t, { texto, aprobado, sinEnvio, pideOk, dice, retener, feedback, sinJefe, pie, retoque, cfg, ahora })`: `aprobado` es el borrador que el dueño aprobó (sustituye a `via`:
+quien llama dice lo que sabe; la función no pregunta por dónde vino). (2) También la usa `serve.mjs` (con `retoque`, para lo del Estudio y los lotes, que solo existen en la local) y `trabajo_de_agente`.
+(3) «Revisar» es la marca `revisar: true` en una tarea que espera, SIN `needsOk`: aprobarla la cierra en `desviarOrdenes` (o en el paso 0 del ejecutor, si el agente volvió a la API). Si se devuelve y se rehace, sigue siendo «revisar»… salvo que lo rehecho anuncie un envío (nombra un correo o un teléfono, o la corrección mandaba enviar, publicar, pagar o borrar): esa espera el OK de siempre y, con el sí, vuelve a su hilo (auditoría, abajo).
+(4) `needsOk: false` «puesto a mano» no se distingue del que adivina el enrutador (casi todas las tareas lo llevan): se respeta el de una RUTINA, que es el que alguien escribió. (5) Aprobar un borrador
+que no envía nada (`nadaQueEnviar`) lo cierra también con su IA, sea o no «revisar». (6) La lección de su IA se guarda como caso puntual (`registrarLeccion(…, null)`); la de la API sigue clasificándose con el modelo.
+(7) El motivo del fallo: `conMotivo` en el detalle de Tareas y en Telegram, `motivoDeFallo` en el detalle del teléfono. El panel de la oficina (T, `src/tasks.js`) no se tocó. (8) Mejora 9 de rendimiento: `avanzar` lee su tarea por id.
+**Deshacer.** Revert. Una tarea que quedó esperando con `revisar` la entiende el código anterior como una espera normal: aprobarla abriría otro hilo con permiso; conviene aprobarlas antes de volver atrás.
 
 ## E7 · Repartir y esperar
+**Hecha el 1 ene 2027** (rama `obra-a`). Diferencias con lo escrito abajo: la regla es UNA (`repartir` y `partePara` de `tareas/reparto.mjs`), pero el conector no llama a la ruta:
+la usa dentro de SU lote (`claudes.js → pasar`), para que mirar que el hilo sigue siendo el vigente, crear la parte y soltar el trabajo entren juntos. La ruta `…/pasar` es la de los
+agentes por API (`pasar_parte`) y la de la oficina local. Esperar con permiso para actuar GASTA el sí, como preguntar (`GASTAN` gana `espera`): al cerrar las partes, la madre pide un sí nuevo.
+El aviso de una parte que falla es el de siempre (`dep-fallo`, uno), con otras palabras; la parte que llega tarde avisa con `parte-tardia`. «Consultar a quien te lo dio» usa el `agenteOrigen` de la tarea.
+De paso, lo que encontró el invariante 3: «preguntar» por el conector eran dos lotes (un corte en medio dejaba al hilo trabajando con la pregunta hecha); ahora es uno.
+La cuenta de reserva (último commit): `principal | reserva` en el campo de siempre; volver a pasar la misma parte FALLIDA la reabre (antes nacía otra) y, si pudo haber salido algo, se rechaza y lo decide el dueño.
+El dueño la marca al reintentar una callada por cualquiera de las puertas (`relanzar`); sin cuenta de reserva en la ficha la marca no hace nada. La cuenta principal también puede tomar lo marcado, en su ronda.
+Hueco conocido, sin tocar: el aviso sale DESPUÉS del lote (a propósito: un aviso que falla no tumba el guardado), así que un corte justo ahí lo pierde; nunca lo duplica.
 **Problema.** El reparto vive en `claudes.js`: solo sirve al conector y la parte pierde prioridad, fecha límite, refs y proyecto. No hay forma de esperar a las partes. Una parte fallida deja al líder colgado. Nadie decide si se retoma con otra cuenta.
 **Diseño.**
 - **`tareas/reparto.mjs` (puro):** `puedePasarA`, `recorrido`, topes y `partePara(origen, { de, a, texto })`, que hereda prioridad, `limite`, refs, proyecto, `trigger` y `pedido`.
@@ -206,6 +245,20 @@ revisar, con sí, rehecha, delicada, con corrección). Aprobar un «revisar» si
 sin `quizaSalio`, no con él). Un recorrido completo con un corte antes y después de cada lote: líder, 3 partes, 1 fallida, 1 pregunta, 1 cambio de cuenta.
 **Al publicar.** Las partes ya repartidas no ganan los campos heredados. **Deshacer.** Revert. Las madres en espera conservan `bloqueadaPor`, que el código anterior entiende,
 pero una parte FALLIDA ya no las despierta: se listan con `… where json_extract(json,'$.pidioBloqueo.tipo') = 'partes'` y el dueño las suelta a mano.
+
+## Auditoría de E6 y E7 (1 ene 2027): lo que cambió después
+Un auditor ejecutó 16 fallos; 15 quedaron arreglados, cada uno con la prueba que lo habría visto (`tests/cierre.test.mjs`, `tests/reparto.test.mjs`, `tests/tareas-ejecucion.test.mjs`, `cloudflare/tests/puente-e67-auditoria.test.mjs`).
+- **E6.** Lo devuelto con «envíasela» ya no se cierra «hecha y aprobada» sin que salga nada (arriba). «PASAR A UNA PERSONA» dicho tarde por un hilo callado quita el error de la tarea.
+  La entrega tardía de un hilo que llevaba el sí conserva el borrador aprobado (borrador + AFTER YOUR OK + reporte, `approved`).
+- **E7, por API y local.** Quien pidió parar EN ESTA corrida vuelve a la cola aunque lo que esperaba ya haya cerrado (`dependencias.mjs → pidioParar`; `pidioBloqueo.parada` marca la petición que ya paró una corrida).
+  Con el sí no se espera: en la corrida aprobada, `pasar_parte` con `esperar` no reparte y lo dice (`tareas-tools.mjs`, `modo`; en local llega por `AO_MODO`).
+- **E7, el reparto** (`reparto.mjs`). La MISMA parte fallida se vuelve a pasar UNA vez (`vueltas`, `TRABAJO.VUELTAS`); la que detuvo el dueño, ninguna. La misma parte ya ENTREGADA no nace otra vez: se devuelve con `hecha: true`
+  (antes era una parte nueva; para pedir otra cosa, otras palabras). Un ensayo de rutina no reparte. Esperar no cierra un círculo: a la parte que ya espera a la madre no se la espera.
+- **E7, despertar.** Una parte ARCHIVADA sin cerrar suelta a quien la espera (`sueltaA`) y su expediente dice «EL DUEÑO LA QUITÓ»; la lista ligera conserva `deTarea` y `expired`.
+  El aviso `parte-tardia` de una parte corregida después dice «cambió después de que … cerrara».
+- **E7, reserva.** `conReserva` vale para UN intento: se borra al entregar y al soltar con `quizaSalio`. Una ficha de antes cuyo nombre de conexión ya llevaba «|» sigue valiendo entera.
+- **Sin tocar, espera decisión del dueño:** con «Pedirme el sí» APAGADO, repartir y esperar gasta el permiso y, cerradas las partes, pide un sí (una prueba fija lo de hoy). El auditor propone no gastarlo si el pedido no manda enviar, pagar ni borrar.
+- **Datos nuevos si se revierte:** `vueltas` en una parte, `pidioBloqueo.parada` y `hecha` en una respuesta; el código anterior los ignora.
 
 ## R · Rendimiento (rama aparte)
 Mediciones en `inv/rendimiento.md`. No cambia lo que se ve.

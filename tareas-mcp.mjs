@@ -17,7 +17,7 @@ async function office(pathname, body, method) {
   const r = await fetch(OFFICE + pathname, body ? { method: method || 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) } : { signal: AbortSignal.timeout(30000) });
   const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || `la oficina respondió ${r.status}`); return j;
 }
-const call = crearLlamador({ office, agente: AGENTE, tarea: TAREA });
+const call = crearLlamador({ office, agente: AGENTE, tarea: TAREA, modo: process.env.AO_MODO || '' });
 
 const send = m => process.stdout.write(JSON.stringify(m) + '\n');
 const rl = readline.createInterface({ input: process.stdin });

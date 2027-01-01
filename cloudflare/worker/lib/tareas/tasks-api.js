@@ -14,7 +14,7 @@ import { mutarDoc } from '../almacen.js';
 import { draftFacts as draftFactsAp, decidirBorrador, deshacerAprobacion, editarBorrador } from '../agentes/aprobaciones.js';
 import { registrarLeccion } from '../agentes/lecciones.js';
 import { sha256 } from '../ids.js';
-import { relanzar, soltarIntento } from '../../../../tareas/trabajo-externo.mjs';
+import { TRABAJO, relanzar, sobra, soltarIntento } from '../../../../tareas/trabajo-externo.mjs';
 
 // `creadaPorAdmin` es una marca interna (quién creó la tarea): nunca sale en una respuesta, para que las formas sean las de la oficina local.
 export const sinMarca = o => (Array.isArray(o) ? o.map(sinMarca) : o && typeof o === 'object' ? Object.fromEntries(Object.entries(o).filter(([k]) => k !== 'textoAdmin' && k !== 'okDeducido').map(([k, v]) => [k, sinMarca(v)])) : o);
@@ -79,7 +79,8 @@ export async function manejarTasks({ req, url, ruta, usuario, db, s, serv, b }) 
       return dePaso(200, { ok: true, text: `Guardado como ejemplo de ${C.nombreAgente(t0.agent)}: lo tendrá en cuenta en sus próximos trabajos.` });
     }
     if (m[2] === 'comment') { // I4
-      const text = String(b.text || '').trim().slice(0, 2000); if (!text) return dePaso(400, { error: 'el comentario está vacío' });
+      const text = String(b.text || '').trim(); if (!text) return dePaso(400, { error: 'el comentario está vacío' });
+      const largo = sobra(text, TRABAJO.LETRAS_COMENTARIO, 'El comentario'); if (largo) return dePaso(400, { error: largo }); // entero o nada: antes se cortaba en silencio
       const by = quienEs(usuario); let comentarios;
       alm.cambiar(id, t => { (t.comments ||= []).push({ at: ahora(), by, text }); comentarios = t.comments; }, { por: by === 'Tú' ? 'dueno' : 'persona:' + by });
       for (const p of C.personas) if (new RegExp('@' + p.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\b', 'i').test(text)) {
@@ -141,6 +142,7 @@ export async function manejarTasks({ req, url, ruta, usuario, db, s, serv, b }) 
   }
   if ((accion === 'approve' || accion === 'reject') && metodo === 'POST') { // D1: el visto bueno del dueño sobre el borrador
     if (!esAdmin(usuario)) return dePaso(403, { error: SOLO_ADMIN_DECIDE });
+    const largo = accion === 'reject' && sobra(String(b.feedback || '').trim(), TRABAJO.LETRAS_CORRECCION, 'La corrección'); if (largo) return dePaso(400, { error: largo });
     const r = await decidirBorrador({ s, db, id, verbo: accion, nota: String(b.feedback || '').trim(), por: quienEs(usuario), firma: firmaDe(usuario), apr: C.aprobaciones, huella: typeof b.huella === 'string' ? b.huella : null });
     return dePaso(r.status || 200, r);
   }
@@ -184,6 +186,7 @@ export async function manejarTasks({ req, url, ruta, usuario, db, s, serv, b }) 
     if (t.state === 'scheduled') return dePaso(409, { error: 'está programada: corre sola a su hora' });
     if (!C.agents.some(a => a.id === t.agent) || t.person) return dePaso(409, { error: t.person === DUENO ? 'es tuya: delégala a un agente para que la haga' : 'la tiene una persona: devuélvela a los agentes primero' });
     const nota = String(b.feedback || '').trim(); if (!nota) return dePaso(400, { error: 'di qué debe cambiar' });
+    const largo = sobra(nota, TRABAJO.LETRAS_CORRECCION, 'La corrección'); if (largo) return dePaso(400, { error: largo });
     alm.cambiar(id, x => { delete x.approving; Object.assign(x, { state: 'doing', startedAt: ahora(), tomadaPor: 'agente:' + x.agent, corrida: { modo: x.needsOk ? 'draft' : 'task', feedback: nota, origen: 'revise' } }); }, { por: 'dueno' });
     return dePaso(200, { ok: true, id, state: 'doing' });
   }

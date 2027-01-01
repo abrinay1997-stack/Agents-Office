@@ -25,16 +25,24 @@ export function limpiar(tareas, id, ids) {
 
 // ¿terminó BIEN? Lo que falló o caducó sin el OK no suelta a quien lo esperaba (E2, 1 ene 2027)
 export const terminoBien = d => d.state === 'done' && !d.error && !d.expired;
+// ¿`d` ya no frena a `t`? Lo que terminó bien. Y una PARTE suya (la repartió ella: `deTarea`), también si falló o caducó: quien reparte y espera despierta cuando todas cerraron,
+// con lo que falló a la vista (E7). Sale del estado: nadie tiene que quitar el vínculo ni acordarse de despertarla.
+// Y la parte que el dueño ARCHIVÓ sin cerrar: en la cola nadie la arranca, así que quien la espera no despertaría nunca.
+export const sueltaA = (d, t) => terminoBien(d) || (!!t && !!d.deTarea && d.deTarea === t.id && (d.state === 'done' || !!d.archived));
 
 // al terminar `hecha`: las tareas que la esperaban y ya no esperan a nadie
 export function desbloqueadas(tareas, hecha) {
   const porId = new Map(tareas.map(t => [t.id, t]));
-  const terminada = x => { const d = porId.get(x); return !d || terminoBien(d); };
-  return tareas.filter(t => (t.bloqueadaPor || []).includes(hecha) && t.state !== 'done' && t.bloqueadaPor.every(terminada));
+  return tareas.filter(t => (t.bloqueadaPor || []).includes(hecha) && t.state !== 'done' && t.bloqueadaPor.every(x => { const d = porId.get(x); return !d || sueltaA(d, t); }));
 }
 
 // lo que bloquea `t` ahora mismo (para decirlo en palabras)
-export const pendientes = (tareas, t) => { const porId = new Map(tareas.map(x => [x.id, x])); return (t.bloqueadaPor || []).map(id => porId.get(id)).filter(d => d && !terminoBien(d)); };
+export const pendientes = (tareas, t) => { const porId = new Map(tareas.map(x => [x.id, x])); return (t.bloqueadaPor || []).map(id => porId.get(id)).filter(d => d && !sueltaA(d, t)); };
 
 // las que `t` bloquea (las «siguientes»)
 export const siguientes = (tareas, t) => tareas.filter(x => (x.bloqueadaPor || []).includes(t.id));
+
+// ¿el agente pidió parar EN ESTA corrida (un bloqueo, o esperar a las partes que repartió)? Entonces la corrida no cierra la tarea: vuelve a la cola con lo que lleva, aunque lo que esperaba ya haya cerrado
+// mientras corría. Si se mirara «¿queda algo pendiente?», una parte rápida dejaba a la madre cerrada con «repartí y espero», sin juntar nada.
+// `parada`: esa petición ya paró una corrida; no para otra (quien llama la apunta al soltar la tarea).
+export const pidioParar = (t, desde) => !!t?.pidioBloqueo && !t.pidioBloqueo.parada && t.pidioBloqueo.at >= desde;

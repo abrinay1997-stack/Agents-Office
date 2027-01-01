@@ -48,7 +48,8 @@ export async function leerHabilidad({ env, b, propias }, id, referencia = null) 
 }
 
 /** Lo que va al prompt de un agente: el índice de sus habilidades y la que encaja entera. Vacío si no tiene ninguna. */
-export async function textoParaAgente({ env, b, propias }, agente, pedido = '') {
+export async function textoParaAgente({ env, b, propias }, agente, pedido = '', { indice = false } = {}) {
+  if (indice) return b.indiceText(agente, pedido); // para la IA propia de un agente: el índice y cuál encaja (no se lee ningún cuerpo)
   const elegida = pedido ? b.elegir(pedido, agente, 1)[0] : null;
   const cuerpo = elegida ? await cuerpoDe(env, propias, elegida) : null;
   return b.promptText(agente, pedido, elegida && cuerpo ? () => cuerpo : null);

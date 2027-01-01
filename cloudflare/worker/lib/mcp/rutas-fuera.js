@@ -21,6 +21,7 @@ const HUMANO = {
   ...por(['/api/tareas/borrador', '/api/tareas/sugerir'], 'Es la puerta de los AGENTES para proponer trabajo o sugerirle algo al dueño: una persona crea la tarea directamente (`tareas_cambiar` o `tareas_total`).'),
   ...por(['/api/sub/stop', '/api/sub/estado'], 'Son del chat abierto en la pantalla: detener una respuesta que se está escribiendo y la línea de estado mientras piensa; por MCP cada respuesta llega entera.'),
   '/api/entregas/:id': 'Borrar lo que entregó un agente no tiene vuelta atrás: es el botón del visor, o `oficina_total` con el sí del dueño.',
+  '/api/tareas/:id/pasar': 'Es la puerta de los AGENTES por API para repartir su tarea en curso (`pasar_parte`). Por el conector se hace con «pasar» de `mi_trabajo`: el mismo reparto (tareas/reparto.mjs), dentro de su lote.',
   '/api/media/to-dept': 'Pone a un agente a trabajar con un archivo del Estudio: es el botón de una persona en el visor (por MCP, `tareas_cambiar` crea la tarea y espera el OK).',
 };
 

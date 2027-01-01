@@ -14,13 +14,16 @@ import { progresoProyecto } from './progreso.mjs';
 import { COLORES, ESTADOS_PROYECTO } from './catalogo-core.mjs'; // (la parte sin fs: el Worker de Cloudflare importa estas rutas)
 import { resumenTareas } from './resumen.mjs';
 import { iniciar as iniciarCrono, parar as pararCrono, activo as activoCrono } from './cronometro.mjs';
-import { TRABAJO, pedirSiNuevo, reabrir } from './trabajo-externo.mjs';
+import { TRABAJO, pedirSiNuevo, reabrir, sobra } from './trabajo-externo.mjs';
+import { puedeAbrir, parteDe } from './expediente.mjs';
+import { repartir, puedePasarA } from './reparto.mjs';
+import { guessNeedsOk } from '../routines-core.mjs';
 import { DUENO, esDelDueno, dia } from './dueno.mjs';
 import { miNombre } from './identidad.mjs';
 
 const ID = /^[a-z0-9]{4,24}$/i;
 
-export function crearRutasTareas({ alm, cat, json, body, yo = () => null, webhooks = null, pump = () => {}, agentes = [], depts = {}, leadOf = () => null, avisar = () => {}, altaTarea, nombre = id => id, ahora = () => Date.now() }) {
+export function crearRutasTareas({ alm, cat, json, body, yo = () => null, webhooks = null, pump = () => {}, agentes = [], depts = {}, leadOf = () => null, avisar = () => {}, altaTarea, nombre = id => id, ahora = () => Date.now(), alRepartir = null }) {
   const agente = id => agentes.find(a => a.id === id);
   // quién llama: un agente (su MCP manda por: 'agente' y su id), Dimitri, Telegram (cabecera) o el dueño (la página)
   function quien(req, b = {}) {
@@ -79,7 +82,7 @@ export function crearRutasTareas({ alm, cat, json, body, yo = () => null, webhoo
   return rutas;
   async function rutas(req, res, url) {
     const p = url.pathname; if (!p.startsWith('/api/tareas')) return false;
-    const m = p.match(/^\/api\/tareas\/([a-z0-9]{4,24})(?:\/(bitacora|organizar|paso|nota|bloqueo|estado|cronometro))?$/i);
+    const m = p.match(/^\/api\/tareas\/([a-z0-9]{4,24})(?:\/(bitacora|organizar|paso|nota|bloqueo|estado|cronometro|entrega|pasar))?$/i);
     try {
       if (p === '/api/tareas/catalogo' && req.method === 'GET') return json(res, 200, catalogo()), true;
       if (p === '/api/tareas/agenda' && req.method === 'GET') {
@@ -159,7 +162,8 @@ export function crearRutasTareas({ alm, cat, json, body, yo = () => null, webhoo
       if (p === '/api/tareas/borrador' && req.method === 'POST') { // crear_borrador_tarea: trabajo para otro departamento → una IDEA que el dueño o el jefe pide
         const b = await body(req); const q = quien(req, b);
         const dept = String(b.dept || ''); if (!depts[dept] || dept === 'brain') return json(res, 400, { error: 'departamento desconocido' }), true;
-        const texto = String(b.texto || '').trim().slice(0, 4000); if (!texto) return json(res, 400, { error: 'di qué hay que hacer' }), true;
+        const texto = String(b.texto || '').trim(); if (!texto) return json(res, 400, { error: 'di qué hay que hacer' }), true;
+        if (sobra(texto, TRABAJO.LETRAS_CORRECCION)) return json(res, 400, { error: sobra(texto, TRABAJO.LETRAS_CORRECCION, 'El pedido') }), true; // entero o nada: un pedido cortado se hace mal sin que nadie lo sepa
         const lead = leadOf(dept);
         const t = altaTarea({ dept, agent: lead?.id, title: String(b.titulo || texto).slice(0, 90), text: texto, why: String(b.porque || '').slice(0, 300), by: q.rol === 'agente' ? 'agente' : q.rol, agenteOrigen: q.id, state: 'idea',
           prioridad: PRIORIDADES.includes(b.prioridad) && q.rol !== 'agente' ? b.prioridad : 'media', limite: q.rol === 'agente' ? undefined : b.limite, proyecto: b.proyecto && cat.proyecto(b.proyecto) ? b.proyecto : undefined }, { por: q.por, arrancar: false });
@@ -181,6 +185,11 @@ export function crearRutasTareas({ alm, cat, json, body, yo = () => null, webhoo
         return json(res, 200, { tarea: t, visible: visible(t, new Map(l.map(x => [x.id, x]))), bloquean: pendientes(l, t).map(d => ({ id: d.id, title: d.title, state: d.state })), siguientes: siguientes(l, t).map(d => ({ id: d.id, title: d.title, state: d.state })), bitacora: alm.bitacora(id) }), true;
       }
       if (accion === 'bitacora' && req.method === 'GET') return json(res, 200, { lineas: alm.bitacora(id) }), true;
+      if (accion === 'entrega' && req.method === 'GET') { // ver_entrega: lo que entregó OTRO agente para este trabajo, entero y por páginas. Solo los que lo alimentan (tareas/expediente.mjs → puedeAbrir)
+        const l = alm.load(), t = l.find(x => x.id === id), otro = l.find(x => x.id === String(url.searchParams.get('de') || ''));
+        if (!t || !otro || !puedeAbrir(t, otro)) return json(res, 404, { error: 'ese trabajo no alimenta al tuyo: solo se abren los que salen en «LO QUE HICIERON OTROS AGENTES»' }), true;
+        return json(res, 200, { texto: parteDe(otro, +url.searchParams.get('pagina') || 1, nombre) }), true;
+      }
       if (req.method !== 'POST') return false;
       const b = await body(req); const q = quien(req, b); if (q.error) return json(res, 400, q), true;
       if (accion === 'organizar') { const r = organizar(id, b, q); return json(res, r.status || 200, r), true; }
@@ -197,23 +206,26 @@ export function crearRutasTareas({ alm, cat, json, body, yo = () => null, webhoo
         alm.save(l, { por: q.por }); return json(res, 200, { ok: true, ...r, activo: (({ tarea, desde } = {}) => tarea ? { id: tarea.id, title: tarea.title, desde } : null)(activoCrono(l, quienEs) || {}) }), true;
       }
       if (accion === 'paso') { // marcar un paso (el agente: solo de su tarea en curso)
+        if (b.nota && sobra(b.nota, TRABAJO.LETRAS_TEXTO)) return json(res, 400, { error: sobra(b.nota, TRABAJO.LETRAS_TEXTO, 'La nota') }), true;
         const r = alm.cambiar(id, t => {
           if (q.rol === 'agente' && !puedeMarcarPaso(t, q.id)) return { error: 'solo marcas los pasos de la tarea que tienes en curso', status: 403 };
           const s = (t.pasos || []).find(x => x.id === b.paso || x.texto === b.paso); if (!s) return { error: 'ese paso no está en la tarea', status: 404 };
           s.hecho = b.hecho !== false; s.por = q.por; if (s.hecho) s.at = ahora(); else delete s.at;
-          if (b.nota) (t.notas ||= []).push({ at: ahora(), por: q.por, texto: String(b.nota).slice(0, 600) }), t.notas.splice(0, Math.max(0, t.notas.length - TRABAJO.NOTAS));
+          if (b.nota) (t.notas ||= []).push({ at: ahora(), por: q.por, texto: String(b.nota) }), t.notas.splice(0, Math.max(0, t.notas.length - TRABAJO.NOTAS));
         }, { por: q.por });
         return json(res, r.error ? r.status || 400 : 200, r.error ? r : { ok: true, pasos: r.tarea.pasos }), true;
       }
       if (accion === 'nota') { // la bitácora de trabajo: «encontré X», «esperé por Y». Solo se añade
-        const texto = String(b.texto || '').trim().slice(0, 600); if (!texto) return json(res, 400, { error: 'la nota está vacía' }), true;
+        const texto = String(b.texto || '').trim(); if (!texto) return json(res, 400, { error: 'la nota está vacía' }), true;
+        if (sobra(texto, TRABAJO.LETRAS_TEXTO)) return json(res, 400, { error: sobra(texto, TRABAJO.LETRAS_TEXTO, 'La nota') }), true;
         const r = alm.cambiar(id, t => { if (q.rol === 'agente' && !puedeMarcarPaso(t, q.id)) return { error: 'solo anotas en la tarea que tienes en curso', status: 403 }; (t.notas ||= []).push({ at: ahora(), por: q.por, texto }); t.notas.splice(0, Math.max(0, t.notas.length - TRABAJO.NOTAS)); }, { por: q.por });
         return json(res, r.error ? r.status || 400 : 200, r.error ? r : { ok: true }), true;
       }
       if (accion === 'bloqueo') { // pedir_bloqueo: «no puedo seguir sin X». Con una tarea que existe, se bloquea por ella; con un texto, nace una tarea PARA EL DUEÑO
         const l0 = alm.load(), t0 = l0.find(x => x.id === id); if (!t0) return json(res, 404, { error: 'esa tarea ya no existe' }), true;
         if (q.rol === 'agente' && !puedeMarcarPaso(t0, q.id)) return json(res, 403, { error: 'solo pides un bloqueo en la tarea que tienes en curso' }), true;
-        const porque = String(b.porque || b.texto || '').trim().slice(0, TRABAJO.LETRAS_TEXTO); if (!porque) return json(res, 400, { error: 'di qué te falta' }), true;
+        const porque = String(b.porque || b.texto || '').trim(); if (!porque) return json(res, 400, { error: 'di qué te falta' }), true;
+        if (sobra(porque, TRABAJO.LETRAS_TEXTO)) return json(res, 400, { error: sobra(porque, TRABAJO.LETRAS_TEXTO, 'La pregunta') }), true; // entera o nada: antes se guardaba cortada y el dueño contestaba a media pregunta
         let dep = b.tarea ? l0.find(x => x.id === String(b.tarea)) : null;
         if (b.tarea && !dep) return json(res, 404, { error: 'esa tarea no existe: usa ver_tareas para el id, o describe lo que falta' }), true;
         if (dep && ciclo(l0, id, [dep.id])) return json(res, 409, { error: 'esa tarea ya espera a esta: sería un círculo' }), true;
@@ -221,6 +233,15 @@ export function crearRutasTareas({ alm, cat, json, body, yo = () => null, webhoo
         alm.cambiar(id, t => { t.bloqueadaPor = [...new Set([...(t.bloqueadaPor || []), dep.id])]; t.pidioBloqueo = { at: ahora(), por: q.por, porque, tarea: dep.id }; (t.notas ||= []).push({ at: ahora(), por: q.por, texto: 'Bloqueada: ' + porque }); }, { por: q.por });
         avisar('bloqueo', `${nombre(t0.agent)} se bloqueó en «${t0.title}»: ${porque}${dep.person === 'Tú' ? ' — te dejé la tarea «' + dep.title + '» en Hoy.' : ''}`, { level: 'warn', task: id });
         return json(res, 200, { ok: true, bloqueadaPor: dep.id, para: dep.person === 'Tú' ? 'el dueño' : nombre(dep.agent) }), true;
+      }
+      if (accion === 'pasar') { // pasar_parte: un agente le da una parte de SU tarea en curso a otro (tareas/reparto.mjs: la misma regla que usa el conector). Con `esperar`, se para hasta que cierren
+        if (q.rol !== 'agente') return json(res, 403, { error: 'repartir una tarea es cosa del agente que la tiene: para dársela a otro, usa «Delegar»' }), true;
+        if (!puedeMarcarPaso(alm.load().find(x => x.id === id), q.id)) return json(res, 403, { error: 'solo repartes la tarea que tienes en curso' }), true;
+        const texto = String(b.texto || '').trim(); if (!texto) return json(res, 400, { error: 'di qué necesitas del otro agente' }), true;
+        if (sobra(texto, TRABAJO.LETRAS_TEXTO)) return json(res, 400, { error: sobra(texto, TRABAJO.LETRAS_TEXTO, 'Lo que le pides') }), true; // entero o nada
+        const r = repartir({ alm, altaTarea, agentes, lider: leadOf, adivinarOk: guessNeedsOk, alCrear: alRepartir, ahora: ahora() }, { origen: id, de: agente(q.id), a: String(b.a || ''), texto, esperar: b.esperar === true });
+        if (r.error) return json(res, r.status || 400, { error: r.error + (b.a ? '' : ` Puedes usar: ${puedePasarA(agente(q.id), agentes).join(', ')}.`) }), true;
+        return json(res, 200, { ok: true, tarea: { id: r.tarea.id, title: r.tarea.title }, para: nombre(r.tarea.agent), ya: r.ya, espera: r.espera, ...(r.reabierta ? { reabierta: true } : {}), ...(r.hecha ? { hecha: true } : {}) }), true;
       }
       return false;
     } catch (e) { return json(res, 500, { error: e.message }), true; }
