@@ -11,10 +11,10 @@ import { TRABAJO } from '../../tareas/trabajo-externo.mjs';
 const O = { skip: SALTAR };
 const con = (n) => ('palabra '.repeat(Math.ceil(n / 8)).slice(0, n - 4) + ' FIN').padStart(n, 'x'); // n letras justas y una marca al final: si se corta, se nota
 
-test('EL COMENTARIO: 1.500 entra entero y llega entero al agente; 1.501 se rechaza con «te sobra 1»', O, async () => {
+test('EL COMENTARIO: hasta su tope (el de las cajas de la página) entra entero y llega entero al agente; con una letra más se rechaza con «te sobra 1»', O, async () => {
   const o = await oficina(), { m } = o, t = await o.tarea(), T = TRABAJO.LETRAS_COMENTARIO;
   for (const n of [T - 1, T]) { const x = con(n), r = await m.admin('POST', `/api/tasks/${t.id}/comment`, { text: x }); assert.equal(r.status, 200); assert.equal(r.j.comments.at(-1).text, x); }
-  const mal = await m.admin('POST', `/api/tasks/${t.id}/comment`, { text: con(T + 1) }); assert.equal(mal.status, 400); assert.match(mal.j.error, /pasa de 1500 letras: te sobra 1\b/);
+  const mal = await m.admin('POST', `/api/tasks/${t.id}/comment`, { text: con(T + 1) }); assert.equal(mal.status, 400); assert.equal(T, 2000); assert.match(mal.j.error, /pasa de 2000 letras: te sobra 1\b/);
   const l = await cargarTareas(m.d1), yo = l.find((x) => x.id === t.id); assert.equal(yo.comments.length, 2, 'lo rechazado no se guardó ni a medias');
   const C = await leerContexto(m.d1), e = await armarEjecucion({ db: m.d1, env: m.env, C, agente: C.agents.find((a) => a.id === 'gfx'), tarea: yo, tareas: l, modo: 'task' });
   assert.ok(e.usuario.includes(con(T)), 'el agente lo lee hasta la última letra');
