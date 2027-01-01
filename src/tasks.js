@@ -303,19 +303,45 @@ export function initTasks(ctx) {
   let setPanelMin = () => {};
   { // the panel folds into a tab on the right edge: the office gets the whole width (remembered)
     const head = panel.querySelector('.tp-head');
-    const min = document.createElement('button'); min.type = 'button'; min.className = 'tp-min'; min.title = 'Minimizar el panel de tareas'; min.setAttribute('aria-label', 'Minimizar el panel de tareas'); min.textContent = '⇥';
+    const min = document.createElement('button'); min.type = 'button'; min.className = 'tp-min'; min.title = 'Minimizar el panel de tareas'; min.setAttribute('aria-label', 'Minimizar el panel de tareas');
+    min.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>';
     head.appendChild(min);
     const tab = document.createElement('button'); tab.type = 'button'; tab.id = 'tpTab'; tab.title = 'Abrir el panel de tareas (T)'; document.body.appendChild(tab);
     P_.tab = tab;
-    const setMin = on => { document.body.classList.toggle('tpMin', on); panel.inert = on; /* folded: its controls leave Tab's reach (audit 23) */ try { localStorage.setItem('ao.tpMin', on ? '1' : '0'); } catch {} };
+    const setMin = (on, solo) => { // `solo`: lo pliega o lo devuelve la oficina (no cabe al lado de la vista): ni se recuerda ni mueve el foco de donde estás
+      const antes = document.body.classList.contains('tpMin'), dentro = panel.contains(document.activeElement);
+      document.body.classList.toggle('tpMin', on); panel.inert = on; /* folded: its controls leave Tab's reach (audit 23) */
+      if (solo) { if (on && dentro) document.getElementById('topPanel')?.focus(); return; }
+      try { localStorage.setItem('ao.tpMin', on ? '1' : '0'); } catch {}
+      if (antes && !on) setTimeout(() => P_.input.focus({ preventScroll: true }), 60); // 1 ene 2027: abrirlo se nota: entra y deja escribir (después de la tecla T, que si no se escribe)
+      else if (on && dentro) document.getElementById('topPanel')?.focus();
+    };
     setPanelMin = setMin;
+    addEventListener('ao:panel-cede', e => setMin(!!e.detail?.plegar, true));
     min.addEventListener('click', () => setMin(true)); tab.addEventListener('click', () => setMin(false));
+    panel.addEventListener('keydown', e => { // con una vista abierta, Esc con el foco dentro lo pliega y devuelve el foco a su botón de la barra
+      if (e.key !== 'Escape' || e.defaultPrevented || e.target.closest('.tp-menu, .tp-search') || document.body.classList.contains('tpFlota')) return;
+      e.stopPropagation(); setMin(true); document.getElementById('topPanel')?.focus();
+    }, true); // en la captura: la caja de escribir corta la tecla antes de que suba
+    const pres = () => { for (const b of [P_.rep, P_.team]) b.setAttribute('aria-pressed', b.classList.contains('on')); };
+    new MutationObserver(pres).observe(panel.querySelector('.tp-r2'), { attributes: true, attributeFilter: ['class'], subtree: true });
+    panel.addEventListener('click', e => { // «Escribir una tarea» (lista vacía) y «Reintentar» (no se pudo leer)
+      if (e.target.closest('[data-escribir]')) P_.input.focus(); else if (e.target.closest('[data-releer]')) poll();
+    });
+    const falla = document.createElement('div'); falla.className = 'tp-falla'; falla.setAttribute('role', 'alert'); falla.hidden = true;
+    falla.innerHTML = 'No pude leer las tareas. <button type="button" class="tp-lnk" data-releer>Reintentar</button>'; P_.rows.before(falla);
+    const hay = () => { const w = P_.chips.querySelector('.w'); if (w) w.toggleAttribute('data-hay', w.querySelector('b').textContent !== '0'); }; // «En espera» con su punto
+    new MutationObserver(hay).observe(P_.chips, { childList: true, subtree: true, characterData: true });
+    const frase = x => x.charAt(0) + x.slice(1).toLowerCase(), bajar = sel => { for (const o of sel.options) o.textContent = frase(o.textContent); }; // «SONNET» → «Sonnet»
+    for (const sel of [P_.model, P_.effort]) new MutationObserver(() => bajar(sel)).observe(sel, { childList: true });
+    const modo = panel.querySelector('.tp-mode');
+    new MutationObserver(() => { falla.hidden = !modo.classList.contains('offline'); }).observe(modo, { attributes: true, attributeFilter: ['class'] });
     try { if (localStorage.getItem('ao.tpMin') === '1') { document.body.classList.add('tpMin'); panel.inert = true; } } catch {}
   }
   { // 8 oct 2026: «Lo tuyo hoy · N» — the owner's own tasks for today (and the overdue ones) live in Tareas → Mías, not on a desk; one line here
     // says how many and opens them. Hidden when there are none. Counted from the same list the poll already brings (tareas/dueno.mjs → cuentas).
     const b = document.createElement('button'); b.type = 'button'; b.className = 'tp-mias'; b.hidden = true;
-    panel.querySelector('.tp-head').after(b); P_.mias = b;
+    P_.hint.after(b); P_.mias = b;
     b.addEventListener('click', () => ctx.mias?.lista?.('hoy'));
   }
   function paintMine(list) {
@@ -323,7 +349,8 @@ export function initTasks(ctx) {
     const n = cuentasMias(list), hoy = n.hoy || 0, venc = n.vencidas || 0;
     P_.mias.hidden = !hoy;
     if (!hoy) return;
-    P_.mias.innerHTML = `<span class="tp-mias-ck" aria-hidden="true">☐</span><span>Lo tuyo hoy · <b>${hoy}</b>${venc ? ` · <span class="tp-mias-v">${venc} ${venc === 1 ? 'vencida' : 'vencidas'}</span>` : ''}</span><span class="tp-mias-go" aria-hidden="true">→</span>`;
+    const svg = d => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`, v = venc ? ` · <span class="tp-mias-v">${venc} ${venc === 1 ? 'vencida' : 'vencidas'}</span>` : '';
+    P_.mias.innerHTML = `${svg('<rect x="4.5" y="4.5" width="15" height="15" rx="4"/>')}<span>Lo tuyo hoy · <b>${hoy}</b>${v}</span>${svg('<path d="m9 5 7 7-7 7"/>')}`;
     P_.mias.setAttribute('aria-label', `Lo tuyo hoy: ${hoy} ${hoy === 1 ? 'tarea' : 'tareas'}${venc ? `, ${venc} ${venc === 1 ? 'vencida' : 'vencidas'}` : ''}. Abrir Tareas, Mías, Hoy`);
     P_.mias.title = 'Tus tareas de hoy (las haces tú, no un agente) — se abren en Tareas → Mías (H)';
   }
@@ -938,9 +965,9 @@ export function initTasks(ctx) {
   function rowHTMLx(e) { // an ARCHIVED row: what it was, who, when it left the list, and the way back
     const t = e.t, a = agentOf(t.agent);
     return `<div class="tp-row archived" data-xid="${esc(String(t.sid || t.id))}" data-dept="${t.dept}">
-      <span class="tp-st arch">ARCH.</span>
+      <i class="tp-pt arch" title="Archivada"></i><span class="tp-st arch">Archivada</span>
       <div class="tp-body"><div class="tp-t">${esc(t.title)}</div><div class="tp-m">${a ? a.name + ' · ' + DEPTS[t.dept].short + ' · ' : ''}archivada ${timeStr(e.at)}${t.error ? ' · <span class="tp-amber">con error</span>' : ''}${e.trashed ? ' · su nota está en la papelera' : ''}</div>
-      <div class="tp-act"><button type="button" data-act="unarchive">DEVOLVER A LA LISTA</button></div></div></div>`;
+      <div class="tp-act"><button type="button" data-act="unarchive">Devolver a la lista</button></div></div></div>`;
   }
   const PAGE = 60; let limit = PAGE; // V4.1: the list says when it shows only part, and shows more on request
   function emptyHTML() { // V4.1: an empty list says why — the filter, the search, or truly nothing
@@ -949,7 +976,7 @@ export function initTasks(ctx) {
     if (query) return `<div class="tp-empty">Nada coincide con «${esc(query)}»${filter !== 'all' ? ` en ${esc(lab)}` : ''}${where}.<button type="button" class="tp-lnk" data-clr="q">Borrar la búsqueda</button></div>`;
     if (filter === 'archived') return `<div class="tp-empty">No hay tareas archivadas${where}.</div>`;
     if (filter !== 'all') return `<div class="tp-empty">Nada en «${esc(lab)}»${where} por ahora.<button type="button" class="tp-lnk" data-clr="f">Ver todas</button></div>`;
-    return `<div class="tp-empty">Nada aquí por ahora${where}. Escribe arriba qué hay que hacer.</div>`;
+    return `<div class="tp-empty">Nada por aquí${where}.<button type="button" class="tp-lnk" data-escribir>Escribir una tarea</button></div>`;
   }
   // V4.1: the list holds still while the mouse is on it (moved in the last 6 s) — it used to reorder under the cursor and a click opened
   // another task. The owner's own actions still show at once, and a row with the keyboard focus keeps it across a redraw.
@@ -963,42 +990,46 @@ export function initTasks(ctx) {
   function metaFor(t) {
     const a = agentOf(t.agent), now = Date.now();
     const f = getFocused();
-    const who = (t.person ? `👤 ${esc(t.person)} · ` : '') + ((f && f !== 'brain') ? a.name : `${a.name} · ${DEPTS[t.dept].short}`) + (t.comments?.length ? ` · 💬 ${t.comments.length}` : '');
+    const nc = t.comments?.length || 0, frase = x => x.charAt(0) + x.slice(1).toLowerCase(), nom = esc(frase(a.name)); // los nombres, en caja normal
+    const who = (t.person ? `${esc(t.person)} · ` : '') + ((f && f !== 'brain') ? nom : `${nom} · ${esc(frase(DEPTS[t.dept].short))}`) + (nc ? ` · ${nc} ${nc === 1 ? 'comentario' : 'comentarios'}` : '');
     switch (t.state) {
       case 'next': {
         const src = t.piece ? `parte del equipo de ${agentOf(t.leadId)?.name || 'el líder'}` : t.routine ? `rutina · ${t.when}${t.late ? ' · <span class="tp-late">atrasada · tocaba a las ' + timeStr(t.due) + '</span>' : ''}` : t.by === 'you' ? 'la pediste tú' : t.by === 'sub' ? 'vía Dimitri' : t.last === 'handoff' && t.from ? `de ${agentOf(t.from).name}` : t.revised ? 'devuelta para revisar' : 'del Cerebro';
         const w = now - t.addedAt;
-        const q = t.retryAt && t.retryAt > now ? ` · <span class="tp-retry">↻ reintento ${t.attempts || 1} a las ${timeStr(t.retryAt)}${t.lastError ? ' (' + esc(retryWhy(t.lastError)) + ')' : ''}</span>`
+        const q = t.retryAt && t.retryAt > now ? ` · <span class="tp-retry">reintento ${t.attempts || 1} a las ${timeStr(t.retryAt)}${t.lastError ? ' (' + esc(retryWhy(t.lastError)) + ')' : ''}</span>`
           : t.queue && t.queue.why !== 'turno' ? ` · <span class="tp-queue">${t.queue.why === 'agente' ? `espera a que ${esc(a.name)} termine lo suyo` : t.queue.why === 'bloqueada' ? 'bloqueada: espera otra tarea' : t.queue.why === 'claude' ? 'espera a que se conecte su Claude' : t.queue.why === 'persona' ? 'la tiene una persona' : t.queue.why === 'presupuesto' ? 'el presupuesto del mes se acabó' : t.queue.why === 'reintento' ? 'espera su reintento' : `turno ${t.queue.pos}: todos los agentes que pueden trabajar a la vez están ocupados`}</span>` : ''; // V4.4 (B5): why it waits
         return `${who} · ${w < 60000 ? 'recién agregada' : 'en espera ' + span(w)}${q} · ${src}${teamBit(t)}${modelBit(t)}`;
       }
       case 'doing': return `${who}${t.live ? (t.approved === undefined && t.draftAt ? ' · enviando con Claude' : t.team?.members?.length ? ' · liderando el equipo con Claude' : ' · trabajando con Claude') : t.agent === 'vid' ? ' · renderizando' : t.teamHold ? ' · esperando las partes' : ''}${t.routine ? ' · rutina' : ''}${teamBit(t)}${modelBit(t)}`;
-      case 'waiting': return `<span class="tp-amber">en espera ${span(now - t.changedAt)} de tu visto bueno</span> · ${who}${t.routine ? ' · borrador de rutina' : ''}${teamBit(t)}${modelBit(t)}`;
+      case 'waiting': return `<span class="tp-amber">Espera tu OK hace ${span(now - t.changedAt)}</span> · ${who}${t.routine ? ' · borrador de rutina' : ''}${teamBit(t)}${modelBit(t)}`;
       case 'scheduled': return `${who} · se ejecuta ${esc(untilText(t.dueAt))} · ${new Date(t.dueAt).toLocaleDateString('es-PA', { weekday: 'short', day: 'numeric', month: 'short' })} ${timeStr(t.dueAt)}${t.needsOk ? ' · en espera de tu visto bueno' : ''}${teamBit(t)}${modelBit(t)}`;
-      case 'done': return `${who} · lista ${timeStr(t.doneAt)}${t.approved ? (t.live ? ' · enviada tras tu visto bueno' : ' · aprobada') : ''}${t.late ? ' · <span class="tp-late">se atrasó</span>' : ''}${teamBit(t)}${modelBit(t)}${t.live ? (t.error ? ' · <span class="tp-amber">con error</span>' : ' · <span class="tp-res">ver resultado →</span>') : ''}`;
+      case 'done': return `${who} · lista ${timeStr(t.doneAt)}${t.approved ? (t.live ? ' · enviada tras tu visto bueno' : ' · aprobada') : ''}${t.late ? ' · <span class="tp-late">se atrasó</span>' : ''}${teamBit(t)}${modelBit(t)}${t.live ? (t.error ? ' · <span class="tp-amber">con error</span>' : ' · <span class="tp-res">ver resultado</span>') : ''}`;
     }
     return who;
   }
   function rowHTMLp(t) {
     const pct = Math.round(t.progress * 100);
-    const chip = `<span class="tp-st ${t.state}">${t.state === 'doing' ? `<span data-pct="${t.id}">${pct}%</span>` : t.state === 'scheduled' ? '◷' : STATE_LABEL[t.state]}</span>`;
-    const bar = t.state === 'doing' ? `<div class="tp-bar"><i data-bar="${t.id}" style="width:${pct}%"></i></div>` : t.state === 'scheduled' ? `<div class="tp-act"><button data-act="cancel">CANCELAR</button><button data-act="calendar">CALENDARIO</button></div>` : '';
+    const pal = t.state === 'done' && t.error ? 'Con error' : STATE_LABEL[t.state], pt = `<i class="tp-pt ${t.state}${t.error ? ' error' : ''}" title="${pal}"></i>`;
+    const chip = `${pt}<span class="tp-st ${t.state}">${t.state === 'doing' ? `En curso <span data-pct="${t.id}">${pct}%</span>` : pal}</span>`;
+    const bar = t.state === 'doing' ? `<div class="tp-bar"><i data-bar="${t.id}" style="width:${pct}%"></i></div>` : t.state === 'scheduled' ? `<div class="tp-act"><button data-act="cancel">Cancelar</button><button data-act="calendar">Calendario</button></div>` : '';
     return `<div class="tp-row ${t.state}${t.last === 'handoff' ? ' handoff' : ''}${t.live ? ' live' : ''}${t.piece ? ' piece' : ''}" data-id="${t.id}" data-dept="${t.dept}" data-agent="${t.agent}">
-      ${chip}<div class="tp-body"><div class="tp-t">${t.routine || t.state === 'scheduled' ? '⏱ ' : ''}${t.team?.members?.length ? '⚑ ' : ''}${esc(t.title)}</div><div class="tp-m">${metaFor(t)}</div>${bar}</div>
+      ${chip}<div class="tp-body"><div class="tp-t">${t.team?.members?.length ? '<span class="tp-sr">⚑ </span>' : ''}${esc(t.title)}</div><div class="tp-m">${metaFor(t)}</div>${bar}</div>
       <span class="tp-ago" data-ago="${t.id}">${span(Date.now() - t.changedAt)}</span></div>`;
   }
   function rowHTMLr(r) { // a SCHEDULED row: the routine itself, with its countdown and its buttons
     const a = agentOf(r.agent);
     return `<div class="tp-row sched${r.paused ? ' paused' : ''}" data-id="r:${r.id}" data-rid="${r.id}" data-dept="${r.dept}" data-agent="${r.agent}">
-      <span class="tp-st sched">⏱</span>
+      <i class="tp-pt sched${r.paused ? ' paused' : ''}" title="${r.paused ? 'Rutina en pausa' : 'Rutina programada'}"></i><span class="tp-st sched">Rutina</span>
       <div class="tp-body"><div class="tp-t">${esc(r.title)}</div><div class="tp-m">${esc(r.desc)} · ${a.name} · ${modelName(r.model || officeModel)}${r.needsOk ? ' · en espera de tu visto bueno' : ' · solo lectura'}${r.lastAt ? ' · última ' + timeStr(r.lastAt) + (r.lastLate ? ' <span class="tp-late">atrasada</span>' : '') : ''}</div>
-      <div class="tp-act"><button class="run" data-act="run">EJECUTAR AHORA</button><button data-act="ensayo" title="Hace lo que haría, pero nada sale: ni enviar, ni publicar, ni pagar">ENSAYAR</button><button data-act="${r.paused ? 'resume' : 'pause'}">${r.paused ? 'REANUDAR' : 'PAUSAR'}</button><button data-act="delete">ELIMINAR</button></div></div>
+      <div class="tp-act"><button class="run" data-act="run">Ejecutar ahora</button>
+        <button data-act="ensayo" title="Hace lo que haría, pero nada sale: ni enviar, ni publicar, ni pagar">Ensayar</button>
+        <button data-act="${r.paused ? 'resume' : 'pause'}">${r.paused ? 'Reanudar' : 'Pausar'}</button><button data-act="delete">Eliminar</button></div></div>
       <span class="tp-ago" data-rago="${r.id}">${r.paused ? 'PAUSADA' : esc(untilText(r.nextAt))}</span></div>`;
   }
   function renderNext() { // C1: the next-up strip under the chips
     const n = nextOf(scopedRoutines());
     P_.next.hidden = !n;
-    if (n) P_.next.innerHTML = `<span class="lab">PRÓXIMA ⏱</span><span class="nx">${esc(untilText(n.nextAt))}</span><span class="tt">${esc(n.title)} · ${agentOf(n.agent).name}</span>`;
+    if (n) P_.next.innerHTML = `<span class="lab">PRÓXIMA</span><span class="nx">${esc(untilText(n.nextAt))}</span><span class="tt">${esc(n.title)} · ${agentOf(n.agent).name}</span>`;
   }
   function rects() {
     const m = {};
