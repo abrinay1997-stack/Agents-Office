@@ -205,7 +205,9 @@ test('UNA PARTE ARCHIVADA SIN CERRAR suelta a quien la espera (nadie la iba a ar
 test('PARAR EN ESTA CORRIDA: quien pidió esperar vuelve a la cola aunque lo que esperaba ya haya cerrado mientras corría; una petición que ya paró una corrida no para otra', () => {
   assert.equal(pidioParar({ pidioBloqueo: { at: 10 } }, 10), true); assert.equal(pidioParar({ pidioBloqueo: { at: 9 } }, 10), false, 'la de una corrida anterior');
   assert.equal(pidioParar({ pidioBloqueo: { at: 10, parada: 11 } }, 10), false); assert.equal(pidioParar({}, 0), false); assert.equal(pidioParar(null, 0), false);
-  for (const f of ['../serve.mjs', '../cloudflare/worker/lib/agentes/ejecutor.js']) { const c = fs.readFileSync(new URL(f, import.meta.url), 'utf8'); assert.match(c, /pidioParar\(/, f); assert.doesNotMatch(c, /bloqueosPendientes/, f + ': no se mira «¿queda algo pendiente?»'); assert.match(c, /parada:/, f); }
+  for (const f of ['../serve.mjs', '../cloudflare/worker/lib/agentes/ejecutor.js']) {
+    const c = fs.readFileSync(new URL(f, import.meta.url), 'utf8'); assert.match(c, /pidioParar\(/, f); assert.doesNotMatch(c, /bloqueosPendientes/, f + ': no se mira «¿queda algo pendiente?»'); assert.match(c, /parada:/, f);
+  }
 });
 
 test('PARTE TARDÍA, sin decir lo que no pasó: la que se corrigió DESPUÉS de que la madre cerrara con ella no «se entregó cuando ya había cerrado sin ella»', () => {
@@ -225,6 +227,7 @@ test('POR API · con el sí no se espera: «pasar_parte» con esperar en la corr
   assert.match(await si('pasar_parte', { a: UNO.id, texto: 'x', esperar: true }), /No pasé nada: ya tienes el sí.*sin «esperar»/); assert.equal(n, 0);
   assert.match(await si('pasar_parte', { a: UNO.id, texto: 'x' }), /Esa parte ya la entregó PIXEL \(trabajo p9\)\. Está en lo que hicieron otros agentes/); assert.equal(n, 1, 'sin esperar, sí reparte');
   await crearLlamador({ office, agente: LIDER.id, tarea: 'madre1', modo: 'draft' })('pasar_parte', { a: UNO.id, texto: 'x', esperar: true }); assert.equal(n, 2);
-  for (const [f, re] of [['../tareas-mcp.mjs', /modo: process\.env\.AO_MODO/], ['../serve.mjs', /AO_MODO: runMode/], ['../cloudflare/worker/lib/agentes/herramientas.js', /llamadorTareas\(\{ office, agente: agente\.id, tarea, modo \}\)/]]) assert.match(fs.readFileSync(new URL(f, import.meta.url), 'utf8'), re, f);
+  const HILO = [['../tareas-mcp.mjs', /modo: process\.env\.AO_MODO/], ['../serve.mjs', /AO_MODO: runMode/], ['../cloudflare/worker/lib/agentes/herramientas.js', /llamadorTareas\(\{ office, agente: agente\.id, tarea, modo \}\)/]];
+  for (const [f, re] of HILO) assert.match(fs.readFileSync(new URL(f, import.meta.url), 'utf8'), re, f);
   assert.equal((fs.readFileSync(new URL('../cloudflare/worker/lib/agentes/ejecutor.js', import.meta.url), 'utf8').match(/herramientasInternas\(\{ env, db, agente, tarea: [a-z.]+, modo,/g) || []).length, 2, 'las dos veces que el ejecutor arma las herramientas');
 });

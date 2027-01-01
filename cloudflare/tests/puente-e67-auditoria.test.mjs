@@ -50,7 +50,10 @@ test('E7 · POR API: si la parte cierra ANTES de que termine la corrida del que 
   const { d1, env, lider, suyos: [uno] } = await apiOficina(), j = await API.tarea(env, { dept: 'marketing', agent: lider.id, title: 'Campaña', text: 'Haz la campaña' });
   const f = API.crearFetch({ guion: [API.usar(['mcp__tareas__pasar_parte', { a: uno.id, texto: 'Prepara la pieza 1', esperar: true }]), API.texto('Repartí una parte y espero.\nFuentes: —'), API.texto('CAMPAÑA CON LA PIEZA.\nFuentes: —')] });
   let n = 0; const fetchFn = async (u, i) => { // justo antes de la respuesta final del líder, la parte ya cerró
-    if (String(u).includes('anthropic') && ++n === 2) { const p = (await cargarTareas(d1)).find((x) => x.deTarea === j.id); await conSesion(d1, {}, async (s) => { s.alm.cambiar(p.id, (t) => { Object.assign(t, { state: 'done', doneAt: Date.now(), result: 'PIEZA-UNO-LISTA' }); }, { por: 'oficina' }); }); }
+    if (String(u).includes('anthropic') && ++n === 2) {
+      const p = (await cargarTareas(d1)).find((x) => x.deTarea === j.id);
+      await conSesion(d1, {}, async (s) => { s.alm.cambiar(p.id, (t) => { Object.assign(t, { state: 'done', doneAt: Date.now(), result: 'PIEZA-UNO-LISTA' }); }, { por: 'oficina' }); });
+    }
     return f.fetchFn(u, i); };
   await API.minutos(env, fetchFn, 1); let m = await API.tareaEnDisco(d1, j.id);
   assert.deepEqual([m.state, m.partial, !!m.pidioBloqueo.parada], ['next', 'Repartí una parte y espero.\nFuentes: —', true], 'no se cierra: vuelve a la cola con lo que lleva');

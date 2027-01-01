@@ -43,7 +43,8 @@ export function validarFicha(b, { modelos = [] } = {}) {
 }
 
 const sinTildes = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-const VERBO = '(?:envi(?:a|ar|ale|arle|arles|alo|arlo|en|e|es|asel[ao]s?|arsel[ao]s?)|reenvi(?:a|ar|alo)|mand(?:a|ar|ale|arle|arles|alo|arlo|en|e|es|asel[ao]s?|arsel[ao]s?)|respond(?:e|er|ele|erle|eles|erles|an?|as)|contest(?:a|ar|ale|arle|ales|arles|en|es)|escrib(?:ele|irle|eles|irles)|avis(?:a|ale|arle|ales|arles)|'
+const VERBO = '(?:envi(?:a|ar|ale|arle|arles|alo|arlo|en|e|es|asel[ao]s?|arsel[ao]s?)|reenvi(?:a|ar|alo)|mand(?:a|ar|ale|arle|arles|alo|arlo|en|e|es|asel[ao]s?|arsel[ao]s?)|'
+  + 'respond(?:e|er|ele|erle|eles|erles|an?|as)|contest(?:a|ar|ale|arle|ales|arles|en|es)|escrib(?:ele|irle|eles|irles)|avis(?:a|ale|arle|ales|arles)|'
   + 'public(?:a|ar|alo|arlo|ala|arla)|publiqu(?:e|en|es)|poste(?:a|ar|alo)|pag(?:a|ar|ale|arle|alo|arlo)|pagu(?:e|en|es)|transfi(?:ere|eran?)|transferir|cobr(?:a|ar|ale|arle|en|es)|compr(?:a|ar|alo|en|es)|borr(?:a|ar|alo|arlo|en|es)|elimin(?:a|ar|alo|arlo|en|es)|cancel(?:a|ar|alo|en|es)|'
   + 'send|reply|publish|pay|delete|cancel|purchase|buy)';
 const NEGADO = new RegExp(`\\b(?:no|sin|nunca|don'?t|without)\\s+(?:(?:se|lo|la|los|las|le|les|me)\\s+){0,2}${VERBO}\\b(?:\\s+(?:nada|ni|o|y)\\s+(?:${VERBO})?\\b)*`, 'g');

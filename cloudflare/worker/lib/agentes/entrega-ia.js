@@ -47,7 +47,8 @@ export async function entregarTrabajo({ db, id, texto, quien, vale = null, como 
       const o = vale ? como(t) : { pideOk: t.needsOk ?? guessNeedsOk(t.text || t.title), sinJefe: true }; // lo que hace una IA conectada tampoco lo revisa ningún jefe
       c = cerrarEntrega(t, { texto: limpio, ...o, cfg: { apr: b.C.aprobaciones, review: b.C.ajustes?.quality?.review, agente: b.agente, personas: b.C.personas, nombre: b.C.nombreAgente(t.agent) }, ahora });
       Object.assign(t, { startedAt: t.startedAt || ahora, hechaPor: String(quien || 'IA conectada').slice(0, 80) });
-      for (const k of ['editedDraft', 'remindedAt', ...(vale ? ['okClaude', 'correccion', 'previa', 'conReserva', ...(o.aprobado ? [] : ['draft', 'preview', 'risk'])] : [])]) delete t[k]; // el borrador aprobado se queda con la tarea, como por API. `conReserva` vale para UN intento: lo que siga (el envío tras el sí) vuelve a la cuenta principal
+      for (const k of ['editedDraft', 'remindedAt', ...(vale ? ['okClaude', 'correccion', 'previa', 'conReserva', ...(o.aprobado ? [] : ['draft', 'preview', 'risk'])] : [])]) delete t[k];
+      // (el borrador aprobado se queda con la tarea, como por API. `conReserva` vale para UN intento: lo que siga, el envío tras el sí, vuelve a la cuenta principal)
       const tardia = vale && t.state !== 'doing'; // un callado que entrega tarde (claudes.js → esSuya)
       if (tardia) for (const k of ['quizaSalio', 'approving', 'ask']) delete t[k]; // ya no hay nada que aprobar: lo que iba a salir, salió o no, y aquí está su resultado
       if (vale && t.externo) t.externo = { ...t.externo, estado: EXTERNO.ENTREGADO, visto: ahora };
