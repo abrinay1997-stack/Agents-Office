@@ -19,8 +19,8 @@
   .sg-wrap { grid-template-columns: var(--lado) minmax(0, 1fr); gap: 0; margin: 0; }
   .sg-lado { display: flex; flex-direction: column; min-width: 0; min-height: 0; border-right: 1px solid var(--hairline); }
   .sg-busca { margin: 20px 12px 6px 24px; min-width: 0; &::placeholder { color: var(--grey); opacity: 1; } &::-webkit-search-cancel-button { display: none; } }
-  :is(.sg-tabs, .sg-res) { flex: 1; display: flex; flex-direction: column; gap: 0; min-height: 0; overflow-y: auto; scrollbar-width: thin; margin: 0; padding: 6px 12px 24px 24px; }
-  .sg-tabs button { min-height: 36px; padding: 0 10px 0 12px; border-radius: 0 8px 8px 0; font: 14px var(--ui); color: var(--grey); background: none;
+  :is(.sg-tabs, .sg-res) { flex: 1; align-self: stretch; display: flex; flex-direction: column; gap: 0; min-height: 0; overflow-y: auto; scrollbar-width: thin; margin: 0; padding: 6px 12px 24px 24px; }
+  .sg-tabs button { min-height: 36px; padding: 0 10px 0 12px; border-radius: 0; font: 14px var(--ui); color: var(--grey); background: none;
     &:hover { color: var(--ink); background: none; }
     &[aria-selected="true"] { color: var(--ink); font-weight: 600; background: none; box-shadow: inset 2px 0 0 var(--ink); }
     &:is([data-sucia], [data-luz])::after { content: ""; display: inline-block; width: 6px; height: 6px; margin-left: 8px; border-radius: 50%; background: var(--av); vertical-align: 2px; }
@@ -63,7 +63,9 @@
   .sg-th { border-width: 1px; &:has(input:checked) { box-shadow: none; } }
   .sg-keys kbd { background: none; }
   /* las secciones de la nube traen sus cajas: aquí son filas con una línea, y sus avisos, texto con su color */
-  .sg-pane fieldset { border: 0; padding: 0; margin-inline: 0; } .sg-pane .sg-btn { justify-self: start; }
+  .sg-pane fieldset { border: 0; padding: 0; margin-inline: 0; } .sg-pane .sg-btn { justify-self: start; align-self: flex-start; }
+  .nb-h { margin: 32px 0 10px; font: 22px/1.15 var(--serif); } .md-sub { margin: 22px 0 12px; font: 12.5px var(--ui); color: var(--grey); }
+  .nb-clave { margin-top: 28px; legend { padding: 0 0 6px; } }
   :is(.fn-card, .sr-card, .sr-sec, .nt-tg, .md-llaves li, .md-m) { border: 0; border-bottom: 1px solid var(--hairline); border-radius: 0; padding: 16px 0; }
   :is(.fn-gasto, .fn-porque) { padding: 0; background: none; color: var(--av); } .fn-porque { color: var(--grey); }
 
@@ -87,6 +89,9 @@
     .sg-pane { padding-top: 20px; } .sg-f :is(input[type=number], input[type=time]) { width: 100%; } .sg-person { grid-template-columns: 1fr 1fr; }
     :is(.sg-busca, .sg-f input:not([type=checkbox], [type=radio]), .sg-f select, .sg-f textarea, #sgVoice, .sg-cif input, .sg-person :is(input, select)) { font-size: 16px; min-height: 44px; }
     :is(.sg-x, .sg-del, .sg-warn .sg-btn) { min-height: 44px; min-width: 44px; }
+    /* Guardar flota sobre lo que se lee: detrás, el fondo del tema, para que el texto no asome alrededor del botón */
+    .sg-box:has([data-a="save"]:not([hidden]))::after { content: ""; position: fixed; z-index: 1; inset: auto 0 0; height: 84px; pointer-events: none;
+      background: linear-gradient(transparent, var(--cream) 34%); }
     [data-a="save"] { position: fixed; z-index: 3; left: 16px; right: 16px; bottom: max(12px, env(safe-area-inset-bottom)); min-height: 44px; justify-content: center; }
     :is(.sg-foot, .sg-head .ac-err) { position: fixed; z-index: 2; inset: auto 16px 68px; margin: 0; padding: 0; border: 0; max-width: none; }
     :is(.sg-foot:has(.sg-msg:not(:empty)), .sg-head .ac-err) { padding: 10px 14px; border: 1px solid var(--hairline); border-radius: 14px; background: var(--cream); }

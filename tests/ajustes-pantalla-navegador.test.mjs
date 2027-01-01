@@ -20,7 +20,8 @@ before(async () => {
   if (SALTAR) return; nav = await chromium.launch().catch(() => null); if (!nav) return;
   dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ao-ajustes-')); fs.mkdirSync(path.join(dir, 'data')); fs.cpSync(path.join(ROOT, 'brain'), path.join(dir, 'brain'), { recursive: true });
   const probe = http.createServer(), port = await listen(probe); await new Promise(r => probe.close(r));
-  const env = { ...process.env, PORT: String(port), AO_DATA: path.join(dir, 'data'), AO_BRAIN: path.join(dir, 'brain'), AO_LOCAL_CONFIG: path.join(dir, 'local.json'), CLAUDE_BIN: path.join(dir, 'no-claude'), ANTHROPIC_API_KEY: 'test-key-not-real', TELEGRAM_BOT_TOKEN: '', META_ACCESS_TOKEN: '', GEMINI_API_KEY: '', HF_KEY: '', FAL_KEY: '' }; // secrets-ok
+  const sitio = { PORT: String(port), AO_DATA: path.join(dir, 'data'), AO_BRAIN: path.join(dir, 'brain'), AO_LOCAL_CONFIG: path.join(dir, 'local.json'), CLAUDE_BIN: path.join(dir, 'no-claude') };
+  const env = { ...process.env, ...sitio, ANTHROPIC_API_KEY: 'test-key-not-real', TELEGRAM_BOT_TOKEN: '', META_ACCESS_TOKEN: '', GEMINI_API_KEY: '', HF_KEY: '', FAL_KEY: '' }; // secrets-ok
   srv = spawn(process.execPath, ['serve.mjs'], { cwd: ROOT, env, stdio: 'ignore' }); base = `http://127.0.0.1:${port}`;
   for (let i = 0; i < 160; i++) { try { if ((await fetch(base + '/api/health')).ok) break; } catch { /* aún */ } await new Promise(r => setTimeout(r, 250)); }
 });
