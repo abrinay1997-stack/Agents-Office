@@ -79,6 +79,14 @@ test('DELICADA: por API la revisa el jefe; con su IA espera «sin revisión del 
   // una rutina que alguien dejó «sin OK» a mano se respeta; y lo que no es delicado no se para
   const r = await o.tarea({ dept: 'fin', agent: 'invo', title: 'Lista de vencidas', text: 'Lista las facturas vencidas.', needsOk: false, routine: 'vencidas' }); await o.minuto();
   await yo({ accion: 'tomar', tarea: r.id }); await yo({ accion: 'entregar', tarea: r.id, resultado: 'Tres vencidas.' }); assert.equal((await o.ver(r.id)).state, 'done');
+  // devuelta y rehecha, sigue siendo «léela y ciérrala»: cuenta la devolución y, al aprobarla, tampoco abre otro hilo
+  const v = await o.tarea({ dept: 'fin', agent: 'invo', title: 'Cierre de noviembre', text: 'Haz el cierre de noviembre.', needsOk: false }); await o.minuto();
+  await yo({ accion: 'tomar', tarea: v.id }); await yo({ accion: 'entregar', tarea: v.id, resultado: 'Ingresos 10.000.' }); assert.equal((await o.ver(v.id)).revisar, true);
+  assert.equal((await o.m.admin('POST', `/api/tasks/${v.id}/reject`, { feedback: 'Falta el IVA' })).status, 200); await o.minuto(); await o.minuto();
+  const otra = await yo({ accion: 'tomar', tarea: v.id }); assert.equal(otra.mal, false, otra.t); assert.match(otra.t, /Falta el IVA/); await yo({ accion: 'entregar', tarea: v.id, resultado: 'Ingresos 10.000, IVA 700.' });
+  y = await o.ver(v.id); assert.deepEqual([y.state, y.revisar, y.revisions, !!y.needsOk], ['waiting', true, 1, false]); const hilos = o.disparos.length;
+  assert.equal((await o.m.admin('POST', `/api/tasks/${v.id}/approve`, {})).status, 200); await o.m.d1.prepare("update filas set json = json_set(json,'$.approving.sendAt',1) where id = ?").bind(v.id).run(); await o.minuto(); await o.minuto();
+  y = await o.ver(v.id); assert.deepEqual([y.state, y.approved, y.result], ['done', true, 'Ingresos 10.000, IVA 700.']); assert.equal(o.disparos.length, hilos);
 });
 
 test('APROBAR LO QUE NO ENVÍA NADA lo cierra también con su IA: sin otro hilo; lo que sí envía sigue volviendo a su hilo con el sí', O, async () => {
