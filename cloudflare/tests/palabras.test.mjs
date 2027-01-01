@@ -48,3 +48,10 @@ test('lo ya guardado por encima del tope se sigue leyendo entero', O, async () =
   const l = await cargarTareas(m.d1), C = await leerContexto(m.d1), e = await armarEjecucion({ db: m.d1, env: m.env, C, agente: C.agents.find((a) => a.id === 'gfx'), tarea: l.find((x) => x.id === t.id), tareas: l, modo: 'task' });
   assert.ok(e.usuario.includes(viejo));
 });
+
+test('POR EL CONECTOR: la pregunta, el avance y lo que se pasa a otro, con una letra de más, se rechazan diciendo cuántas sobran; el trabajo sigue en sus manos', O, async () => {
+  const o = await oficina(), yo = await o.conectar(), T = TRABAJO.LETRAS_TEXTO; await o.momento(); const t = await o.tarea(); await o.minuto(); await yo({ accion: 'tomar', tarea: t.id });
+  for (const accion of ['preguntar', 'anotar', 'pasar']) { const r = await yo({ accion, tarea: t.id, texto: con(T + 1), a: 'x' }); assert.equal(r.mal, true, accion); assert.match(r.t, /«texto» pasa de 600 letras: te sobra 1\b/, r.t); }
+  const x = await o.ver(t.id); assert.equal(x.state, 'doing'); assert.ok(!x.notas?.length && !x.pidioBloqueo, 'nada a medias');
+  assert.equal((await yo({ accion: 'anotar', tarea: t.id, texto: con(T) })).mal, false); assert.equal((await o.ver(t.id)).notas.at(-1).texto, con(T));
+});
