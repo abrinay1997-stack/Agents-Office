@@ -71,21 +71,26 @@ solo técnico: no debe llevar trabajo del negocio. Un agente que necesite otro s
 
 # Plan de implementación
 
-**La idea:** un trabajo repartido es una ida y una vuelta. Todo lo que se manda tiene que volver a quien lo mandó, con su resultado, y todos los agentes usan el mismo
-camino, trabajen por API o con su Claude.
+**La idea (criterio del dueño, 1 ene 2027):** se sigue trabajando por jerarquía, y la oficina es la memoria. El trabajo entero se guarda en la tarea; entre agentes
+viaja un **resumen de dos o tres líneas con su enlace**, y el detalle lo abre solo quien lo necesita. Así no se copian conversaciones ni se paga dos veces.
 
 ## Fase 1 · Que lo mandado vuelva
-1. **El expediente.** Quien toma un trabajo recibe el resultado y los archivos de los agentes de los que depende, lo ya entregado por hilos anteriores y el enlace al
-   hilo anterior. Es material, no órdenes.
-2. **Esperar las partes.** Un líder puede repartir y esperar: su trabajo se suelta y vuelve a él, una sola vez, cuando terminan todas.
-3. **La consulta al líder** vuelve al agente con la respuesta.
-4. **La pregunta larga** llega entera, o se rechaza diciéndolo.
-5. **Si una parte falla,** quien la espera se entera: se avisa al dueño, con dos salidas (reintentar, o seguir sin ella).
+1. **La ficha de entrega.** Al entregar: qué se hizo, qué falta y dónde está. La escribe quien trabajó y la oficina le pone el enlace y los archivos.
+   Si no la escribe, la oficina usa el principio del resultado y lo dice.
+2. **El expediente.** Quien toma un trabajo recibe las fichas de los agentes de los que depende, lo ya entregado por hilos anteriores y el último avance. Es
+   material, no órdenes.
+3. **Abrir el detalle,** por partes, también para los agentes por API.
+4. **Esperar las partes.** El líder reparte y suelta su trabajo; vuelve a él una sola vez, cuando terminan todas. Cada parte lleva objetivo, forma de la entrega y límites.
+5. **La consulta al líder** vuelve al agente con la respuesta.
+6. **Un solo dueño por intento.** Cada intento lleva su número: un hilo viejo no pisa al nuevo.
+7. **Retomar con otra cuenta.** Si se acaba la suscripción o el hilo se calla, el líder o el dueño lo pasa a otra cuenta de la oficina, y sigue desde el último avance. Nunca
+   se repite solo: primero se mira si ya se envió o publicó algo.
+8. **La pregunta larga** llega entera; **si una parte falla,** quien la espera se entera.
 
 *Lista cuando:* los siete ❌ y ⚠️ de arriba salen en ✅ con esta misma prueba, que se queda en el repositorio.
 
 ## Fase 2 · El mismo camino para todos
-1. **Los agentes por API** ganan «pasar», «esperar» y «leer lo que entregó otro», con las mismas reglas.
+1. **Los agentes por API** ganan «pasar» y «esperar», con las mismas reglas.
 2. **Trabajo en equipo de verdad** en la nube: el líder reparte, espera y junta.
 3. **El líder revisa lo delicado** (dinero, contratos, propuestas) también cuando el agente usa su Claude.
 4. **Entre islas,** de líder a líder. *Necesita la decisión del dueño:* hoy solo cruza Dimitri.
@@ -104,6 +109,7 @@ camino, trabajen por API o con su Claude.
 2. Un hilo caído se nota antes, y la cola arranca al soltar un trabajo, sin esperar al minuto.
 3. «Mejorar con Marketing» usa la ficha viva del agente.
 4. Las fichas vencidas (diseñador, Video, Instagram, Anuncios, Privacidad), con el antes y el después y el sí del dueño.
+5. La Biblioteca: poner al día Marketing y sumar Ventas, Finanzas, Operaciones y Entrega (`analisis-orquestacion-y-skills-2027-01-01.md`).
 
 ## Fase 5 · Otras IA
 Una pieza por IA y «Claude continuo»: ver `plan-puente-varias-ia-2026-12-31.md`.
@@ -119,5 +125,9 @@ Una pieza por IA y «Claude continuo»: ver `plan-puente-varias-ia-2026-12-31.md
 | Se corta a mitad de guardar | Cada cambio se escribe con condición: o entra entero o se repite |
 | Muchas partes disparan muchos hilos | Manda el tope de hilos al día de cada agente |
 | Se filtra un pase | Abre un solo trabajo, y se corta |
+| Se acaba la suscripción a mitad | Aviso con «pasarlo a otra cuenta»; lo no anotado se pierde, lo anotado sigue |
+| La otra cuenta no tiene el mismo conector | Se dice antes de pasarlo |
+| El resumen está mal hecho | El enlace al trabajo entero siempre va con él |
+| Un trabajo falla tres veces seguidas | Se para y se avisa; no insiste |
 
-Cada fase se publica aparte y con el sí del dueño. La 1 no cambia pantallas, salvo el aviso del punto 5.
+Cada fase se publica aparte y con el sí del dueño. La 1 casi no cambia pantallas: un aviso y el botón «Pasarlo a otra cuenta», con su dibujo antes.
