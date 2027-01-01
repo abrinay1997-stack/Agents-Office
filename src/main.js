@@ -10,6 +10,7 @@ import { initMovil } from './movil-carga.js'; // 25 oct 2026: la versión móvil
 import { initTareasCarga } from './tareas-carga.js'; // plan T2 (6 oct 2026): la vista Tareas (H) — Inicio, Lista, Tablero, Proyectos, Medidas; se descarga al abrirla
 import { initContenido } from './contenido.js'; // V4.7: Contenido — the calendar of what is published, its schedule, the piece panel (K)
 import { modal } from './modal.js'; // V4.1: the page outside an open window is inert
+import { initPanelLado } from './panel-lado.js';
 import { views } from './views.js'; // V4.5: the Estudio, the calendar and the Brain take turns under the top bar
 import { initSub } from './sub.js'; // the Subgerente: one chat above the six departments
 import { initHealth } from './health.js'; // V4.4: the office's health (O) · 8 oct 2026: the first tab of Ajustes, its light on the gear
@@ -835,6 +836,7 @@ const subger = initSub({ isLive: () => tasks.isLive(), esc, DEPTS, DEPT_KEYS, fi
   document.getElementById('topDimitri')?.addEventListener('click', () => subger.toggle()); // A11-04: Dimitri from any view, with the mouse or a finger (only S before)
   btn.addEventListener('click', () => { if (tasks && tasks.setPanel) tasks.setPanel(document.body.classList.contains('tpMin')); sync(); });
   new MutationObserver(sync).observe(document.body, { attributes: true, attributeFilter: ['class'] }); sync();
+  initPanelLado(); // 1 ene 2027: con una vista abierta el panel va al lado (o encima si no cabe), nunca debajo
 }
 agentSheet = initSheet({ host: document.getElementById('railAgent'), esc, isLive: () => tasks.isLive(), MODEL_KEYS: SHEET_MODELS, modelName: sheetModelName, EFFORT_KEYS: SHEET_EFFORTS,
   onSaved: a => { applyRoster([a]); const n = document.querySelector('#railAgent .mh-name'); if (n) n.innerHTML = (a.lead ? '<span class="star">★</span> ' : '') + esc(a.name); },

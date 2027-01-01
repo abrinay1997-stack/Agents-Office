@@ -1,0 +1,107 @@
+/* 1 ene 2027 (pedido del dueño): el panel de tareas (#tpanel, T) con la piel de las fichas de los agentes: una superficie y, dentro, líneas.
+   Sin vista flota sobre la oficina (vidrio); con una vista va AL LADO si cabe y ENCIMA si no (src/panel-lado.js pone tpFlota · tpLado · tpEncima).
+   El estado de una fila es un punto + su palabra (.tp-st sigue en el DOM para lectores). Va después de oficina.css y panel-mias.css: les gana. */
+body { --tpW: 380px; }
+#tpanel, body.dark #tpanel { --tp-ok: #13705A; --tp-av: #8A6414; --tp-er: #B3261E; padding: 12px 20px 0; gap: 0; font: 400 14.5px/1.5 var(--ui); color: var(--ink);
+  background: color-mix(in srgb, var(--cream) 82%, transparent); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+  transition: transform .3s var(--ease), opacity .3s var(--ease), visibility 0s; }
+body.dark #tpanel { --tp-ok: #5FD3A8; --tp-av: #E8B44A; --tp-er: #FF9A92; }
+body:is(.tpMin, .tpBajo) #tpanel { transform: translateX(24px); opacity: 0; visibility: hidden; transition: transform .3s var(--ease), opacity .3s var(--ease), visibility 0s .3s; }
+body:is(.tpLado, .tpEncima) #tpanel { top: 52px; right: 0; bottom: 0; left: auto; width: var(--tpW); height: auto; z-index: 59; border: 0; border-radius: 0;
+  border-left: 1px solid var(--hairline); box-shadow: none; background: var(--cream); -webkit-backdrop-filter: none; backdrop-filter: none; }
+body.tpEncima #tpanel { box-shadow: -12px 0 40px rgba(0,0,0,.14); }
+body.tpLado:not(.tpMin, .tpBajo) :is(#studioOv, #calOv, #ctOv, #anOv, #brainOv, #tvOv, #anuOv) { right: var(--tpW); }
+body:is(.tpLado, .tpEncima) #tpTab { display: none; } body:is(.tpLado, .tpEncima) #tpBig { z-index: 61; } /* el editor grande, sobre la vista y el panel */
+#topbar #topdock #topPanel[aria-pressed="true"] { background: rgba(247,247,246,.14); }
+@media (max-width: 900px) { body { --tpW: min(380px, 100vw); } }
+@media (max-width: 440px) { body { --tpW: 100vw; } }
+#tpanel :is(.tp-st, .tp-sr) { position: absolute; width: 1px; height: 1px; margin: 0; padding: 0; border: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+#tpanel :is(.tp-min, .tp-dd, .tp-big-btn, .tp-mias) > svg, .tb-close > svg { width: 19px; height: 19px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8;
+  stroke-linecap: round; stroke-linejoin: round; }
+#tpanel:focus { outline: 0; }
+#tpanel :is(button, select, input, textarea):focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+/* el campo sin caja: su foco es la línea, a 2 px (y el borde derecho le hace sitio al micrófono, que se pinta encima) */
+#tpanel .tp-in:focus-visible { outline: 0; border-right: 36px solid transparent; border-bottom-color: var(--focus); box-shadow: 0 1px var(--focus); }
+#tpBig .tb-in:focus-visible { outline: 0; border-bottom-color: var(--focus); box-shadow: 0 1px var(--focus); }
+:is(#tpanel, #tpBig) :is(.tp-ddn, .tp-scope, .tb-dept, .tp-next .lab), .tp-row.paused .tp-ago, #tpTab .tt-l { display: inline-block; text-transform: lowercase; }
+:is(#tpanel, #tpBig) :is(.tp-ddn, .tp-scope, .tb-dept, .tp-next .lab)::first-letter, #tpTab .tt-l::first-letter { text-transform: uppercase; }
+/* cabecera */
+#tpanel .tp-head { flex-wrap: nowrap; gap: 12px; min-height: 44px; padding: 0; border: 0; }
+#tpanel .tp-lab { flex: none; font: 400 22px/1.15 var(--serif); letter-spacing: 0; }
+#tpanel .tp-sub { order: 0; flex: 1; justify-content: flex-end; gap: 12px; min-width: 0; }
+#tpanel .tp-scope { font: 400 12.5px var(--ui); letter-spacing: 0; color: var(--grey); overflow: hidden; text-overflow: ellipsis; }
+#tpanel .tp-mode { display: inline-flex; align-items: center; gap: 6px; flex: none; margin: 0; padding: 0; border: 0; font-size: 0; letter-spacing: 0; color: var(--grey); }
+#tpanel .tp-mode[hidden], #tpanel .tp-falla[hidden] { display: none; }
+#tpanel .tp-mode::before { content: ''; width: 8px; height: 8px; margin: 0; border-radius: 50%; background: var(--grey); animation: none; }
+#tpanel .tp-mode::after { content: 'Demo'; font: 400 12.5px var(--ui); }
+#tpanel .tp-mode.live::before { background: var(--tp-ok); } #tpanel .tp-mode.live::after { content: 'En vivo · Claude'; }
+#tpanel .tp-mode.offline::before { background: var(--tp-er); } #tpanel .tp-mode.offline::after { content: 'Sin conexión'; color: var(--tp-er); }
+#tpanel .tp-min { display: grid; place-items: center; width: 32px; height: 32px; margin: 0 -7px 0 0; border: 0; background: none; color: var(--grey); }
+#tpanel :is(.tp-min, .tp-big-btn, .tp-rep, .tp-team, .tp-clear, .tp-lnk, .tp-more, .tp-act button, .tp-mias):hover { background: none; color: var(--ink); }
+/* escribir */
+#tpanel .tp-cmd { gap: 6px; padding: 4px 0 8px; border: 0; border-radius: 0; background: none; }
+#tpanel .tp-r1 { align-items: flex-end; gap: 10px; }
+#tpanel .tp-dd { gap: 6px; min-height: 32px; padding: 0; border: 0; font: 600 13.5px var(--ui); letter-spacing: 0; }
+#tpanel .tp-dd::after { content: none; } #tpanel .tp-dd > svg { width: 14px; height: 14px; color: var(--grey); }
+#tpanel .tp-in { padding: 4px 0 5px; border-bottom: 1px solid var(--hairline); font-size: 14.5px; line-height: 1.4; transition: border-color .25s var(--ease); }
+#tpanel :is(.tp-in, .tp-search):focus { border-bottom-color: var(--ink); }
+#tpanel .tp-big-btn { width: 28px; height: 28px; margin: 0 -5px 1px 0; }
+#tpanel .tp-r2 { gap: 0 10px; padding: 0; } #tpanel .tp-r2 > select { display: inline-block; flex: none; max-width: 128px; field-sizing: content; } #tpanel .tp-r2 > .tp-effort { max-width: 76px; } #tpanel .tp-r2 > :is(select, .tp-rep, .tp-team) { font-size: 12px; }
+#tpanel :is(.tp-model, .tp-effort, .tp-rep, .tp-team, .tp-clear, .tp-act button) { flex: 0 1 auto; min-width: 0; max-width: none; min-height: 28px; padding: 0; border: 0; border-radius: 6px;
+  background: none; font: 400 12.5px var(--ui); letter-spacing: 0; text-transform: none; color: var(--grey); white-space: nowrap; }
+#tpanel :is(.tp-model, .tp-effort).set, #tpanel :is(.tp-rep, .tp-team).on { color: var(--ink); font-weight: 600; }
+#tpanel option { background: var(--cream); color: var(--ink); }
+:is(#tpanel, #tpBig) :is(.tp-add, .tp-batch-go) { min-height: 32px; margin-left: auto; padding: 0 13px; border: 1px solid var(--ink); background: var(--ink); color: var(--cream); font: 600 13.5px var(--ui); letter-spacing: 0; }
+#tpanel .tp-menu { left: 0; top: calc(100% + 4px); max-height: 60vh; overflow-y: auto; border-radius: 14px; background: var(--cream); box-shadow: 0 24px 70px rgba(0,0,0,.14); }
+#tpanel .tp-menu button { min-height: 40px; padding: 0 10px; border-radius: 10px; font: 400 13.5px var(--ui); letter-spacing: 0; }
+#tpanel .tp-rep-row { gap: 12px; margin: 0 0 8px; }
+#tpanel .tp-rep-row :is(select, input[type=time]), #tpanel .tp-search { padding: 6px 0; border: 0; border-bottom: 1px solid var(--hairline); border-radius: 0; background: none;
+  font: 400 14px var(--ui); letter-spacing: 0; color: var(--ink); }
+#tpanel .tp-ok { font: 400 12.5px var(--ui); letter-spacing: 0; text-transform: none; }
+:is(#tpanel, #tpBig) .tp-hint { display: block; min-height: 0; padding: 0; font-size: 12.5px; line-height: 1.5; } #tpanel .tp-hint.on { margin: 0 0 6px; } #tpanel .tp-hint.err { color: var(--tp-er); }
+:is(#tpanel, #tpBig) .tp-hint b { font-size: inherit; letter-spacing: 0; text-transform: none; }
+:is(#tpanel, #tpBig) .tp-hint :is(.tp-av, .tp-lnk), :is(#tpanel, #tpBig) .tp-hint.busy::before { display: inline-grid; margin: 0 6px 0 0; vertical-align: -4px; }
+/* lo tuyo hoy, buscar, filtros */
+#tpanel .tp-mias { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; margin: 4px 0 0; padding: 0; border: 0; border-block: 1px solid var(--hairline);
+  background: none; font: 400 13.5px var(--ui); color: var(--ink); text-align: left; }
+#tpanel .tp-mias[hidden] { display: none; } #tpanel .tp-mias > span { flex: 1; min-width: 0; } #tpanel .tp-mias b { font-weight: 600; }
+#tpanel .tp-mias > svg { width: 17px; height: 17px; color: var(--grey); } #tpanel .tp-mias-v { color: var(--tp-er); }
+#tpanel .tp-tools { gap: 14px; margin: 6px 0 0; }
+#tpanel .tp-chips { flex: none; flex-wrap: wrap; gap: 0 18px; border-bottom: 1px solid var(--hairline); } /* los seis a la vista, en dos filas: «En espera» no se esconde */
+#tpanel .tp-chip, #tpanel .tp-chip.on { flex: none; gap: 5px; min-height: 32px; padding: 0; border: 0; border-radius: 0; background: none; font: 400 13px var(--ui); letter-spacing: 0;
+  text-transform: none; color: var(--grey); align-items: center; }
+#tpanel .tp-chip b { font: inherit; font-variant-numeric: tabular-nums; color: inherit; }
+#tpanel .tp-chip.on { color: var(--ink); font-weight: 600; box-shadow: inset 0 -2px var(--ink); }
+#tpanel .tp-chip.w[data-hay]::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--tp-av); } #tpanel .tp-chip.e { color: var(--tp-er); }
+#tpanel .tp-next { gap: 8px; padding: 9px 0; border-bottom: 1px solid var(--hairline); font: 400 12.5px var(--ui); letter-spacing: 0; text-transform: none; }
+#tpanel .tp-next .lab { font-weight: 400; color: var(--grey); }
+/* la lista */
+#tpanel .tp-rows { gap: 0; margin-right: -12px; padding: 0 12px 16px 0; }
+#tpanel .tp-row { position: relative; grid-template-columns: 8px 1fr auto; gap: 12px; padding: 12px 0; border: 0; border-bottom: 1px solid var(--hairline); border-radius: 0;
+  background: none; opacity: 1; }
+#tpanel .tp-row.piece { padding-left: 20px; } #tpanel .tp-row.piece .tp-t::before { content: none; }
+#tpanel .tp-pt { width: 8px; height: 8px; margin-top: 6px; border: 1.5px solid var(--grey); border-radius: 50%; }
+#tpanel .tp-pt.doing { border-color: var(--ink); background: var(--ink); } #tpanel .tp-pt.waiting { border-color: var(--tp-av); background: var(--tp-av); }
+#tpanel .tp-pt.done { border-color: var(--tp-ok); background: var(--tp-ok); } #tpanel .tp-pt.error { border-color: var(--tp-er); background: var(--tp-er); }
+#tpanel .tp-pt:is(.sched, .scheduled) { border-style: dashed; } #tpanel .tp-pt.arch { border-style: dotted; }
+#tpanel .tp-t { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; font-size: 14.5px; line-height: 1.35; }
+#tpanel :is(.tp-m, .tp-ago, .tp-team-chip) { margin-top: 2px; padding: 0; border: 0; font: 400 12.5px/1.45 var(--ui); letter-spacing: 0; text-transform: none; color: var(--grey); }
+#tpanel :is(.tp-amber, .tp-late, .tp-retry) { color: var(--tp-av); font-weight: 500; } #tpanel .tp-res { color: var(--tp-ok); font-weight: 500; }
+#tpanel .tp-bar { height: 2px; margin-top: 8px; }
+#tpanel .tp-act { flex-wrap: wrap; gap: 0 16px; margin-top: 4px; } #tpanel .tp-act button { font-weight: 600; } #tpanel .tp-act button.run { color: var(--ink); }
+#tpanel .tp-empty, #tpanel .tp-falla { padding: 20px 0; font: 400 14px var(--ui); color: var(--grey); } #tpanel .tp-falla { padding: 12px 0; color: var(--tp-er); }
+#tpanel .tp-falla:not([hidden]) ~ .tp-rows .tp-empty { display: none; } /* sin conexión: un solo mensaje, no «Nada por aquí» debajo del error */
+#tpanel :is(.tp-lnk, .tp-more) { width: auto; margin: 0; padding: 6px 0; border: 0; background: none; font: 400 13.5px var(--ui); color: var(--grey); text-align: left; }
+#tpanel :is(.tp-falla, .tp-hint) .tp-lnk { display: inline; margin: 0 0 0 8px; color: var(--ink); font-weight: 600; }
+#tpanel .tp-batch { padding: 10px 0; border: 0; border-bottom: 1px solid var(--hairline); border-radius: 0; font-size: 13.5px; }
+#tpanel .tp-fan { display: block; width: 88%; height: 10px; margin: 20px 0 30px; border-radius: 5px; background: var(--hairline); } #tpanel .tp-fan:nth-child(2) { width: 64%; }
+/* el editor grande y la pestaña */
+#tpBig .tb-box { border: 1px solid var(--hairline); border-radius: 18px; background: var(--cream); box-shadow: 0 24px 70px rgba(0,0,0,.14); padding: 16px 20px; }
+#tpBig :is(.tb-head, .tb-head .lab, .kb) { font: 400 13px var(--ui); letter-spacing: 0; } #tpBig .tb-dept { font-weight: 600; }
+#tpBig .tb-in { padding: 12px 0; border: 0; border-bottom: 1px solid var(--hairline); border-radius: 0; }
+#tpTab .tt-l { font: 600 12.5px var(--ui); letter-spacing: 0; }
+@media (pointer: coarse) {
+  #tpanel :is(.tp-chip, .tp-dd, .tp-min, .tp-big-btn, .tp-rep, .tp-team, .tp-model, .tp-effort, .tp-add, .tp-clear, .tp-lnk, .tp-act button) { min-height: 44px; min-width: 44px; }
+  #tpanel :is(.tp-in, .tp-search, select, input) { font-size: 16px; }
+}
+@media (prefers-reduced-motion: reduce) { #tpanel, body:is(.tpMin, .tpBajo) #tpanel { transition: none; } }

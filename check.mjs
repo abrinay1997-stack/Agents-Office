@@ -620,6 +620,7 @@ else {
     });
     await step('smoke: approval flow reaches the panel', async () => {
       await page.evaluate(() => { const all = document.querySelector('.tp-chip[data-f="all"]'); if (all) all.click(); }); // an earlier step leaves the panel on SCHEDULED
+      await page.mouse.move(600, 420); // con el ratón sobre la lista, la lista espera 6 s antes de moverse (V4.1)
       await page.evaluate(() => window.CC.requestApproval('ada'));
       await page.waitForFunction(() => document.querySelectorAll('.tp-row.waiting').length > 0, null, { timeout: 4000 }).catch(() => {}); // the panel renders on the next frame; headless WebGL frames can be slow
       const w = await page.evaluate(() => document.querySelectorAll('.tp-row.waiting').length); if (!w) throw new Error('no waiting row (ada: ' + (await page.evaluate(() => window.CC.R.ada.state)) + ')');
@@ -653,9 +654,13 @@ else {
     await step('smoke: V4.1 — Tab stays inside an open view and its top bar, the closed board is inert, ? opens the shortcuts in Ajustes', async () => {
       await page.keyboard.press('e'); await page.waitForFunction(() => document.body.classList.contains('studioOpen'), null, { timeout: 4000 });
       if (await page.evaluate(() => document.getElementById('topbar').inert)) throw new Error('the top bar went inert under the Estudio (V4.5: a view keeps it)');
-      let out = 0, bar = 0; for (let i = 0; i < 40; i++) { await page.keyboard.press('Tab'); const w = await page.evaluate(() => document.getElementById('studioOv').contains(document.activeElement) ? 'v' : document.getElementById('topbar').contains(document.activeElement) ? 'b' : ''); if (!w) out++; if (w === 'b') bar++; }
+      let out = 0, bar = 0, lado = 0; for (let i = 0; i < 40; i++) { await page.keyboard.press('Tab'); const w = await page.evaluate(() => { // 1 ene 2027: el panel de tareas ya se ve con una vista abierta; Tab entra en él solo si de verdad está a la vista y nadie lo tapa
+          const e = document.activeElement, en = id => document.getElementById(id).contains(e); if (en('studioOv')) return 'v'; if (en('topbar')) return 'b'; if (!en('tpanel')) return '';
+          const r = document.getElementById('tpanel').getBoundingClientRect(), x = document.elementFromPoint(r.left + r.width / 2, r.top + 20); return !document.body.classList.contains('tpMin') && document.getElementById('tpanel').contains(x) ? 'p' : '';
+        }); if (!w) out++; if (w === 'b') bar++; if (w === 'p') lado++; }
+      await page.evaluate(() => document.getElementById('topStudio').focus()); // con el foco en el panel, Esc lo plegaría a él (tests/panel-vistas-navegador); aquí se cierra el Estudio
       for (let i = 0; i < 3 && await page.evaluate(() => document.body.classList.contains('studioOpen')); i++) { await page.keyboard.press('Escape'); await page.waitForTimeout(300); } // Esc closes an open menu first, then the Estudio
-      if (out) throw new Error(`Tab left the Estudio and its top bar ${out} times`);
+      if (out) throw new Error(`Tab left the Estudio, its top bar and the visible task panel ${out} times`);
       if (!bar) throw new Error('Tab never reached the top bar over the Estudio');
       if (!await page.evaluate(() => document.getElementById('board').inert)) throw new Error('the closed board is reachable with Tab');
       const at = await page.evaluate(() => { const a = document.activeElement; return a ? a.tagName + '.' + a.className : ''; });
@@ -663,7 +668,7 @@ else {
       const sheet = await page.evaluate(() => !document.getElementById('setOv').hidden && document.querySelectorAll('#setOv .sg-keys .ks-row').length); if (!sheet) throw new Error('? did not open the shortcuts in Ajustes (focus on ' + at + ')');
       await page.keyboard.press('Escape'); await page.waitForTimeout(300);
       if (await page.evaluate(() => [...document.body.children].some(c => c.inert && c.id === 'tpanel'))) throw new Error('the panel stayed inert after the windows closed');
-      return `40 Tabs inside the Estudio and its bar (${bar} on the bar) · board inert when closed · ${sheet} shortcuts in Ajustes`;
+      return `40 Tabs inside the Estudio, its bar (${bar}) and the task panel beside it (${lado}) · board inert when closed · ${sheet} shortcuts in Ajustes`;
     });
     await step('smoke: V4.5 — one view at a time under a top bar that stays; the brand goes home; the theme starts light and lives in Ajustes', async () => {
       const until = (fn, what) => page.waitForFunction(fn, null, { timeout: 5000 }).catch(() => { throw new Error(what); });

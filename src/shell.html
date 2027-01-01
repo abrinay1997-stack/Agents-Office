@@ -524,7 +524,6 @@ h.classList.add('mv-pronto','mv-tel');document.querySelector('meta[name="theme-c
     font-family: var(--ui); font-size: 10px; letter-spacing: .14em; font-weight: 600; color: var(--ink);
     padding: 5px 8px 5px 8px; border-right: 1px solid var(--hairline); border-radius: 0;
   }
-  .tp-dd::after { content: '\25BE'; color: var(--grey); font-size: 11px; margin-left: 2px; }
   .tp-menu {
     position: absolute; left: 6px; top: calc(100% + 6px); z-index: 3; display: none; min-width: 200px;
     background: #fff; border: 1px solid var(--hairline); border-radius: 14px; padding: 6px;
@@ -594,8 +593,6 @@ h.classList.add('mv-pronto','mv-tel');document.querySelector('meta[name="theme-c
   .tp-mode { font-family: var(--ui); font-size: 10px; letter-spacing: .16em; font-weight: 700; color: var(--grey);
     border: 1px solid var(--hairline); border-radius: 99px; padding: 2px 7px; vertical-align: 4px; margin-left: 4px; }
   .tp-mode.live { color: #13705A; border-color: rgba(30,144,112,.5); }
-  .tp-mode.live::before { content: ''; display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: #1E9070;
-    margin-right: 5px; vertical-align: 1px; animation: liveBlink 1.2s steps(1) infinite; }
   .tp-hint.busy::before { content: ''; width: 10px; height: 10px; border-radius: 50%; border: 1.5px solid var(--hairline);
     border-top-color: var(--ink); animation: tpspin .8s linear infinite; flex: none; }
   @keyframes tpspin { to { transform: rotate(360deg); } }
@@ -611,13 +608,6 @@ h.classList.add('mv-pronto','mv-tel');document.querySelector('meta[name="theme-c
     font-family: var(--ui); font-size: 10.5px; letter-spacing: .12em; text-transform: uppercase; color: var(--grey);
     border-radius: 99px; padding: 4px 10px; transition: all .3s var(--ease);
   }
-  .tp-chip b { font-family: var(--serif); font-weight: 400; font-size: 14px; color: var(--ink); letter-spacing: 0; }
-  .tp-chip.on { background: var(--ink); color: var(--cream); border-color: var(--ink); }
-  .tp-chip.on b { color: var(--cream); }
-  .tp-chip.w { border-color: rgba(180,131,11,.6); color: #8A6414; }
-  .tp-chip.w b { color: #8A6414; }
-  .tp-chip.w.on { background: #B4830B; border-color: #B4830B; color: var(--cream); }
-  .tp-chip.w.on b { color: var(--cream); }
   .tp-rows { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; scrollbar-width: none; padding-bottom: 6px; }
   .tp-rows::-webkit-scrollbar { display: none; }
   .tp-row {
@@ -625,18 +615,8 @@ h.classList.add('mv-pronto','mv-tel');document.querySelector('meta[name="theme-c
     background: #fff; border: 1px solid var(--hairline); border-radius: 12px; padding: 9px 11px;
     will-change: transform;
   }
-  .tp-row.waiting { background: #FFF8E6; border-color: rgba(242,184,75,.7); cursor: pointer; }
-  .tp-row.waiting:hover { border-color: #B4830B; }
-  .tp-row.done { opacity: .72; }
   main#office { display: contents; }
   .tp-row.done .tp-t { color: color-mix(in srgb, var(--ink) 74%, transparent); } /* V4.1: no strike-through — a finished deliverable is not a cancelled one */
-  .tp-st {
-    font-size: 10px; letter-spacing: .12em; text-transform: uppercase; border: 1px solid var(--hairline); color: var(--grey);
-    border-radius: 99px; padding: 2px 7px; margin-top: 2px; white-space: nowrap; font-variant-numeric: tabular-nums;
-  }
-  .tp-st.doing { border-color: var(--ink); color: var(--ink); font-weight: 600; }
-  .tp-st.done { border-color: #1E9070; color: #13705A; }
-  .tp-st.waiting { border-color: #B4830B; color: #8A6414; font-weight: 600; }
   .tp-body { min-width: 0; }
   .tp-t { font-size: 12.5px; line-height: 1.3; color: var(--ink); }
   .tp-m { font-size: 10.5px; letter-spacing: .08em; text-transform: uppercase; color: var(--grey); margin-top: 3px; line-height: 1.5; }
@@ -648,31 +628,14 @@ h.classList.add('mv-pronto','mv-tel');document.querySelector('meta[name="theme-c
   @keyframes tpin { from { opacity: 0; transform: translateY(-10px); } }
   .tp-empty { font-family: var(--serif); font-style: italic; color: var(--grey); padding: 18px 4px; font-size: 14px; }
   /* V3.5 routines: the REPEAT toggle + picker, the next-up strip, SCHEDULED rows and cards, the rail strip, the desk chip */
-  .tp-rep { font-family: var(--ui); font-size: 10.5px; letter-spacing: .14em; font-weight: 700; background: none; border: 1px solid var(--hairline); color: var(--grey);
-    border-radius: 99px; padding: 5px 9px; cursor: pointer; white-space: nowrap; transition: all .3s var(--ease); }
-  .tp-rep:hover { border-color: var(--ink); color: var(--ink); }
-  .tp-rep.on { background: var(--ink); color: var(--cream); border-color: var(--ink); }
   .tp-rep-row { display: flex; gap: 6px; align-items: center; margin: -2px 0 6px; }
   .tp-rep-row[hidden], .tp-next[hidden], .mrt[hidden] { display: none; }
-  .tp-model { font-family: var(--ui); font-size: 10px; letter-spacing: .1em; font-weight: 700; text-transform: uppercase; color: var(--grey); background: none;
-    border: 1px solid var(--hairline); border-radius: 99px; padding: 4px 6px 4px 8px; cursor: pointer; max-width: 90px; flex: none; }
-  .tp-model:hover, .tp-effort:hover { border-color: var(--ink); color: var(--ink); }
-  .tp-effort { font-family: var(--ui); font-size: 10px; letter-spacing: .1em; font-weight: 700; text-transform: uppercase; color: var(--grey); background: none;
-    border: 1px solid var(--hairline); border-radius: 99px; padding: 4px 6px 4px 8px; cursor: pointer; max-width: 92px; flex: none; }
   .tp-effort.set { color: var(--ink); }
   .tp-model.set { color: var(--ink); }
-  .tp-cmd .tp-rep { font-size: 10px; padding: 4px 7px; }
-  .tp-cmd .tp-add { padding: 6px 10px; font-size: 10.5px; }
   /* V3.2 (16 Sep) Agent Teams: the TEAM toggle beside REPEAT, the TEAM / PIECE chips, ↳ on a piece row */
-  .tp-team { font-family: var(--ui); font-size: 10px; letter-spacing: .14em; font-weight: 700; background: none; border: 1px solid var(--hairline); color: var(--grey);
-    border-radius: 99px; padding: 4px 7px; cursor: pointer; white-space: nowrap; transition: all .3s var(--ease); }
-  .tp-team:hover { border-color: var(--ink); color: var(--ink); }
-  .tp-team.on { background: var(--ink); color: var(--cream); border-color: var(--ink); }
   .tp-team[hidden] { display: none; }
   .tp-team-chip { font-size: 9.5px; letter-spacing: .12em; font-weight: 700; border: 1px solid var(--ink); color: var(--ink); border-radius: 99px; padding: 0 5px; vertical-align: 1px; }
   .tp-row.piece .tp-t::before { content: '↳ '; color: var(--grey); }
-  body.dark .tp-team { border-color: var(--hairline); color: var(--grey); background: #1A1C1F; }
-  body.dark .tp-team.on { background: var(--ink); color: var(--cream); }
   /* V3.6 the usage gauge, top bar: SESSION [bar] 29% · WEEK [bar] 39% — the plan's own numbers */
   .tm-usage { display: flex; align-items: center; gap: 6px; margin-left: 8px; font-family: var(--ui); font-size: 10px; letter-spacing: .14em; font-weight: 700; color: var(--grey); white-space: nowrap; cursor: default; }
   .tm-usage b { font-family: var(--serif); font-weight: 400; font-size: 13px; letter-spacing: 0; color: var(--ink); font-variant-numeric: tabular-nums; }
@@ -681,14 +644,10 @@ h.classList.add('mv-pronto','mv-tel');document.querySelector('meta[name="theme-c
   .tm-usage .ub i.w { background: #B4830B; } .tm-usage .ub i.c { background: #B4391E; }
   .tm-usage .sep { color: var(--hairline); }
   .tm-usage.off { opacity: .7; }
-  body.dark .tp-model { border-color: var(--hairline); color: var(--grey); background: #1A1C1F; }
   body.dark .tb-box { background: #1E2023; }
   body.dark .tb-in { color: var(--ink); }
   body.dark .tp-big-btn:hover, body.dark .tb-close:hover { background: rgba(240,241,242,.1); }
   body.dark #tpBig { background: rgba(0,0,0,.55); }
-  body.dark .tp-model.set { color: var(--ink); border-color: var(--ink); }
-  body.dark .tp-effort { border-color: var(--hairline); color: var(--grey); background: #1A1C1F; }
-  body.dark .tp-effort.set { color: var(--ink); border-color: var(--ink); }
   body.dark .tm-usage .ub { background: rgba(240,241,242,.16); }
   .tp-rep-row select, .tp-rep-row input[type=time] { font-family: var(--ui); font-size: 10.5px; letter-spacing: .04em; color: var(--ink); background: #fff;
     border: 1px solid var(--hairline); border-radius: 8px; padding: 5px 7px; }
@@ -702,8 +661,7 @@ h.classList.add('mv-pronto','mv-tel');document.querySelector('meta[name="theme-c
   .tp-next .tt { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
   .tp-row.sched, .tk.sched { border-style: dashed; }
   .tp-row.sched.paused, .tk.sched.paused { opacity: .55; }
-  .tp-st.sched { border-style: dashed; color: var(--ink); }
-  .tp-st.scheduled { border-style: dashed; color: var(--ink); } /* V3.2.1: a task scheduled for a date */
+/* V3.2.1: a task scheduled for a date */
   .tp-act { display: flex; gap: 5px; margin-top: 7px; }
   .tp-act button { font-family: var(--ui); font-size: 10px; letter-spacing: .12em; font-weight: 700; border: 1px solid var(--hairline); background: none; color: var(--grey);
     border-radius: 99px; padding: 4px 8px; cursor: pointer; transition: all .3s var(--ease); }
@@ -999,8 +957,6 @@ h.classList.add('mv-pronto','mv-tel');document.querySelector('meta[name="theme-c
   body.dark .tp-in, body.dark .tp-menu button { color: var(--ink); }
   body.dark .tp-menu button:hover { background: rgba(240,241,242,.08); }
   body.dark .tp-add, body.dark #rail .mInput button, body.dark .m-user, body.dark .mk-ad .ad-cta, body.dark .m-appr .a-yes { background: var(--ink); color: #131416; border-color: var(--ink); }
-  body.dark .tp-chip.on { background: var(--ink); color: #131416; border-color: var(--ink); }
-  body.dark .tp-chip.on b { color: #131416; }
   body.dark .tp-bar, body.dark .tk-bar { background: rgba(240,241,242,.12); }
   body.dark .tp-bar i, body.dark .tk-bar i { background: var(--ink); }
   body.dark .tp-row.waiting, body.dark .tk.waiting, body.dark .m-appr { background: rgba(242,184,75,.12); }
@@ -1069,13 +1025,11 @@ h.classList.add('mv-pronto','mv-tel');document.querySelector('meta[name="theme-c
   .tp-row[role="button"] { cursor: pointer; } .tp-row[role="button"]:hover { background: rgba(30,32,35,.03); }
   body.dark .tp-search { background: #1E2023; }
   /* V4.1: ARCHIVADAS, «show more», the empty text's way out, and the DESHACER toast */
-  .tp-chip.x { border-style: dashed; }
   #tpanel.tp-flash { animation: tpFlash 1.2s var(--ease); }
   @keyframes tpFlash { 30% { box-shadow: 0 0 0 3px color-mix(in srgb, var(--acento) 35%, transparent), 0 18px 40px rgba(30,32,35,.12); } }
   .b-tasks { cursor: pointer; }
   .tp-chip.flash { animation: chipFlash 1.4s var(--ease) 2; }
   @keyframes chipFlash { 50% { background: color-mix(in srgb, var(--acento) 14%, transparent); border-color: var(--acento); } }
-  .tp-st.arch { border-style: dotted; color: var(--grey); }
   .tp-row.archived .tp-t { color: var(--grey); }
   .tp-lnk { display: inline-block; margin-left: 6px; padding: 2px 0; background: none; border: 0; border-bottom: 1px solid currentColor; font: 600 12px var(--ui); font-style: normal; color: var(--ink); cursor: pointer; }
   .tp-empty .tp-lnk { display: block; margin: 8px 0 0; }
@@ -1333,8 +1287,6 @@ h.classList.add('mv-pronto','mv-tel');document.querySelector('meta[name="theme-c
   body.connFold #topconn > :not(.tc-lab) { display: none !important; }
   body.connFold #topconn.focus { position: static; transform: none; margin-left: 4px; }
   /* the task panel, minimized to a tab */
-  .tp-min { width: 28px; height: 28px; border-radius: 8px; border: 1px solid var(--hairline); background: none; color: var(--ink); cursor: pointer; font-size: 14px; margin-left: 6px; flex: none; }
-  .tp-min:hover { background: var(--ink); color: var(--cream); }
   #tpanel { transition: transform .3s var(--ease), opacity .3s var(--ease); }
   body.tpMin #tpanel { transform: translateX(calc(100% + 30px)); opacity: 0; pointer-events: none; }
   #tpTab { display: none; position: fixed; right: 0; top: 50%; transform: translateY(-50%); z-index: 16; writing-mode: vertical-rl; font-family: var(--ui);
@@ -1531,8 +1483,6 @@ h.classList.add('mv-pronto','mv-tel');document.querySelector('meta[name="theme-c
   /* the company board: the lanes were cut off when a column grew */
   .bd-lanes { overflow-y: auto; }
   /* finished rows kept readable (opacity .72 put grey text under 4.5:1); hover no longer wipes the amber of a waiting row */
-  .tp-row.done { opacity: .88; }
-  .tp-row.waiting[role="button"]:hover { background: rgba(242,184,75,.16); }
   /* small targets for important actions */
   .tp-act button { min-height: 28px; padding-left: 10px; padding-right: 10px; }
   /* numbers that change do not push their neighbours */
@@ -1555,8 +1505,6 @@ h.classList.add('mv-pronto','mv-tel');document.querySelector('meta[name="theme-c
   body.dark .td-btn.warn, body.dark .td-msg.bad, body.dark .st-msg.bad, body.dark .st-jerr, body.dark .bv-err { color: #FF8A7A; }
   body.dark .md a { color: var(--focus); } body.dark .sb-at { color: #B9A6F5; }
   body.dark .tp-mode.live { color: #5FD3A8; border-color: rgba(95,211,168,.5); } body.dark .tp-mode.live::before { background: #5FD3A8; }
-  body.dark .tp-chip.w, body.dark .tp-chip.w b { color: #E8B44A; border-color: rgba(232,180,74,.55); } body.dark .tp-chip.w.on { background: #E8B44A; color: #131416; } body.dark .tp-chip.w.on b { color: #131416; }
-  body.dark .tp-st.done { color: #5FD3A8; border-color: rgba(95,211,168,.55); } body.dark .tp-st.waiting { color: #E8B44A; border-color: #E8B44A; }
   body.dark .tk-m, body.dark .tk-m .tk-pct { color: #AFB2B6; } body.dark .bv-empty { color: #AFB2B6; } body.dark .st-enh span { color: var(--ink); }
   body.dark .cv-ev.done .cv-ev-t { color: #C4C7CB; } body.dark .cv-num b { color: #F0F1F2; } body.dark .cv-ev-t { color: #F0F1F2; } body.dark .cv-ev-m, body.dark .cv-ev-m span { color: #BFC3C8; }
   body.dark #tpTab b, body.dark .ag-sec summary b, body.dark .ag-ls li, body.dark .ag-st, body.dark .sb-at.now { background: color-mix(in srgb, var(--ink) 10%, transparent); }
@@ -1620,6 +1568,7 @@ h.classList.add('mv-pronto','mv-tel');document.querySelector('meta[name="theme-c
   .cv-said b { color: var(--ink); font-weight: 700; }
   /* B8: work under way, a strip above the month and the agenda */
   .cv-live { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; padding: 10px 0 2px; } .cv-live[hidden] { display: none; }
+  #calOv .cv-live { flex: none; max-height: 118px; overflow-y: auto; } /* muchas sin terminar no empujan el mes fuera de la pantalla: la franja baja sola */
   .cv-live-h { font-size: 10.5px; letter-spacing: .14em; font-weight: 700; color: var(--grey); margin-right: 4px; } .cv-live-h b { font-family: var(--serif); font-weight: 400; font-size: 15px; color: var(--ink); letter-spacing: 0; }
   .cv-live .cv-ev.line { max-width: 280px; }
   /* B10: the legend */
@@ -2309,21 +2258,26 @@ c.add('ini-pronto');setTimeout(function(){c.remove('ini-pronto')},12000)})()</sc
   <div id="cvPop" hidden></div>
 </div>
 <!-- V3.3: the Task Status panel — always on, right side -->
-<div id="tpanel" role="complementary" aria-label="Panel de tareas">
+<div id="tpanel" role="complementary" aria-label="Panel de tareas" data-shell>
+  <div class="tp-head"><span class="tp-lab">Tareas</span><span class="tp-sub"><span class="tp-mode" hidden></span><span class="tp-scope">Toda la oficina</span></span></div>
   <div class="tp-cmd">
     <div class="tp-r1">
-      <button class="tp-dd" title="departamento"><span class="tp-marca"></span><span class="tp-ddn">MARKETING</span></button>
+      <button class="tp-dd" title="departamento"><span class="tp-marca"></span><span class="tp-ddn">MARKETING</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
       <div class="tp-menu"></div>
-      <textarea class="tp-in" rows="1" placeholder="Escribe una tarea…" autocomplete="off" spellcheck="false" aria-label="Nueva tarea (Enter la agrega; di «el viernes a las 10, …» para programarla o «cada lunes…» para una rutina)"></textarea>
-      <button class="tp-big-btn" type="button" aria-label="Abrir el editor grande" title="abrir el editor grande (⌘⇧E)">⤢</button>
+      <textarea class="tp-in" rows="1" placeholder="Escribe una tarea…" autocomplete="off" spellcheck="false"
+        aria-label="Nueva tarea (Enter la agrega; di «el viernes a las 10, …» para programarla o «cada lunes…» para una rutina)"></textarea>
+      <button class="tp-big-btn" type="button" aria-label="Abrir el editor grande" title="abrir el editor grande (⌘⇧E)">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7"/></svg></button>
     </div>
     <div class="tp-r2">
       <select class="tp-model" aria-label="Modelo que la ejecuta" title="qué modelo ejecuta esto (el predeterminado de la oficina salvo que lo cambies)"></select>
-      <select class="tp-effort" aria-label="Esfuerzo: cuánto piensa" title="qué tanto piensa: Auto es el nivel propio del modelo (Opus corre en alto); de Bajo a Máx como los nombra Claude Code"></select>
-      <button class="tp-rep" title="repetir en un horario (o solo di cuándo: cada día hábil a las 8am, …)">REPETIR</button>
-      <button class="tp-team" title="un equipo: el líder del departamento reparte la tarea entre sus escritorios, trabajan al mismo tiempo, el líder escribe el final (o solo di “en equipo”)">EQUIPO</button>
+      <select class="tp-effort" aria-label="Esfuerzo: cuánto piensa"
+        title="qué tanto piensa: Auto es el nivel propio del modelo (Opus corre en alto); de Bajo a Máx como los nombra Claude Code"></select>
+      <button class="tp-rep" aria-pressed="false" title="repetir en un horario (o solo di cuándo: cada día hábil a las 8am, …)">Repetir</button>
+      <button class="tp-team" aria-pressed="false"
+        title="un equipo: el líder del departamento reparte la tarea entre sus escritorios, trabajan al mismo tiempo, el líder escribe el final (o solo di “en equipo”)">Equipo</button>
       <span class="sp"></span>
-      <button class="tp-add">AGREGAR</button>
+      <button class="tp-add">Agregar</button>
     </div>
   </div>
   <div class="tp-rep-row" hidden>
@@ -2332,17 +2286,17 @@ c.add('ini-pronto');setTimeout(function(){c.remove('ini-pronto')},12000)})()</sc
     <label class="tp-ok" title="el resultado espera tu aprobación antes de enviarse"><input type="checkbox" class="tp-okc" checked> necesita mi visto bueno</label>
   </div>
   <div class="tp-hint"></div>
-  <div class="tp-head"><span class="tp-lab">ESTADO DE TAREAS</span><span class="tp-sub"><span class="tp-mode" hidden></span><span class="tp-scope">TODA LA OFICINA</span></span></div>
   <div class="tp-chips"></div>
   <div class="tp-next" hidden></div>
-  <div class="tp-rows" tabindex="0" role="region" aria-label="Lista de tareas"></div><!-- A11-19: se alcanza y se desplaza con el teclado -->
+  <div class="tp-rows" tabindex="0" role="region" aria-label="Lista de tareas"><i class="tp-fan"></i><i class="tp-fan"></i><i class="tp-fan"></i></div><!-- A11-19: se alcanza y se desplaza con el teclado -->
 </div>
 <!-- V3.7: the big editor — the task box with room for a brief -->
 <div id="tpBig" role="dialog" aria-modal="true" aria-label="Editor grande de tareas">
   <div class="tb-box">
-    <div class="tb-head"><span class="lab">TAREA PARA</span><span class="tp-marca"></span><span class="tb-dept">MARKETING</span><span class="sp"></span><button class="tb-close" type="button" aria-label="Cerrar" title="cerrar (Esc)">✕</button></div>
+    <div class="tb-head"><span class="lab">Tarea para</span><span class="tp-marca"></span><span class="tb-dept">MARKETING</span><span class="sp"></span>
+      <button class="tb-close" type="button" aria-label="Cerrar" title="cerrar (Esc)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div>
     <textarea class="tb-in" placeholder="Escribe la tarea, o un informe completo…" autocomplete="off" spellcheck="false" aria-label="Tarea (editor grande)"></textarea>
-    <div class="tb-foot"><div class="tp-hint tb-hint"></div><span class="kb"><b>⌘↵</b> agrega · <b>Esc</b> cierra</span><button class="tp-add tb-add">AGREGAR</button></div>
+    <div class="tb-foot"><div class="tp-hint tb-hint"></div><span class="kb"><b>⌘↵</b> agrega · <b>Esc</b> cierra</span><button class="tp-add tb-add">Agregar</button></div>
   </div>
 </div>
 <!--APP-->

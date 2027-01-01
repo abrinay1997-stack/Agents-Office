@@ -173,7 +173,9 @@ export const GUIA = [
     texto: 'Cada llamada a un modelo queda en el libro de costos (el tipo dice si fue una tarea, el chat de un agente, Dimitri o un informe). La ventana enseña el mes contra el presupuesto, el costo por tarea, por departamento, agente y modelo, las horas ahorradas y su valor, la calidad por agente, sugerencias que se aplican con un clic y el CSV del mes. Con «detener al llegar» activado, no arrancan tareas nuevas al pasar el presupuesto. La publicidad de Meta va aparte.' },
   { id: 'ajustes', tema: 'oficina', titulo: 'Ajustes', donde: 'Tu foto de perfil, o la tecla «,»', vistas: ['settings'],
     palabras: ['ajustes', 'configuracion', 'configurar', 'cambiar ajuste', 'apariencia', 'tema oscuro', 'atajos', 'estado de la oficina'],
-    texto: 'Lo configurable, en formularios que se explican: la oficina, dinero y control, equipo, integraciones y apariencia (claro, oscuro, automático; versión móvil o de escritorio). Solo se guarda lo que cambias. Hay pestañas de Estado (el semáforo de la oficina), Modelos y Conectores MCP en la nube, y la lista de atajos de teclado («?»). Los marcados con ↻ se aplican al reiniciar la oficina local.' },
+    texto: 'Es una pantalla completa: las secciones a la izquierda, con un buscador arriba. '
+      + 'Guardar guarda todo lo que cambiaste, aunque sea de varias secciones. '
+      + 'Lo configurable, en formularios que se explican: la oficina, dinero y control, equipo, integraciones y apariencia (claro, oscuro, automático; versión móvil o de escritorio). Solo se guarda lo que cambias. Hay pestañas de Estado (el semáforo de la oficina), Modelos y Conectores MCP en la nube, y la lista de atajos de teclado («?»). Los marcados con ↻ se aplican al reiniciar la oficina local.' },
   { id: 'estado', tema: 'oficina', titulo: 'El estado de la oficina', donde: 'Ajustes → Estado (O)', vistas: ['settings'],
     palabras: ['estado', 'semaforo', 'salud', 'fallos', 'avisos', 'probar conexiones', 'copia diaria'],
     texto: 'El semáforo comprueba Claude o el proveedor de IA, los conectores, el disco, las rutinas, la cola, las aprobaciones, los fallos, la seguridad, la publicación y la copia diaria, con la manera de arreglar cada uno. En la nube la luz va en tu foto de perfil (en la computadora local, en el engranaje) y se enciende solo en ámbar o rojo. Debajo salen los avisos (que se marcan como leídos) y llegan a Telegram.' },
@@ -233,7 +235,7 @@ export const GUIA = [
     palabras: ['instalar', 'aplicacion', 'app', 'icono en el telefono', 'pantalla de inicio', 'agregar a inicio'],
     texto: 'La oficina se puede instalar y abrir con su propio icono, sin la barra del navegador. En iPhone: Safari → Compartir → «Agregar a inicio». '
       + 'En Android y en la computadora: Chrome → menú → «Instalar». Es la misma oficina, con la misma cuenta; al publicarse algo nuevo se actualiza sola.' },
-  { id: 'chat', tema: 'oficina', titulo: 'Chat del equipo', donde: 'Tu foto de perfil, arriba a la derecha → Ajustes → Chat (solo en la nube; un administrador lo enciende)', vistas: [],
+  { id: 'chat', tema: 'oficina', titulo: 'Chat del equipo', donde: 'El icono de personas de la barra de arriba; también tu foto → Ajustes → Chat (solo en la nube; un administrador lo enciende)', vistas: [],
     palabras: ['chat', 'chatear', 'mensaje directo', 'escribirle a alguien', 'canal', 'general', 'conversar con el equipo', 'hablar con mi pareja', 'mensajes del equipo'],
     texto: 'Chat entre las personas del equipo: #general (todos), canales públicos o privados y mensajes directos. Quien solo lee puede leer, no escribir. Lo privado lo leen solo sus miembros: ni un administrador ni Dimitri lo ven. Los directos y las @menciones llegan a la campanita sin el texto. Se actualiza en vivo y, si se corta la conexión, al volver se pone al día sola.' },
 ];
