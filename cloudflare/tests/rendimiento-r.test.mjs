@@ -36,7 +36,9 @@ test('R1 · la cola: una tarea de una persona en «next» no hace cargar la list
 test('R4 · el chat con un agente: los seis títulos recientes salen por SQL, iguales y en el mismo orden que filtrando la lista entera', { skip: SALTAR }, async () => {
   const d1 = crearD1();
   const estados = ['done', 'next', 'doing', 'waiting', 'scheduled', 'idea'];
-  for (let i = 0; i < 40; i++) poner(d1, { id: 't' + String(i).padStart(2, '0'), state: estados[i % 6], agent: i % 3 ? 'piper' : 'elead', title: `Tarea «${i}»`, result: 'x'.repeat(3000), ...(i % 7 === 0 ? { archived: true } : {}) }, 1000 + (i % 5 === 0 ? 0 : i)); // varias con el mismo orden: desempata el id
+  for (let i = 0; i < 40; i++) { // varias con el mismo orden: desempata el id
+    poner(d1, { id: 't' + String(i).padStart(2, '0'), state: estados[i % 6], agent: i % 3 ? 'piper' : 'elead', title: `Tarea «${i}»`, result: 'x'.repeat(3000), ...(i % 7 === 0 ? { archived: true } : {}) }, 1000 + (i % 5 === 0 ? 0 : i));
+  }
   poner(d1, { id: 'sin-titulo', state: 'next', agent: 'piper', title: undefined }, 5000);
   for (const ag of ['piper', 'elead', 'nadie']) {
     const antes = (await cargarTareas(d1)).filter((t) => t.agent === ag).slice(-6).map((t) => `- [${t.state}] ${t.title}`).join('\n');
@@ -50,7 +52,8 @@ test('R5 · el reloj de cada minuto: sus preguntas sobre las tareas van por los 
   const { oficina, minutos } = await import('./agentes-ayudas.mjs');
   const o = await oficina();
   const estados = [...Array(20).fill('done'), 'next', 'doing', 'waiting', 'scheduled'];
-  for (let i = 0; i < 480; i++) poner(o.d1, { id: 'p' + String(i).padStart(3, '0'), state: estados[i % estados.length], person: 'Ana', ...(i % 24 === 22 ? { waitingAt: Date.now() } : {}), ...(i % 24 === 23 ? { dueAt: Date.now() + 864e5 } : {}), ...(i === 22 ? { approving: { by: 'Tú', at: 1, sendAt: Date.now() + 6e4 } } : {}) }, 1000 + i);
+  const extra = (i) => ({ ...(i % 24 === 22 ? { waitingAt: Date.now() } : {}), ...(i % 24 === 23 ? { dueAt: Date.now() + 864e5 } : {}), ...(i === 22 ? { approving: { by: 'Tú', at: 1, sendAt: Date.now() + 6e4 } } : {}) });
+  for (let i = 0; i < 480; i++) poner(o.d1, { id: 'p' + String(i).padStart(3, '0'), state: estados[i % estados.length], person: 'Ana', ...extra(i) }, 1000 + i);
   const a = contando(o.d1);
   await TAREAS.cadaMinuto({ ...o.env, DB: a.db }, Date.now() - (new Date().getMinutes() % 10 === 0 ? 60_000 : 0)); // un minuto que no es el décimo (cada 10 se miran las fechas límite)
   assert.equal(a.c.enteras, 0, 'el reloj de las tareas, sin nada que mover, no carga la lista');

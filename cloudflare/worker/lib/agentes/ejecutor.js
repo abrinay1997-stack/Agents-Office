@@ -544,7 +544,8 @@ async function fallar(deps, { fila, token, datos, task, error }) {
 /** Las tareas `doing` con una orden de correr (`corrida`: aprobada, devuelta con correcciones) o que se quedaron sin corrida → su corrida. */
 export async function crearCorridasPendientes(db, ahora = Date.now(), { sinPresupuesto = false } = {}) {
   const nuevas = [];
-  const lista = (await db.prepare("select json from filas where coleccion = 'tareas' and json_extract(json,'$.state') = 'doing' order by +orden, id").all()).results.map(r => JSON.parse(r.json)); // solo lo que está en marcha; «+orden»: mismo orden, pero deja a SQLite entrar por el índice del estado (0405) y no por filas_orden
+  // solo lo que está en marcha. «+orden»: el mismo orden, pero deja a SQLite entrar por el índice del estado (migración 0405) y no por filas_orden
+  const lista = (await db.prepare("select json from filas where coleccion = 'tareas' and json_extract(json,'$.state') = 'doing' order by +orden, id").all()).results.map(r => JSON.parse(r.json));
   if (sinPresupuesto) { // B8/BAJO-11: con «detener al llegar al presupuesto» y el tope cruzado, nada nuevo arranca; lo aprobado o devuelto vuelve a esperar (no se queda semanas «en curso») y el dueño decide cuando haya presupuesto
     const vivasP = new Set((await corridasVivas(db)).map(c => c.tarea));
     const quedan = lista.filter(t => t.state === 'doing' && t.corrida && (t.draft || t.result) && !vivasP.has(t.id));
