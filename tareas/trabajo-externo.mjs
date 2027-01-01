@@ -25,10 +25,16 @@ export const TRABAJO = Object.freeze({
   LETRAS_PAGINA: 15_000,       // el conector corta en 20.000: un trabajo largo se lee por páginas
   LETRAS_TEXTO: 600,           // un avance, una pregunta o lo que se le pide a otro: el conector no acepta más y la oficina guarda lo mismo
   LETRAS_CORRECCION: 4000,
+  LETRAS_COMENTARIO: 1500,     // lo que una persona comenta en una tarea
+  LETRAS_RESUMEN: 600,         // de lo que hizo otro agente viaja el principio…
+  LETRAS_ENTERO: 1200,         // …salvo que quepa entero; el resto se abre por páginas (tareas/expediente.mjs)
   NOTAS: 60,                   // las que guarda una tarea; las más viejas se van primero
   NOTAS_AL_TOMAR: 8,           // las que lee el hilo que la toma
   PENDIENTES: 20,              // los que se listan de una vez
 });
+
+/** Las palabras llegan enteras o no entran: nada se corta en silencio. → '' si cabe; si no, lo que se le dice a quien lo mandó («te sobran N»). */
+export const sobra = (texto, tope, que = 'El texto') => { const n = String(texto ?? '').length - tope; return n > 0 ? `${que} pasa de ${tope} letras: ${n === 1 ? 'te sobra 1' : `te sobran ${n}`}. Acórtalo y mándalo otra vez: aquí no se corta nada.` : ''; };
 
 /* ---------- cada intento con su número (plan del puente, E4) ---------- */
 /** La referencia que recibe el hilo: el id del trabajo, un guion y el número del intento («abc123-2»). Los ids son letras y números: el guion no choca. */
