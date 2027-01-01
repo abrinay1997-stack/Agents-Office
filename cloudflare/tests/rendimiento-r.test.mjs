@@ -10,8 +10,8 @@ import { instalarZona } from '../worker/lib/zona.js';
 /** Una D1 que cuenta cuántas veces se leyó la lista ENTERA de tareas (la carga de la sesión: con o sin `ligera`). */
 function contando(d1) {
   const c = { enteras: 0, sql: [] };
-  const envolver = (st, sql) => ({ bind: (...a) => envolver(st.bind(...a), sql), first: () => { c.sql.push(sql); return st.first(); }, run: () => st.run(),
-    all: () => { c.sql.push(sql); if (/from filas where coleccion = \? order by orden, id/.test(sql)) c.enteras++; return st.all(); } });
+  const envolver = (st, sql, args = []) => ({ bind: (...a) => envolver(st.bind(...a), sql, a), first: () => { c.sql.push(sql); return st.first(); }, run: () => st.run(),
+    all: () => { c.sql.push(sql); if (/from filas where coleccion = \? order by orden, id/.test(sql) && args[0] === 'tareas') c.enteras++; return st.all(); } });
   return { db: { ...d1, prepare: (sql) => envolver(d1.prepare(sql), sql) }, c };
 }
 const poner = (d1, t, orden = Date.now()) => d1._db.prepare('insert into filas (coleccion, id, json, orden, actualizado) values (?,?,?,?,?)').run('tareas', t.id, JSON.stringify({ version: 1, addedAt: orden, title: t.id, text: t.id, ...t }), orden, new Date(orden).toISOString());
@@ -44,4 +44,27 @@ test('R4 · el chat con un agente: los seis títulos recientes salen por SQL, ig
     assert.equal(await titulosRecientes(a.db, ag), antes, ag);
     assert.equal(a.c.enteras, 0);
   }
+});
+
+test('R5 · el reloj de cada minuto: sus preguntas sobre las tareas van por los índices parciales (0405), no recorriendo todas; y contestan lo mismo', { skip: SALTAR }, async () => {
+  const { oficina, minutos } = await import('./agentes-ayudas.mjs');
+  const o = await oficina();
+  const estados = [...Array(20).fill('done'), 'next', 'doing', 'waiting', 'scheduled'];
+  for (let i = 0; i < 480; i++) poner(o.d1, { id: 'p' + String(i).padStart(3, '0'), state: estados[i % estados.length], person: 'Ana', ...(i % 24 === 22 ? { waitingAt: Date.now() } : {}), ...(i % 24 === 23 ? { dueAt: Date.now() + 864e5 } : {}), ...(i === 22 ? { approving: { by: 'Tú', at: 1, sendAt: Date.now() + 6e4 } } : {}) }, 1000 + i);
+  const a = contando(o.d1);
+  await TAREAS.cadaMinuto({ ...o.env, DB: a.db }, Date.now() - (new Date().getMinutes() % 10 === 0 ? 60_000 : 0)); // un minuto que no es el décimo (cada 10 se miran las fechas límite)
+  assert.equal(a.c.enteras, 0, 'el reloj de las tareas, sin nada que mover, no carga la lista');
+  await minutos({ ...o.env, DB: a.db }, async () => { throw new Error('el reloj no debe llamar a nadie aquí'); });
+  const deTareas = [...new Set(a.c.sql)].filter((s) => /coleccion = 'tareas'/.test(s) && /json_(extract|type)\(json,'\$\.(state|approving)'\)/.test(s) && !/\$\.externo/.test(s)); // la de `externo` es de claudes.js (otra entrega)
+  assert.ok(deTareas.length >= 4, 'la cola, lo programado, lo que está en marcha y lo que espera: ' + deTareas.length);
+  for (const s of deTareas) {
+    const plan = o.d1._db.prepare('explain query plan ' + s).all().map((x) => x.detail).join(' ; ');
+    assert.ok(/filas_tareas_(estado|aprobando)/.test(plan) && !/filas_orden|SCAN filas/.test(plan), `${s}\n→ ${plan}`);
+  }
+  assert.equal(a.c.enteras, 0, 'un minuto sin nada que hacer no carga la lista');
+  // lo mismo que contestaban antes de reescribirlas
+  const T = "from filas where coleccion = 'tareas'", ids = (sql) => o.d1._db.prepare(sql).all().map((r) => r.id).sort();
+  const esperan = deTareas.find((s) => /approving/.test(s)), enMarcha = deTareas.find((s) => /= 'doing' order by/.test(s));
+  assert.deepEqual(ids(esperan.replace(/select json/g, 'select id')), ids(`select id ${T} and (json_extract(json,'$.state') = 'waiting' or json_extract(json,'$.approving') is not null)`));
+  assert.deepEqual(o.d1._db.prepare(enMarcha.replace('select json', 'select id')).all().map((r) => r.id), o.d1._db.prepare(`select id ${T} and json_extract(json,'$.state') = 'doing' order by orden, id`).all().map((r) => r.id), 'mismo orden');
 });
