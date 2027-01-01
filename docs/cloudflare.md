@@ -403,3 +403,16 @@ El Claude de un agente deja lo que hizo con `mi_trabajo`, igual para cualquier c
 ## Muse o Claude, a elegir cada vez, y Muse con internet (24 dic 2026)
 
 Al pedir una tarea o escribirle a un agente se puede escoger Muse Spark, Sonnet, Opus o Fable solo para esa vez (salen los que tienen su clave guardada); sin escoger, va el modelo que ese agente tiene en Ajustes → Modelos. Con «Internet para los agentes» encendido, Muse también busca: `cloudflare/worker/lib/agentes/internet-meta.js` hace cada búsqueda en una petición aparte a Meta (US$2.50 por 1.000, más los tokens), con el mismo tope que Claude (6 por tarea, 3 por mensaje). Muse no abre páginas enteras: para una ley o un trámite que haya que leer completo, conviene Claude.
+
+## Rendimiento: lo que la oficina deja de cargar (1 ene 2027, entrega R)
+
+No cambia nada de lo que se ve. Pruebas: `cloudflare/tests/rendimiento-r.test.mjs` y `tests/sondeo-navegador.test.mjs` (navegador de verdad).
+- **La cola** (`modulos/tareas.js → tomarSiguiente`): una tarea de una persona en `next` ya no hace cargar la lista cada minuto. La guarda no mira `archived`: una restaurada queda `archived:false` y tiene que arrancar.
+- **Índices parciales de las tareas** (migración `0405`): por `$.state` y por `json_type($.approving)`. Sin estadísticas SQLite solo los elige con una **igualdad**: una consulta nueva del reloj se escribe `estado = 'x'`
+  (varias, con `union all`), nunca `in (…)`, `or` ni `is not null`, y si ordena, `order by +orden, id`. La prueba pasa `explain query plan` a cada consulta del reloj y falla si una recorre todas las tareas.
+  Queda fuera la de los hilos externos (`claudes.js → reloj`), que es de otra entrega. Se quitan con otra migración (`drop index`); no tocan ningún dato.
+- **El chat con un agente** pide sus seis títulos por SQL (`titulosRecientes`), no la lista entera.
+- **La página:** al cargar pide la lista **ligera** una vez (antes, la entera y enseguida la ligera). La ligera (`tareas/ligera.mjs`) suma `error`; el trabajo de una archivada llega al devolverla a la lista.
+  En el teléfono el panel de tareas de escritorio no pide ni sondea hasta que se ve una vista de escritorio (`mv-esc`) o se sale del teléfono.
+- **No entró el 304 antes de cargar:** no toda escritura cambia `actualizado` (`lib/equipo.js` al renombrar una cuenta y `lib/mcp/dominios/tareas.js` al marcar `by` escriben con `json_set` sin tocarlo,
+  y la sesión pone la hora de antes de guardar, así que un guardado tardío puede quedar por debajo del máximo). Con eso una etiqueta de `count(*)` y `max(actualizado)` serviría listas viejas.
