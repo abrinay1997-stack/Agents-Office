@@ -39,7 +39,8 @@ const bien = (r) => { if (r.mal) throw new Error('la IA de mentira recibió un n
 /** Cambia una tarea como lo haría la oficina: por una sesión, con lo que pasa al terminar. */
 export const poner = (o, id, campos) => conSesion(o.m.d1, {}, async (s) => { s.alm.cambiar(id, (t) => { Object.assign(t, campos); }, { por: 'oficina' }); });
 export const avisos = (o, clase) => o.m.db.prepare("select json from filas where coleccion = 'avisos'").all().map((f) => JSON.parse(f.json)).filter((a) => a.kind === clase);
-export const aprobar = async (o, id) => { const r = await o.m.admin('POST', `/api/tasks/${id}/approve`, {}); if (r.status !== 200) throw new Error('no se pudo aprobar: ' + JSON.stringify(r.j)); await o.m.d1.prepare("update filas set json = json_set(json,'$.approving.sendAt',1) where id = ?").bind(id).run(); await o.minuto(); };
+export const aprobar = async (o, id) => { const r = await o.m.admin('POST', `/api/tasks/${id}/approve`, {}); if (r.status !== 200) throw new Error('no se pudo aprobar: ' + JSON.stringify(r.j));
+  await o.m.d1.prepare("update filas set json = json_set(json,'$.approving.sendAt',1) where id = ?").bind(id).run(); await o.minuto(); };
 /** El líder de Marketing con su IA «al momento» (cada vez que despierta es UN disparo) y tres de los suyos en su ronda, todos por la misma conexión. */
 export async function equipo(o, fichaLider = {}) {
   const C = await leerContexto(o.m.d1), lider = C.lider('marketing'), suyos = C.agents.filter((a) => a.department === 'marketing' && !a.lead).slice(0, 3);
@@ -70,5 +71,6 @@ export function corte(o, cuando) {
 /** Lo que importa de la oficina, sin ids ni horas: para comparar dos recorridos. */
 export async function foto(o) {
   const l = await cargarTareas(o.m.d1), t = (id) => l.find((x) => x.id === id)?.title;
-  return l.map((x) => [x.title, x.state, !!x.error, x.agent || x.person, (x.bloqueadaPor || []).map(t).sort().join('+'), t(x.deTarea) || '', x.result || '', x.pidioBloqueo?.tipo || (x.pidioBloqueo ? 'dato' : ''), x.quizaSalio?.motivo || '', !!x.okClaude, x.intento || 0, x.externo?.estado || '', x.conReserva ? 'reserva' : ''].join(' | ')).sort();
+  return l.map((x) => [x.title, x.state, !!x.error, x.agent || x.person, (x.bloqueadaPor || []).map(t).sort().join('+'), t(x.deTarea) || '', x.result || '',
+    x.pidioBloqueo?.tipo || (x.pidioBloqueo ? 'dato' : ''), x.quizaSalio?.motivo || '', !!x.okClaude, x.intento || 0, x.externo?.estado || '', x.conReserva ? 'reserva' : ''].join(' | ')).sort();
 }

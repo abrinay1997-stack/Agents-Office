@@ -89,7 +89,8 @@ test('3 · LOTE ENTERO: un corte ANTES de cada lote no deja nada escrito y uno D
   ];
   const sinN = (f) => f.map((x) => x.split(' | ').map((v, i) => (i === 10 ? '' : v)).join(' | ')); // el número de intento no cuenta: quien repite «tomar» porque no supo que entró abre otro intento, y es el mismo hilo
   const recorrer = async (cuando, bueno) => {
-    const o = await oficina({ env: { MEDIA: crearR2() } }), E = await equipo(o), j = await o.tarea({ agent: E.lider.id, title: 'Campaña', text: PEDIDO, needsOk: false }), fotos = [], c = { o, E, j, p: [], parte: (i) => c.p.find((x) => x.agent === E.suyos[i].id), ref: () => /tarea (\S+) ·/.exec(o.disparos.at(-1).texto)[1] };
+    const o = await oficina({ env: { MEDIA: crearR2() } }), E = await equipo(o), j = await o.tarea({ agent: E.lider.id, title: 'Campaña', text: PEDIDO, needsOk: false });
+    const fotos = [], c = { o, E, j, p: [], parte: (i) => c.p.find((x) => x.agent === E.suyos[i].id), ref: () => /tarea (\S+) ·/.exec(o.disparos.at(-1).texto)[1] };
     await o.minuto(); let cortes = 0, enteros = 0;
     for (const [nombre, paso] of PASOS) {
       const previa = await foto(o);
@@ -109,7 +110,10 @@ test('3 · LOTE ENTERO: un corte ANTES de cada lote no deja nada escrito y uno D
   };
   const sin = await recorrer(null), fin = sin.fotos.at(-1), madre = await sin.o.ver(sin.j.id);
   assert.equal(madre.state, 'done'); assert.equal(madre.result, 'CAMPAÑA LISTA'); assert.equal(fin.disparos, 2, 'el líder despertó una vez'); assert.equal(fin.fallos, 1); assert.equal(fin.f.filter((x) => / \| Campaña \| /.test(x)).length, 3, 'tres partes, ni una más');
-  for (const cuando of ['antes', 'despues']) { const r = await recorrer(cuando, sin.fotos); console.log(`LOTE ENTERO · ${cuando}: ${r.cortes} cortes, ${r.enteros} con el lote dentro`); assert.ok(r.cortes >= 12, `${cuando}: se cortaron ${r.cortes} de ${PASOS.length} pasos`); if (cuando === 'despues') assert.ok(r.enteros >= 10, `solo ${r.enteros} cortes cayeron después de un lote que escribía`); }
+  for (const cuando of ['antes', 'despues']) {
+    const r = await recorrer(cuando, sin.fotos);
+    console.log(`LOTE ENTERO · ${cuando}: ${r.cortes} cortes, ${r.enteros} con el lote dentro`); assert.ok(r.cortes >= 12, `${cuando}: se cortaron ${r.cortes} de ${PASOS.length} pasos`); if (cuando === 'despues') assert.ok(r.enteros >= 10, `solo ${r.enteros} cortes cayeron después de un lote que escribía`);
+  }
   // un CHOQUE: seis veces la misma parte a la vez, mientras el dueño comenta la tarea: una parte, la madre esperándola a ella y el comentario dentro
   const o = await oficina(), E = await equipo(o), j = await o.tarea({ agent: E.lider.id, title: 'Campaña', text: PEDIDO, needsOk: false }); await o.minuto(); await E.L({ accion: 'tomar', tarea: j.id });
   await Promise.all([...Array.from({ length: 6 }, () => E.L({ accion: 'pasar', tarea: j.id, a: E.suyos[0].id, texto: 'Prepara la pieza 1', esperar: true })), o.m.admin('POST', `/api/tasks/${j.id}/comment`, { text: 'Ojo con el logo.' })]);
@@ -189,7 +193,8 @@ test('6 · EL LÍDER DESPIERTA UNA VEZ: en cualquier orden de cierre y falle la 
 
 test('7 · MISMA REGLA POR API Y POR CONECTOR: las 870 parejas dan el mismo veredicto y la misma parte por los dos caminos; hay UNA función para repartir y UNA para cerrar', O, async () => {
   const o = await oficina(), { m } = o, C = await leerContexto(m.d1), madres = new Map(); let pasan = 0, parejas = 0;
-  const madre = async (de, nueva) => { if (nueva || !madres.has(de.id)) { const t = await o.tarea({ dept: de.department, agent: de.id, title: 'Madre de ' + de.id, text: PEDIDO, needsOk: false, prioridad: 'alta' }); await poner(o, t.id, { state: 'doing', startedAt: m.ahora() }); madres.set(de.id, t); } return madres.get(de.id); };
+  const madre = async (de, nueva) => {
+    if (nueva || !madres.has(de.id)) { const t = await o.tarea({ dept: de.department, agent: de.id, title: 'Madre de ' + de.id, text: PEDIDO, needsOk: false, prioridad: 'alta' }); await poner(o, t.id, { state: 'doing', startedAt: m.ahora() }); madres.set(de.id, t); } return madres.get(de.id); };
   for (const de of C.agents) for (const a of C.agents) {
     if (de.id === a.id) continue; parejas++;
     const debe = puedePasarA(de, C).includes(a.id), origen = await madre(de, debe), texto = `Dime qué sabes de esto, ${a.id}`;
