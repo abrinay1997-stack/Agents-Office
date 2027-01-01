@@ -21,13 +21,13 @@ export function crearD1() {
     if (args.length > 100) throw new Error(`D1: too many SQL variables (${args.length} > 100)`);
     if ((sql.match(/\bunion\b/gi) || []).length + 1 > 5) throw new Error('D1: too many terms in compound SELECT');
   };
-  const sentencia = (sql, args = []) => ({
+  // `_ya` (correr sin esperas, para el lote) no se copia con `{ ...sentencia }`: el doble propio de otra prueba, que envuelve `run`, no lo hereda sin querer
+  const sentencia = (sql, args = []) => Object.defineProperty({
     bind: (...a) => sentencia(sql, a),
     first: async () => { revisar(sql, args); return db.prepare(sql).get(...args) ?? null; },
     all: async () => { revisar(sql, args); return { results: db.prepare(sql).all(...args) }; },
     run: async () => correr(sql, args),
-    _ya: () => correr(sql, args), // sin esperas: lo usa el lote
-  });
+  }, '_ya', { value: () => correr(sql, args) });
   const correr = (sql, args) => { revisar(sql, args); const r = db.prepare(sql).run(...args); return { success: true, meta: { changes: r.changes } }; };
   // Un lote de D1 es UNA transacción: entra todo o nada, y nadie se cuela en medio. Por eso aquí no hay ningún `await` entre `begin` y `commit`.
   const batch = async (lista) => {
@@ -53,13 +53,12 @@ export function conLatencia(d1, { max = 6, semilla = 12345 } = {}) {
   let s = semilla >>> 0;
   const azar = () => { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; return s / 4294967296; };
   const espera = () => new Promise((r) => setTimeout(r, Math.floor(azar() * max)));
-  const envolver = (st) => ({
+  const envolver = (st) => Object.defineProperty({
     bind: (...a) => envolver(st.bind(...a)),
     first: async () => { await espera(); const r = await st.first(); await espera(); return r; },
     all: async () => { await espera(); const r = await st.all(); await espera(); return r; },
     run: async () => { await espera(); const r = await st.run(); await espera(); return r; },
-    _ya: () => st._ya(),
-  });
+  }, '_ya', { value: () => st._ya() });
   // el lote tarda antes y después, nunca dentro: es una transacción
   return { ...d1, prepare: (sql) => envolver(d1.prepare(sql)), batch: async (lista) => { await espera(); const r = await d1.batch(lista); await espera(); return r; } };
 }
