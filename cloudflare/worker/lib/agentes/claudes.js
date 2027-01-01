@@ -19,7 +19,6 @@ import { limitesDe } from '../limites.js';
 import { altaCon, conSesion, guardasDeReparto, TOCADAS, TAREAS } from '../tareas/sesion.js';
 import { puedePasarA, repartir } from '../../../../tareas/reparto.mjs';
 import { leerFila } from '../almacen.js';
-import { escribirNota, aprender } from './ejecutor.js';
 import { draftFacts } from './aprobaciones.js';
 
 export { tieneSi };
@@ -251,6 +250,7 @@ export async function reloj({ env, db, C, fichas, fetchFn, ahora = Date.now() })
   });
   for (const id of cerradas) { // lo que se hace con toda tarea terminada: su nota en el Cerebro y lo que aprende la memoria
     try {
+      const { escribirNota, aprender } = await import('./ejecutor.js'); // al usarlo: estático metería Anuncios (y su fs) en el módulo de tareas
       const f = await leerFila(db, TAREAS, id), nota = f && await escribirNota(db, f, C, ahora);
       if (nota) { await conSesion(db, {}, async (s) => { s.alm.cambiar(id, (t) => { t.note = nota; }, { por: 'oficina' }); }); await aprender(db, { ...f, note: nota }); }
     } catch (e) { console.error('[claudes] nota:', e?.message); }
