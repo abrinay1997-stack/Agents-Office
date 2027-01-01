@@ -51,12 +51,12 @@ export function initContenido({ served, esc, agentName = id => id, openStudio = 
   ov.id = 'ctOv'; ov.setAttribute('role', 'dialog'); ov.setAttribute('data-view', ''); ov.setAttribute('aria-label', 'Contenido'); ov.inert = true;
   ov.innerHTML = `
     <div class="cv-band">
-      <div class="cv-brand">CONTENIDO <small id="ctCo"></small></div>
+      <div class="cv-brand">Contenido <small id="ctCo"></small></div>
       <div class="ct-create"><button type="button" class="ct-new" id="ctNew" aria-haspopup="true" aria-expanded="false" aria-label="Crear una pieza" title="Crear una pieza">+<span class="ct-newt"> Crear</span></button>
         <div class="ct-newmenu" role="menu" aria-label="Qué crear" hidden>${Object.entries(FORMATO).map(([k, l]) => `<button type="button" role="menuitem" data-newf="${k}">${FICON[k]}${l}</button>`).join('')}<p class="ct-newhint">Se abre con el siguiente hueco libre y las dos redes.</p><button type="button" role="menuitem" data-tplnew>Desde una plantilla…</button><button type="button" role="menuitem" data-llenar>Llenar la semana…</button></div></div>
-      <div class="cv-seg ct-mode" role="group" aria-label="Qué ver"><button type="button" data-m="cal" aria-pressed="true">CALENDARIO</button><button type="button" data-m="prog" aria-pressed="false"><span class="ct-ml">PROGRAMACIÓN</span><span class="ct-ms">COLA</span><b class="ct-n" hidden></b></button><button type="button" data-m="bandeja" aria-pressed="false">BANDEJA<b class="ct-n ct-nbj" hidden></b></button></div>
-      <div class="cv-seg ct-views" role="group" aria-label="Vista del calendario"><button type="button" data-v="agenda">AGENDA</button><button type="button" data-v="day">DÍA</button><button type="button" data-v="week">SEMANA</button><button type="button" data-v="month" class="on">MES</button><button type="button" data-v="perfil" title="Así queda tu perfil de Instagram">PERFIL</button></div>
-      <div class="cv-nav"><button id="ctPrev" type="button" aria-label="Anterior" title="anterior (←)">‹</button><div id="ctTitle"></div><button id="ctNext" type="button" aria-label="Siguiente" title="siguiente (→)">›</button><button id="ctToday" type="button" title="hoy (T)">HOY</button><select class="ct-vsel" aria-label="Vista del calendario"><option value="agenda">Agenda</option><option value="day">Día</option><option value="week">Semana</option><option value="month">Mes</option><option value="perfil">Perfil de Instagram</option></select></div>
+      <div class="cv-seg ct-mode" role="group" aria-label="Qué ver"><button type="button" data-m="cal" aria-pressed="true">Calendario</button><button type="button" data-m="prog" aria-pressed="false"><span class="ct-ml">Programación</span><span class="ct-ms">Cola</span><b class="ct-n" hidden></b></button><button type="button" data-m="bandeja" aria-pressed="false">Bandeja<b class="ct-n ct-nbj" hidden></b></button></div>
+      <div class="cv-seg ct-views" role="group" aria-label="Vista del calendario"><button type="button" data-v="agenda">Agenda</button><button type="button" data-v="day">Día</button><button type="button" data-v="week">Semana</button><button type="button" data-v="month" class="on">Mes</button><button type="button" data-v="perfil" title="Así queda tu perfil de Instagram">Perfil</button></div>
+      <div class="cv-nav"><button id="ctPrev" type="button" aria-label="Anterior" title="anterior (←)">‹</button><div id="ctTitle"></div><button id="ctNext" type="button" aria-label="Siguiente" title="siguiente (→)">›</button><button id="ctToday" type="button" title="hoy (T)">Hoy</button><select class="ct-vsel" aria-label="Vista del calendario"><option value="agenda">Agenda</option><option value="day">Día</option><option value="week">Semana</option><option value="month">Mes</option><option value="perfil">Perfil de Instagram</option></select></div>
       <div class="cv-sp"></div>
       <button id="ctKeys" type="button" aria-label="Atajos" title="atajos (?)">?</button>
       <button id="ctClose" type="button" aria-label="Cerrar Contenido" title="cerrar (Esc · K)">✕</button>
@@ -320,11 +320,11 @@ export function initContenido({ served, esc, agentName = id => id, openStudio = 
   function renderRail() {
     const sin = todasConocidas().filter(p => !p.fecha && visible(p));
     const bk = p => `<div class="cv-bk pz-bk" draggable="true" data-ev="p:${esc(p.id)}" style="--chip:${chipOf(p)}" role="button" tabindex="0" aria-label="${esc(ariaOf(p))}" title="Arrástrala a un día para ponerle fecha">${miniatura(p, 'pz-bt')}<div class="pz-bkm"><div class="cv-r-t">${esc(titleOf(p))}</div><div class="cv-r-m"><span class="pz-f">${FICON[p.formato] || ''}${esc(FORMATO[p.formato])}</span> ${netBadges(p)} · ${esc(ESTADO[p.estado].name.toLowerCase())}</div></div></div>`;
-    E.rail.innerHTML = `<div class="cv-rail-h">IDEAS SIN DÍA <b>${sin.length}</b>${sin.length ? '<span class="cv-rail-hint">arrástralas a un día</span>' : ''}</div>`
+    E.rail.innerHTML = `<div class="cv-rail-h">Ideas sin día <b>${sin.length}</b>${sin.length ? '<span class="cv-rail-hint">arrástralas a un día</span>' : ''}</div>`
       + (sin.length ? sin.map(bk).join('') : '<div class="cv-empty">Ninguna idea suelta.<br>Las ideas que los agentes o tú dejen sin día esperan aquí.</div>')
       + `<button type="button" class="pz-newidea" data-new="idea">+ Nueva idea</button>`
       + `<div class="ct-legend">${Object.entries(FORMATO).map(([k, l]) => `<span>${FICON[k]}${l}</span>`).join('')}</div>`
-      + `<div class="cv-rail-foot">Suelta aquí una pieza del calendario para quitarle el día. Lo que espera tu visto bueno está en PROGRAMACIÓN.</div>`;
+      + `<div class="cv-rail-foot">Suelta aquí una pieza del calendario para quitarle el día. Lo que espera tu visto bueno está en Programación.</div>`;
     const rb = $('[data-rail]'); rb.innerHTML = `Ideas <b>${sin.length}</b>`; rb.setAttribute('aria-label', `Ideas sin día: ${sin.length}`);
   }
 
