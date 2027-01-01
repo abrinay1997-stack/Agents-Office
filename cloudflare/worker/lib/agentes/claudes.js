@@ -11,6 +11,7 @@ import { guessNeedsOk } from '../../../../routines-core.mjs';
 import { overLimit } from '../../../../approvals.mjs';
 import { planear, sinEntrar } from '../../../../tareas/cola.mjs';
 import { EXTERNO, TRABAJO, hiloVivo, intentoVale, pedirSiNuevo, porQueNoVale, refDe, soltarIntento } from '../../../../tareas/trabajo-externo.mjs';
+import { pedidoSospechoso } from '../../../../tareas/expediente.mjs';
 import { cifrar, descifrar } from '../cifrado.js';
 import { limitesDe } from '../limites.js';
 import { conSesion, TOCADAS } from '../tareas/sesion.js';
@@ -116,14 +117,16 @@ export function desviarOrdenes(s, fichas, ahora) {
     if (t.person || !t.corrida || !['doing', 'next'].includes(t.state) || !(fichas.has(t.agent) || t.previa)) continue;
     s.alm.cambiar(t.id, (x) => {
       if (!x.corrida || !['doing', 'next'].includes(x.state)) return false;
-      const o = x.corrida, si = o.modo === 'approve', previa = !!x.previa, editado = previa && x.editedDraft ? String(x.draft || '').slice(0, TRABAJO.LETRAS_CORRECCION) : '';
+      const o = x.corrida, si = o.modo === 'approve', previa = !!x.previa, editado = previa && x.editedDraft ? String(x.draft || '') : '';
+      const soloVisto = si && previa && !!x.pedidoVisto && !x.pedidoVisto.ok; // lo que aprobó era el TEXTO de un pedido con una orden escondida: puede seguir, pero no es un sí para enviar
       enCola(x, 'orden', ahora, { addedAt: x.addedAt || ahora, enColaAt: ahora }); // `enColaAt`: desde aquí se cuenta «su IA no viene a buscarlo» (lo que tardó el dueño no es de la IA)
       if (previa) for (const k of ['previa', 'draft', 'preview', 'risk', 'editedDraft', ...(editado ? ['result'] : [])]) delete x[k]; // era el permiso para empezar, no un borrador
       if (si && previa) { if (editado) x.correccion = editado; } // lo que el dueño escribió en el permiso, o la nota de antes, viaja con el sí
       else if (si) delete x.correccion;
-      else { if (o.feedback) x.correccion = String(o.feedback).slice(0, TRABAJO.LETRAS_CORRECCION); if (!previa) delete x.okDeducido; }
+      else { if (o.feedback) x.correccion = String(o.feedback); if (!previa) delete x.okDeducido; } // entera: el tope se pone al pedirla (TRABAJO.LETRAS_CORRECCION)
       delete x.okClaude;
-      if (fichas.has(x.agent)) { if (si) { x.okClaude = { at: ahora, de: pedidoDe(x) }; delete x.quizaSalio; } } // el sí nuevo borra la duda en el mismo cambio: da exactamente un disparo
+      if (soloVisto) x.pedidoVisto = { ...x.pedidoVisto, ok: ahora, de: pedidoDe(x) }; // vale para ESTE texto: si cambia, se mira otra vez
+      if (fichas.has(x.agent)) { if (si && !soloVisto) { x.okClaude = { at: ahora, de: pedidoDe(x) }; delete x.quizaSalio; } } // el sí nuevo borra la duda en el mismo cambio: da exactamente un disparo
       else { x.needsOk = true; if (x.correccion) Object.assign(x, { state: 'doing', startedAt: ahora, tomadaPor: 'agente:' + x.agent, corrida: { modo: 'draft', feedback: x.correccion } }); delete x.correccion; }
     }, { por: 'oficina' });
     n++;
@@ -141,6 +144,22 @@ function pedirSi(s, id, C, ahora) {
   }, { por: 'oficina' });
   const t = s.alm.load().find((x) => x.id === id);
   s.avisar('espera-ok', t.quizaSalio ? t.ask : `«${t.title}» espera tu sí: ${C.nombreAgente(t.agent)} empieza cuando lo apruebes.`, { task: id, ...(t.quizaSalio ? { level: 'warn' } : {}) });
+}
+
+/** Un pedido con una orden escondida no se le da a ninguna IA sin que el dueño lo lea: espera con su motivo y el texto citado, UNA vez (`pedidoVisto`). Su sí aquí deja seguir al pedido; no es un permiso para enviar. */
+function pedirRevision(s, id, C, ahora, motivo) {
+  let dicho = '';
+  s.alm.cambiar(id, (t) => {
+    if (t.state !== 'next') return false;
+    const nombre = C.nombreAgente(t.agent); delete t.preview; delete t.risk;
+    dicho = `«${t.title}» trae lo que parece una orden escondida para la IA. Léelo antes de dárselo a ${nombre}.`;
+    Object.assign(t, { state: 'waiting', previa: true, waitingAt: ahora, pedidoVisto: { at: ahora }, ask: dicho,
+      draft: `Este pedido trae lo que parece una orden escondida para la IA (${motivo}). No se lo he dado a ${nombre}.\n`
+        + `Si es tuyo y está bien, apruébalo: sigue su camino, y las líneas que parezcan órdenes le llegan tapadas. Si no lo escribiste tú, o llegó de fuera, cámbiale el texto o cancélalo.\n\nEl pedido, tal como llegó:\n${t.text || t.title}`
+        + (t.pedido ? `\n\nLo que escribió quien lo pidió:\n${t.pedido}` : '') });
+    draftFacts(t, C.aprobaciones);
+  }, { por: 'oficina' });
+  if (dicho) s.avisar('espera-ok', dicho, { level: 'warn', task: id, key: `pedido-sospechoso-${id}` });
 }
 
 /** Hilos que se callaron: la tarea se cierra como fallida, con su botón de reintentar. Lo que entreguen tarde todavía vale. */
@@ -185,6 +204,8 @@ export async function reloj({ env, db, C, fichas, fetchFn, ahora = Date.now() })
     const lentos = sinEntrar(s.alm.load(), puestos, { ahora, ms: lim.esperaSinEntrar * 3600e3 }), enEspera = new Set(); // «nadie viene a buscarlo»: se dice abajo, con la causa
     for (const t of mias.filter((x) => puestos[x.id]?.why === 'claude').sort((a, b) => puestos[a.id].pos - puestos[b.id].pos)) {
       const f = fichas.get(t.agent);
+      const raro = pedidoSospechoso(t); // ANTES de apartarlo o de abrir un hilo: después ya habría gastado uno, o taparía la cola de su ronda
+      if (raro) { pedirRevision(s, t.id, C, ahora, raro); resumen.pedidos++; continue; }
       if (pideAntes(t, f, C)) { pedirSi(s, t.id, C, ahora); resumen.pedidos++; continue; }
       if (lentos.get(t.agent)?.some((x) => x.id === t.id)) enEspera.add(t.agent);
       if (f.forma !== 'momento' || ocupados.has(t.agent) || out.length >= TRABAJO.DISPAROS_POR_VUELTA) continue;
@@ -241,7 +262,7 @@ export function pendientesDe(lista, agente, ficha, ahora, C) {
   const { puestos } = planear(lista.filter((t) => t.state !== 'doing' || t.agent !== agente), { max: 99, ahora, externos: new Set([agente]) });
   const suya = (t) => t.agent === agente && !t.person && !t.archived;
   const llamadas = lista.filter((t) => suya(t) && t.state === 'doing' && t.externo?.estado === EXTERNO.LLAMADO);
-  const cola = lista.filter((t) => suya(t) && t.state === 'next' && puestos[t.id]?.why === 'claude' && !pideAntes(t, ficha, C)).sort((a, b) => puestos[a.id].pos - puestos[b.id].pos);
+  const cola = lista.filter((t) => suya(t) && t.state === 'next' && puestos[t.id]?.why === 'claude' && !pideAntes(t, ficha, C) && !pedidoSospechoso(t)).sort((a, b) => puestos[a.id].pos - puestos[b.id].pos);
   return [...llamadas, ...cola];
 }
 
@@ -251,9 +272,6 @@ export const permisoDe = (t, ficha) => (tieneSi(t) ? 'TIENES EL SÍ DEL DUEÑO: 
   : !(fijado(t) ?? (ficha.pide_si === 0 && !rehace(t))) ? 'NO tienes permiso para enviar, publicar, pagar ni borrar nada. Si el trabajo lo necesita, déjalo preparado y entrégalo con pide_ok: true: el dueño lo aprueba y vuelve a ti.'
     : 'El dueño te deja actuar sin preguntarle: haz solo lo que este trabajo pide.');
 
-const ORIGEN = { you: 'el dueño', sub: 'el dueño, por Dimitri', routine: 'una rutina de la oficina', mcp: 'el dueño, por una IA conectada', agente: 'otro agente', trigger: 'un disparador (algo que llegó de fuera)' };
-/** El camino que hizo el pedido, para que nadie tenga que suponerlo: «El dueño → Dimitri → BRÚJULA → RADAR». */
-export const recorrido = (t, C) => [t.trigger ? 'Un disparador' : t.routine ? 'Una rutina de la oficina' : 'El dueño', ...(t.by === 'sub' || t.sub ? ['Dimitri'] : []), ...(t.camino || []).map((id) => C.nombreAgente(id)), C.nombreAgente(t.agent)].join(' → ');
 /** ¿A quién le puede pasar trabajo un agente? Un líder, a los de su departamento; los demás, solo a su líder. → ids */
 export const puedePasarA = (a, C) => C.agents.filter((x) => x.department === a.department && x.id !== a.id && (a.lead || x.lead)).map((x) => x.id);
 /** Un agente le pasa una parte a otro. Las palabras de quien lo pidió viajan enteras (`pedido`); lo que añade el agente va aparte y con su nombre. → { tarea } | { error } */
@@ -273,7 +291,6 @@ export async function pasar({ db, C, de, a, texto, origen, ahora }) {
   });
   return tarea ? { tarea } : { error: `Ya pasaste ${TRABAJO.PARTES} partes de este trabajo: entrega lo que tienes.` };
 }
-export const quienLaPidio = (t) => (t.trigger ? ORIGEN.trigger : t.routine ? ORIGEN.routine : ORIGEN[t.by] || 'el dueño');
 
 /** «Un trabajo a la vez», mirado dentro del lote que guarda (sesion.exigir): da una fila si ese agente ya tiene OTRO en marcha. Parámetros: el agente y TOCADAS (lo que esta sesión escribe no cuenta: su estado bueno es el de memoria). */
 const OTRA_EN_MARCHA = "select 1 from filas where coleccion = 'tareas' and json_extract(json,'$.agent') = ? and json_extract(json,'$.state') = 'doing' and id not in (select value from json_each(?))";
@@ -297,7 +314,7 @@ export async function tomar({ db, C, id, agente, ficha, conexion, ahora, n = nul
       return;
     }
     if (t.state === 'doing' && !intentoVale(t, n ?? (t.intento || 1))) { r = { error: porQueNoVale(t, n) || 'Ese trabajo no se puede tomar ahora.' }; return; } // un disparo viejo no toma el intento nuevo (de la cola sí: ahí siempre se abre uno)
-    if (!pendientesDe(lista, agente, ficha, ahora, C).some((x) => x.id === id)) { r = { error: pideAntes(t, ficha, C) && t.state === 'next' || t.state === 'waiting' ? 'Ese trabajo espera el sí del dueño.' : t.state === 'done' ? 'Ese trabajo ya está cerrado.' : 'Ese trabajo no se puede tomar ahora.' }; return; }
+    if (!pendientesDe(lista, agente, ficha, ahora, C).some((x) => x.id === id)) { r = { error: (pideAntes(t, ficha, C) || pedidoSospechoso(t)) && t.state === 'next' || t.state === 'waiting' ? 'Ese trabajo espera el sí del dueño.' : t.state === 'done' ? 'Ese trabajo ya está cerrado.' : 'Ese trabajo no se puede tomar ahora.' }; return; }
     if (t.state === 'next' && lista.some((x) => x.agent === agente && x.state === 'doing')) { r = { error: 'Este agente ya tiene un trabajo en marcha: entrégalo antes de tomar otro.' }; return; }
     if (t.state === 'next') s.exigir(OTRA_EN_MARCHA, [agente, TOCADAS]); // dos hilos que toman trabajos DISTINTOS a la vez no chocan por versión: la regla va en el lote
     s.alm.cambiar(id, (x) => {

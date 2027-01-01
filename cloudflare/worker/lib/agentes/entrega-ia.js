@@ -24,11 +24,11 @@ async function buscar(db, id, vale = null) { // `vale`: quien la tiene apartada 
   return { C, lista, tarea, agente };
 }
 
-/** Lo que leería el agente antes de trabajar. → { tarea, agente, sistema, usuario, leidas } | { error } */
-export async function prepararTrabajo({ env, db, id, vale = null, modo = 'work', feedback = null, ahora = Date.now() }) {
+/** Lo que leería el agente antes de trabajar. → { tarea, agente, lista, sistema, usuario, leidas, origen, expediente } | { error } */
+export async function prepararTrabajo({ env, db, id, vale = null, modo = 'work', feedback = null, ahora = Date.now(), via = 'api', abrir = undefined }) {
   const b = await buscar(db, id, vale); if (b.error) return b;
-  const e = await armarEjecucion({ db, env, C: b.C, agente: b.agente, tarea: b.tarea, modo, feedback, tareas: b.lista, tieneHabilidades: true, ahora });
-  return { tarea: b.tarea, agente: b.agente, ...e };
+  const e = await armarEjecucion({ db, env, C: b.C, agente: b.agente, tarea: b.tarea, modo, feedback, tareas: b.lista, tieneHabilidades: true, ahora, via, abrir }); // `via` la dice quien llama: la IA propia del agente, 'conector'; trabajo_de_agente conserva lo suyo
+  return { tarea: b.tarea, agente: b.agente, lista: b.lista, ...e };
 }
 
 /** Guarda el resultado como la entrega de ese agente. Con `vale` (su propio Claude), si espera el OK lo dice `pideOk(t)` (claudes.js → esperaAlEntregar). → { tarea, agente, estado: 'waiting' | 'done' } | { error } */

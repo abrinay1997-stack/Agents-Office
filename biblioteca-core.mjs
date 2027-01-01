@@ -69,9 +69,15 @@ export function armarBiblioteca({ habilidades, agentes = [], deptos = [], skills
     return `${adelanto}\nBIBLIOTECA DE HABILIDADES (mcp__habilidades__*): métodos probados para este trabajo. Si la tarea encaja con una, léela ANTES de empezar con leer_habilidad (id) y síguela; sus referencias (plantillas, listas, ejemplos) se piden con leer_habilidad (id, referencia). Lo de la empresa no está ahí: está en las notas del Cerebro (00-Empresa) y en las cifras.\n` +
       `${propias.length ? `Las de tu puesto:\n${propias.slice(0, TOPES.indice).map(linea).join('\n')}\n` : ''}${resto.length ? `Las de tu departamento:\n${resto.slice(0, TOPES.indice - propias.length).map(linea).join('\n')}\n` : ''}`;
   }
+  /** Lo mismo para la IA propia de un agente (entra por el conector): solo el índice y cuál encaja. El método entero lo abre ella; así «tomar» no carga 20 páginas que quizá no hacen falta. */
+  function indiceText(a, texto = '') {
+    const mias = de(a); if (!mias.length) return '';
+    const linea = h => `- ${h.id} — ${h.titulo}: ${h.description.replace(/^Úsala cuando\s*/i, 'cuando ').slice(0, 140)}`, elegida = texto ? elegir(texto, a, 1)[0] : null;
+    return `\nBIBLIOTECA DE HABILIDADES: métodos probados para este trabajo. Se abren con la herramienta «skills» (accion «habilidad», nombre = el id).${elegida ? ` A ESTE TRABAJO LE ENCAJA «${elegida.id}» (${elegida.titulo}): ábrela ANTES de empezar y síguela.` : ' Si una encaja, ábrela antes de empezar y síguela.'}\n${mias.slice(0, TOPES.indice).map(linea).join('\n')}\n`;
+  }
   /** Las relacionadas que nombra su sección «Habilidades relacionadas» y no existen (para el check). */
   const rotas = h => { const sec = /#+\s*Habilidades relacionadas[\s\S]*?(?=\n#+\s|$)/i.exec(h.cuerpo)?.[0] || ''; return [...new Set([...sec.matchAll(/`([a-z0-9-]+)`/g)].map(m => m[1]))].filter(x => !porId.has(x)); };
-  return { todas, problemas, de, elegir, promptText, rotas, resumen: resumenDe, porId: id => porId.get(id) || null };
+  return { todas, problemas, de, elegir, promptText, indiceText, rotas, resumen: resumenDe, porId: id => porId.get(id) || null };
 }
 
 /** La lista de GET /api/biblioteca: las de un puesto o todas y, con `q`, las que tratan de eso (primero las que el puesto adelantaría, luego por palabras en común). */

@@ -5,6 +5,7 @@ import { auditar } from '../auditoria.js';
 import { restringirRutas } from '../tareas/acceso.js';
 import { conIdempotencia } from '../capa1/idempotencia.js';
 import { TRABAJO, partirRef, refDe, soltarIntento } from '../../../../../tareas/trabajo-externo.mjs';
+import { puedeAbrir, parteDe } from '../../../../../tareas/expediente.mjs';
 
 /** Trabaja con lib/agentes/claudes.js y entrega-ia.js; la única ruta que usa es la de pedir un dato al dueño. */
 export const RUTAS = Object.freeze(['POST /api/tareas/:id/bloqueo']);
@@ -16,21 +17,23 @@ const SENAL_MS = 5 * 60_000; // cada cuánto, como mucho, una llamada renueva «
 const PAGINA = TRABAJO.LETRAS_PAGINA; // el conector corta en 20.000 letras: un trabajo largo se lee por páginas, nunca cortado
 async function preparado({ ctx, X, C, t, a, ficha, vale, pagina = 1 }) {
   const { prepararTrabajo } = await import('../../agentes/entrega-ia.js');
-  const p = await prepararTrabajo({ env: ctx.env, db: ctx.db, id: t.id, vale, modo: X.tieneSi(t) && t.draft ? 'approve' : 'work', feedback: t.correccion && t.result ? t.correccion : null, ahora: ctx.ahoraMs });
+  const p = await prepararTrabajo({ env: ctx.env, db: ctx.db, id: t.id, vale, modo: X.tieneSi(t) && t.draft ? 'approve' : 'work', feedback: t.correccion && t.result ? t.correccion : null, ahora: ctx.ahoraMs,
+    via: 'conector', abrir: (id) => `accion «leer» con tarea «${id}»` });
   if (p.error) return pide(p.error);
   let respuesta = '';
   if (t.pidioBloqueo?.tarea) { // lo que se preguntó antes y lo que contestaron
-    const { cargarTareas } = await import('../../tareas/sesion.js');
-    const d = (await cargarTareas(ctx.db)).find((x) => x.id === t.pidioBloqueo.tarea);
+    const d = p.lista.find((x) => x.id === t.pidioBloqueo.tarea);
     const dijo = d ? [...(d.comments || []).map((c) => c.text || c.texto), d.result].filter(Boolean).join('\n') : '';
     respuesta = `\n\n=== LO QUE PREGUNTASTE ===\n${t.pidioBloqueo.porque}\nRespuesta: ${dijo || 'lo marcaron resuelto; búscalo en las notas de la oficina (herramienta «cerebro»).'}`;
   }
-  const notas = (t.notas || []).slice(-TRABAJO.NOTAS_AL_TOMAR).map((n) => `- ${n.texto}`).join('\n');
+  const N = (t.notas || []).length, notas = (t.notas || []).slice(-TRABAJO.NOTAS_AL_TOMAR).map((n) => `- ${n.texto}`).join('\n');
   const borrador = X.tieneSi(t) && t.draft ? `\n\n=== EL BORRADOR APROBADO ===\nHaz exactamente esto.\n${t.draft}` : '';
-  const ref = refDe(t), cabeza = `TRABAJO ${ref} · ${a.name}\nLo pidió: ${X.quienLaPidio(t)}.\nRecorrido: ${X.recorrido(t, C)}.\n${X.permisoDe(t, ficha)}\nEn «tarea» pon siempre ${ref}, tal cual. Al terminar: accion «entregar».`;
-  const todo = `${cabeza}\n\n${t.pedido ? `=== LO QUE ESCRIBIÓ QUIEN LO PIDIÓ ===\n${t.pedido}\n\n=== TU PARTE ===` : '=== EL PEDIDO, TAL COMO LLEGÓ ==='}\n${t.text || t.title}`
-    + (t.correccion ? `\n\n=== ${X.tieneSi(t) ? 'LO QUE EL DUEÑO DIJO AL APROBARLO (manda sobre el pedido)' : 'LO QUE PIDIERON CORREGIR'} ===\n${t.correccion}` : '') + borrador + respuesta + (notas ? `\n\n=== LO ANOTADO HASTA AHORA ===\n${notas}` : '')
-    + `\n\n=== TUS INSTRUCCIONES Y TUS NOTAS ===\nLas herramientas que se nombran abajo son las de la oficina: usa los conectores de tu cuenta.\n${p.sistema}\n\n=== DETALLES ===\n${p.usuario}`;
+  const ref = refDe(t), cabeza = `TRABAJO ${ref} · ${a.name}\n${X.permisoDe(t, ficha)}\nEn «tarea» pon siempre ${ref}, tal cual. Al terminar: accion «entregar».`;
+  // el origen (quién lo pidió, qué parte escribió otro, el recorrido) y el expediente salen de lo mismo que por API: agente-core.mjs → origenLine, tareas/expediente.mjs
+  const todo = `${cabeza}\n${p.origen}`
+    + (t.correccion ? `\n\n=== ${X.tieneSi(t) ? 'LO QUE EL DUEÑO DIJO AL APROBARLO (manda sobre el pedido)' : 'LO QUE PIDIERON CORREGIR'} ===\n${t.correccion}` : '') + borrador + respuesta
+    + (notas ? `\n\n=== LO ANOTADO HASTA AHORA${N > TRABAJO.NOTAS_AL_TOMAR ? ` (las últimas ${TRABAJO.NOTAS_AL_TOMAR} de ${N})` : ''} ===\n${notas}` : '') + p.expediente
+    + `\n\n=== TUS INSTRUCCIONES Y TUS NOTAS ===\n${p.sistema}\n\n=== DETALLES ===\n${p.usuario}`;
   const n = Math.ceil(todo.length / PAGINA), k = Math.min(Math.max(1, pagina), n);
   return { texto: n === 1 ? todo : `(Página ${k} de ${n}${k < n ? `. ANTES DE EMPEZAR lee la que sigue: accion «leer», pagina ${k + 1}` : ', la última'})\n\n${todo.slice((k - 1) * PAGINA, k * PAGINA)}` };
 }
@@ -118,7 +121,12 @@ registrarHerramienta({ dominio: 'trabajo', nombre: 'mi_trabajo', titulo: 'Hacer 
       await apunta('trabajo-tomado', { tarea: a.tarea, intento: r.tarea.intento });
       return preparado({ ctx, X, C, t: r.tarea, a: ag, ficha: s.ficha, vale: (x) => X.esSuya(x, ag.id, conexion, r.tarea.intento) });
     }
-    if (a.accion === 'leer') return vale(suya) && suya.state === 'doing' ? preparado({ ctx, X, C, t: suya, a: ag, ficha: s.ficha, vale, pagina: a.pagina || 1 }) : noVale(suya, 'Ese trabajo no lo tiene este hilo.');
+    if (a.accion === 'leer') {
+      if (vale(suya) && suya.state === 'doing') return preparado({ ctx, X, C, t: suya, a: ag, ficha: s.ficha, vale, pagina: a.pagina || 1 });
+      // el trabajo entero de OTRO agente, por páginas: solo los que alimentan al que este hilo tiene en marcha (tareas/expediente.mjs → puedeAbrir)
+      const mia = suya && (await cargarTareas(db)).find((x) => x.state === 'doing' && X.esSuya(x, ag.id, conexion, x.intento || 1) && puedeAbrir(x, suya));
+      return mia ? { texto: parteDe(suya, a.pagina || 1, (id) => C.nombreAgente(id)) } : noVale(suya, 'Ese trabajo no lo tiene este hilo.');
+    }
     if (a.accion === 'entregar') {
       if (!a.resultado) return nada('Falta «resultado»: el trabajo terminado.');
       if (X.esTardia(suya, ag.id, n)) return tardia({ ctx, t: suya, n, ag, texto: a.resultado, apunta });

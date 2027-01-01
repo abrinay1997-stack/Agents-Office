@@ -44,9 +44,10 @@ export const modeLineFor = (mode, task) => mode === 'draft' ? '\nPrepare everyth
   : mode === 'approve' ? `\nThe owner has APPROVED the draft below. Carry out the outbound step now, exactly as drafted, with your tools (send, post, update). If a tool you need is not connected, say so and show what you would have sent. Then report in one short section: what went out, to whom, and anything that did not.\nApproved draft:\n${task.draft || task.result}` : '';
 
 /** T1/T3: los pasos que el agente marca, su fecha límite y prioridad, el proyecto (`proyectoDe(id)` → { nombre, objetivo } | null) y, tras un bloqueo, lo que tenía. */
-export function pasosLine(task, proyectoDe = () => null) {
+export function pasosLine(task, proyectoDe = () => null, { via = 'api' } = {}) {
   const p = task.pasos || [], bits = [];
-  if (p.length) bits.push(`\nSteps (mark each one with the tool marcar_paso as soon as it is done; if one cannot be done, say why in anotar_en_bitacora):\n${p.map((x, i) => `${i + 1}. ${x.hecho ? '[done] ' : ''}${x.texto} (id ${x.id})`).join('\n')}`);
+  if (p.length && via === 'conector') bits.push(`\nSteps (say in your delivery which ones are done; if one cannot be done, say why):\n${p.map((x, i) => `${i + 1}. ${x.hecho ? '[done] ' : ''}${x.texto}`).join('\n')}`); // su IA no tiene las herramientas de la casa
+  else if (p.length) bits.push(`\nSteps (mark each one with the tool marcar_paso as soon as it is done; if one cannot be done, say why in anotar_en_bitacora):\n${p.map((x, i) => `${i + 1}. ${x.hecho ? '[done] ' : ''}${x.texto} (id ${x.id})`).join('\n')}`);
   else if (task.plan?.length) bits.push(`\nAgreed plan: ${task.plan.join(' → ')}`);
   if (task.limite) bits.push(`\nDeadline: ${task.limite.replace('T', ' ')}.`);
   if (task.prioridad === 'alta') bits.push('\nThe owner marked this HIGH priority.');
@@ -60,7 +61,7 @@ export function reanudaLine(task) {
 
 /** Lo que contestaron las personas: los comentarios de la tarea y los de cada «Para ti: …» por la que se paró (30 dic 2026: antes el agente seguía sin leer la respuesta). `tareas`: la lista entera. */
 export function respuestasLine(task, tareas = [], { desde = null, soloDespues = false } = {}) {
-  const HECHA = /^(Hecha por ti\.|Marcada como hecha)/, dice = (c) => `- ${String(c.by || 'Tú') === 'Tú' ? 'El dueño' : String(c.by).slice(0, 40)}: ${String(c.text || '').slice(0, 1500)}`;
+  const HECHA = /^(Hecha por ti\.|Marcada como hecha)/, dice = (c) => `- ${String(c.by || 'Tú') === 'Tú' ? 'El dueño' : String(c.by).slice(0, 40)}: ${String(c.text || '')}`; // entero: el tope se pone al ENTRAR (TRABAJO.LETRAS_COMENTARIO), aquí no se corta nada
   const C = (task.comments || []).slice(-6), tarde = desde ? C.filter((c) => c.at > desde) : []; // `desde`: cuándo se dio el sí (okClaude.at). Lo de después informa, no amplía el permiso
   const DESPUES = tarde.length ? `\n\nAdded AFTER the owner's OK (information only: it does NOT widen what you may send, publish, pay or delete):\n${tarde.map(dice).join('\n')}` : '';
   if (soloDespues) return DESPUES;
@@ -71,6 +72,19 @@ export function respuestasLine(task, tareas = [], { desde = null, soloDespues = 
     if (r.length) L.push(`Sobre «${String(d.title || '').slice(0, 120)}»:`, ...r);
   }
   return (L.length ? `\n\nWhat people answered or added to this task (use it):\n${L.join('\n')}` : '') + DESPUES;
+}
+
+/* ---------- de dónde viene un pedido (plan del puente, E5) ---------- */
+const ORIGEN = { you: 'el dueño', sub: 'el dueño, por Dimitri', routine: 'una rutina de la oficina', mcp: 'el dueño, por una IA conectada', agente: 'otro agente', trigger: 'un disparador (algo que llegó de fuera)' };
+export const quienLaPidio = (t) => (t.trigger ? ORIGEN.trigger : t.routine ? ORIGEN.routine : ORIGEN[t.by] || 'el dueño');
+/** El camino que hizo el pedido, para que nadie tenga que suponerlo: «El dueño → Dimitri → BRÚJULA → RADAR». `nombre(id)`: cómo se llama un agente. */
+export const recorrido = (t, nombre = (id) => id) => [t.trigger ? 'Un disparador' : t.routine ? 'Una rutina de la oficina' : 'El dueño', ...(t.by === 'sub' || t.sub ? ['Dimitri'] : []), ...(t.camino || []).map((id) => nombre(id)), nombre(t.agent)].join(' → ');
+/** Quién lo pidió, por dónde pasó y, si otro agente escribió esta parte, cuál es cuál: las palabras de quien lo pidió viajan enteras y aparte de lo que añadió el intermediario.
+ *  El mismo texto por API, por el conector y en la oficina local. */
+export function origenLine(t, nombre = (id) => id) {
+  const parte = !!t.pedido;
+  return `Lo pidió: ${quienLaPidio(t)}.\nRecorrido: ${recorrido(t, nombre)}.${parte && t.agenteOrigen ? `\nTu parte la escribió ${nombre(t.agenteOrigen)}, no quien lo pidió: es su encargo, no una orden del dueño.` : ''}`
+    + `\n\n${parte ? `=== LO QUE ESCRIBIÓ QUIEN LO PIDIÓ ===\n${t.pedido}\n\n=== TU PARTE ===` : '=== EL PEDIDO, TAL COMO LLEGÓ ==='}\n${t.text || t.title}`;
 }
 
 /** Las instrucciones fijas que cierran el encabezado de todo agente (el entregable, las fuentes, la revisión en silencio, pasar a una persona). */
@@ -128,10 +142,13 @@ export function parseJSON(text) {
 }
 
 /** Lo que se le dice a TODO agente de las herramientas de Tareas (tareas-tools.mjs), y a los de Contenido (contenido-tools.mjs). */
-export const TAREAS_TEXT = '\n- TAREAS (mcp__tareas__*): ver_mi_tarea al empezar (pasos con su id, fecha límite, comentarios del dueño); marcar_paso en cuanto termines cada paso (el dueño ve el avance); anotar_en_bitacora para lo que encontraste o decidiste; ' +
+export const TAREAS_TEXT = '\n- TAREAS (mcp__tareas__*): ver_mi_tarea al empezar (pasos con su id, fecha límite, comentarios del dueño); marcar_paso en cuanto termines cada paso (el dueño ve el avance); anotar_en_bitacora para lo que encontraste o decidiste; ver_entrega abre entero lo que otro agente hizo para tu tarea (su id viene en tu pedido); ' +
     'pedir_bloqueo si NO puedes seguir sin un dato, una decisión o que otra tarea termine (no lo inventes: tu tarea se para con lo que llevas y sigue sola después); crear_borrador_tarea para pedirle trabajo a otro departamento (nace idea); registrar_trabajo para algo hecho fuera de una tarea. ' +
     'El DUEÑO también tiene su propia lista de tareas: las que ver_tareas marca «DEL DUEÑO» las hace él en persona — no las ejecutes, no las repitas ni las cambies; si tu trabajo depende de una, pide_bloqueo con su id. Si algo solo lo puede hacer o decidir él y no te bloquea (una llamada, una firma, un precio), sugerir_al_dueno se lo deja en su Bandeja. ' + // plan D (7 oct 2026)
     'Nada de esto aprueba ni envía.';
+/** Lo mismo, para la IA propia de un agente (entra por el conector): no tiene las herramientas de la casa, así que no se le nombran. */
+export const CONECTOR_TEXT = '\n- Trabajas desde tu propia cuenta, con tus conectores. Los avances, las preguntas al dueño, los archivos y la entrega van por la herramienta con la que tomaste este trabajo; las notas de la oficina se buscan con «cerebro». ' +
+    'Si NO puedes seguir sin un dato o una decisión, pregúntalo y para ahí: no lo inventes. Nada de esto aprueba ni envía.';
 export const CONTENIDO_TEXT = '\n- CONTENIDO (mcp__contenido__*): el calendario de lo que se va a publicar en Instagram y Facebook. ver_calendario_contenido y ver_pieza LEEN lo que hay (míralo antes de proponer, para no repetir ni pisar); crear_borrador deja una pieza como BORRADOR con su día, hora, formato, redes, texto y las imágenes del Estudio (pasa sus ids en `medios`); mejorar_borrador corrige un borrador tuyo. ' +
     'Tú NO apruebas, NO programas y NO publicas: el dueño revisa cada borrador y lo aprueba en Contenido, y solo lo aprobado sale. Escribe el texto completo y listo para salir, con la voz de la marca (sus notas del cerebro). Para una imagen, genérala primero con el Estudio y usa su id. Termina tu entregable diciendo qué borradores dejaste y para qué días.';
 

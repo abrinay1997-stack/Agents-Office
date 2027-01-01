@@ -165,6 +165,10 @@ Solo con referencia y número menor que el vigente: con el id pelado no se sabe 
 Queda igual, a propósito: entre «Reintentar» y el disparo siguiente el intento aún no subió, así que lo que entregue ahí el hilo callado recibe «no lo tiene este hilo», como antes.
 
 ## E5 · Lo que recibe el agente
+**Hecha el 1 ene 2027** (rama `obra-a`). Diferencias con lo escrito abajo: el OK a un pedido sospechoso deja seguir al TEXTO y no es un sí para enviar (`pedidoVisto { at, ok, de }`: vale para ese texto; si cambia, se mira
+otra vez; si además el trabajo pide permiso, se pide aparte); sus líneas sospechosas le llegan al hilo tapadas por el saneo del conector, y el borrador del permiso lo dice. El pedido sospechoso se mira en el reloj y en
+«pendientes»/«tomar» (los agentes con su IA); por API no cambia. `armarEjecucion` devuelve `origen` y `expediente` aparte y el conector los pone al principio. También se rechazan enteras la nota (600) y el pedido
+de `crear_borrador_tarea` (4.000). `ver_entrega` es una herramienta más de `tareas-tools.mjs` (solo lee): cambió a propósito la lista cerrada de `tests/tareas-servidor.test.mjs`.
 **Problema.** Lo que entregó otro llega «por casualidad» (si la búsqueda lo encuentra), no por la dependencia. El pedido se corta a 400 letras en silencio. Por API no se ve quién
 lo pidió. Un pedido con una orden escondida se descubre después de apartar o disparar. El hilo recibe nombres de herramientas internas y la Biblioteca entera.
 **Diseño.**

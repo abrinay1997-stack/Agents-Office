@@ -79,7 +79,8 @@ import { sendJson, lightTasks } from './http-json.mjs';
 import { createCache } from './vault-cache.mjs';
 import { crearBus } from './tareas/eventos.mjs'; // plan T0 (6 oct 2026): el módulo de tareas — un solo modelo, una bitácora, un bus
 import { crearAlmacenTareas } from './tareas/almacen.mjs';
-import { esReintento, reintentar, relanzar } from './tareas/trabajo-externo.mjs';
+import { TRABAJO, esReintento, reintentar, relanzar, sobra } from './tareas/trabajo-externo.mjs';
+import { expedienteLine } from './tareas/expediente.mjs'; // lo que hicieron otros agentes para un trabajo (el mismo texto que en la nube)
 import { crearTarea, leerCampos as leerCamposTarea, normalizarPasos } from './tareas/modelo.mjs';
 import { crearCatalogo } from './tareas/catalogo.mjs';
 import { progresoProyecto } from './tareas/progreso.mjs';
@@ -146,7 +147,7 @@ import * as rel from './reliability.mjs';
 import * as telegram from './telegram.mjs';
 import * as triggers from './triggers.mjs';
 import * as costs from './costs.mjs';
-import { HANDOFF, modeLineFor, pasosLine as pasosLineCore, reanudaLine, respuestasLine, needsReview as needsReviewCore, reviewPrompt as reviewPromptCore, TAREAS_TEXT, CONTENIDO_TEXT } from './agente-core.mjs'; // lo puro de hablarle a un agente (también lo usa el Worker de Cloudflare)
+import { HANDOFF, modeLineFor, pasosLine as pasosLineCore, reanudaLine, respuestasLine, origenLine, needsReview as needsReviewCore, reviewPrompt as reviewPromptCore, TAREAS_TEXT, CONTENIDO_TEXT } from './agente-core.mjs'; // lo puro de hablarle a un agente (también lo usa el Worker de Cloudflare)
 import * as approvals from './approvals.mjs';
 import * as quality from './quality.mjs';
 import { lineasSemana } from './semana-core.mjs';
@@ -815,7 +816,7 @@ async function run(task, feedback, mode) { // mode: undefined (a task from the b
   const routineLine = task.routine ? `\nThis is a routine (${task.when}): it runs on the office's own clock and the owner is not at the keyboard. It is now ${new Date().toLocaleString([], { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}${task.late ? `; this run is late, it was due ${new Date(task.due).toLocaleString([], { weekday: 'short', hour: '2-digit', minute: '2-digit' })}` : ''}. Do the work for now.`
     : task.dueAt ? `\nThis task was scheduled in advance for ${new Date(task.dueAt).toLocaleString([], { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })} and is running now; the owner is not at the keyboard${task.late ? ' and this run is late' : ''}. Do the work for now.` : '';
   const modeLine = modeLineFor(mode, task);
-  const user = `Task: ${task.title}\nOwner's request: ${task.text}` + pasosLine(task) + reanudaLine(task) + (mode === 'approve' ? '' : respuestasLine(task, load())) + media.refsLine(task) + routineLine + modeLine + // V4.9: sent from the Estudio · T1/T3: its steps, and what it had if it stopped for a block
+  const user = `Task: ${task.title}\n${origenLine(task, agentName)}\n` + pasosLine(task) + reanudaLine(task) + (mode === 'approve' ? '' : respuestasLine(task, load())) + expedienteLine(task, load(), { nombre: agentName, leidas: read }) + media.refsLine(task) + routineLine + modeLine + // E5: de dónde viene y lo que hicieron otros para este trabajo // V4.9: sent from the Estudio · T1/T3: its steps, and what it had if it stopped for a block
     (feedback && mode !== 'approve' ? `\n\nThe owner reviewed your previous version and asked for changes: "${feedback}"\nPrevious version:\n${task.result}` : '');
   const { pick, eff } = pickFor(task, a);
   const guard = {};
@@ -2885,7 +2886,8 @@ const server = http.createServer(async (req, res) => {
           return json(res, 200, { ok: true, text: `Guardado como ejemplo de ${agentName(t.agent)}: lo tendrá en cuenta en sus próximos trabajos.` });
         }
         if (xm[2] === 'comment') { // I4
-          const text = String(b.text || '').trim().slice(0, 2000); if (!text) return json(res, 400, { error: 'el comentario está vacío' });
+          const text = String(b.text || '').trim(); if (!text) return json(res, 400, { error: 'el comentario está vacío' });
+          if (sobra(text, TRABAJO.LETRAS_COMENTARIO)) return json(res, 400, { error: sobra(text, TRABAJO.LETRAS_COMENTARIO, 'El comentario') }); // entero o nada: antes se cortaba en silencio
           const by = whoFrom(req, b) === 'la página' ? 'Tú' : whoFrom(req, b); (t.comments ||= []).push({ at: Date.now(), by, text }); save(l);
           for (const p of PEOPLE()) if (new RegExp('@' + p.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\b', 'i').test(text)) { tellPerson(p.name, `💬 ${by} te menciona en «${t.title}»: ${text.slice(0, 300)}`); notice('mention', `${by} mencionó a ${p.name} en «${t.title}».`, { task: t.id }); }
           return json(res, 200, { ok: true, comments: t.comments });
@@ -2998,6 +3000,7 @@ const server = http.createServer(async (req, res) => {
     }
     if (m && req.method === 'POST' && (m[2] === 'approve' || m[2] === 'reject')) { // D1: the owner's tick on a routine's draft
       const b = await body(req).catch(() => ({})) || {};
+      if (m[2] === 'reject' && sobra(String(b.feedback || '').trim(), TRABAJO.LETRAS_CORRECCION)) return json(res, 400, { error: sobra(String(b.feedback).trim(), TRABAJO.LETRAS_CORRECCION, 'La corrección') });
       const r = decideDraft(m[1], m[2], String(b.feedback || '').trim(), whoFrom(req, b));
       return json(res, r.status || 200, r);
     }
@@ -3015,6 +3018,7 @@ const server = http.createServer(async (req, res) => {
       }
       const { feedback } = await body(req); const note = String(feedback || '').trim();
       if (!note) return json(res, 400, { error: 'di qué debe cambiar' });
+      if (sobra(note, TRABAJO.LETRAS_CORRECCION)) return json(res, 400, { error: sobra(note, TRABAJO.LETRAS_CORRECCION, 'La corrección') });
       startRun(task.id, { feedback: note }).then(t => { // learn from the correction once the rework is in
         if (!t || t.error) return;
         const a = AGENTS.find(x => x.id === t.agent);
