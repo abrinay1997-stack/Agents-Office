@@ -37,7 +37,7 @@ export async function entregarTrabajo({ db, id, texto, quien, vale = null, pideO
   if (limpio.length > TRABAJO.LETRAS_ENTREGA) return { error: `La entrega pasa de ${TRABAJO.LETRAS_ENTREGA} letras: guárdala como nota del Cerebro y entrega el resumen.` };
   const b = await buscar(db, id, vale); if (b.error) return b;
   let hecha = null, tarde = false;
-  await conSesion(db, {}, async (s) => {
+  await conSesion(db, { contexto: b.C }, async (s) => {
     hecha = null; // si otro guardó a la vez, conSesion repite esto desde cero
     s.alm.cambiar(id, (t) => {
       if (vale ? !vale(t) : !ENTREGABLES.includes(t.state) || t.approving) return false; // cambió mientras tanto

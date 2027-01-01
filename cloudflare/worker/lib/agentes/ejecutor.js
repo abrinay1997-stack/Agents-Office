@@ -399,7 +399,7 @@ async function finalizar(deps, { fila, token, datos, task, C, agente, aj, apr, m
   const ahora = reloj(), out = { result: texto + (datos.avisoModelo && !aprobar ? `\n\n---\n${datos.avisoModelo}` : ''), usd: datos.usd, read: datos.leidas, tools: [...new Set(datos.usadas.map(n => n.split('__')[1]).filter(Boolean))], used: datos.usadas, skills: [], modelUsed: datos.modelo.pick?.model, modelFrom: datos.modelo.pick?.from, modelId: datos.modelo.id };
   const base = datos.base, mio = clonar(task); mio.startedAt = mio.startedAt || ahora;
   let resultado;
-  await conSesion(db, {}, async s => {
+  await conSesion(db, { contexto: C }, async s => {
     const enDisco = s.alm.load().find(t => t.id === task.id);
     const m = clonar(mio);
     const costo = () => { m.cost = Math.round(((m.cost || 0) + (out.usd || 0)) * 1e6) / 1e6; };
@@ -499,7 +499,7 @@ async function fallar(deps, { fila, token, datos, task, error }) {
   const envios = Array.isArray(datos.envios) ? datos.envios : [];
   const esOrden = fila.modo === 'approve' || !!fila.feedback; // la mandó el dueño: su OK o su corrección no se pierden por un fallo
   let estado;
-  await conSesion(db, {}, async s => {
+  await conSesion(db, { contexto: C }, async s => {
     delete m.tomadaPor; delete m.corrida; delete m.approving;
     if (envios.length) { // A3: ya salió algo (un envío, un gasto) con el OK del dueño: nada se reintenta ni vuelve a pedir otro OK; se cierra diciendo qué salió y qué falló después
       const lista = [...new Set(envios.map(n => n.split('__').pop() || n))].join(', ');

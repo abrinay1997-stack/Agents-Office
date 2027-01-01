@@ -1,21 +1,19 @@
 // Arma, para UNA petición, lo que serve.mjs tiene suelto: la fábrica de tareas (altaTarea), las rutas de tareas/ (rutas.mjs y rutas-dueno.mjs,
-// que son las MISMAS de la oficina local, sin copiar una línea) y los oyentes del bus (desbloquear lo que esperaba, repetir lo que se repite).
+// que son las MISMAS de la oficina local, sin copiar una línea). Lo que pasa al terminar una tarea ya no vive aquí: lo hace la sesión al guardar (sesion.js).
 // Lo que en la local es "arrancar un agente" (pump) aquí no existe: en la nube los agentes arrancan desde el reloj de cada minuto (modulos/tareas.js →
 // tomarSiguiente), así que pump es no hacer nada.
-import { crearTarea, leerCampos as leerCamposTarea } from '../../../../tareas/modelo.mjs';
-import { crearRutasTareas, despachadorDependencias } from '../../../../tareas/rutas.mjs';
+import { leerCampos as leerCamposTarea } from '../../../../tareas/modelo.mjs';
+import { crearRutasTareas } from '../../../../tareas/rutas.mjs';
 import { crearRutasDueno } from '../../../../tareas/rutas-dueno.mjs';
 import { limpiar as limpiarBloqueos, ciclo as cicloBloqueos } from '../../../../tareas/dependencias.mjs';
-import { siguiente as siguienteRepeticion } from '../../../../tareas/ritmo.mjs';
 import { DUENO } from '../../../../tareas/dueno.mjs';
 import * as approvals from '../../../../approvals.mjs';
 import { guessNeedsOk } from '../../../../routines-core.mjs';
 import { esReintento, relanzar } from '../../../../tareas/trabajo-externo.mjs';
 import { crearEnrutador } from './enrutar.js';
+import { altaCon } from './sesion.js';
 
 if (typeof globalThis.setImmediate !== 'function') globalThis.setImmediate = (fn, ...a) => setTimeout(fn, 0, ...a); // las rutas piden "arranca la cola" con setImmediate(pump)
-
-const nid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 
 /** La respuesta que arma una ruta (json(res, estado, objeto)) se queda aquí; el módulo la convierte en Response. */
 export const jsonCapturado = (res, estado, objeto, opciones = {}) => { res.estado = estado; res.objeto = objeto; res.opciones = opciones; return res; };
@@ -33,15 +31,8 @@ export function armarServicios(sesion, entorno, cuerpo = {}) {
   const avisar = (k, t, o) => sesion.avisar(k, t, o);
   const nombre = id => C.nombreAgente(id);
 
-  // plan T0: LA forma de que nazca una tarea. La regla de la oficina (un importe grande pide el OK) se aplica aquí, una vez.
-  function altaTarea(campos, { por = null, arrancar = true, id = null } = {}) { // `arrancar` no hace nada en la nube: la cola la mira el reloj
-    const task = crearTarea(campos, { id: id || nid });
-    if (approvals.overLimit(task.text, C.aprobaciones.amountLimit).length) { task.needsOk = true; delete task.okDeducido; }
-    const list = alm.load();
-    if (list.some(t => t.id === task.id)) return list.find(t => t.id === task.id); // el mismo id otra vez (un reintento): ya nació
-    list.push(task); alm.save(list, { por: por || undefined });
-    return task;
-  }
+  const altaTarea = altaCon(alm, C); // plan T0: LA forma de que nazca una tarea (`arrancar` no hace nada en la nube: la cola la mira el reloj)
+  sesion.contexto = C; // lo que pasa al terminar una tarea (repetir, desbloquear: tareas/efectos.mjs) lo hace la sesión al guardar, la cierre quien la cierre
 
   function camposT1(b, { tareaId = null } = {}) {
     const r = leerCamposTarea(b, { existeProyecto: id => !!cat.proyecto(id), existeEtiqueta: id => cat.etiquetas().some(e => e.id === id) });
@@ -55,15 +46,6 @@ export function armarServicios(sesion, entorno, cuerpo = {}) {
   const comunes = { alm, cat, json: jsonCapturado, body, yo, pump: () => {}, agentes: C.agents, depts: C.depts, leadOf: C.lider, avisar, altaTarea, nombre };
   const tareas = crearRutasTareas({ ...comunes, webhooks: null });
   const dueno = crearRutasDueno({ ...comunes, avisarPersona: (n, t) => avisar('persona', t, { persona: n }), personas: () => C.personas.map(p => p.name), enrutar, adivinarOk: guessNeedsOk, exigeOk: text => approvals.overLimit(text, C.aprobaciones.amountLimit).length > 0 });
-
-  // los oyentes del bus (se reparten DESPUÉS de volcar a D1: sesion.terminar)
-  despachadorDependencias({ bus: sesion.bus, alm, pump: () => {}, avisar, nombre });
-  sesion.bus.on('tarea.estado', ({ tarea, a }) => { // plan T5: al terminar bien una tarea que se repite, nace la siguiente (una sola abierta)
-    if (a !== 'done' || !tarea.repetir) return;
-    const c = siguienteRepeticion(tarea); if (!c) return;
-    if (alm.load().some(t => t.repeatOf === tarea.id && t.state !== 'done')) return;
-    altaTarea(c, { por: 'oficina' });
-  });
 
   function repetirTarea(src, por = 'dueno') { // la misma tarea otra vez: la que FALLÓ se reabre (quien la esperaba sigue enlazado); la que salió bien nace como una nueva
     if (esReintento(src)) {

@@ -146,7 +146,7 @@ export async function cadaMinuto(env, opciones = {}) {
   const esperan = (await db.prepare("select json from filas where coleccion = 'tareas' and (json_extract(json,'$.state') = 'waiting' or json_extract(json,'$.approving') is not null)").all()).results.map(r => JSON.parse(r.json));
   const venc = approvals.due(esperan, apr, ahoraFn()); // la sesión entera solo se abre si hay algo que mover
   if (!esperan.some(t => t.approving && t.approving.sendAt <= ahoraFn()) && !venc.remind.length && !venc.expire.length) resumen.aprobaciones = { salieron: 0, recordados: 0, caducados: 0 };
-  else resumen.aprobaciones = await conSesion(db, {}, async s => tickAprobaciones({ s, db, apr, ahora: ahoraFn() }));
+  else resumen.aprobaciones = await conSesion(db, { contexto: C }, async s => tickAprobaciones({ s, db, apr, ahora: ahoraFn() }));
   // 1b) los agentes que trabajan con su propio Claude (lib/agentes/claudes.js): desvía lo aprobado o devuelto, pide el sí, dispara y vigila los hilos. No gasta la API: el presupuesto del mes no lo frena
   resumen.claudes = await claudes.reloj({ env, db, C, fichas: C.externas, fetchFn, ahora: ahoraFn() });
   // 2) las órdenes de correr (aprobada, devuelta) y las que se quedaron sin corrida → corridas

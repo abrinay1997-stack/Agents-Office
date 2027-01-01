@@ -13,7 +13,7 @@ import { planear } from '../../../../tareas/cola.mjs';
 import { EXTERNO, TRABAJO, hiloVivo, pedirSiNuevo, soltarIntento } from '../../../../tareas/trabajo-externo.mjs';
 import { cifrar, descifrar } from '../cifrado.js';
 import { limitesDe } from '../limites.js';
-import { conSesion } from '../tareas/sesion.js';
+import { conSesion, TOCADAS } from '../tareas/sesion.js';
 import { draftFacts } from './aprobaciones.js';
 
 export { tieneSi };
@@ -167,7 +167,7 @@ export async function reloj({ env, db, C, fichas, fetchFn, ahora = Date.now() })
   const hay = await db.prepare(`select 1 x from filas where coleccion = 'tareas' and (json_extract(json,'$.externo') is not null and json_extract(json,'$.state') = 'doing' or json_extract(json,'$.previa') = 1 and json_extract(json,'$.corrida') is not null${fichas.size ? " or json_extract(json,'$.state') in ('next','doing')" : ''}) limit 1`).first();
   if (!hay) return null;
   const lim = limitesDe(C.ajustes), resumen = { desviadas: 0, callados: 0, pedidos: 0, disparados: [] };
-  const aparte = await conSesion(db, {}, async (s) => { // si otro guarda a la vez, se repite entera desde cero: por eso devuelve lo que ESTA vuelta apartó
+  const aparte = await conSesion(db, { contexto: C }, async (s) => { // si otro guarda a la vez, se repite entera desde cero: por eso devuelve lo que ESTA vuelta apartó
     Object.assign(resumen, { desviadas: desviarOrdenes(s, fichas, ahora), callados: vigilar(s, C, ahora, lim.esperaClaude * 60_000), pedidos: 0 });
     const out = [];
     if (!fichas.size) return out;
@@ -187,6 +187,7 @@ export async function reloj({ env, db, C, fichas, fetchFn, ahora = Date.now() })
       }, { por: 'oficina' });
       out.push({ id: t.id, agente: t.agent });
     }
+    for (const x of out) s.exigir(OTRA_EN_MARCHA, [x.agente, TOCADAS]); // «un trabajo a la vez», también contra un hilo que tome otro en este mismo instante
     return out;
   });
   for (const { id, agente } of aparte) {
@@ -247,6 +248,7 @@ export async function pasar({ db, C, de, a, texto, origen, ahora }) {
   await conSesion(db, {}, async (s) => {
     const lista = s.alm.load(); tarea = null;
     if (lista.filter((x) => x.agenteOrigen === de.id && x.deTarea === origen.id).length >= TRABAJO.PARTES) return;
+    s.exigir("select 1 where (select count(*) from filas where coleccion = 'tareas' and json_extract(json,'$.agenteOrigen') = ? and json_extract(json,'$.deTarea') = ?) >= ?", [de.id, origen.id, TRABAJO.PARTES]); // «5 partes», también si llegan varias a la vez
     tarea = crearTarea({ dept: destino.department, agent: a, title: texto.split('\n')[0].slice(0, 90), text: texto, by: 'agente', why: `Se lo pasó ${de.name}`, camino, pedido: origen.pedido || origen.text || origen.title, agenteOrigen: de.id, deTarea: origen.id, ...(ok ? { needsOk: true, okDeducido: true } : {}), ...(origen.trigger ? { trigger: origen.trigger, needsOk: true } : {}), proyecto: origen.proyecto }, { id: () => ahora.toString(36) + Math.random().toString(36).slice(2, 6) });
     if (overLimit(texto, C.aprobaciones.amountLimit).length) { tarea.needsOk = true; delete tarea.okDeducido; }
     lista.push(tarea); s.alm.save(lista, { por: 'agente:' + de.id });
@@ -255,6 +257,8 @@ export async function pasar({ db, C, de, a, texto, origen, ahora }) {
 }
 export const quienLaPidio = (t) => (t.trigger ? ORIGEN.trigger : t.routine ? ORIGEN.routine : ORIGEN[t.by] || 'el dueño');
 
+/** «Un trabajo a la vez», mirado dentro del lote que guarda (sesion.exigir): da una fila si ese agente ya tiene OTRO en marcha. Parámetros: el agente y TOCADAS (lo que esta sesión escribe no cuenta: su estado bueno es el de memoria). */
+const OTRA_EN_MARCHA = "select 1 from filas where coleccion = 'tareas' and json_extract(json,'$.agent') = ? and json_extract(json,'$.state') = 'doing' and id not in (select value from json_each(?))";
 /** Aparta la tarea para este hilo. → { tarea } | { error } */
 export async function tomar({ db, C, id, agente, ficha, conexion, ahora }) {
   let r = null;
@@ -264,6 +268,7 @@ export async function tomar({ db, C, id, agente, ficha, conexion, ahora }) {
     if (t.externo?.estado === EXTERNO.TRABAJANDO && t.state === 'doing') { r = { error: 'Ese trabajo ya lo tomó un hilo: no lo hagas otra vez. Si fuiste tú y no te llegó, usa la accion «leer».' }; return; }
     if (!pendientesDe(lista, agente, ficha, ahora, C).some((x) => x.id === id)) { r = { error: pideAntes(t, ficha, C) && t.state === 'next' || t.state === 'waiting' ? 'Ese trabajo espera el sí del dueño.' : t.state === 'done' ? 'Ese trabajo ya está cerrado.' : 'Ese trabajo no se puede tomar ahora.' }; return; }
     if (t.state === 'next' && lista.some((x) => x.agent === agente && x.state === 'doing')) { r = { error: 'Este agente ya tiene un trabajo en marcha: entrégalo antes de tomar otro.' }; return; }
+    if (t.state === 'next') s.exigir(OTRA_EN_MARCHA, [agente, TOCADAS]); // dos hilos que toman trabajos DISTINTOS a la vez no chocan por versión: la regla va en el lote
     s.alm.cambiar(id, (x) => {
       delete x.ask; delete x.error; delete x.lastError; delete x.doneAt; delete x.corrida;
       if (x.state === 'next') x.intento = (x.intento || 0) + 1; // en su ronda el intento empieza aquí; al momento ya lo contó el reloj
