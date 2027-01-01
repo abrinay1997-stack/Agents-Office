@@ -155,8 +155,8 @@ registrarHerramienta({ dominio: 'trabajo', nombre: 'mi_trabajo', titulo: 'Hacer 
     if (a.accion === 'pasar') {
       const r = await X.pasar({ db, C, de: ag, a: a.a || '', texto: String(a.texto).trim(), origen: t, ahora: ms, esperar: a.esperar === true, vale }); if (r.error) return nada(r.error + (a.a ? '' : ` Puedes usar: ${X.puedePasarA(ag, C).join(', ')}.`));
       await apunta('trabajo-pasado', { tarea: t.id, a: a.a, nueva: r.tarea.id, ...(r.espera.length ? { espera: r.espera.length } : {}) });
-      return { texto: `${r.ya ? 'Esa parte ya la tiene' : r.reabierta ? 'Pasado otra vez a' : 'Pasado a'} ${C.nombreAgente(a.a)} (trabajo ${r.tarea.id}). ` + (r.espera.length ? 'Soltaste el trabajo hasta que cierren tus partes: vuelve a ti con lo que hizo cada una. Termina aquí.'
-        : a.esperar === true ? 'No queda ninguna parte abierta que esperar: sigue con lo tuyo y entrégalo.' : 'Sigue con lo tuyo y entrégalo; cuando él termine, avisa a la oficina.') };
+      return { texto: `${r.hecha ? 'Esa parte ya la entregó' : r.ya ? 'Esa parte ya la tiene' : r.reabierta ? 'Pasado otra vez a' : 'Pasado a'} ${C.nombreAgente(a.a)} (trabajo ${r.tarea.id}). ` + (r.hecha ? 'Está en lo que hicieron otros agentes para este trabajo; si quieres otra cosa, pídela con otras palabras. ' : '') + (r.espera.length ? 'Soltaste el trabajo hasta que cierren tus partes: vuelve a ti con lo que hizo cada una. Termina aquí.'
+        : a.esperar === true ? 'No queda ninguna parte abierta que esperar: sigue con lo tuyo y entrégalo.' : r.hecha ? 'Sigue con lo tuyo y entrégalo.' : 'Sigue con lo tuyo y entrégalo; cuando él termine, avisa a la oficina.') };
     }
     // UN lote (invariante 3 del plan del puente): la pregunta («Para ti», el bloqueo) y soltar el trabajo entran juntos. Antes eran dos, y un corte en medio dejaba al hilo «trabajando» con la pregunta ya hecha.
     let mal = null;

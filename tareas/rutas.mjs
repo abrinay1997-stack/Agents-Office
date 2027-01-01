@@ -241,7 +241,7 @@ export function crearRutasTareas({ alm, cat, json, body, yo = () => null, webhoo
         if (sobra(texto, TRABAJO.LETRAS_TEXTO)) return json(res, 400, { error: sobra(texto, TRABAJO.LETRAS_TEXTO, 'Lo que le pides') }), true; // entero o nada
         const r = repartir({ alm, altaTarea, agentes, lider: leadOf, adivinarOk: guessNeedsOk, alCrear: alRepartir, ahora: ahora() }, { origen: id, de: agente(q.id), a: String(b.a || ''), texto, esperar: b.esperar === true });
         if (r.error) return json(res, r.status || 400, { error: r.error + (b.a ? '' : ` Puedes usar: ${puedePasarA(agente(q.id), agentes).join(', ')}.`) }), true;
-        return json(res, 200, { ok: true, tarea: { id: r.tarea.id, title: r.tarea.title }, para: nombre(r.tarea.agent), ya: r.ya, espera: r.espera }), true;
+        return json(res, 200, { ok: true, tarea: { id: r.tarea.id, title: r.tarea.title }, para: nombre(r.tarea.agent), ya: r.ya, espera: r.espera, ...(r.reabierta ? { reabierta: true } : {}), ...(r.hecha ? { hecha: true } : {}) }), true;
       }
       return false;
     } catch (e) { return json(res, 500, { error: e.message }), true; }

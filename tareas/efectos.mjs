@@ -26,7 +26,7 @@ export function alTerminar(lista, tarea, { a = 'done', ahora = Date.now(), nombr
     }
     // una parte que entrega cuando quien la esperaba ya cerró sin ella (falló, y llegó tarde): si sigue abierto, su expediente ya la trae; si no, se dice
     const madre = tarea.deTarea && lista.find(t => t.id === tarea.deTarea);
-    if (madre && madre.state === 'done' && (madre.bloqueadaPor || []).includes(tarea.id)) out.avisos.push({ kind: 'parte-tardia', text: `«${tarea.title}» se entregó cuando «${madre.title}» ya había cerrado sin ella. Mira si hay que rehacerlo con lo que trae.`,
+    if (madre && madre.state === 'done' && (madre.bloqueadaPor || []).includes(tarea.id)) out.avisos.push({ kind: 'parte-tardia', text: `«${tarea.title}» ${tarea.revisions ? 'cambió después de que' : 'se entregó cuando'} «${madre.title}» ${tarea.revisions ? 'cerrara' : 'ya había cerrado sin ella'}. Mira si hay que rehacerlo con lo que trae.`, // rehecha tras una corrección: la madre SÍ la tuvo, con lo de antes
       opts: { level: 'warn', task: tarea.id, key: `parte-tardia-${tarea.id}` } });
   }
   out.desbloqueadas = desbloqueadas(lista, tarea.id);

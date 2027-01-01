@@ -9,12 +9,12 @@ import { crearR2 } from './r2-memoria.mjs';
 import { oficina, PEDIDO, poner, avisos, aprobar, equipo, repartida, hace, corte, foto } from './claudes-ayudas.mjs';
 import * as API from './agentes-ayudas.mjs';
 import { leerContexto } from '../worker/lib/tareas/contexto.js';
-import { cargarTareas } from '../worker/lib/tareas/sesion.js';
+import { cargarTareas, conSesion } from '../worker/lib/tareas/sesion.js';
 import { armarEjecucion } from '../worker/lib/agentes/contexto.js';
 import { herramientasInternas } from '../worker/lib/agentes/herramientas.js';
 import { MODULOS } from '../worker/modulos/index.js';
 import * as X from '../worker/lib/agentes/claudes.js';
-import { TRABAJO } from '../../tareas/trabajo-externo.mjs';
+import { TRABAJO, soltarIntento } from '../../tareas/trabajo-externo.mjs';
 import { puedePasarA } from '../../tareas/reparto.mjs';
 
 const O = { skip: SALTAR }, CORREO = { title: 'Correo', text: 'Envía el correo a Ana con el diseño.' };
@@ -83,7 +83,8 @@ test('3 · LOTE ENTERO: un corte ANTES de cada lote no deja nada escrito y uno D
     ['el segundo la retoma', async (c) => { await c.E.de(c.E.suyos[1])({ accion: 'tomar', tarea: c.parte(1).id }); }],
     ['el segundo entrega', async (c) => { await c.E.de(c.E.suyos[1])({ accion: 'entregar', tarea: c.parte(1).id, resultado: 'PIEZA 2 LISTA' }); }],
     ['el tercero toma su parte', async (c) => { await c.E.de(c.E.suyos[2])({ accion: 'tomar', tarea: c.parte(2).id }); }],
-    ['el dueño detiene la tercera', async (c) => { await c.o.m.admin('POST', `/api/tasks/${c.parte(2).id}/stop`, {}); }],
+    // (antes: «el dueño detiene la tercera». Lo que detiene el dueño ya no lo reabre un líder: tests/reparto.test.mjs.) Lo que hace el reloj con un hilo callado, sin mover la hora: así el paso se puede repetir tras un corte
+    ['la IA del tercero se calla', async (c) => { await conSesion(c.o.m.d1, {}, async (s) => { s.alm.cambiar(c.parte(2).id, (t) => { if (t.state !== 'doing') return false; soltarIntento(t, { motivo: 'callado', ahora: c.o.m.ahora(), texto: 'Su IA no contestó.' }); }, { por: 'oficina' }); }); }],
     // un cambio de cuenta: el líder pasa otra vez la parte que falló y la retoma la cuenta de RESERVA de ese agente
     ['el líder despierta y vuelve a pasar la tercera', async (c) => { await c.E.yo.pelado({ agente: c.E.lider.id, accion: 'tomar', tarea: c.ref() }); await c.E.yo.pelado({ agente: c.E.lider.id, accion: 'pasar', tarea: c.ref(), a: c.E.suyos[2].id, texto: 'Prepara la pieza 3', esperar: true }); }],
     ['la reserva toma la tercera', async (c) => { await c.res({ agente: c.E.suyos[2].id, accion: 'tomar', tarea: c.parte(2).id }); }],

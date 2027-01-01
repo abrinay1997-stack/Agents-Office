@@ -30,7 +30,7 @@ export const puedeAbrir = (t, otro) => !!t && !!otro && t.id !== otro.id && !otr
 
 function ficha(x, { abrir }) {
   const H = [], a = archivos(x), hecha = x.state === 'done';
-  if (!hecha && x.state !== 'waiting') H.push('todavía no termina.');
+  if (!hecha && x.state !== 'waiting') H.push(x.archived ? 'EL DUEÑO LA QUITÓ sin terminar: no cuentes con ella y dilo en tu entrega.' : 'todavía no termina.');
   if (x.state === 'waiting') H.push('ESPERA EL SÍ: no está aprobado. No lo des por enviado ni por bueno.');
   if (hecha && x.error) H.push('NO SE PUDO. Dilo en tu entrega; no inventes lo que falta.');
   if (x.quizaSalio) H.push('PUEDE QUE YA SALIERA: su hilo tenía permiso y no terminó. No lo repitas ni lo des por hecho sin comprobarlo.');

@@ -55,7 +55,10 @@ test('DUPLICADO EXACTO: el mismo origen, destino y texto con la parte abierta de
   const a = o.pasa({ a: UNO.id, texto: 'Prepara   la imagen' }), b = o.pasa({ a: UNO.id, texto: ' prepara la IMAGEN ' });
   assert.equal(a.ya, false); assert.equal(b.ya, true); assert.equal(b.tarea.id, a.tarea.id); assert.equal(o.alm.load().length, 2);
   assert.equal(o.pasa({ a: DOS.id, texto: 'Prepara la imagen' }).ya, false, 'a otro agente es otra parte');
-  o.alm.cambiar(a.tarea.id, (x) => { x.state = 'done'; }); assert.equal(o.pasa({ a: UNO.id, texto: 'Prepara la imagen' }).ya, false, 'cerrada la primera, pedirla otra vez es una parte nueva');
+  // (cambiado a propósito tras la auditoría de E7: antes, cerrada la primera, la misma llamada creaba una COPIA y el trabajo se hacía dos veces si la respuesta de «pasar» se perdía)
+  o.alm.cambiar(a.tarea.id, (x) => { x.state = 'done'; }); const c = o.pasa({ a: UNO.id, texto: 'Prepara la imagen' });
+  assert.deepEqual([c.ya, c.hecha, c.tarea.id, c.espera], [true, true, a.tarea.id, []], 'cerrada BIEN la primera, pedirla otra vez con las mismas palabras devuelve la que ya entregó'); assert.equal(o.alm.load().length, 3);
+  assert.equal(o.pasa({ a: UNO.id, texto: 'Prepara la imagen, ahora en vertical' }).ya, false, 'con otras palabras es otra parte');
   assert.equal(o.pasa({ a: UNO.id, texto: 'cuatro' }).error, undefined); assert.equal(o.pasa({ a: UNO.id, texto: 'cinco' }).error, undefined);
   const seis = o.pasa({ a: UNO.id, texto: 'seis' }); assert.match(seis.error, /Ya pasaste 5 partes/); assert.equal(o.alm.load().filter((x) => x.deTarea === 'madre1').length, TRABAJO.PARTES);
   assert.equal(o.pasa({ a: UNO.id, texto: 'cinco' }).ya, true, 'repetir una que ya está no choca con el tope');
@@ -101,7 +104,8 @@ test('ESPERAR es un indicador de «pasar»: la madre queda esperando a sus parte
   assert.equal(desbloqueadas([dep, b], 'dep1').length, 0); assert.match(alTerminar([dep, b], dep, { a: 'done:error' }).avisos[0].text, /Reinténtala, o quítales el bloqueo/);
   // sin partes abiertas no hay nada que esperar: se dice y no se bloquea
   const solo = oficina([T('madre1', { extra: { state: 'doing' } })]), u = solo.pasa({ a: UNO.id, texto: 'uno' }); solo.alm.cambiar(u.tarea.id, (x) => { x.state = 'done'; });
-  assert.deepEqual(solo.pasa({ a: UNO.id, texto: 'uno', esperar: true }).espera.length, 1, 'cerrada la primera, la nueva sí se espera');
+  assert.deepEqual(solo.pasa({ a: UNO.id, texto: 'uno', esperar: true }).espera, [], 'la misma, ya entregada, no nace otra vez: no queda nada que esperar'); assert.equal(solo.ver('madre1').bloqueadaPor, undefined);
+  assert.deepEqual(solo.pasa({ a: UNO.id, texto: 'uno, con el logo', esperar: true }).espera.length, 1, 'cerrada la primera, una nueva sí se espera');
 });
 
 test('ESPERAR con permiso para actuar gasta el sí, como preguntar: la madre no vuelve a abrir un hilo con permiso sin un sí nuevo', () => {
@@ -140,7 +144,7 @@ test('RESERVA · el líder vuelve a pasar la MISMA parte que falló: se reabre e
   assert.equal(paraReserva(p), true);
   o.alm.cambiar(p.id, (x) => { Object.assign(x, { state: 'done', error: true, quizaSalio: { at: AHORA, motivo: 'callado' } }); });
   const c = o.pasa({ a: UNO.id, texto: 'Prepara la imagen' }); assert.equal(c.status, 409); assert.match(c.error, /pudo haber enviado algo.*solo el dueño/); assert.equal(o.ver(p.id).state, 'done'); assert.equal(o.alm.load().length, 2, 'ni se reabre ni nace una copia sin la duda');
-  o.alm.cambiar(p.id, (x) => { delete x.quizaSalio; delete x.error; }); assert.equal(o.pasa({ a: UNO.id, texto: 'Prepara la imagen' }).reabierta, undefined, 'la que salió BIEN se pide otra vez como parte nueva, como siempre');
+  o.alm.cambiar(p.id, (x) => { delete x.quizaSalio; delete x.error; }); const d = o.pasa({ a: UNO.id, texto: 'Prepara la imagen' }); assert.deepEqual([d.reabierta, d.hecha, d.tarea.id], [undefined, true, p.id], 'la que salió BIEN no se reabre: se devuelve la que ya entregó');
 });
 
 test('RESERVA · el dueño reintenta una CALLADA: queda marcada para la reserva; una detenida, una que falló por otra cosa o una con «pudo haber salido», no; reabrir borra la marca anterior', () => {
@@ -157,4 +161,70 @@ test('RESERVA · la ficha: «principal | reserva» en el campo de la cuenta que 
   assert.deepEqual(cuentasDe('Claude 1'), { principal: 'Claude 1', reserva: '' }); assert.deepEqual(cuentasDe(' Claude 1 |  Grok 2 '), { principal: 'Claude 1', reserva: 'Grok 2' }); assert.deepEqual(cuentasDe(''), { principal: '', reserva: '' });
   assert.equal(validarFicha({ cuenta: 'Claude 1 | Grok 2' }).cambios.cuenta, 'Claude 1 | Grok 2'); assert.equal(validarFicha({ cuenta: 'Claude 1' }).cambios.cuenta, 'Claude 1');
   for (const mala of ['Claude 1 | claude 1', 'A | B | C', '| B', 'A |']) assert.match(validarFicha({ cuenta: mala }).error, /principal \| reserva/, mala);
+});
+
+/* ---------- auditoría de E6 y E7 (1 ene 2027): lo que un auditor consiguió romper ---------- */
+import { ciclo, pidioParar } from '../tareas/dependencias.mjs';
+import { visible } from '../tareas/estados.mjs';
+import { lightTasks } from '../tareas/ligera.mjs';
+
+test('LA MISMA PARTE FALLIDA se vuelve a pasar UNA vez: la segunda se rechaza (antes no contaba en el tope de 5 y se repetía sin fin); la que detuvo el dueño, ni una', () => {
+  const o = oficina([T('madre1', { extra: { state: 'doing' } })]), a = o.pasa({ a: UNO.id, texto: 'Prepara la imagen' }), falla = (c = {}) => o.alm.cambiar(a.tarea.id, (x) => { Object.assign(x, { state: 'done', error: true, doneAt: AHORA, result: 'No pude.', ...c }); });
+  falla(); assert.equal(o.pasa({ a: UNO.id, texto: 'Prepara la imagen' }).reabierta, true); assert.equal(o.ver(a.tarea.id).vueltas, 1);
+  falla(); for (let k = 0; k < 12; k++) { const r = o.pasa({ a: UNO.id, texto: 'Prepara la imagen', esperar: true }); assert.equal(r.status, 409, 'vuelta ' + k); assert.match(r.error, /ya se reintentó y volvió a fallar.*cosa suya/); }
+  assert.equal(o.ver(a.tarea.id).state, 'done'); assert.equal(o.ver('madre1').bloqueadaPor, undefined); assert.equal(o.alm.load().length, 2, 'ni se reabre ni nace otra');
+  assert.equal(TRABAJO.VUELTAS, 1);
+  const b = o.pasa({ a: DOS.id, texto: 'Prepara el texto' }); o.alm.cambiar(b.tarea.id, (x) => { Object.assign(x, { state: 'done', error: true, stopped: true, doneAt: AHORA }); });
+  const r = o.pasa({ a: DOS.id, texto: 'Prepara el texto' }); assert.equal(r.status, 409); assert.match(r.error, /El dueño detuvo esa parte/); assert.equal(o.ver(b.tarea.id).stopped, true, 'lo que detiene el dueño no lo reabre un agente');
+});
+
+test('UN ENSAYO NO REPARTE: las partes correrían de verdad, sin la marca de ensayo', () => {
+  const r = partePara({ ...T('madre1'), ensayo: true, routine: 'r1' }, { de: LIDER, a: UNO.id, texto: 'Genera un video', agentes: AGENTES }); assert.equal(r.status, 409); assert.match(r.error, /ENSAYO: no se reparte/); assert.equal(r.campos, undefined);
+  const o = oficina([{ ...T('madre1'), state: 'doing', ensayo: true }]); assert.equal(o.pasa({ a: UNO.id, texto: 'x', esperar: true }).status, 409); assert.equal(o.alm.load().length, 1);
+});
+
+test('ESPERAR NO CIERRA UN CÍRCULO: a la parte que ya espera a este trabajo no se la espera (antes las dos quedaban en la cola para siempre)', () => {
+  const o = oficina([T('madre1', { extra: { state: 'doing' } })]), p1 = o.pasa({ a: UNO.id, texto: 'uno' }).tarea;
+  o.alm.cambiar(p1.id, (x) => { x.bloqueadaPor = ['madre1']; }); // quien hace la parte pidió esperar a la madre (pedir_bloqueo): todavía no hay círculo
+  const r = o.pasa({ a: DOS.id, texto: 'dos', esperar: true }), m = o.ver('madre1');
+  assert.deepEqual(r.espera, [r.tarea.id]); assert.deepEqual(m.bloqueadaPor, [r.tarea.id]); assert.equal(ciclo(o.alm.load(), 'madre1', m.bloqueadaPor), null);
+  const solo = oficina([T('madre1', { extra: { state: 'doing' } })]), q = solo.pasa({ a: UNO.id, texto: 'uno' }).tarea; solo.alm.cambiar(q.id, (x) => { x.bloqueadaPor = ['madre1']; });
+  assert.deepEqual(solo.pasa({ a: UNO.id, texto: 'uno', esperar: true }).espera, []); assert.equal(solo.ver('madre1').bloqueadaPor, undefined, 'si todas la esperan a ella, no espera a ninguna');
+});
+
+test('UNA PARTE ARCHIVADA SIN CERRAR suelta a quien la espera (nadie la iba a arrancar) y su expediente lo dice; una dependencia normal archivada, no; la lista ligera pinta lo mismo', () => {
+  const madre = { ...T('madre1'), bloqueadaPor: ['p1', 'p2'] }, p1 = { ...T('p1', { agent: UNO.id, deTarea: 'madre1', agenteOrigen: LIDER.id }), state: 'done', result: 'LISTO' };
+  const p2 = { ...T('p2', { agent: DOS.id, deTarea: 'madre1', agenteOrigen: LIDER.id }), state: 'next', archived: true, archivedAt: AHORA }, todas = [madre, p1, p2];
+  assert.equal(sueltaA(p2, madre), true); assert.equal(sueltaA({ ...p2, archived: false }, madre), false); assert.equal(sueltaA({ ...p2, deTarea: 'otra' }, madre), false, 'lo que no es una parte suya sigue frenando');
+  assert.equal(pendientes(todas, madre).length, 0); assert.notEqual(planear(todas, { ahora: AHORA }).puestos.madre1.why, 'bloqueada');
+  assert.match(expedienteLine(madre, todas), /«T p2»: EL DUEÑO LA QUITÓ sin terminar/);
+  const fallida = { ...p2, state: 'done', error: true }, por = (l) => new Map(l.map((x) => [x.id, x]));
+  assert.equal(visible(madre, por(lightTasks([madre, p1, fallida]))), visible(madre, por([madre, p1, fallida])), 'la ligera conserva deTarea'); assert.notEqual(visible(madre, por(lightTasks([madre, p1, fallida]))), 'bloqueada');
+});
+
+test('PARAR EN ESTA CORRIDA: quien pidió esperar vuelve a la cola aunque lo que esperaba ya haya cerrado mientras corría; una petición que ya paró una corrida no para otra', () => {
+  assert.equal(pidioParar({ pidioBloqueo: { at: 10 } }, 10), true); assert.equal(pidioParar({ pidioBloqueo: { at: 9 } }, 10), false, 'la de una corrida anterior');
+  assert.equal(pidioParar({ pidioBloqueo: { at: 10, parada: 11 } }, 10), false); assert.equal(pidioParar({}, 0), false); assert.equal(pidioParar(null, 0), false);
+  for (const f of ['../serve.mjs', '../cloudflare/worker/lib/agentes/ejecutor.js']) { const c = fs.readFileSync(new URL(f, import.meta.url), 'utf8'); assert.match(c, /pidioParar\(/, f); assert.doesNotMatch(c, /bloqueosPendientes/, f + ': no se mira «¿queda algo pendiente?»'); assert.match(c, /parada:/, f); }
+});
+
+test('PARTE TARDÍA, sin decir lo que no pasó: la que se corrigió DESPUÉS de que la madre cerrara con ella no «se entregó cuando ya había cerrado sin ella»', () => {
+  const madre = { ...T('madre1'), bloqueadaPor: ['p1'], state: 'done', doneAt: AHORA }, p = { ...T('p1', { agent: UNO.id, deTarea: 'madre1', agenteOrigen: LIDER.id }), state: 'done', doneAt: AHORA, result: 'corto', revisions: 1 };
+  const [a] = alTerminar([madre, p], p, { a: 'done', ahora: AHORA }).avisos; assert.equal(a.kind, 'parte-tardia'); assert.match(a.text, /«T p1» cambió después de que «T madre1» cerrara\./); assert.doesNotMatch(a.text, /sin ella/);
+});
+
+test('RESERVA · la marca vale para UN intento: si ese intento se suelta con «pudo haber salido», se va con él (ni el sí nuevo se la da a la reserva)', () => {
+  const t = { ...T('t1'), state: 'doing', conReserva: { at: 1, por: 'dueno' }, okClaude: { de: 'x' }, externo: { estado: EXTERNO.TRABAJANDO, at: AHORA, podia: true } };
+  soltarIntento(t, { motivo: 'pregunta', ahora: AHORA }); assert.ok(t.quizaSalio); assert.equal(t.conReserva, undefined);
+  const s = { ...T('t1'), state: 'doing', conReserva: { at: 1, por: 'dueno' }, externo: { estado: EXTERNO.TRABAJANDO, at: AHORA, podia: false } }; soltarIntento(s, { motivo: 'pregunta', ahora: AHORA }); assert.ok(s.conReserva, 'sin permiso no hay duda: sigue para la reserva');
+});
+
+test('POR API · con el sí no se espera: «pasar_parte» con esperar en la corrida aprobada no llama a la oficina y lo dice (antes: «tu tarea espera» y quedaba hecha); y la parte ya entregada se dice', async () => {
+  let n = 0; const office = async () => { n++; return { ok: true, tarea: { id: 'p9', title: 'x' }, para: 'PIXEL', ya: true, hecha: true, espera: [] }; };
+  const si = crearLlamador({ office, agente: LIDER.id, tarea: 'madre1', modo: 'approve' });
+  assert.match(await si('pasar_parte', { a: UNO.id, texto: 'x', esperar: true }), /No pasé nada: ya tienes el sí.*sin «esperar»/); assert.equal(n, 0);
+  assert.match(await si('pasar_parte', { a: UNO.id, texto: 'x' }), /Esa parte ya la entregó PIXEL \(trabajo p9\)\. Está en lo que hicieron otros agentes/); assert.equal(n, 1, 'sin esperar, sí reparte');
+  await crearLlamador({ office, agente: LIDER.id, tarea: 'madre1', modo: 'draft' })('pasar_parte', { a: UNO.id, texto: 'x', esperar: true }); assert.equal(n, 2);
+  for (const [f, re] of [['../tareas-mcp.mjs', /modo: process\.env\.AO_MODO/], ['../serve.mjs', /AO_MODO: runMode/], ['../cloudflare/worker/lib/agentes/herramientas.js', /llamadorTareas\(\{ office, agente: agente\.id, tarea, modo \}\)/]]) assert.match(fs.readFileSync(new URL(f, import.meta.url), 'utf8'), re, f);
+  assert.equal((fs.readFileSync(new URL('../cloudflare/worker/lib/agentes/ejecutor.js', import.meta.url), 'utf8').match(/herramientasInternas\(\{ env, db, agente, tarea: [a-z.]+, modo,/g) || []).length, 2, 'las dos veces que el ejecutor arma las herramientas');
 });

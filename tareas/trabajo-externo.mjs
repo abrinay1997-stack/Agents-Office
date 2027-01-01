@@ -21,6 +21,7 @@ export const TRABAJO = Object.freeze({
   DISPAROS_POR_VUELTA: 4,      // por minuto de reloj: el resto sale en el siguiente
   MANOS: 4,                    // por cuántos agentes puede pasar un pedido
   PARTES: 5,                   // en cuántas partes lo reparte un mismo agente
+  VUELTAS: 1,                  // las veces que un agente puede volver a pasar la MISMA parte que falló (el dueño la reintenta cuando quiera)
   LETRAS_ENTREGA: 60_000,
   LETRAS_PAGINA: 15_000,       // el conector corta en 20.000: un trabajo largo se lee por páginas
   LETRAS_TEXTO: 600,           // un avance, una pregunta o lo que se le pide a otro: el conector no acepta más y la oficina guarda lo mismo
@@ -70,7 +71,7 @@ export function soltarIntento(t, { motivo, ahora, texto = '' }) {
     Object.assign(t, { state: 'done', doneAt: ahora, error: true, lastError: texto, ...(motivo === 'detenido' ? { stopped: true } : {}) });
     if (!String(t.result || '').trim()) t.result = texto;
   } else t.state = 'next';
-  if (podia && GASTAN.includes(motivo)) { t.quizaSalio = { at: ahora, motivo, intento: n }; delete t.okClaude; }
+  if (podia && GASTAN.includes(motivo)) { t.quizaSalio = { at: ahora, motivo, intento: n }; delete t.okClaude; delete t.conReserva; } // la marca de la reserva vale para UN intento: con la duda abierta, ni cuando llegue el sí nuevo
   return { linea };
 }
 /** El porqué de un fallo, para enseñarlo donde se pinta el resultado (el detalle, Telegram): soltarIntento no pisa un resultado bueno, así que sin esto no se vería por qué falló. '' si no falló o si el resultado ya lo dice. */
