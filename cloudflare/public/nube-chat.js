@@ -11,7 +11,7 @@
   const RESUMEN_MS = 60_000, APAGADO_MS = 300_000, RESUMEN_VIVO_MS = 180_000; // con el socket vivo el sondeo solo es la red de seguridad
   const UNO = '(max-width: 820px), (pointer: coarse) and (max-height: 500px)', ANGOSTA = '(max-width: 440px)';
   let activo = false, abierto = false, vista = 'lista', res = { canales: [], total: 0 }, personas = null, pidiendoPersonas = false, publicos = null, nuevoTab = 'directo';
-  let boton = null, panel = null, capa = null, tRes = 0, tRefresco = 0, vivo = null, alerta = null, firmaBoton = '', quien = null, H = null;
+  let boton = null, panel = null, capa = null, ojo = null, tRes = 0, tRefresco = 0, vivo = null, alerta = null, firmaBoton = '', quien = null, H = null;
   const enVivo = () => { try { return N.conexion?.() === 'conectado'; } catch { return false; } };
   const movil = () => document.body.classList.contains('movil') || matchMedia(UNO).matches;
   const soloLee = () => N.yo()?.rol === 'lectura';
@@ -41,8 +41,8 @@
   }
   const anunciar = (t) => { if (vivo) { vivo.textContent = ''; setTimeout(() => { vivo.textContent = t; }, 50); } };
   /** El motivo de un fallo: a la vista bajo la caja y, para lectores, por la región de alerta. Con '' se limpia. */
-  function fallar(t) {
-    const m = panel?.querySelector('#ch-msg'); if (m) m.textContent = t || '';
+  function fallar(t, { soloVoz = false } = {}) { // `soloVoz`: el motivo ya está escrito junto a lo que falló (la edición abierta)
+    const m = panel?.querySelector('#ch-msg'); if (m) m.textContent = soloVoz ? '' : t || '';
     if (alerta) { alerta.textContent = ''; if (t) setTimeout(() => { alerta.textContent = t; }, 50); }
   }
 
@@ -50,6 +50,10 @@
    *  igual (misma firma `f`) no se toca; las nuevas se añaden en su sitio y las que sobran se van. La usan la lista y el hilo. */
   function reconciliar(cont, piezas, etiqueta = 'div') {
     const hay = new Map(); for (const n of cont.children) hay.set(n.dataset.k, n);
+    // El foco del teclado no se pierde: mover un nodo se lo quita, y una pieza que se va se lo lleva. Primero se van las que sobran; al final
+    // el foco vuelve a su botón, o al contenedor (el hilo) si su pieza ya no está («Cargar mensajes anteriores» cuando no quedan más).
+    const act = document.activeElement, dentro = act && act !== cont && cont.contains(act), van = new Set(piezas.map((p) => p.k));
+    for (const [k, n] of hay) if (!van.has(k)) { n.remove(); hay.delete(k); }
     let i = 0;
     for (const p of piezas) {
       let n = hay.get(p.k);
@@ -64,7 +68,7 @@
       if (cont.children[i] !== n) cont.insertBefore(n, cont.children[i] || null);
       i++;
     }
-    for (const n of hay.values()) n.remove();
+    if (dentro && !cont.contains(document.activeElement)) (act.isConnected ? act : cont.tabIndex >= 0 ? cont : panel)?.focus({ preventScroll: true });
   }
 
   /** DÓNDE VIVE EL BOTÓN (1 ene 2027, el dueño: «no me permite ver el chat»). Nunca flota y siempre está a la vista:
@@ -127,7 +131,8 @@
   /** Una conversación de la lista. El botón se crea una vez; después solo cambian el nombre, la vista previa, el número y si es la abierta. */
   function filaDe(c) {
     const marcas = `${c.privado && c.tipo !== 'directo' ? ' <small>privado</small>' : ''}${c.silenciado ? ' <small>silenciado</small>' : ''}`;
-    const fn = `<b>${esc(nombre(c))}</b>${marcas}`, prev = c.ultimo ? (c.ultimo.propio ? 'Tú: ' : '') + c.ultimo.texto : 'Sin mensajes', on = H?.canal()?.id === c.id;
+    const mal = !!H?.sinEnviar(c.id), on = H?.canal()?.id === c.id; // un envío fallido se dice aquí, en palabras, hasta que se resuelva
+    const fn = `<b>${esc(nombre(c))}</b>${marcas}`, prev = mal ? 'No se envió tu mensaje' : c.ultimo ? (c.ultimo.propio ? 'Tú: ' : '') + c.ultimo.texto : 'Sin mensajes';
     const n = c.noLeidos ? `${c.noLeidos > 99 ? '99+' : c.noLeidos}${c.menciones ? ' @' : ''}` : '', dice = `${c.noLeidos} sin leer${c.menciones ? ', ' + c.menciones + ' te mencionan' : ''}`;
     const poner = (li) => {
       let b = li.firstElementChild;
@@ -136,11 +141,11 @@
       }
       const [uno, dos] = b.children, bad = b.querySelector('.ch-bad');
       b.classList.toggle('on', on); if (on) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current');
-      if (uno.__h !== fn) { uno.innerHTML = fn; uno.__h = fn; } if (dos.textContent !== prev) dos.textContent = prev;
+      if (uno.__h !== fn) { uno.innerHTML = fn; uno.__h = fn; } if (dos.textContent !== prev) dos.textContent = prev; dos.classList.toggle('mal', mal);
       if (!n) bad?.remove();
       else { const x = bad || b.appendChild(Object.assign(document.createElement('span'), { className: 'ch-bad' })); x.textContent = n; x.setAttribute('aria-label', dice); }
     };
-    return { k: 'c' + c.id, cls: '', f: [fn, prev, n, dice, on].join('\u0001'), poner };
+    return { k: 'c' + c.id, cls: '', f: [fn, prev, n, dice, on, mal].join('\u0001'), poner };
   }
   const pieza = (k, html, cls = '') => ({ k, cls, f: html, html });
   /** Sin directos, en vez de un hueco: hasta seis personas a un toque («Escribirle a Ana»). La lista de cuentas se pide una vez. */
@@ -175,7 +180,7 @@
   }
   const lado = () => panel?.querySelector('.ch-der');
   function ver(v) { vista = v; if (panel) { panel.classList.toggle('ver-lista', v === 'lista'); panel.classList.toggle('ver-otro', v !== 'lista'); } }
-  const ctx = { movil, soloLee, anunciar, fallar, alLeer: () => cargarResumen(), alPerder: () => alPerder() };
+  const ctx = { movil, soloLee, anunciar, fallar, alLeer: () => cargarResumen(), alPerder: () => alPerder(), alCola: () => pintarLista(), avisar: (t) => N.aviso?.(t, 6000) };
 
   async function abrirCanal(c, { foco = true } = {}) {
     if (!c || !panel) return; await hiloListo; if (!H || !panel) return;
@@ -241,16 +246,37 @@
     const sh = window.AO_MOVIL?.shell; capa = sh?.activo ? sh.capaExterna(() => { capa = null; cerrar(); }) : null; // el «atrás» del teléfono cierra el chat, no la app
     abierto = true; vista = 'lista';
     panel = document.createElement('div'); panel.id = 'nbChat'; panel.setAttribute('role', 'dialog'); panel.setAttribute('aria-modal', 'false'); panel.setAttribute('aria-labelledby', 'ch-t'); panel.tabIndex = -1;
+    panel.setAttribute('data-modal-keep', ''); // sobre una vista (Estudio, Contenido…) sigue VIVO: src/modal.js no lo deja inerte
     armar(); document.body.appendChild(panel); pintarBoton(); pintarLista(); panel.focus();
     panel.addEventListener('click', alClic); panel.addEventListener('submit', alEnviar);
     panel.addEventListener('input', (e) => H?.alEscribir(e)); panel.addEventListener('keydown', (e) => { if (H?.alTecla(e)) e.stopPropagation(); });
-    document.addEventListener('keydown', alTecla);
+    document.addEventListener('keydown', alTecla); window.addEventListener('keydown', alTeclaDentro, true); vigilarVentanas();
     await hiloListo; elegir(); // de memoria, en el acto; el resumen llega detrás
     await cargarResumen();
   }
-  function cerrar() {
-    const c = capa; capa = null; c?.soltar(); H?.soltar(); document.removeEventListener('keydown', alTecla); abierto = false; panel?.remove(); panel = null;
-    pintarBoton(); (boton?.isConnected ? boton : document.getElementById('nubeYo'))?.focus();
+  function cerrar({ foco = true } = {}) {
+    const c = capa; capa = null; c?.soltar(); H?.soltar(); document.removeEventListener('keydown', alTecla); window.removeEventListener('keydown', alTeclaDentro, true);
+    ojo?.disconnect(); ojo = null; abierto = false; panel?.remove(); panel = null;
+    pintarBoton(); if (foco) (boton?.isConnected ? boton : document.getElementById('nubeYo'))?.focus();
+  }
+  /** Con el foco DENTRO del chat, Tab da la vuelta dentro de él y Escape es suyo. Va en captura sobre `window`: con una vista debajo, la trampa de
+   *  foco de src/modal.js (que no conoce el chat) se llevaba el Tab a la barra y desde la caja no se llegaba ni a «Enviar». */
+  function alTeclaDentro(e) {
+    const f = document.activeElement; if (!panel || !f || !panel.contains(f)) return;
+    if (e.key === 'Escape') { e.stopPropagation(); if (H?.alTecla(e)) return; e.preventDefault(); if (vista !== 'lista' && movil()) aLaLista(); else cerrar(); return; }
+    if (e.key !== 'Tab' || e.altKey || e.ctrlKey || e.metaKey) return;
+    e.stopPropagation(); // en medio, el Tab de siempre del navegador; en los bordes, la vuelta
+    const ve = (n) => n.getClientRects().length > 0 && getComputedStyle(n).visibility !== 'hidden' && !n.closest('[hidden], [inert]');
+    const lista = [...panel.querySelectorAll('a[href], button:not([disabled]), input:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])')].filter(ve);
+    if (!lista.length) return;
+    const ir = e.shiftKey ? (f === panel || f === lista[0]) && lista.at(-1) : (f === panel || f === lista.at(-1)) && lista[0];
+    if (ir) { e.preventDefault(); ir.focus(); }
+  }
+  /** Una VENTANA de verdad (Ajustes, Buscar, Dimitri ampliado…) deja inerte la barra; una vista, no. Cuando se abre una, el chat se cierra
+   *  (lo escrito queda en su memoria): si no, quedaría encima de ella, tapándola. Con una vista debajo sigue abierto y se usa. */
+  function vigilarVentanas() {
+    const barra = document.getElementById('topbar'); if (!barra || ojo || typeof MutationObserver !== 'function') return;
+    ojo = new MutationObserver(() => { if (barra.inert && abierto && !movil()) cerrar({ foco: false }); }); ojo.observe(barra, { attributes: true, attributeFilter: ['inert'] });
   }
   function alTecla(e) {
     if (e.key !== 'Escape' || !abierto || !panel) return;
